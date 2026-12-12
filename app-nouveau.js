@@ -164,8 +164,18 @@ async function entrer(){
   }catch(error){afficherMessageAuth(fb.messageErreur(error));}
   finally{if(bouton){bouton.disabled=false;bouton.textContent=modeAuth==='connexion'?'Se Connecter':"S'inscrire";}}
 }
+async function attendreSupabasePret(){
+  if(window.ivoireSupabase?.ready)return window.ivoireSupabase;
+  await new Promise(res=>{
+    let done=false;
+    const fin=()=>{if(!done){done=true;res();}};
+    document.addEventListener('ivoirechat-supabase-ready',fin,{once:true});
+    setTimeout(fin,4500);
+  });
+  return window.ivoireSupabase;
+}
 async function continuerGoogle(){
-  const fb=window.ivoireSupabase;if(!fb?.ready){afficherMessageAuth('Supabase est en cours de chargement. Réessaie dans quelques secondes.');return;}
+  const fb=await attendreSupabasePret();if(!fb?.ready){afficherMessageAuth('Connexion au serveur impossible. Vérifie ta connexion Internet puis réessaie.');return;}
   const bouton=document.querySelector('[onclick="continuerGoogle()"]');if(bouton)bouton.disabled=true;
   try{const result=await fb.connecterGoogle();finaliserSessionSupabase(result.user,result.displayName);}
   catch(error){afficherMessageAuth(fb.messageErreur(error));}
@@ -178,7 +188,7 @@ async function envoyerCodeReset(){
   if(methodeOublie!=='email'){afficherMessageAuth('La récupération par SMS est bientôt disponible. Aucun SMS ne sera envoyé pour le moment.');return;}
   const email=(document.getElementById('oublieEmail')?.value||'').trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){afficherMessageAuth('Entre une adresse e-mail valide.');return;}
-  const fb=window.ivoireSupabase;if(!fb?.ready){afficherMessageAuth('Supabase est en cours de chargement.');return;}
+  const fb=await attendreSupabasePret();if(!fb?.ready){afficherMessageAuth('Connexion au serveur impossible. Vérifie ta connexion Internet puis réessaie.');return;}
   try{await fb.reinitialiserMotDePasse(email);fermerOublie();afficherMessageAuth('Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d’être envoyé.','succes');}
   catch(error){afficherMessageAuth(fb.messageErreur(error));}
 }

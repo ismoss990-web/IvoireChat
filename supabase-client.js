@@ -18,8 +18,7 @@ async function chargerCreateClient() {
       if (fn) return fn;
     } catch (_) {}
   }
-  const mod = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
-  return mod.createClient;
+  return null;
 }
 const createClient = await chargerCreateClient();
 
@@ -27,15 +26,27 @@ const cfg = window.IVOIRECHAT_CONFIG || {};
 const urlValide = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(cfg.SUPABASE_URL || "").trim()) && !String(cfg.SUPABASE_URL).includes("VOTRE-PROJET");
 const cleValide = String(cfg.SUPABASE_ANON_KEY || "").length > 20 && !String(cfg.SUPABASE_ANON_KEY).includes("VOTRE_CLE");
 
+let storageOk = true;
+try {
+  const k = "__ivc_test__";
+  localStorage.setItem(k, "1");
+  localStorage.removeItem(k);
+} catch (_) {
+  storageOk = false;
+}
 let supabase = null;
-if (urlValide && cleValide) {
-  supabase = createClient(cfg.SUPABASE_URL.trim(), cfg.SUPABASE_ANON_KEY.trim(), {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true
-    }
-  });
+if (urlValide && cleValide && typeof createClient === "function") {
+  try {
+    supabase = createClient(cfg.SUPABASE_URL.trim(), cfg.SUPABASE_ANON_KEY.trim(), {
+      auth: {
+        persistSession: storageOk,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+  } catch (e) {
+    console.error("Erreur init Supabase:", e);
+  }
 }
 
 function messageErreur(err) {
