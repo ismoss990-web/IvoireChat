@@ -650,21 +650,22 @@
 
   // Typing indicator via Realtime Broadcast (0 octet en BDD)
   const typingChannels = new Map();
-  s.sendTyping = async function (chatId, userId, isTyping, displayName) {
+  s.sendTyping = async function (chatId, userId, isTypingOrState, displayName) {
     const sb = client();
     if (!sb || !chatId || !userId) return;
+    const state = typeof isTypingOrState === "string" ? isTypingOrState : (isTypingOrState ? "typing" : "");
+    const payload = { userId, isTyping: !!state, state, displayName: displayName || "" };
     let ch = typingChannels.get(chatId);
     if (!ch) {
-      ch = sb.channel("typing-" + chatId);
-      await ch.subscribe();
+      ch = sb.channel("typing-" + chatId, { config: { broadcast: { self: false } } });
       typingChannels.set(chatId, ch);
+      await ch.subscribe();
+    } else if (ch.state !== "joined") {
+      await ch.subscribe();
     }
-    await ch.send({
-      type: "broadcast",
-      event: "typing",
-      payload: { userId, isTyping: !!isTyping, displayName: displayName || "" }
-    }).catch(() => {});
+    await ch.send({ type: "broadcast", event: "typing", payload }).catch(() => {});
   };
+  s.setTypingStatus = s.sendTyping;
 
   s.listenTyping = function (chatId, myUid, callback) {
     const sb = client();
@@ -795,6 +796,44 @@
     const { data, error } = await sb.from("notifications").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(50);
     if (error) return [];
     return data || [];
+  };
+  s.getUnreadCounts = async function (uid, chatIds) {
+    const sb = client();
+    const counts = {};
+    if (!sb || !uid || !Array.isArray(chatIds) || !chatIds.length) return counts;
+    try {
+      const { data, error } = await sb
+        .from("messages")
+        .select("chat_id, author_id, read_by")
+        .in("chat_id", chatIds)
+        .neq("author_id", uid)
+        .limit(500);
+      if (error || !Array.isArray(data)) return counts;
+      data.forEach((m) => {
+        const rb = Array.isArray(m.read_by) ? m.read_by : [];
+        if (!rb.includes(uid)) {
+          counts[m.chat_id] = (counts[m.chat_id] || 0) + 1;
+        }
+      });
+    } catch (_) {}
+    return counts;
+  };
+  s.listMissedCallSignals = async function (uid) {
+    const sb = client();
+    if (!sb || !uid) return [];
+    try {
+      const { data, error } = await sb
+        .from("call_signals")
+        .select("id, caller_id, call_type, status, duration_seconds, created_at")
+        .eq("callee_id", uid)
+        .in("status", ["ringing", "ended"])
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error || !Array.isArray(data)) return [];
+      return data.filter((r) => !r.duration_seconds || r.duration_seconds === 0);
+    } catch (_) {
+      return [];
+    }
   };
   s.markNotificationsRead = async function (uid) {
     const sb = client();

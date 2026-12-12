@@ -1461,7 +1461,7 @@ body.sombre .bandeau-reponse-en-cours{background:#1e293b;border-color:#334155;co
   right: 14px;
 }
 #ecranAppel .video-placeholder {
-  top: calc(50% + 76px);
+  top: calc(50% + 94px);
   bottom: auto;
 }
 
@@ -1631,4 +1631,26 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
   font-size: 11px;
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
+}
+
+
+/* ===== CORRECTIFS FINAUX : BARRE VOCALE, BADGE VERT, MICRO LIVE ===== */
+#app .barre-ecrire.cache {
+  display: none !important;
+}
+#app .badge-nb {
+  background: #25D366 !important;
+  color: #fff !important;
+}
+.icone-micro-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #25D366 !important;
+  font-weight: 600;
+}
+.icone-micro-live .material-icons {
+  font-size: 15px !important;
+  color: #25D366 !important;
+  animation: pulseVocal 1s infinite ease-in-out;
 }
