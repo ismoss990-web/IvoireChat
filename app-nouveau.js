@@ -146,8 +146,17 @@ async function entrer(){
   if(mdp.length<6){afficherMessageAuth('Le mot de passe doit contenir au moins 6 caractères.');return;}
   if(modeAuth==='inscription'&&!nom){afficherMessageAuth('Entre ton nom complet.');return;}
   if(modeAuth==='inscription'&&mdp!==conf){afficherMessageAuth('La confirmation du mot de passe ne correspond pas.');return;}
-  const fb=window.ivoireSupabase;
-  if(!fb?.ready){afficherMessageAuth('Supabase est en cours de chargement. Patiente quelques secondes puis réessaie.');return;}
+  let fb=window.ivoireSupabase;
+  if(!fb?.ready){
+    await new Promise(res=>{
+      let done=false;
+      const fin=()=>{if(!done){done=true;res();}};
+      document.addEventListener('ivoirechat-supabase-ready',fin,{once:true});
+      setTimeout(fin,4500);
+    });
+    fb=window.ivoireSupabase;
+  }
+  if(!fb?.ready){afficherMessageAuth('Connexion au serveur impossible. Vérifie ta connexion Internet puis réessaie.');return;}
   const bouton=document.getElementById('btnAction');if(bouton){bouton.disabled=true;bouton.textContent='Connexion…';}
   try{
     const result=modeAuth==='inscription'?await fb.creerCompte(email,mdp,nom):await fb.connecter(email,mdp);

@@ -1,4 +1,27 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+(async function () {
+async function chargerCreateClient() {
+  if (window.supabase?.createClient) return window.supabase.createClient;
+  const chargerScript = (src) => new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => res(window.supabase?.createClient || null);
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+  for (const url of [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
+    "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"
+  ]) {
+    try {
+      const fn = await chargerScript(url);
+      if (fn) return fn;
+    } catch (_) {}
+  }
+  const mod = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  return mod.createClient;
+}
+const createClient = await chargerCreateClient();
 
 const cfg = window.IVOIRECHAT_CONFIG || {};
 const urlValide = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(cfg.SUPABASE_URL || "").trim()) && !String(cfg.SUPABASE_URL).includes("VOTRE-PROJET");
@@ -173,3 +196,5 @@ const api = {
 
 window.ivoireSupabase = api;
 document.dispatchEvent(new CustomEvent("ivoirechat-supabase-ready"));
+
+})();
