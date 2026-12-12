@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>IvoireChat</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<link href="style.css" rel="stylesheet"/>
+</head>
+<body>
+<div class="ecran actif" id="splash">
+<div class="lang-top">
+<button class="lang-btn actif" onclick="changerLangue('fr')">Français</button>
+<button class="lang-btn" onclick="changerLangue('en')">English</button>
+<button class="lang-btn" onclick="changerLangue('es')">Español</button>
+</div>
+<div class="splash-centre">
+<div class="logo-wa"><svg viewbox="0 0 100 100"><defs><lineargradient id="g1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FF7A00"></stop><stop offset="1" stop-color="#7B2FF7"></stop></lineargradient></defs><path d="M50 8 C28 8 10 24 10 44 C10 60 22 73 38 78 L38 92 L52 80 C68 79 90 65 90 44 C90 24 72 8 50 8 Z" fill="url(#g1)"></path><circle cx="32" cy="44" fill="white" r="5"></circle><circle cx="50" cy="44" fill="white" r="5"></circle><circle cx="68" cy="44" fill="white" r="5"></circle></svg></div>
+<h1>IvoireChat</h1><p>Connecte-toi, partage, reste proche.</p>
+</div>
+<div class="barre-chargement"><div class="remplissage"></div></div>
+</div>
+<div class="ecran" id="login">
+<div class="lang-top"><button class="lang-btn actif" onclick="changerLangue('fr')">Français</button><button class="lang-btn" onclick="changerLangue('en')">English</button><button class="lang-btn" onclick="changerLangue('es')">Español</button></div>
+<div class="logo-wa petit"><svg viewbox="0 0 100 100"><defs><lineargradient id="g2" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FF7A00"></stop><stop offset="1" stop-color="#7B2FF7"></stop></lineargradient></defs><path d="M50 8 C28 8 10 24 10 44 C10 60 22 73 38 78 L38 92 L52 80 C68 79 90 65 90 44 C90 24 72 8 50 8 Z" fill="url(#g2)"></path><circle cx="32" cy="44" fill="white" r="5"></circle><circle cx="50" cy="44" fill="white" r="5"></circle><circle cx="68" cy="44" fill="white" r="5"></circle></svg></div>
+<h1>IvoireChat</h1><h2>Bienvenue sur IvoireChat</h2>
+<div class="choix-auth"><button class="choix-btn actif" id="btnConnexion" onclick="basculerAuth('connexion')">Se Connecter</button><button class="choix-btn" id="btnInscription" onclick="basculerAuth('inscription')">S'inscrire</button></div>
+<div class="choix-methode"><button class="methode-btn actif" id="btnEmail" onclick="basculerMethode('email')"><svg viewbox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"></path></svg> Par E-mail</button><button class="methode-btn" id="btnTel" onclick="basculerMethode('tel')" aria-describedby="smsIndisponible"><svg viewbox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"></path></svg> Par SMS</button></div>
+<p class="info-methode" id="infoMethode">Connecte-toi avec ton e-mail et ton mot de passe.</p>
+<p class="sms-indisponible" id="smsIndisponible" hidden>Connexion par SMS : bientôt disponible. Cette option reste visible, mais aucun SMS ne sera envoyé pour le moment.</p>
+<p class="note-prototype">Connexion sécurisée par e-mail et Google via Supabase (lancement limité à 600 comptes).</p>
+<div id="blocNom" style="display:none"><input id="nomUser" placeholder="Nom complet"/></div>
+<div id="blocEmail"><input id="emailUser" placeholder="E-mail : vous@gmail.com"/></div>
+<div id="blocTel" style="display:none"><label class="label-pays">Indicatif</label>
+<select id="indicatif" onchange="changerPays()">
+<option selected="" value="+225">+225</option><option value="+221">+221</option><option value="+223">+223</option><option value="+226">+226</option><option value="+227">+227</option><option value="+224">+224</option><option value="+229">+229</option><option value="+228">+228</option><option value="+233">+233</option><option value="+234">+234</option><option value="+33">+33</option><option value="+32">+32</option><option value="+41">+41</option><option value="+34">+34</option><option value="+39">+39</option><option value="+49">+49</option><option value="+44">+44</option><option value="+1">+1</option><option value="+55">+55</option><option value="+52">+52</option><option value="+509">+509</option>
+</select>
+<input id="telUser" placeholder="Ex: 07 07 07 07 07" type="tel"/><small class="apercu-tel" id="apercuTel">Ton numéro : +225 ...</small>
+</div>
+<input id="mdpUser" minlength="6" placeholder="Mot de passe (min. 6 caractères)" type="password"/><input id="mdpConfirm" placeholder="Confirmer le mot de passe" style="display:none" type="password"/>
+<button class="btn-gradient" id="btnAction" onclick="entrer()">Se Connecter</button><p class="mdp-oublie" onclick="ouvrirOublie()">Mot de passe oublié ?</p>
+<div class="separateur"><span>ou</span></div>
+<button class="btn-google" onclick="continuerGoogle()"><span class="google-logo"><svg viewbox="0 0 48 48"><path d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" fill="#FFC107"></path><path d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" fill="#FF3D00"></path><path d="M24 44c5.4 0 10.2-2.1 13.8-5.5l-6.4-5.4C29.4 34.8 26.8 36 24 36c-5 0-9.3-3.3-10.8-7.9l-6.5 5C9.9 39.6 16.3 44 24 44z" fill="#4CAF50"></path><path d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.4l6.4 5.4C41.6 35.2 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z" fill="#1976D2"></path></svg></span><span id="texteGoogle">Continuer avec Google</span></button>
+<p class="petit-texte" id="texteBas">Pas encore de compte ? <b onclick="basculerAuth('inscription')">Inscris-toi</b></p>
+</div>
+<div class="popup cache" id="popupOublie"><div class="popup-carte"><h3>Mot de passe oublié ?</h3><p>Choisis comment recevoir le lien de réinitialisation :</p>
+<div class="choix-methode"><button class="methode-btn actif" id="btnOublieEmail" onclick="basculerOublie('email')">Par E-mail</button><button class="methode-btn" id="btnOublieTel" onclick="basculerOublie('tel')">Par Téléphone</button></div>
+<p class="note-prototype">Un lien sécurisé sera envoyé à ton adresse e-mail. La récupération par SMS n’est pas encore disponible.</p>
+<div id="etapeEnvoi"><div id="oublieBlocEmail"><input id="oublieEmail" placeholder="Ton e-mail inscrit"/></div><div id="oublieBlocTel" style="display:none"><select id="oublieIndicatif"><option selected="" value="+225">+225</option><option value="+221">+221</option><option value="+223">+223</option><option value="+226">+226</option><option value="+227">+227</option><option value="+224">+224</option><option value="+229">+229</option><option value="+228">+228</option><option value="+233">+233</option><option value="+234">+234</option><option value="+33">+33</option><option value="+32">+32</option><option value="+41">+41</option><option value="+34">+34</option><option value="+39">+39</option><option value="+49">+49</option><option value="+44">+44</option><option value="+1">+1</option><option value="+55">+55</option><option value="+52">+52</option><option value="+509">+509</option></select><input id="oublieTel" placeholder="Ton numéro inscrit"/></div><button class="btn-gradient" onclick="envoyerCodeReset()">Envoyer le lien</button></div>
+<div id="etapeCode" style="display:none"><p>Ouvre le lien reçu par e-mail pour choisir un nouveau mot de passe. Si tu ne vois pas le message, vérifie aussi tes courriers indésirables.</p><button class="btn-blanc" type="button" onclick="ouvrirOublie()">Envoyer un autre lien</button></div>
+<button class="btn-blanc" onclick="fermerOublie()">Annuler</button></div></div>
+
+<!-- POPUP MODIFIER E-MAIL / NUMERO : 2 ETAPES -->
+<div class="popup cache" id="popupModifierContact"><div class="popup-carte"><h3 id="titreModifierContact">Modifier</h3><p id="sousTitreModifierContact">Vérification en 2 étapes.</p>
+<div id="modifEtape1"><label class="champ-reglage">Mot de passe actuel<input id="modifMdpActuel" placeholder="Ton mot de passe actuel" type="password"/></label><button class="btn-gradient" onclick="verifierMdpModifier()">Continuer</button></div>
+<div id="modifEtape2" style="display:none"><p class="note-prototype">Étape 2 — Démo : l'envoi réel par SMS / Gmail arrivera avec Firebase.</p><div class="choix-methode"><button class="methode-btn actif" id="btnModifSms" onclick="choisirMethodeModif('sms')">Par SMS</button><button class="methode-btn" id="btnModifGmail" onclick="choisirMethodeModif('gmail')">Par Gmail</button></div><p id="texteCodeModif">Code envoyé !</p><input id="codeModif" placeholder="Code à 6 chiffres"/><button class="btn-gradient" onclick="verifierCodeModifier()">Vérifier le code</button></div>
+<div id="modifEtape3" style="display:none"><label class="champ-reglage" id="labelNouvelleValeur">Nouvelle valeur<input id="nouvelleValeurContact" placeholder="Nouvelle valeur"/></label><div class="tel-ligne" id="blocNouvelIndicatif" style="display:none"><select id="nouvelIndicatif"><option selected="" value="+225">+225</option><option value="+221">+221</option><option value="+223">+223</option><option value="+226">+226</option><option value="+227">+227</option><option value="+224">+224</option><option value="+229">+229</option><option value="+228">+228</option><option value="+233">+233</option><option value="+234">+234</option><option value="+33">+33</option><option value="+32">+32</option><option value="+41">+41</option><option value="+34">+34</option><option value="+39">+39</option><option value="+49">+49</option><option value="+44">+44</option><option value="+1">+1</option><option value="+55">+55</option><option value="+52">+52</option><option value="+509">+509</option></select></div><button class="btn-gradient" onclick="enregistrerNouvelleValeur()">Enregistrer</button></div>
+<button class="btn-blanc" onclick="fermerModifierContact()">Annuler</button></div></div>
+
+<div class="ecran" id="app">
+<header id="topBar"><div class="header-gauche"><div class="avatar-moi" id="avatarMoi">I</div><b>IvoireChat</b></div><div class="header-icons"><button aria-label="Notifications" class="btn-icone" onclick="aller('notifications')"><span class="material-icons">notifications_none</span><span class="badge-notif cache" id="badgeNotifications">0</span></button><button aria-label="Rechercher" class="btn-icone cache" id="btnLoupe" onclick="focusRecherche()"><span class="material-icons">search</span></button><button aria-label="Menu" class="btn-icone" onclick="ouvrirMenu3Points()"><span class="material-icons">more_vert</span></button></div><div class="menu-principal cache" id="menuPrincipal">
+<div class="menu-contextuel" data-menu-section="chats">
+<button onclick="actionMenuPrincipal('chats-archives')"><span class="material-icons">archive</span> Discussions archivées</button>
+<button onclick="actionMenuPrincipal('chats-favoris')"><span class="material-icons">star</span> Messages favoris</button>
+<button onclick="actionMenuPrincipal('chats-nonlus')"><span class="material-icons">mark_email_unread</span> Messages non lus</button>
+<button onclick="actionMenuPrincipal('chats-tout-lus')"><span class="material-icons">done_all</span> Tout marquer comme lu</button>
+</div>
+<div class="menu-contextuel cache" data-menu-section="contacts">
+<button onclick="actionMenuPrincipal('contacts-actualiser')"><span class="material-icons">sync</span> Actualiser les contacts</button>
+<button onclick="actionMenuPrincipal('contacts-qrcode')"><span class="material-icons">qr_code_2</span> Mon QR code</button>
+<button onclick="actionMenuPrincipal('contacts-bloques')"><span class="material-icons">block</span> Contacts bloqués</button>
+</div>
+<div class="menu-contextuel cache" data-menu-section="appels">
+<button onclick="actionMenuPrincipal('appels-historique')"><span class="material-icons">history</span> Historique des appels</button>
+<button onclick="actionMenuPrincipal('appels-manques')"><span class="material-icons">phone_missed</span> Appels manqués</button>
+<button onclick="actionMenuPrincipal('appels-confidentialite')"><span class="material-icons">shield</span> Confidentialité des appels</button>
+<button onclick="actionMenuPrincipal('appels-effacer')"><span class="material-icons">delete_outline</span> Effacer l’historique</button>
+</div>
+<div class="menu-contextuel cache" data-menu-section="profil">
+<button onclick="actionMenuPrincipal('profil-deconnexion')"><span class="material-icons">logout</span> Se déconnecter</button>
+</div>
+</div></header>
+
+<div class="page" id="page-notifications"><div class="entete-notifications"><button class="retour-reglages" onclick="retourNotifications()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h3>Notifications</h3><button class="lien-appels" onclick="toutMarquerNotificationsLues()">Tout lire</button></div><p class="note-reglage">Activités et alertes de ton compte IvoireChat.</p><div class="liste-notifications" id="listeNotifications"></div><button class="btn-blanc" onclick="supprimerToutesNotifications()">Effacer les notifications</button></div>
+
+<div class="page actif" id="page-chats"><div class="zone-scroll" onscroll="gererScroll(this)"><div class="wrap-recherche"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechChats" oninput="rechercherChats(this.value)" placeholder="Rechercher dans Chats"/></div></div><div class="stories" id="storiesRow"><div class="story" onclick="ouvrirCreationStory()"><div class="cercle-story moi"><span class="material-icons">add</span></div><small>Ma story</small></div></div><input type="file" id="inputStoryPhoto" accept="image/*" hidden onchange="traiterFichierStory(event,'photo')"><input type="file" id="inputStoryVideo" accept="video/*" hidden onchange="traiterFichierStory(event,'video')"><div class="vide" id="chatsVide"><span class="material-icons grand-vide">chat_bubble_outline</span><p>Aucune discussion pour le moment</p><small>Tes conversations apparaîtront ici.</small></div><div id="bandeauFiltreChats" class="bandeau-filtre-chats cache"><span>Affichage : <b>Messages non lus</b></span><button type="button" onclick="reinitialiserFiltreChats()">Tout afficher</button></div><div id="listeChats"></div></div><div class="menu-nouveau-chat cache" id="menuNouveauChat" role="menu" aria-label="Actions de discussion">
+<button type="button" onclick="actionMenuNouveauChat('discussion')"><span class="menu-action-icone"><span class="material-icons">chat</span></span><span class="menu-action-texte"><b>Nouvelle discussion</b><small>Écrire à un ou plusieurs contacts</small></span><span class="material-icons fleche-menu">chevron_right</span></button>
+<button type="button" onclick="actionMenuNouveauChat('groupe')"><span class="menu-action-icone"><span class="material-icons">groups</span></span><span class="menu-action-texte"><b>Créer un groupe</b><small>Réunir plusieurs personnes</small></span><span class="material-icons fleche-menu">chevron_right</span></button>
+<button type="button" onclick="actionMenuNouveauChat('notes')"><span class="menu-action-icone"><span class="material-icons">edit_note</span></span><span class="menu-action-texte"><b>Mes notes</b><small>Mon espace personnel</small></span><span class="material-icons fleche-menu">chevron_right</span></button>
+</div><button class="fab" onclick="ouvrirMenuNouveauChat()" aria-label="Nouvelle discussion, notes ou groupe"><span class="material-icons">add</span></button></div>
+
+<div class="page page-secondaire" id="page-groupes"><h3 class="titre-page">Groupes</h3><div class="zone-scroll groupes-scroll" onscroll="gererScroll(this)"><button class="btn-gradient" onclick="creerGroupe()"><span class="material-icons">group_add</span> Créer un groupe</button><div class="vide" id="groupesVide"><p>Aucun groupe pour le moment</p><small>Crée un groupe, pas de limite de membres</small></div><div id="listeGroupes"></div></div></div>
+
+<div class="page" id="page-contacts"><div class="zone-scroll" onscroll="gererScroll(this)"><div class="wrap-recherche"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechContacts" oninput="rechercherContactsUI(this.value)" placeholder="Rechercher par nom, e-mail ou numéro"/></div></div><button class="btn-blanc acces-contacts" onclick="demanderContacts()"><span class="material-icons">contacts</span> Autoriser l'accès aux contacts</button><p class="statut-contacts" id="statutContacts"></p><h4 class="titre-section">Sur IvoireChat</h4><div id="listeContacts"></div><h4 class="titre-section">Contacts du téléphone</h4><p class="note-contacts">Les contacts sélectionnés depuis ton téléphone apparaîtront ici. Tu pourras inviter ceux qui ne sont pas encore inscrits.</p><div id="listeContactsTel"></div></div><button class="fab" onclick="ouvrirMenuContactsPlus()"><span class="material-icons">add</span></button><div class="menu-contacts-plus cache" id="menuContactsPlus"><button onclick="ajouterContactManuel()"><span class="material-icons">person_add_alt</span> Ajouter un contact</button><button onclick="inviterAmi()"><span class="material-icons">share</span> Inviter un ami</button><button onclick="fermerMenuContactsPlus();scannerQRInvitation()"><span class="material-icons">qr_code_scanner</span> Scanner un QR code</button></div></div>
+
+
+<div class="popup cache" id="popupProfilContact" onclick="if(event.target===this)fermerProfilContact()"><div class="popup-carte profil-contact-carte"><button class="fermer-profil-contact" onclick="fermerProfilContact()" aria-label="Fermer">×</button><div class="avatar profil-contact-avatar" id="profilContactAvatar">?</div><h3 id="profilContactNom">Contact</h3><p id="profilContactStatut" class="profil-contact-statut"></p><p id="profilContactIdentifiants"></p><p id="profilContactBio"></p><button type="button" id="btnEcrireProfilContact" class="btn-gradient btn-ecrire-profil-contact cache" onclick="ecrireDepuisProfilContact()"><span class="material-icons">chat_bubble_outline</span> Envoyer un message</button><div class="actions-profil-contact"><button type="button" onclick="actionAppelProfilContact('vocal')"><span class="material-icons">call</span> Appeler</button><button type="button" onclick="actionAppelProfilContact('video')"><span class="material-icons">videocam</span> Vidéo</button></div><small>Informations disponibles sur cet appareil</small></div></div>
+
+<div class="page" id="page-appels"><div class="zone-scroll" onscroll="gererScroll(this)"><div class="wrap-recherche"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechAppels" oninput="rechercherAppels(this.value)" placeholder="Rechercher dans Appels"/></div></div><h3 class="titre-page">Appels</h3><div class="historique-appels"><div class="entete-appels"><b>Historique des appels</b><button class="lien-appels" onclick="afficherHistoriqueAppels()">Actualiser</button></div><div id="listeHistoriqueAppels"><p class="appel-vide">Aucun appel enregistré pour le moment.</p></div><div id="listeAppels"></div></div></div><button class="fab" onclick="lancerAppel('vocal')"><span class="material-icons">call</span></button></div>
+
+<!-- PROFIL : PRESENTATION ET INFORMATIONS DU COMPTE -->
+<div class="page" id="page-profil"><div class="zone-scroll profil-scroll"><div id="profilAccueil"><h3>Profil</h3>
+<section class="profil-carte-principale"><div class="profil-avatar-zone"><div class="avatar-photo profil-avatar-grand" onclick="document.getElementById('inputPhoto').click()"><img id="photoProfil" src="" style="display:none"/><span id="lettreProfil">I</span><div class="badge-camera"><span class="material-icons">photo_camera</span></div></div></div><div class="profil-identite"><h2 id="profilNomAffiche">Mon profil</h2><b class="profil-pseudo" id="profilPseudoAffiche">@ivoirechat</b><span class="profil-statut"><i></i><span id="profilStatutAffiche">En ligne</span></span><p id="profilBioAffiche">Ajoute une courte présentation à ton profil.</p></div><button class="profil-modifier" type="button" onclick="basculerEditionProfil()"><span class="material-icons">edit</span> Modifier</button></section>
+<input accept="image/*" id="inputPhoto" onchange="changerPhoto(event)" style="display:none" type="file">
+<div class="profil-infos-rapides"><div><span class="material-icons">cake</span><b id="profilNaissanceAffiche">À renseigner</b><small>Date de naissance</small></div><div><span class="material-icons">call</span><b id="profilTelAffiche">Numéro non renseigné</b><small>Téléphone</small></div><button type="button" onclick="ouvrirMonQRCode()"><span class="material-icons">qr_code_2</span><b>Mon QR Code</b><small>Partager mon profil</small></button></div>
+<details class="profil-edition" id="editionProfil"><summary class="profil-edition-summary">Fermer l’édition du profil</summary><div class="profil-centre"><label>Nom complet<input id="inputNom" placeholder="Votre nom"></label><label>Nom d'utilisateur<input id="inputPseudo" placeholder="@nom.utilisateur" maxlength="30"></label><label>Identifiant IvoireChat<div class="ligne-id-copie"><input id="inputIdentifiant" placeholder="Créé automatiquement" readonly><button type="button" class="btn-copie-id" onclick="copierIdentifiantProfil()" aria-label="Copier l’identifiant"><span class="material-icons">content_copy</span> Copier</button></div></label><small class="aide-profil">Identifiant unique de ton compte IvoireChat.</small><label>Date de naissance<input id="inputNaissance" type="date"></label><label>E-mail<input id="inputEmail" placeholder="E-mail" readonly></label><button class="btn-blanc" type="button" onclick="ouvrirModifierContact('email')">Modifier mon e-mail</button><small class="aide-profil" id="visibiliteEmailProfil">Visible par : Tout le monde</small><label>Numéro de téléphone</label><div class="tel-ligne"><select id="indicatifProfil" disabled><option selected value="+225">+225</option><option value="+221">+221</option><option value="+223">+223</option><option value="+226">+226</option><option value="+227">+227</option><option value="+224">+224</option><option value="+229">+229</option><option value="+228">+228</option><option value="+233">+233</option><option value="+234">+234</option><option value="+33">+33</option><option value="+32">+32</option><option value="+41">+41</option><option value="+34">+34</option><option value="+39">+39</option><option value="+49">+49</option><option value="+44">+44</option><option value="+1">+1</option><option value="+55">+55</option><option value="+52">+52</option><option value="+509">+509</option></select><input id="inputTel" placeholder="Téléphone" readonly></div><button class="btn-blanc" type="button" onclick="ouvrirModifierContact('tel')">Modifier mon numéro</button><small class="aide-profil" id="visibiliteTelProfil">Visible par : Tout le monde</small><label>À propos de moi<textarea id="inputBio" placeholder="Présente-toi en quelques mots..."></textarea></label><label>Mon statut<select id="monStatut" onchange="changerMonStatut(this.value)"><option value="enligne">En ligne</option><option value="occupe">Occupé</option><option value="absent">Absent</option><option value="horsligne">Hors ligne</option></select></label><button class="btn-gradient" onclick="sauverProfil()"><span class="material-icons">save</span> Enregistrer</button><p id="etatProfil" class="etat-formulaire" role="status"></p></div></details>
+<div class="profil-groupe-titre">Compte</div>
+<div class="profil-menu-liste">
+<button onclick="ouvrirRubriqueProfil('confidentialite')"><span class="material-icons">shield</span><span><b>Confidentialité</b><small>Visibilité du profil, numéro et statut</small></span><span class="material-icons">chevron_right</span></button>
+<button onclick="ouvrirRubriqueProfil('securite')"><span class="material-icons">verified_user</span><span><b>Sécurité du compte</b><small>Mot de passe et vérifications</small></span><span class="material-icons">chevron_right</span></button>
+<button onclick="ouvrirRubriqueProfil('appareils')"><span class="material-icons">devices</span><span><b>Appareils connectés</b><small>Sessions actives sur tes appareils</small></span><span class="material-icons">chevron_right</span></button>
+<button onclick="ouvrirRubriqueProfil('bloques')"><span class="material-icons">block</span><span><b>Comptes bloqués</b><small>Consulter et débloquer des contacts</small></span><span class="material-icons">chevron_right</span></button>
+</div>
+<div class="profil-groupe-titre">Préférences</div>
+<div class="profil-menu-liste">
+<button onclick="ouvrirRubriqueProfil('notifications')"><span class="material-icons">notifications</span><span><b>Notifications</b><small>Alertes messages, groupes et appels</small></span><span class="material-icons">chevron_right</span></button>
+<button onclick="ouvrirRubriqueProfil('apparence')"><span class="material-icons">palette</span><span><b>Apparence</b><small>Thème clair ou sombre</small></span><span class="material-icons">chevron_right</span></button>
+<button onclick="ouvrirRubriqueProfil('stockage')"><span class="material-icons">storage</span><span><b>Stockage &amp; Médias</b><small>Médias, cache et sauvegarde locale</small></span><span class="material-icons">chevron_right</span></button>
+</div>
+<div class="profil-groupe-titre">Assistance</div>
+<div class="profil-menu-liste">
+<button onclick="ouvrirRubriqueProfil('aide')"><span class="material-icons">support_agent</span><span><b>Aide et assistance</b><small>Guide d’utilisation et support</small></span><span class="material-icons">chevron_right</span></button>
+</div>
+<button class="profil-deconnexion" onclick="deconnexion()"><span class="material-icons">logout</span> Se déconnecter</button><p class="profil-version">IvoireChat • Édition Lancement (600 places)</p>
+</div>
+<section class="profil-rubrique-detail cache" id="reglage-apparence">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Apparence</h4></div>
+  <div class="reglage-groupe-label">Thème de l’interface</div>
+  <div class="reglage-carte">
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">dark_mode</span><span><b>Thème sombre</b><small>Réduit la luminosité pour plus de confort la nuit</small></span></span>
+      <span class="switch-toggle"><input id="reglageTheme" type="checkbox" onchange="changerTheme(this.checked)"/><i></i></span>
+    </label>
+  </div>
+</section>
+
+<section class="profil-rubrique-detail cache" id="reglage-securite">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Sécurité du compte</h4></div>
+  <div class="reglage-groupe-label">Mot de passe</div>
+  <div class="reglage-carte reglage-carte-pad">
+    <label class="reglage-champ"><span>Mot de passe actuel</span><input id="securiteMdpActuel" placeholder="Entre ton mot de passe actuel" type="password"/></label>
+    <label class="reglage-champ"><span>Nouveau mot de passe</span><input id="securiteMdpNouveau" minlength="6" placeholder="6 caractères minimum" type="password"/></label>
+    <label class="reglage-champ"><span>Confirmer le nouveau mot de passe</span><input id="securiteMdpConfirmation" minlength="6" placeholder="Répète le nouveau mot de passe" type="password"/></label>
+    <button class="btn-gradient" onclick="changerMotDePasseLocal()"><span class="material-icons">lock_reset</span> Mettre à jour le mot de passe</button>
+  </div>
+  <div class="reglage-groupe-label">Vérification des coordonnées</div>
+  <div class="reglage-carte">
+    <button class="reglage-ligne-btn" type="button" onclick="ouvrirModifierContact('email')"><span class="reglage-ligne-info"><span class="material-icons">mark_email_read</span><span><b>Modifier mon e-mail</b><small>Vérification en 2 étapes par mot de passe et code</small></span></span><span class="material-icons fleche">chevron_right</span></button>
+    <button class="reglage-ligne-btn" type="button" onclick="ouvrirModifierContact('tel')"><span class="reglage-ligne-info"><span class="material-icons">phonelink_lock</span><span><b>Modifier mon numéro</b><small>Vérification en 2 étapes par mot de passe et code</small></span></span><span class="material-icons fleche">chevron_right</span></button>
+  </div>
+</section>
+
+<section class="profil-rubrique-detail cache" id="reglage-appareils">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Appareils connectés</h4></div>
+  <div class="reglage-groupe-label">Session actuelle</div>
+  <div class="reglage-carte">
+    <div class="reglage-appareil-item">
+      <span class="reglage-appareil-icone"><span class="material-icons">smartphone</span></span>
+      <div class="reglage-appareil-info"><b>Cet appareil</b><small id="infoAppareilNavigateur">Navigateur actif • Session locale</small></div>
+      <span class="badge-actif-session">Actif</span>
+    </div>
+  </div>
+  <p class="reglage-pied-note">Session synchronisée en temps réel avec Supabase.</p>
+</section>
+
+<section class="profil-rubrique-detail cache" id="reglage-confidentialite">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Confidentialité</h4></div>
+  <div class="reglage-groupe-label">Visibilité du profil</div>
+  <div class="reglage-carte">
+    <label class="reglage-ligne-select">
+      <span class="reglage-ligne-info"><span class="material-icons">call</span><span><b>Numéro de téléphone</b><small>Qui peut voir ton numéro</small></span></span>
+      <select id="privacyTel" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="personne">Personne</option></select>
+    </label>
+    <label class="reglage-ligne-select">
+      <span class="reglage-ligne-info"><span class="material-icons">email</span><span><b>Adresse e-mail</b><small>Qui peut voir ton e-mail</small></span></span>
+      <select id="privacyEmail" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="personne">Personne</option></select>
+    </label>
+    <label class="reglage-ligne-select">
+      <span class="reglage-ligne-info"><span class="material-icons">account_circle</span><span><b>Photo et profil</b><small>Qui peut consulter ton profil</small></span></span>
+      <select id="privacyProfil" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="personne">Personne</option></select>
+    </label>
+  </div>
+  <div class="reglage-groupe-label">Activité &amp; Groupes</div>
+  <div class="reglage-carte">
+    <label class="reglage-ligne-select">
+      <span class="reglage-ligne-info"><span class="material-icons">schedule</span><span><b>Dernière présence</b><small>Qui peut voir ta dernière activité</small></span></span>
+      <select id="privacyDernierePresence" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="personne">Personne</option></select>
+    </label>
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">visibility</span><span><b>Statut en ligne</b><small>Afficher quand tu es disponible</small></span></span>
+      <span class="switch-toggle"><input id="privacyEnLigne" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
+    </label>
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">done_all</span><span><b>Confirmations de lecture</b><small>Afficher les coches bleues de lecture</small></span></span>
+      <span class="switch-toggle"><input id="privacyLecture" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
+    </label>
+    <label class="reglage-ligne-select">
+      <span class="reglage-ligne-info"><span class="material-icons">phone_in_talk</span><span><b>Qui peut m’appeler</b><small>Appels vocaux et vidéo entrants</small></span></span>
+      <select id="privacyAppels" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="personne">Personne</option></select>
+    </label>
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">notifications_off</span><span><b>Couper les appels inconnus</b><small>Silencieux pour les numéros non enregistrés</small></span></span>
+      <span class="switch-toggle"><input id="appelsSilencieuxInconnus" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
+    </label>
+    <label class="reglage-ligne-select">
+      <span class="reglage-ligne-info"><span class="material-icons">groups</span><span><b>Ajout aux groupes</b><small>Qui peut t’ajouter à un groupe</small></span></span>
+      <select id="privacyGroupes" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="admin">Admins uniquement</option></select>
+    </label>
+  </div>
+</section>
+
+<section class="profil-rubrique-detail cache" id="reglage-notifications">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Notifications</h4></div>
+  <div class="reglage-groupe-label">Alertes et sons</div>
+  <div class="reglage-carte">
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">volume_up</span><span><b>Sons dans l’application</b><small>Jouer un son lors des actions et messages</small></span></span>
+      <span class="switch-toggle"><input id="notifSons" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
+    </label>
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">chat</span><span><b>Messages privés</b><small>Recevoir une alerte pour les nouveaux messages</small></span></span>
+      <span class="switch-toggle"><input id="notifMessages" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
+    </label>
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">groups</span><span><b>Messages de groupes</b><small>Alertes d’activité dans tes groupes</small></span></span>
+      <span class="switch-toggle"><input id="notifGroupes" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
+    </label>
+    <label class="reglage-ligne-switch">
+      <span class="reglage-ligne-info"><span class="material-icons">call</span><span><b>Alertes d’appels</b><small>Sonnerie et notification d’appels entrants</small></span></span>
+      <span class="switch-toggle"><input id="notifAppels" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
+    </label>
+  </div>
+</section>
+
+<section class="profil-rubrique-detail cache" id="reglage-stockage">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Stockage &amp; Médias</h4></div>
+  <div class="reglage-groupe-label">Utilisation locale</div>
+  <div class="reglage-carte">
+    <div class="reglage-ligne-stat"><span class="reglage-ligne-info"><span class="material-icons">storage</span><span><b>Données enregistrées</b><small>Données locales et médias enregistrés</small></span></span><b id="stockageTxt">Calcul…</b></div>
+    <div class="reglage-ligne-stat"><span class="reglage-ligne-info"><span class="material-icons">cleaning_services</span><span><b>Cache temporaire</b><small>Supprime les caches du navigateur, pas tes données</small></span></span><button class="btn-mini-action" onclick="viderCache()">Vider</button></div>
+  </div>
+  <div class="reglage-groupe-label">Médias échangés</div>
+  <section class="section-medias">
+    <div class="tabs-media"><button class="actif" onclick="filtrerMedia('tous',this)">Tous</button><button onclick="filtrerMedia('photo',this)">Photos</button><button onclick="filtrerMedia('video',this)">Vidéos</button><button onclick="filtrerMedia('audio',this)">Audios</button><button onclick="filtrerMedia('doc',this)">Docs</button><button onclick="filtrerMedia('lien',this)">Liens</button></div>
+    <div class="grid-media" id="gridMedia"></div>
+  </section>
+  <div class="reglage-groupe-label">Sauvegarde &amp; Restauration</div>
+  <div class="reglage-carte reglage-carte-pad">
+    <p class="reglage-sous-texte">Exporte les discussions, groupes, notifications et médias locaux présents sur cet appareil. Garde le fichier dans un endroit sûr : il peut contenir des messages et des médias privés.</p>
+    <button class="btn-gradient" onclick="exporterSauvegardeLocale()" type="button"><span class="material-icons">download</span> Exporter ma sauvegarde</button>
+    <button class="btn-blanc" onclick="document.getElementById('importerSauvegardeInput').click()" type="button"><span class="material-icons">upload</span> Restaurer une sauvegarde</button>
+    <input accept="application/json,.json" hidden="" id="importerSauvegardeInput" onchange="importerSauvegardeLocale(event)" type="file"/>
+  </div>
+</section>
+
+<section class="profil-rubrique-detail cache" id="reglage-bloques">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Comptes bloqués</h4></div>
+  <div class="reglage-groupe-label">Liste des contacts bloqués</div>
+  <div class="reglage-carte reglage-carte-pad" id="listeComptesBloques"></div>
+</section>
+
+<section class="profil-rubrique-detail cache" id="reglage-aide">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Aide et assistance</h4></div>
+  <div class="reglage-groupe-label">Questions fréquentes</div>
+  <div class="reglage-carte">
+    <details class="reglage-faq"><summary>Comment publier ou archiver une story ?</summary><p>Appuie sur <b>Ma story</b> en haut des Chats, choisis Texte, Photo, Vidéo ou Sondage, puis règle la confidentialité avant de publier. Les stories expirent après 24 h et passent dans tes archives.</p></details>
+    <details class="reglage-faq"><summary>Comment sauvegarder mes discussions ?</summary><p>Rends-toi dans <b>Profil → Stockage &amp; Médias</b> puis appuie sur <b>Exporter ma sauvegarde</b> pour enregistrer un fichier JSON sur ton appareil.</p></details>
+    <details class="reglage-faq"><summary>Comment modifier mon e-mail ou mon numéro ?</summary><p>Ouvre <b>Sécurité du compte</b> (ou appuie sur Modifier dans ton profil) et utilise les boutons de vérification en 2 étapes.</p></details>
+    <details class="reglage-faq"><summary>Comment bloquer ou débloquer un contact ?</summary><p>Dans une discussion, ouvre le menu en haut à droite puis choisis <b>Bloquer le contact</b>. Tu peux le débloquer à tout moment dans <b>Comptes bloqués</b>.</p></details>
+  </div>
+  <div class="reglage-groupe-label">À propos</div>
+  <div class="reglage-carte reglage-carte-pad reglage-apropos">
+    <b>IvoireChat</b>
+    <small>« Rapproche les cœurs, au-delà des frontières »</small>
+    <small>Version Web • Propulsée par Supabase & WebRTC</small>
+  </div>
+</section>
+</div>
+</div>
+<div class="page" id="page-discussion"><div class="tete-discussion"><button onclick="aller('chats')" aria-label="Retour"><span class="material-icons">arrow_back</span></button><div class="avatar" id="avatarDisc" onclick="ouvrirProfilContact()" style="cursor:pointer">?</div><div onclick="ouvrirProfilContact()" style="flex:1;min-width:0;cursor:pointer"><b id="nomDisc">...</b><br/><small id="statutDisc">En ligne</small></div><button class="btn-disc-icone" onclick="lancerAppel('vocal')" title="Appel vocal"><span class="material-icons">call</span></button><button class="btn-disc-icone" onclick="lancerAppel('video')" title="Appel vidéo"><span class="material-icons">videocam</span></button><button class="btn-disc-icone" onclick="ouvrirMenuDiscussion()" title="Menu"><span class="material-icons">more_vert</span></button></div><div id="bandeauPositionTempsReel" class="bandeau-position-temps-reel cache"></div>
+<div class="messages" id="messagesBox"></div><div class="vide" id="messageVide" style="display:none"><p id="texteVide">Aucun message pour le moment</p><small>Dis bonjour</small></div><p id="indicateurEcriture" style="display:none;font-size:12px;color:#888;padding:0 10px">En train d'écrire...</p><input accept="image/*" capture="camera" id="inputCamera" onchange="envoyerFichier(event,'camera')" style="display:none" type="file"/><input accept="image/*,video/*" id="inputPhotoGalerie" onchange="envoyerFichier(event,'galerie')" style="display:none" type="file"/><input accept="video/*" id="inputVideoFichier" capture="environment" onchange="envoyerFichier(event,'video')" style="display:none" type="file"/><input accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx" id="inputDocFichier" onchange="envoyerFichier(event,'doc')" style="display:none" type="file"/><input accept="audio/*" id="inputAudioFichier" onchange="envoyerFichier(event,'audio')" style="display:none" type="file"/><div class="menu-plus cache" id="menuPlus"><button onclick="ouvrirCamera()"><span class="icone-grise"><span class="material-icons">photo_camera</span></span> Appareil Photo</button><button onclick="ouvrirGalerie()"><span class="icone-grise"><span class="material-icons">photo_camera</span></span> Galerie</button><button onclick="ouvrirVideo()"><span class="icone-grise"><span class="material-icons">videocam</span></span> Vidéo</button><button onclick="ouvrirDoc()"><span class="icone-grise"><span class="material-icons">description</span></span> Document</button><button onclick="ouvrirAudio()"><span class="icone-grise"><span class="material-icons">mic</span></span> Fichier audio</button><button onclick="partagerLocalisation()"><span class="icone-grise"><span class="material-icons">location_on</span></span> Localisation</button><button onclick="partagerContact()"><span class="icone-grise"><span class="material-icons">person</span></span> Partager un contact</button><button onclick="enregistrerVocal()"><span class="icone-grise"><span class="material-icons">mic</span></span> Enregistrer un audio</button></div><div class="barre-ecrire"><button id="btnPlus" onclick="basculerMenuPlus()"><span class="material-icons">add</span></button><textarea id="inputMsg" oninput="surSaisieMessage()" placeholder="Écrire..." rows="1"></textarea><button class="btn-mic" id="btnMic" onclick="enregistrerVocal()"><span class="material-icons">mic</span></button><button class="btn-envoi" id="btnEnvoi" onclick="envoyerMsg()" style="display:none"><span class="material-icons">send</span></button></div></div>
+<nav id="navBas"><button class="nav-actif" id="navChats" onclick="aller('chats')"><span class="material-icons">chat_bubble</span><small>Chats</small></button><button id="navContacts" onclick="aller('contacts')"><span class="material-icons">people</span><small>Contacts</small></button><button id="navAppels" onclick="aller('appels')"><span class="material-icons">call</span><small>Appels</small></button><button id="navProfil" onclick="aller('profil')"><span class="material-icons">person</span><small>Profil</small></button></nav></div>
+
+<div id="popupLocalisation" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Partager une localisation">
+ <div class="fond-localisation" onclick="fermerOptionsLocalisation()"></div>
+ <section class="carte-menu-localisation">
+  <div class="entete-menu-localisation"><div><b>Partager une localisation</b><small>Choisis ce que tu souhaites partager.</small></div><button type="button" onclick="fermerOptionsLocalisation()" aria-label="Fermer">×</button></div>
+  <button class="option-localisation" id="btnPositionActuelle" onclick="demanderPositionActuelle()"><span class="icone-option-localisation actuelle"><svg viewBox="0 0 24 24"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></span><span><b>Partager ma position actuelle</b><small>Récupérer les coordonnées GPS de ce téléphone.</small></span></button>
+  <button class="option-localisation" onclick="rechercherLieuLocalisation()"><span class="icone-option-localisation lieu"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0zm-8 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span><span><b>Rechercher ou choisir un lieu</b><small>Rechercher une adresse ou un quartier via OpenStreetMap.</small></span></button>
+  <button class="option-localisation" onclick="activerPartagePositionTempsReel()"><span class="icone-option-localisation temps"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7V3zm1 4v5l4 2 1-1.7-3-1.5V7zM19 2v5h5"/></svg></span><span><b>Partager ma position en temps réel</b><small>Partager tes déplacements en direct pendant 30 minutes.</small></span></button>
+  <p class="note-localisation-privee">Ta position ne sera ajoutée à la discussion qu’après ton choix explicite.</p>
+ </section>
+</div>
+
+<div id="popupRechercheLieu" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Rechercher un lieu">
+ <div class="fond-localisation" onclick="fermerRechercheLieu()"></div>
+ <section class="carte-menu-localisation">
+  <div class="entete-menu-localisation"><div><b>Rechercher un lieu</b><small>Saisis un quartier, une ville ou un commerce</small></div><button type="button" onclick="fermerRechercheLieu()" aria-label="Fermer">×</button></div>
+  <div class="recherche-ajout-contact"><span class="material-icons">search</span><input id="inputRechercheLieu" type="search" placeholder="Ex. Plateau, Abidjan, Pharmacie..." oninput="executerRechercheLieu(this.value)"></div>
+<div class="categories-lieux" aria-label="Catégories rapides">
+  <button type="button" onclick="rechercherCategorieLieu('restaurant')"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg> Restaurant</button>
+  <button type="button" onclick="rechercherCategorieLieu('pharmacie')"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M21 5h-2.64l1.14-3.14L17.15 1l-1.46 4H3v2l2 6-2 6v2h18v-2l-2-6 2-6V5zm-5 9h-3v3h-2v-3H8v-2h3V9h2v3h3v2z"/></svg> Pharmacie</button>
+  <button type="button" onclick="rechercherCategorieLieu('hôpital')"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/></svg> Hôpital</button>
+  <button type="button" onclick="rechercherCategorieLieu('banque')"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"/></svg> Banque</button>
+  <button type="button" onclick="rechercherCategorieLieu('hôtel')"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z"/></svg> Hôtel</button>
+</div>
+  <div id="resultatsRechercheLieu" class="resultats-recherche-lieu"><p class="note-localisation-privee">Tape au moins 2 caractères pour rechercher sur OpenStreetMap.</p></div>
+ </section>
+</div>
+
+<div class="popup-apercu-vocal cache" id="popupApercuVocal" role="dialog" aria-modal="true" aria-labelledby="titreApercuVocal"><div class="fond-apercu-vocal" onclick="annulerApercuVocal()"></div><section class="carte-apercu-vocal"><div class="entete-apercu-vocal"><span class="material-icons">graphic_eq</span><div><b id="titreApercuVocal">Écouter avant l’envoi</b><small id="dureeApercuVocal">Durée en cours de calcul…</small></div><button type="button" onclick="annulerApercuVocal()" aria-label="Annuler">×</button></div><audio id="audioApercuVocal" controls preload="metadata"></audio><p>Ce message vocal est enregistré sur cet appareil. Il ne sera pas transmis à un autre téléphone avant la configuration de la synchronisation.</p><div class="actions-apercu-vocal"><button type="button" class="btn-blanc" onclick="annulerApercuVocal()">Supprimer</button><button type="button" class="btn-gradient" onclick="envoyerApercuVocal()"><span class="material-icons">send</span> Ajouter à la discussion</button></div></section></div>
+<div class="ecran-appel cache" id="ecranAppel"><div class="appel-entete-demo">APPEL IVOIRECHAT</div><div class="zone-video-appel cache" id="zoneVideoAppel"><video id="videoDistantAppel" autoplay playsinline></video><video id="videoLocalAppel" autoplay muted playsinline></video><div class="video-placeholder">Aperçu vidéo disponible après activation</div></div><div class="avatar-grand" id="avatarAppel">?</div><h2 id="nomAppel">...</h2><p id="texteAppel">Préparation de la connexion</p><p id="dureeAppel">00:00</p><p class="appel-avertissement">Connexion audio/vidéo chiffrée de bout en bout via WebRTC.</p><div class="boutons-appel"><button class="btn-appel vert" id="btnAccepterAppel" onclick="accepterAppel()" disabled title="Configuration requise"><span class="material-icons">call</span></button><button class="btn-appel rouge" id="btnRaccrocher" onclick="raccrocher()"><span class="material-icons">call_end</span></button><button class="btn-appel gris" id="btnMicroAppel" onclick="couperMicro()" disabled><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg></button><button class="btn-appel gris" id="btnHautParleur" onclick="basculerHautParleur()" aria-label="Haut-parleur (configuration requise)" aria-pressed="false" disabled><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></button><button class="btn-appel gris cache" id="btnCameraAppel" onclick="basculerCameraAppel()" disabled><span class="material-icons">videocam</span></button></div><p class="aide-appel" id="aideAppel">Connexion WebRTC prête (STUN / TURN).</p></div>
+
+<div class="popup-destinateurs cache" id="popupNouvelleDiscussion"><div class="popup-destinateurs-carte"><div class="popup-destinateurs-entete"><div><h3>Nouvelle discussion</h3><small>Un message privé par destinataire</small></div><button onclick="fermerSelectionDestinataires()" aria-label="Fermer">×</button></div><div class="recherche-destinataires"><span class="material-icons">search</span><input id="rechercheDestinataires" type="search" placeholder="Rechercher un contact…" oninput="filtrerDestinataires(this.value)"></div><div class="zone-selection-destinataires"><div class="titre-contacts-horizontaux"><b>Contacts</b><small id="nombreDestinataires" class="compteur-selection">0 sélectionné(s)</small></div><div id="listeDestinataires" class="liste-contacts-horizontale" aria-label="Contacts à sélectionner horizontalement"></div></div><label class="label-message-multi">Ton message<textarea id="messageMulti" placeholder="Écris ton message…" rows="3"></textarea></label><p id="etatNouvelleDiscussion" class="etat-formulaire" role="status" aria-live="polite"></p><div class="actions-popup-destinataires"><button class="btn-blanc" onclick="fermerSelectionDestinataires()">Annuler</button><button class="btn-gradient" onclick="envoyerAuxDestinataires()"><span class="material-icons">send</span> Envoyer</button></div><p class="note-prototype">Les messages sont envoyés en temps réel aux comptes sélectionnés.</p></div></div>
+<div class="popup-destinateurs cache" id="popupCreationGroupe"><div class="popup-destinateurs-carte carte-creation-groupe"><div class="popup-destinateurs-entete"><div><h3>Créer un groupe</h3><small>Construis ton espace de discussion</small></div><button onclick="fermerCreationGroupe()" aria-label="Fermer">×</button></div><label class="champ-groupe">Nom du groupe<input id="nomNouveauGroupe" maxlength="50" placeholder="Ex. Famille, Amis, Travail"></label><label class="champ-groupe">Description <small>(facultative)</small><textarea id="descriptionNouveauGroupe" maxlength="180" rows="2" placeholder="De quoi parle ce groupe ?"></textarea></label><div class="titre-selection-groupe"><b>Ajouter des membres</b><small id="compteurMembresGroupe">0 membre sélectionné</small></div><div class="recherche-destinataires"><span class="material-icons">search</span><input id="rechercheMembresGroupe" type="search" placeholder="Rechercher un contact…" oninput="filtrerMembresGroupe(this.value)"></div><div class="titre-contacts-horizontaux"><b>Contacts</b><small>Appuie pour sélectionner ou retirer</small></div><div id="listeMembresGroupe" class="liste-contacts-horizontale" aria-label="Contacts du groupe à sélectionner horizontalement"></div><div class="bloc-admin-groupe"><div class="admin-groupe-titre"><span class="material-icons">admin_panel_settings</span><div><b>Administrateurs</b><small>Le créateur est automatiquement administrateur principal.</small></div></div><div class="admin-createur"><span class="material-icons">workspace_premium</span><span><b id="nomCreateurGroupe">Moi</b><small>Administrateur principal</small></span><em>Automatique</em></div><p class="note-reglage">Tu peux aussi désigner plusieurs membres comme administrateurs. Seuls les membres sélectionnés peuvent recevoir ce rôle.</p><div id="listeAdminsGroupe" class="liste-admins-groupe"><small>Sélectionne d'abord les membres du groupe.</small></div></div><div class="actions-popup-destinateurs"><button class="btn-blanc" onclick="fermerCreationGroupe()">Annuler</button><button class="btn-gradient" onclick="validerCreationGroupe()"><span class="material-icons">group_add</span> Créer le groupe</button></div><p class="note-prototype">Le groupe est créé et synchronisé en temps réel avec tous les membres.</p></div></div>
+
+<div class="espace-notes cache" id="espaceNotes" role="dialog" aria-modal="true" aria-label="Mon espace personnel">
+ <header class="notes-entete"><button type="button" onclick="fermerEspaceNotes()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><div><b>Mon espace personnel</b><small>Notes et éléments enregistrés sur cet appareil</small></div></header>
+ <div class="notes-recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="rechercheNotesPerso" placeholder="Rechercher dans mon espace…" oninput="rechercherEspacePerso(this.value)"></div>
+ <section class="notes-raccourcis" aria-label="Rubriques personnelles">
+  <button type="button" class="note-rubrique active" data-rubrique="notes" onclick="ouvrirRubriquePerso('notes')"><svg viewBox="0 0 24 24"><path d="M5 3.5h10l4 4V21H5zM15 3.5V8h4M8 12h8M8 16h8"/></svg><span>Notes</span></button>
+  <button type="button" class="note-rubrique" data-rubrique="documents" onclick="ouvrirRubriquePerso('documents')"><svg viewBox="0 0 24 24"><path d="M5 3.5h10l4 4V21H5zM15 3.5V8h4M8 12h8M8 16h6"/></svg><span>Documents</span></button>
+  <button type="button" class="note-rubrique" data-rubrique="photos" onclick="ouvrirRubriquePerso('photos')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 3-4 5 6"/></svg><span>Photos</span></button>
+  <button type="button" class="note-rubrique" data-rubrique="videos" onclick="ouvrirRubriquePerso('videos')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span>Vidéos</span></button>
+  <button type="button" class="note-rubrique" data-rubrique="enregistres" onclick="ouvrirRubriquePerso('enregistres')"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V21l-6-4-6 4z"/></svg><span>Enregistrés</span></button>
+  <button type="button" class="note-rubrique" data-rubrique="favoris" onclick="ouvrirRubriquePerso('favoris')"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9z"/></svg><span>Favoris</span></button>
+  <button type="button" class="note-rubrique" data-rubrique="corbeille" onclick="ouvrirRubriquePerso('corbeille')"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m3 4v6m6-6v6"/></svg><span>Corbeille</span></button>
+ </section>
+ <div class="notes-section-titre"><div><b id="titreRubriquePerso">Mes notes</b><small id="sousTitreRubriquePerso">Tes idées, bien organisées</small></div><span id="compteurNotesPerso">0 note</span></div>
+ <div id="panneauNotesPerso"><div id="listeNotesPerso" class="liste-notes-perso"></div></div>
+ <button type="button" class="notes-creer" id="btnNouvelleNote" onclick="ouvrirEditeurNote()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Créer une nouvelle note</button>
+ <section class="notes-editeur cache" id="editeurNotePerso"><div class="editeur-note-entete"><b id="titreEditeurNote">Nouvelle note</b><button type="button" onclick="fermerEditeurNote()" aria-label="Fermer">×</button></div><input id="titreNotePerso" maxlength="100" placeholder="Titre de la note"><textarea id="texteNotePerso" rows="4" placeholder="Écris et conserve tes idées ici…"></textarea><div><select id="categorieNotePerso"><option value="Personnel">Personnel</option><option value="Travail">Travail</option><option value="Études">Études</option><option value="Idées">Idées</option></select><button type="button" class="btn-gradient" onclick="enregistrerNotePerso()"><svg viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg> Enregistrer</button></div><small id="etatNotePerso" role="status"></small></section>
+ <div class="notes-info-stockage"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Vos contenus personnels sont conservés sur cet appareil. Cet espace personnel reste privé sur cet appareil. Il ne fait pas partie des conversations synchronisées.</span></div>
+</div>
+<div id="popupRechercheDiscussion" class="popup-recherche-discussion cache" role="dialog" aria-modal="true" aria-label="Rechercher dans cette discussion">
+  <div class="fond-recherche-discussion" onclick="fermerRechercheDiscussion()"></div>
+  <section class="carte-recherche-discussion">
+    <div class="entete-recherche-discussion"><b>Rechercher dans cette discussion</b><button type="button" onclick="fermerRechercheDiscussion()" aria-label="Fermer">×</button></div>
+    <label class="champ-recherche-discussion"><span class="material-icons">search</span><input id="rechercheMessages" type="search" placeholder="Saisir un mot ou une phrase…" oninput="filtrerMessagesDiscussion(this.value)"/></label>
+    <small class="aide-recherche-discussion">Les messages correspondants seront affichés dans la conversation.</small>
+  </section>
+</div>
+
+<div id="menuContextuel" class="menu-contextuel cache"></div><div id="popupArchives" class="menu-contextuel cache"></div><div id="popupContactsPartage" class="menu-contextuel cache"></div><div id="popupEditionMessage" class="menu-contextuel cache"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" referrerpolicy="no-referrer"></script>
+<div class="popup cache" id="popupDeconnexion" role="dialog" aria-modal="true" aria-labelledby="titrePopupDeconnexion" onclick="if(event.target===this)fermerPopupDeconnexion()"><div class="popup-carte popup-deconnexion-carte"><div class="popup-deconnexion-icone"><span class="material-icons">logout</span></div><h3 id="titrePopupDeconnexion">Se déconnecter ?</h3><p>Tu veux te déconnecter ? Tes données locales seront conservées sur cet appareil.</p><div class="actions-popup-deconnexion"><button type="button" class="btn-blanc" onclick="fermerPopupDeconnexion()">Non</button><button type="button" class="btn-gradient" onclick="confirmerDeconnexion()">Oui</button></div></div></div>
+<div class="popup cache" id="popupAjouterContact" role="dialog" aria-modal="true" aria-labelledby="titreAjouterContact" onclick="if(event.target===this)fermerAjouterContact()"><div class="popup-carte ajouter-contact-carte"><button class="invitation-fermer" onclick="fermerAjouterContact()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">person_add</span><h3 id="titreAjouterContact">Ajouter un contact</h3><p>Recherche par nom, @pseudo, e-mail, téléphone ou identifiant IvoireChat.</p></div><div class="recherche-ajout-contact"><span class="material-icons">search</span><input id="inputAjoutContact" type="search" placeholder="Ex. @sako.ismael, +225..., ivc-..." oninput="rechercherContactAjout(this.value)"></div><div id="resultatAjoutContact" class="resultat-ajout-contact"></div><div class="actions-ajout-contact"><button type="button" class="btn-blanc" onclick="fermerAjouterContact();scannerQRInvitation()"><span class="material-icons">qr_code_scanner</span> Scanner un QR code</button><button type="button" class="btn-blanc" onclick="fermerAjouterContact();inviterAmi()"><span class="material-icons">share</span> Inviter un ami</button></div></div></div>
+<div class="popup cache" id="popupMessagesFavoris" role="dialog" aria-modal="true" aria-labelledby="titreMessagesFavoris" onclick="if(event.target===this)fermerMessagesFavoris()"><div class="popup-carte favoris-carte"><button class="invitation-fermer" onclick="fermerMessagesFavoris()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">star</span><h3 id="titreMessagesFavoris">Messages favoris</h3><p>Retrouve ici tous tes messages enregistrés avec une étoile.</p></div><div id="listeMessagesFavoris" class="liste-messages-favoris"></div></div></div>
+<script src="supabase-config.js"></script>
+<script type="module" src="supabase-client.js"></script>
+<script type="module" src="supabase-sync.js"></script>
+<script type="module" src="appels-webrtc.js"></script>
+<script src="app-nouveau.js"></script>
+<div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
+<div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
+<section class="carte-menu-localisation carte-live-modal">
+<div class="entete-menu-localisation"><div><b>Position en direct</b><small id="sousTitreCarteLive">Actualisation automatique toutes les 10 s</small></div><button type="button" onclick="fermerCarteTempsReel()" aria-label="Fermer">✕</button></div>
+<div id="conteneurCarteLive" class="conteneur-carte-live"></div>
+<div id="infosCarteLive" class="infos-carte-live"></div>
+</section>
+</div>
+</body>
+</html>

@@ -1,0 +1,2901 @@
+// ===== IVOIRECHAT - application avec communications Supabase multi-appareils =====
+// Les anciennes clés globales sont conservées intactes comme sauvegarde.
+// Aucune ancienne discussion n'est attribuée automatiquement à un compte :
+// son propriétaire ne peut pas être déterminé de façon fiable sans confirmation.
+let langue = localStorage.getItem('ivoirechat-lang') || 'fr';
+let modeAuth = 'connexion', methodeAuth = 'email', methodeOublie = 'email';
+let codeReset = '', compteReset = null;
+let utilisateurs = JSON.parse(localStorage.getItem('ivoirechat-users') || '[]');
+let mesChats = [];
+let mesGroupes = [];
+let monStatut = localStorage.getItem('ivoirechat-statut') || 'enligne';
+let monNom = localStorage.getItem('ivoirechat-nom') || '';
+let discussionActive = -1, secondesAppel = 0, intervalAppel = null;
+let appelEnCours = false, appelAccepte = false, microCoupe = false, hautParleurOn = false, cameraOn = false;
+let nomAppelEnCours = 'Contact', typeAppelEnCours = 'vocal', debutAppelAccepte = 0;
+let contactsSelectionMulti = [];
+let membresSelectionGroupe = [];
+let adminsSelectionGroupe = [];
+let contactsDisponiblesCache = [];
+let mediasLocaux = [];
+let historiqueAppels = [];
+let showStories = true, showSearch = true, scrolled = false, showFab = true, dernierScroll = 0;
+let sectionMenuActive = 'chats';
+const CLE_NOTIFICATIONS = 'ivoirechat-notifications-v1';
+let notificationsLocales = [];
+function uidCompteActif(){return String(localStorage.getItem('ivoirechat-identifiant')||'').trim();}
+function cleCompte(base){const uid=uidCompteActif();return base+':'+(uid||'hors-session');}
+function lireListeCompte(base){try{const uid=uidCompteActif();const principal=uid?localStorage.getItem(base+':'+uid):null;const secours=uid?localStorage.getItem(base+'-v2:'+uid):null;const brut=principal||secours||'[]';const v=JSON.parse(brut);return Array.isArray(v)?v:[];}catch(e){console.warn('Lecture locale impossible',base,e);return [];}}
+function chargerDonneesCompte(){
+  mesChats=lireListeCompte('ivoirechat-chats').filter(c=>c&&typeof c==='object');
+  mesGroupes=lireListeCompte('ivoirechat-groupes');
+  historiqueAppels=lireListeCompte('ivoirechat-historique-appels');
+  mediasLocaux=lireListeCompte('ivoirechat-medias');
+  notificationsLocales=lireListeCompte(CLE_NOTIFICATIONS);
+  storiesLocales=lireListeCompte('ivoirechat-stories');
+  storiesArchiveLocales=lireListeCompte('ivoirechat-stories-archives');
+  monStatut=lireValeurCompte('ivoirechat-statut','enligne');
+  discussionActive=-1;
+}
+function sauvegarderListeCompte(base,valeur){try{const uid=uidCompteActif();if(!uid){console.warn('Sauvegarde ignorée : aucun compte actif',base);return false;}const brut=JSON.stringify(Array.isArray(valeur)?valeur:[]);localStorage.setItem(base+':'+uid,brut);localStorage.setItem(base+'-v2:'+uid,brut);return true;}catch(e){console.error('Sauvegarde locale impossible',base,e);return false;}}
+function lireValeurCompte(base,defaut=''){return localStorage.getItem(cleCompte(base))??defaut;}
+function sauverValeurCompte(base,valeur){localStorage.setItem(cleCompte(base),String(valeur??''));}
+const COULEURS = ['#FF6B00','#2196F3','#E91E63','#4CAF50','#9C27B0','#009688','#795548','#3F51B5','#F44336','#00BCD4'];
+const INDICATIFS = ['+225','+221','+223','+226','+227','+224','+229','+228','+233','+234','+33','+32','+41','+34','+39','+49','+44','+1','+55','+52','+509'];
+function couleurPour(nom){let s=0;for(const c of String(nom||'?'))s+=c.charCodeAt(0);return COULEURS[s%COULEURS.length];}
+function heureMaintenant(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function libelleStatut(v){return {enligne:'En ligne',occupe:'Occupé',absent:'Absent',horsligne:'Hors ligne'}[v]||'En ligne';}
+function libelleVisibilite(v){return {tous:'Tout le monde',contacts:'Mes contacts',personne:'Personne'}[v]||'Tout le monde';}
+function sauvegarderChats(){const uid=uidCompteActif();if(!uid){console.warn('Aucun compte actif : chats non sauvegardés.');return false;}mesChats.forEach(c=>{if(c)c.ownerUid=uid;});return sauvegarderListeCompte('ivoirechat-chats',mesChats);}
+function identifiantsPersonne(x){return [x.uid,x.uidLocal,x.identifiant,x.userId,x.email,x.tel,x.phone,x.numero].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);}
+function identiteChat(c){return identifiantsPersonne(c)[0]||'';}
+function identiteUtilisateur(u){return identifiantsPersonne(u)[0]||'';}
+function identitesEnCommun(a,b){const ids=new Set(identifiantsPersonne(a));return identifiantsPersonne(b).some(id=>ids.has(id));}
+function normaliserChats(){const uniques=[],alias=new Map(),owner=uidCompteActif();mesChats.forEach(c=>{if(!c||!c.nom)return;if(c.ownerUid&&owner&&c.ownerUid!==owner)return;c.ownerUid=owner||c.ownerUid||'';if(!Array.isArray(c.messages))c.messages=[];const groupe=c.estGroupe?'groupe:'+String(c.groupeId||c.nom).toLowerCase():'';const ids=identifiantsPersonne(c).map(x=>'user:'+x);const legacy='legacy-name:'+String(c.nom||'').trim().toLocaleLowerCase();let pos=groupe?alias.get(groupe):undefined;if(pos===undefined)for(const id of ids){if(alias.has(id)){pos=alias.get(id);break;}}if(pos===undefined&&!ids.length)pos=alias.get(legacy);if(pos!==undefined){const old=uniques[pos];old.messages=[...(old.messages||[]),...(c.messages||[])];old.nonLus=Math.max(Number(old.nonLus)||0,Number(c.nonLus)||0);if((c.updatedAt||0)>(old.updatedAt||0)){old.dernier=c.dernier;old.heure=c.heure;old.updatedAt=c.updatedAt;}for(const id of ids)alias.set(id,pos);if(groupe)alias.set(groupe,pos);}else{pos=uniques.length;uniques.push(c);for(const id of ids)alias.set(id,pos);if(!ids.length)alias.set(legacy,pos);if(groupe)alias.set(groupe,pos);}});mesChats=uniques;mesChats.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));sauvegarderChats();}
+function echapperHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function photoPourAvatar(c){if(c?.estNotePerso)return lireValeurCompte('ivoirechat-photo','');let photo=c?.photoURL||c?.photo||'';if(!photo&&c){const contact=utilisateurs.find(u=>identitesEnCommun(c,u));photo=contact?.photoURL||contact?.photo||'';}return photo||'';}
+function avatarHTML(c,nom,extra=''){const photo=photoPourAvatar(c);const initiales=echapperHTML((nom||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase());return `<div class="avatar ${extra}" style="background:${echapperHTML(c?.couleur||couleurPour(nom))}">${photo?`<img src="${echapperHTML(photo)}" alt="Photo de ${echapperHTML(nom||'profil')}"/>`:initiales}</div>`;}
+function appliquerAvatar(element,photo,nom,couleur){if(!element)return;element.style.background=couleur||couleurPour(nom||'?');element.replaceChildren();if(photo){const img=document.createElement('img');img.src=photo;img.alt='Photo de '+(nom||'profil');img.className='avatar-photo-affichee';element.appendChild(img);}else element.textContent=(nom||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();}
+function photoUtilisateur(u){return u?.photoURL||u?.photo||'';}
+function estMonCompteUtilisateur(u){if(!u)return false;const uid=uidCompteActif().toLowerCase();const email=String(localStorage.getItem('ivoirechat-email')||'').trim().toLowerCase();const tel=String(localStorage.getItem('ivoirechat-tel')||'').replace(/\D/g,'');const uids=[u.uidLocal,u.uid,u.identifiant,u.userId].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);const emails=[u.email,u.emailLower].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);const tels=[u.tel,u.phone,u.numero].map(v=>String(v||'').replace(/\D/g,'')).filter(Boolean);return (!!uid&&uids.includes(uid))||(!!email&&emails.includes(email))||(!!tel&&tels.includes(tel));}
+function contactsSelectionnables(){return utilisateurs.map((u,i)=>({u,i})).filter(({u})=>!estMonCompteUtilisateur(u)&&(u.email||u.tel||u.uidLocal||u.uid));}
+function actualiserPhotoDansContacts(photo){const compte=utilisateurs.find(u=>estMonCompteUtilisateur(u));if(compte){compte.photoURL=photo||'';compte.photo=photo||'';localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}mesChats.forEach(c=>{if(c.estNotePerso)c.photoURL=photo||'';});sauvegarderChats();}
+function lireValeurCompteParUid(cle,uid,def=''){if(!uid)return def;const v=localStorage.getItem(cle+':'+uid);return v===null?def:v;}
+function statutCompte(u){if(!u)return 'horsligne';const uid=String(u.uidLocal||u.uid||'').trim();return u.statut||lireValeurCompteParUid('ivoirechat-statut',uid,'enligne')||'enligne';}
+function bioCompte(u){if(!u)return '';const uid=String(u.uidLocal||u.uid||'').trim();return u.bio!==undefined&&u.bio!==''?u.bio:lireValeurCompteParUid('ivoirechat-bio',uid,'');}
+function trouverComptePourChat(c){if(!c||c.estGroupe)return null;if(c.estNotePerso)return compteLocalActuel();const cIds=[c.uidDestinataire,c.uid,c.uidLocal,c.identifiant].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);const cEmail=String(c.email||'').trim().toLowerCase();const cTel=numeroComparable(c.tel||c.phone||'');let u=utilisateurs.find(x=>{if(estMonCompteUtilisateur(x))return false;const xIds=[x.uidLocal,x.uid,x.identifiant].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);if(cIds.length&&xIds.some(id=>cIds.includes(id)))return true;if(cEmail&&String(x.email||'').trim().toLowerCase()===cEmail)return true;if(cTel&&numeroComparable(x.tel||x.phone||'')===cTel)return true;return false;});if(!u&&c.nom){const nomLow=c.nom.trim().toLowerCase();const cands=utilisateurs.filter(x=>!estMonCompteUtilisateur(x)&&String(x.nom||'').trim().toLowerCase()===nomLow);if(cands.length===1)u=cands[0];}return u||null;}
+function synchroniserProfilDansUsers(extra={}){const compte=utilisateurs.find(u=>estMonCompteUtilisateur(u));if(!compte)return;compte.privacySettings=lirePreferences();if(monNom)compte.nom=monNom;compte.statut=extra.statut!==undefined?extra.statut:lireValeurCompte('ivoirechat-statut',monStatut||'enligne');compte.bio=extra.bio!==undefined?extra.bio:lireValeurCompte('ivoirechat-bio','');compte.pseudo=extra.pseudo!==undefined?extra.pseudo:lireValeurCompte('ivoirechat-pseudo',genererPseudoLocal(compte.nom||'IvoireChat'));if(extra.codeInvitation)compte.codeInvitation=extra.codeInvitation;else if(!compte.codeInvitation){const uid=String(compte.uidLocal||uidCompteActif()||'').trim();if(uid)compte.codeInvitation=lireValeurCompteParUid('ivoirechat-code-invitation',uid,'')||('IVC-'+uid.replace(/[^a-z0-9]/gi,'').slice(-9).toUpperCase());}localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}
+function trouverDoublonIdentifiant({email='',tel='',uidLocal='',exclureCompte=null}){const em=String(email||'').trim().toLowerCase();const tl=numeroComparable(tel||'');const ul=String(uidLocal||'').trim().toLowerCase();for(const u of utilisateurs){if(exclureCompte&&(u===exclureCompte||(u.uidLocal&&exclureCompte.uidLocal&&u.uidLocal===exclureCompte.uidLocal)))continue;if(em&&String(u.email||'').trim().toLowerCase()===em)return 'Cette adresse e-mail est déjà associée à un autre compte IvoireChat.';if(tl&&numeroComparable(u.tel||u.phone||'')===tl)return 'Ce numéro de téléphone est déjà associé à un autre compte IvoireChat.';if(ul&&String(u.uidLocal||'').trim().toLowerCase()===ul)return 'Cet identifiant IvoireChat est déjà utilisé par un autre compte.';}return '';}
+
+
+function genererIdentifiantLocal(){return 'ivc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
+function separerTel(telComplet){telComplet=String(telComplet||'');for(const ind of INDICATIFS){if(telComplet.startsWith(ind))return {indicatif:ind,numero:telComplet.slice(ind.length)};}return {indicatif:'+225',numero:telComplet};}
+setTimeout(function(){var s=document.getElementById('splash');var l=document.getElementById('login');if(s)s.classList.remove('actif');if(l)l.classList.add('actif');},2000);
+function changerLangue(l){langue=['fr','en','es'].includes(l)?l:'fr';localStorage.setItem('ivoirechat-lang',langue);document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('actif',b.textContent.trim()==={fr:'Français',en:'English',es:'Español'}[langue]));appliquerLangue();}
+function appliquerLangue(){const d={fr:{welcome:'Bienvenue sur IvoireChat',login:'Se Connecter',signup:"S'inscrire"},en:{welcome:'Welcome to IvoireChat',login:'Log in',signup:'Sign up'},es:{welcome:'Bienvenido a IvoireChat',login:'Iniciar sesión',signup:'Registrarse'}}[langue];const w=document.querySelector('#login h2');if(w)w.textContent=d.welcome;const a=document.getElementById('btnAction');if(a)a.textContent=modeAuth==='connexion'?d.login:d.signup;}
+function basculerAuth(mode){modeAuth=mode;const c=document.getElementById('btnConnexion'),i=document.getElementById('btnInscription');if(c)c.classList.toggle('actif',mode==='connexion');if(i)i.classList.toggle('actif',mode==='inscription');const a=document.getElementById('btnAction');if(a)a.textContent=mode==='connexion'?'Se Connecter':"S'inscrire";const g=document.getElementById('texteGoogle');if(g)g.textContent=mode==='connexion'?'Continuer avec Google':"S'inscrire avec Google";const mc=document.getElementById('mdpConfirm');if(mc)mc.style.display=mode==='inscription'?'block':'none';const bn=document.getElementById('blocNom');if(bn)bn.style.display=mode==='inscription'?'block':'none';const cn=document.getElementById('nomUser');if(cn)cn.style.display=mode==='inscription'?'block':'none';const tb=document.getElementById('texteBas');if(tb)tb.innerHTML=mode==='connexion'?'Pas encore de compte ? <b onclick="basculerAuth(\'inscription\')">Inscris-toi</b>':'Déjà un compte ? <b onclick="basculerAuth(\'connexion\')">Connecte-toi</b>';basculerMethode(methodeAuth);appliquerLangue();}
+function basculerMethode(m){methodeAuth=m;const e=document.getElementById('btnEmail'),t=document.getElementById('btnTel');if(e)e.classList.toggle('actif',m==='email');if(t)t.classList.toggle('actif',m==='tel');const be=document.getElementById('blocEmail'),bt=document.getElementById('blocTel'),info=document.getElementById('infoMethode');if(be)be.style.display=m==='email'?'block':'none';if(bt)bt.style.display=m==='tel'?'block':'none';if(info)info.textContent=m==='email'?'Connecte-toi avec ton e-mail et ton mot de passe.':'La connexion par SMS est prévue, mais elle n’est pas encore activée.';const sms=document.getElementById('smsIndisponible');if(sms)sms.hidden=m!=='tel';}
+function changerPays(){const s=document.getElementById('indicatif'),a=document.getElementById('apercuTel');if(s&&a)a.textContent='Ton numéro : '+s.value+' ...';}
+function normaliserTel(){const ind=document.getElementById('indicatif')?.value||'+225';let t=(document.getElementById('telUser')?.value||'').replace(/[\s()-]/g,'');if(t.startsWith(ind))t=t.slice(ind.length);if(t.startsWith('0'))t=t.slice(1);return ind+t;}
+function afficherMessageAuth(message, type='erreur'){
+  let zone=document.getElementById('ivoireAuthNotice');
+  if(!zone){zone=document.createElement('div');zone.id='ivoireAuthNotice';zone.className='ivoire-auth-notice';zone.setAttribute('role','status');document.body.appendChild(zone);}
+  zone.textContent=message;zone.dataset.type=type;zone.classList.add('visible');
+}
+function finaliserSessionSupabase(user, nomSaisi=''){
+  const uid=String(user.uid);const email=String(user.email||'').toLowerCase();const nom=nomSaisi||user.displayName||email.split('@')[0]||'Utilisateur';
+  let compte=utilisateurs.find(u=>u.uid===uid);
+  if(!compte){compte={uid,uidLocal:uid,nom,email,tel:'',statut:'enligne',bio:'',photoURL:user.photoURL||''};utilisateurs.push(compte);}
+  else{compte.nom=nom;compte.email=email;compte.photoURL=user.photoURL||compte.photoURL||'';}
+  localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));
+  monNom=nom;localStorage.setItem('ivoirechat-nom',nom);localStorage.setItem('ivoirechat-email',email);localStorage.setItem('ivoirechat-identifiant',uid);
+  localStorage.setItem('ivoirechat-supabase-uid',uid);
+  chargerDonneesCompte();normaliserChats();afficherStories();synchroniserProfilDansUsers();
+  document.getElementById('login')?.classList.remove('actif');document.getElementById('app')?.classList.add('actif');
+  chargerProfil();afficherChats();afficherGroupes();afficherListeContacts();afficherHistoriqueAppels();afficherMedias();aller('chats');
+  afficherMessageAuth('Connexion établie. Chargement des données IvoireChat…','info');
+}
+async function entrer(){
+  const nom=(document.getElementById('nomUser')?.value||'').trim();
+  const email=(document.getElementById('emailUser')?.value||'').trim().toLowerCase();
+  const mdp=document.getElementById('mdpUser')?.value||'';
+  const conf=document.getElementById('mdpConfirm')?.value||'';
+  if(methodeAuth==='tel'){afficherMessageAuth('La connexion par téléphone nécessite encore son écran de vérification SMS. Utilise provisoirement e-mail ou Google.');return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){afficherMessageAuth('Entre une adresse e-mail valide.');return;}
+  if(mdp.length<6){afficherMessageAuth('Le mot de passe doit contenir au moins 6 caractères.');return;}
+  if(modeAuth==='inscription'&&!nom){afficherMessageAuth('Entre ton nom complet.');return;}
+  if(modeAuth==='inscription'&&mdp!==conf){afficherMessageAuth('La confirmation du mot de passe ne correspond pas.');return;}
+  const fb=window.ivoireSupabase;
+  if(!fb?.ready){afficherMessageAuth('Supabase est en cours de chargement. Patiente quelques secondes puis réessaie.');return;}
+  const bouton=document.getElementById('btnAction');if(bouton){bouton.disabled=true;bouton.textContent='Connexion…';}
+  try{
+    const result=modeAuth==='inscription'?await fb.creerCompte(email,mdp,nom):await fb.connecter(email,mdp);
+    finaliserSessionSupabase(result.user,result.displayName||nom);
+  }catch(error){afficherMessageAuth(fb.messageErreur(error));}
+  finally{if(bouton){bouton.disabled=false;bouton.textContent=modeAuth==='connexion'?'Se Connecter':"S'inscrire";}}
+}
+async function continuerGoogle(){
+  const fb=window.ivoireSupabase;if(!fb?.ready){afficherMessageAuth('Supabase est en cours de chargement. Réessaie dans quelques secondes.');return;}
+  const bouton=document.querySelector('[onclick="continuerGoogle()"]');if(bouton)bouton.disabled=true;
+  try{const result=await fb.connecterGoogle();finaliserSessionSupabase(result.user,result.displayName);}
+  catch(error){afficherMessageAuth(fb.messageErreur(error));}
+  finally{if(bouton)bouton.disabled=false;}
+}
+function ouvrirOublie(){document.getElementById('popupOublie')?.classList.remove('cache');document.getElementById('etapeEnvoi').style.display='block';document.getElementById('etapeCode').style.display='none';}
+function fermerOublie(){document.getElementById('popupOublie')?.classList.add('cache');}
+function basculerOublie(m){methodeOublie=m;document.getElementById('btnOublieEmail')?.classList.toggle('actif',m==='email');document.getElementById('btnOublieTel')?.classList.toggle('actif',m==='tel');document.getElementById('oublieBlocEmail').style.display=m==='email'?'block':'none';document.getElementById('oublieBlocTel').style.display=m==='tel'?'block':'none';}
+async function envoyerCodeReset(){
+  if(methodeOublie!=='email'){afficherMessageAuth('La récupération par SMS est bientôt disponible. Aucun SMS ne sera envoyé pour le moment.');return;}
+  const email=(document.getElementById('oublieEmail')?.value||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){afficherMessageAuth('Entre une adresse e-mail valide.');return;}
+  const fb=window.ivoireSupabase;if(!fb?.ready){afficherMessageAuth('Supabase est en cours de chargement.');return;}
+  try{await fb.reinitialiserMotDePasse(email);fermerOublie();afficherMessageAuth('Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d’être envoyé.','succes');}
+  catch(error){afficherMessageAuth(fb.messageErreur(error));}
+}
+function validerCodeReset(){afficherMessageAuth('La réinitialisation se fait avec le lien envoyé par Supabase à ton adresse e-mail.');}
+// ===== MODIFIER E-MAIL / NUMERO : 2 ETAPES =====
+let typeModifEnCours='email', methodeModifEnCours='sms', codeModifEnCours='';
+function compteLocalActuel(){const uid=uidCompteActif().toLowerCase();const email=(localStorage.getItem('ivoirechat-email')||'').trim().toLowerCase();const tel=numeroComparable(localStorage.getItem('ivoirechat-tel')||'');return utilisateurs.find(u=>(uid&&String(u.uidLocal||'').trim().toLowerCase()===uid)||(email&&String(u.email||'').trim().toLowerCase()===email)||(tel&&numeroComparable(u.tel||'')===tel))||null;}
+function ouvrirModifierContact(type){typeModifEnCours=type==='tel'?'tel':'email';methodeModifEnCours='sms';codeModifEnCours='';const t=document.getElementById('titreModifierContact');if(t)t.textContent=typeModifEnCours==='tel'?'Modifier mon numéro':'Modifier mon e-mail';const s=document.getElementById('sousTitreModifierContact');if(s)s.textContent='Vérification en 2 étapes : mot de passe, puis code.';document.getElementById('modifEtape1').style.display='block';document.getElementById('modifEtape2').style.display='none';document.getElementById('modifEtape3').style.display='none';const m=document.getElementById('modifMdpActuel');if(m)m.value='';const c=document.getElementById('codeModif');if(c)c.value='';document.getElementById('popupModifierContact')?.classList.remove('cache');}
+function fermerModifierContact(){document.getElementById('popupModifierContact')?.classList.add('cache');}
+async function verifierMdpModifier(){const val=(document.getElementById('nouveauContactVal')?.value||'').trim();if(!val||!val.includes('@')){afficherMessageAuth('Saisis une nouvelle adresse e-mail valide.');return;}try{await window.ivoireSupabase.modifierEmail(val);afficherMessageAuth('Un lien de confirmation a été envoyé à '+val,'succes');fermerModifierContact();}catch(e){afficherMessageAuth(window.ivoireSupabase?.messageErreur?.(e)||e?.message||'Modification impossible.');}}
+function choisirMethodeModif(m){methodeModifEnCours=m==='gmail'?'gmail':'sms';document.getElementById('btnModifSms')?.classList.toggle('actif',methodeModifEnCours==='sms');document.getElementById('btnModifGmail')?.classList.toggle('actif',methodeModifEnCours==='gmail');const tx=document.getElementById('texteCodeModif');if(tx&&codeModifEnCours)tx.textContent='Code de démonstration ('+(methodeModifEnCours==='sms'?'SMS':'Gmail')+') : '+codeModifEnCours+' — Envoi réel à venir avec Firebase.';}
+function verifierCodeModifier(){verifierMdpModifier();}
+function enregistrerNouvelleValeur(){verifierMdpModifier();}
+// ===== NAVIGATION =====
+let pageAvantNotifications='chats';
+function retourNotifications(){aller(pageAvantNotifications||'chats');}
+function aller(page){
+ if(page==='notifications'){const active=document.querySelector('.page.actif');if(active&&active.id!=='page-notifications')pageAvantNotifications=active.id.replace('page-','');}
+ if(['chats','contacts','appels','profil'].includes(page))sectionMenuActive=page;
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('actif'));
+ const c=document.getElementById('page-'+page);if(c)c.classList.add('actif');
+ document.querySelectorAll('#navBas button').forEach(b=>b.classList.remove('nav-actif'));
+ const map={chats:0,contacts:1,appels:2,profil:3,discussion:0,notifications:0,groupes:0};
+ const btns=document.querySelectorAll('#navBas button');if(btns[map[page]||0])btns[map[page]||0].classList.add('nav-actif');
+ const app=document.getElementById('app');
+ if(app){app.classList.toggle('en-discussion',page==='discussion');app.classList.toggle('en-notifications',page==='notifications');}
+ document.body.classList.toggle('en-discussion',page==='discussion');
+ document.body.classList.toggle('en-notifications',page==='notifications');
+ fermerMenuPrincipal();fermerMenuPlus();showStories=true;showSearch=true;scrolled=false;showFab=true;appliquerScrollUI();
+ if(page==='appels')afficherHistoriqueAppels();
+ if(page==='notifications')afficherNotifications();
+ if(page==='profil'){chargerProfil();fermerRubriqueProfil();}
+}
+function ouvrirMenu3Points(){fermerMenuNouveauChat();fermerMenuContactsPlus();const m=document.getElementById('menuPrincipal');if(!m)return;const dejaOuvert=!m.classList.contains('cache');m.classList.toggle('cache');if(dejaOuvert)return;m.querySelectorAll('[data-menu-section]').forEach(el=>el.classList.toggle('cache',el.dataset.menuSection!==sectionMenuActive));}
+function fermerMenuPrincipal(){document.getElementById('menuPrincipal')?.classList.add('cache');}
+let filtreChatsActif='tous';
+function reinitialiserFiltreChats(){filtreChatsActif='tous';afficherChats();}
+function toutMarquerChatsLus(){mesChats.forEach(c=>{c.nonLus=0;});sauvegarderChats();afficherChats();}
+function actionMenuPrincipal(action){fermerMenuPrincipal();switch(action){
+case 'chats-archives':afficherArchives();break;
+case 'chats-favoris':ouvrirMessagesFavoris();break;
+case 'chats-nonlus':filtreChatsActif=(filtreChatsActif==='nonlus'?'tous':'nonlus');afficherChats();break;
+case 'chats-tout-lus':toutMarquerChatsLus();break;
+case 'contacts-actualiser':demanderContacts();break;
+case 'contacts-qrcode':ouvrirMonQRCode();break;
+case 'contacts-bloques':aller('profil');ouvrirRubriqueProfil('bloques');break;
+case 'contacts-gerer':ajouterContactManuel();break;
+case 'contacts-inviter':inviterAmi();break;
+case 'appels-historique':afficherHistoriqueAppels();document.getElementById('page-appels')?.scrollIntoView?.({block:'start'});break;
+case 'appels-manques':afficherAppelsManques();break;
+case 'appels-confidentialite':aller('profil');ouvrirRubriqueProfil('confidentialite');break;
+case 'appels-effacer':if(confirm('Effacer tout l’historique des appels de ce compte sur cet appareil ?')){historiqueAppels=[];sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);afficherHistoriqueAppels();alert('Historique des appels effacé.');}break;
+case 'profil-deconnexion':deconnexion();break;
+}}
+function afficherAppelsManques(){const l=document.getElementById('listeHistoriqueAppels');if(!l)return;const manques=(historiqueAppels||[]).filter(a=>a.type==='Manqué');const barre='<div class="bandeau-appels-manques"><span>Filtre : <b>Appels manqués</b></span><button type="button" onclick="afficherHistoriqueAppels()">Tous les appels</button></div>';if(!manques.length){l.innerHTML=barre+'<p class="appel-vide">Aucun appel manqué pour le moment.</p>';return;}l.innerHTML=barre+manques.map(a=>{const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a);const contact=utilisateurs.find(u=>(u.nom||'').toLowerCase()===nom.toLowerCase());return `<div class="ligne-appel"><div class="wrap-avatar-appel">${avatarHTML(contact||{},nom)}<div class="icone-type-appel manque"><span class="material-icons">call_missed</span></div></div><div class="infos-appel"><b>${echapperHTML(nom)}</b><small>${a.kind==='video'?'Vidéo':'Vocal'} • Manqué • ${echapperHTML(a.heure||'')}</small></div><div class="actions-appel"><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'vocal')"><span class="material-icons">call</span></button><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'video')"><span class="material-icons">videocam</span></button></div></div>`;}).join('');const la=document.getElementById('listeAppels');if(la)la.innerHTML='';}
+
+function ouvrirMenuDiscussion(){ouvrirMenuContextuel('discussion');}
+function focusRecherche(){const inp=document.querySelector('.page.actif .barre-recherche input');if(inp)inp.focus();}
+function appliquerScrollUI(){document.querySelectorAll('.wrap-recherche').forEach(w=>w.classList.toggle('cache-recherche',!showSearch));document.getElementById('storiesRow')?.classList.toggle('cache-stories',!showStories);document.getElementById('btnLoupe')?.classList.toggle('cache',!scrolled);document.querySelectorAll('.fab').forEach(f=>f.classList.toggle('cache-fab',!showFab));}
+function gererScroll(el){const offset=el.scrollTop;const delta=offset-dernierScroll;if(Math.abs(delta)<8)return;if(delta>0&&offset>80){showFab=false;showStories=false;}else if(delta<0){showFab=true;showStories=true;}showSearch=offset<=5;scrolled=offset>80;appliquerScrollUI();dernierScroll=offset;}
+// ===== NOTIFICATIONS =====
+function sauverNotifications(){sauvegarderListeCompte(CLE_NOTIFICATIONS,notificationsLocales.slice(0,100));}
+function ajouterNotification(type,titre,texte){const p=lirePreferences();if((type==='message'&&!p.notifMessages)||(type==='groupe'&&!p.notifGroupes)||(type==='appel'&&!p.notifAppels))return;notificationsLocales.unshift({id:'notif-'+genererIdentifiantLocal(),type,titre:String(titre||'Activité').slice(0,90),texte:String(texte||'').slice(0,180),date:Date.now(),lue:false});notificationsLocales=notificationsLocales.slice(0,100);sauverNotifications();mettreCompteurNotifications();}
+function mettreCompteurNotifications(){const b=document.getElementById('badgeNotifications');if(!b)return;const n=notificationsLocales.filter(x=>!x.lue).length;b.textContent=n>99?'99+':String(n);b.classList.toggle('cache',n===0);}
+function groupeDateNotification(ts){
+ const d=new Date(Number(ts)||Date.now()),now=new Date();
+ const debut=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+ const diff=Math.floor((debut(now)-debut(d))/86400000);
+ if(diff===0)return 'Aujourd’hui';if(diff===1)return 'Hier';if(diff<7)return 'Cette semaine';return 'Plus anciennes';
+}
+function iconeNotification(type){
+ const paths={
+  appel:'<path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/>',
+  message:'<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3V6a2 2 0 0 1 2-2z"/>',
+  groupe:'<path d="M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-3 0-6 1.5-6 3.5V20h12v-2.5C14 15.5 11 14 8 14zm8-3a3 3 0 1 0-2.8-4 4 4 0 0 1 0 8A3 3 0 0 0 16 11zm0 3c-.5 0-1 .03-1.5.1 1.5.8 2.5 1.9 2.5 3.4V20h5v-2.5c0-2-3-3.5-6-3.5z"/>'
+ };
+ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[type]||paths.message)+'</svg>';
+}
+function afficherNotifications(){
+ const l=document.getElementById('listeNotifications');if(!l)return;l.replaceChildren();
+ if(!notificationsLocales.length){const p=document.createElement('p');p.className='vide';p.textContent='Aucune notification pour le moment.';l.appendChild(p);mettreCompteurNotifications();return;}
+ const groupes=new Map();
+ notificationsLocales.forEach(n=>{const g=groupeDateNotification(n.date);if(!groupes.has(g))groupes.set(g,[]);groupes.get(g).push(n);});
+ ['Aujourd’hui','Hier','Cette semaine','Plus anciennes'].forEach(g=>{
+  const items=groupes.get(g);if(!items||!items.length)return;
+  const section=document.createElement('section');section.className='groupe-notifications';
+  const titre=document.createElement('h4');titre.textContent=g;section.appendChild(titre);
+  items.forEach(n=>{
+   const c=document.createElement('article');c.className='carte-notification'+(n.lue?' lue':'')+' type-'+(n.type||'message');
+   const ic=document.createElement('span');ic.className='icone-notification';ic.innerHTML=iconeNotification(n.type);
+   const contenu=document.createElement('div');contenu.className='contenu-notification';
+   const entete=document.createElement('div');entete.className='entete-carte-notification';
+   const t=document.createElement('b');t.textContent=n.titre;
+   const point=document.createElement('i');point.className='indicateur-non-lue';point.setAttribute('aria-label',n.lue?'Lue':'Non lue');if(n.lue)point.hidden=true;
+   entete.append(t,point);
+   const tx=document.createElement('p');tx.textContent=n.texte;
+   const d=document.createElement('small');d.textContent=new Date(n.date).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+   contenu.append(entete,tx,d);
+   const actions=document.createElement('div');actions.className='actions-notification';
+   const li=document.createElement('button');li.textContent=n.lue?'Lue':'Marquer comme lue';li.disabled=!!n.lue;
+   li.onclick=()=>{n.lue=true;sauverNotifications();afficherNotifications();};
+   const sup=document.createElement('button');sup.textContent='Supprimer';
+   sup.onclick=()=>{notificationsLocales=notificationsLocales.filter(x=>x.id!==n.id);sauverNotifications();afficherNotifications();};
+   actions.append(li,sup);c.append(ic,contenu,actions);section.appendChild(c);
+  });
+  l.appendChild(section);
+ });
+ mettreCompteurNotifications();
+}
+function toutMarquerNotificationsLues(){notificationsLocales.forEach(n=>n.lue=true);sauverNotifications();afficherNotifications();}
+function supprimerToutesNotifications(){if(!notificationsLocales.length)return;if(!confirm('Effacer toutes les notifications de cet appareil ?'))return;notificationsLocales=[];sauverNotifications();afficherNotifications();}
+// ===== CHATS =====
+function afficherChats(){
+ assurerDiscussionPersonnelle();
+ const liste=document.getElementById('listeChats');if(!liste)return;normaliserChats();synchroniserGroupesDansChats();sauvegarderChats();
+ const bandeau=document.getElementById('bandeauFiltreChats');if(bandeau)bandeau.classList.toggle('cache',filtreChatsActif!=='nonlus');
+ const items=mesChats.map((c,i)=>({c,i})).filter(x=>!x.c.archive&&(filtreChatsActif!=='nonlus'||Number(x.c.nonLus)>0));
+ const vide=document.getElementById('chatsVide');if(vide)vide.style.display=items.length?'none':'block';
+ liste.innerHTML=items.sort((a,b)=>Number(!!b.c.estDiscussionPersonnelle)-Number(!!a.c.estDiscussionPersonnelle)||(Number(!!b.c.epingle)-Number(!!a.c.epingle))||(Number(b.c.updatedAt)||0)-(Number(a.c.updatedAt)||0)).map(({c,i})=>{const nom=c.estDiscussionPersonnelle?'Vous':(c.nom||'Contact'),dernier=c.dernier||'',heure=c.heure||'',nonLus=Number(c.nonLus)||0;
+ if(c.archive)return '';const contenu=c.dernierType==='photo'?'Photo':c.dernierType==='video'?'Vidéo':dernier;
+ const statut=c.estGroupe?'':(c.dernierMoi?'<span class="etat-message" title="Message enregistré sur cet appareil">✓✓</span>':'');
+ return `<div class="chat ${nonLus?'chat-non-lu':''} ${c.epingle&&!c.estDiscussionPersonnelle?'chat-epingle':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,nom)}<div class="chat-infos"><b>${echapperHTML(nom)}${c.epingle&&!c.estDiscussionPersonnelle?'<svg class="chat-pin-svg" viewBox="0 0 24 24" role="img" aria-label="Discussion épinglée"><path d="m16 3 5 5-4 1-3 4v4l-2 2-2-6-6-6 2-2 6 6h4l4-3z"/></svg>':''}</b><small>${c.dernierType==='photo'?'<span class="material-icons mini-media">photo</span>':c.dernierType==='video'?'<span class="material-icons mini-media">videocam</span>':''}${echapperHTML(contenu)}</small></div><div class="chat-droite"><div class="heure ${nonLus?'orange':''}">${echapperHTML(heure)}</div>${nonLus?`<span class="badge-nb">${nonLus}</span>`:statut}</div></div>`;
+ }).join('');
+}
+function rechercherChats(txt){const t=(txt||'').toLowerCase();const liste=document.getElementById('listeChats');if(!liste)return;const f=mesChats.map((c,i)=>({c,i})).filter(x=>(x.c.nom||'').toLowerCase().includes(t)||(x.c.dernier||'').toLowerCase().includes(t));liste.innerHTML=f.filter(x=>!x.c.archive).map(({c,i})=>`<div class="chat ${c.nonLus?'chat-non-lu':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,c.nom||'Contact')}<div class="chat-infos"><b>${echapperHTML(c.nom||'Contact')}</b><small>${echapperHTML(c.dernier||'')}</small></div><div class="chat-droite"><div class="heure">${echapperHTML(c.heure||'')}</div>${c.nonLus?`<span class="badge-nb">${c.nonLus}</span>`:''}</div></div>`).join('');}
+function trouverDiscussionPourUtilisateur(u){return mesChats.findIndex(c=>!c.estGroupe&&identitesEnCommun(c,u));}
+function ouvrirDiscussionParNom(nom,creer=true,utilisateur=null){let idx=utilisateur?trouverDiscussionPourUtilisateur(utilisateur):-1;if(idx<0&&!utilisateur)idx=mesChats.findIndex(c=>!c.estGroupe&&(c.nom||'').toLocaleLowerCase()===String(nom||'').toLocaleLowerCase());if(idx<0&&creer){const compte=utilisateur||{};const uid=identiteUtilisateur(compte);const existant=uid?mesChats.findIndex(c=>!c.estGroupe&&identiteChat(c)===uid):-1;if(existant>=0)idx=existant;else{const nouveau={id:'chat-'+genererIdentifiantLocal(),nom:nom||compte.nom||'Contact',ownerUid:uidCompteActif(),uid:compte.uidLocal||compte.uid||'',uidLocal:compte.uidLocal||'',email:String(compte.email||'').toLowerCase(),tel:compte.tel||'',dernier:'',heure:'',updatedAt:Date.now(),nonLus:0,couleur:compte.couleur||couleurPour(nom),photoURL:compte.photoURL||'',messages:[]};mesChats.unshift(nouveau);sauvegarderChats();idx=0;}}if(idx>=0)ouvrirDiscussion(idx);}
+function ouvrirDiscussion(i){const c=mesChats[i];if(c?.bloque){alert('Ce contact est bloqué. Débloque-le pour reprendre la discussion.');return;}if(!c|| (c.ownerUid&&c.ownerUid!==uidCompteActif())){alert('Cette discussion n’appartient pas à ce compte.');return;}discussionActive=i;c.nonLus=0;sauvegarderChats();afficherChats();const nom=c.nom||'Contact';document.getElementById('nomDisc').textContent=nom;const av=document.getElementById('avatarDisc');if(av)appliquerAvatar(av,photoPourAvatar(c),nom,c.couleur||couleurPour(nom));const compteDest=trouverComptePourChat(c);const statutReel=compteDest?statutCompte(compteDest):(c.statut||'horsligne');const stEl=document.getElementById('statutDisc');if(stEl){stEl.textContent=libelleStatut(statutReel);stEl.className='statut-'+(statutReel||'enligne');}afficherMessages();aller('discussion');}
+function assurerDiscussionPersonnelle(){const uid=uidCompteActif();if(!uid)return;let c=mesChats.find(x=>x.estDiscussionPersonnelle&&x.ownerUid===uid);if(!c){c={nom:'Vous',ownerUid:uid,uid:'self-chat:'+uid,estDiscussionPersonnelle:true,dernier:'Message à vous-même',heure:'',updatedAt:Date.now(),nonLus:0,couleur:'#0b5d3b',photoURL:lireValeurCompte('ivoirechat-photo',''),messages:[]};mesChats.unshift(c);}c.nom='Vous';c.photoURL=lireValeurCompte('ivoirechat-photo','')||c.photoURL||'';c.epingle=false;}
+function ouvrirMessageMoiMeme(){ouvrirEspaceNotes();}
+const CLE_NOTES_PERSO='ivoirechat-notes-personnelles-v1';let notePersoEnEdition=null;
+function lireNotesPerso(){try{return JSON.parse(lireValeurCompte(CLE_NOTES_PERSO,'[]'))||[];}catch(e){return [];}}
+function ouvrirEspaceNotes(){const z=document.getElementById('espaceNotes');if(!z)return;z.classList.remove('cache');afficherNotesPerso('');}
+function fermerEspaceNotes(){document.getElementById('espaceNotes')?.classList.add('cache');notePersoEnEdition=null;}
+function enregistrerNotePerso(){const titre=document.getElementById('titreNotePerso'),texte=document.getElementById('texteNotePerso'),cat=document.getElementById('categorieNotePerso'),etat=document.getElementById('etatNotePerso');const contenu=(texte?.value||'').trim();if(!contenu){if(etat)etat.textContent='Ajoute un contenu avant d’enregistrer.';return;}const notes=lireNotesPerso();const n={id:notePersoEnEdition||('note-'+Date.now()),titre:(titre?.value||'').trim()||'Sans titre',texte:contenu,categorie:cat?.value||'Personnel',updatedAt:Date.now()};const i=notes.findIndex(x=>x.id===n.id);if(i>=0)notes[i]=n;else notes.unshift(n);sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(notes));notePersoEnEdition=null;if(titre)titre.value='';if(texte)texte.value='';if(etat)etat.textContent='Note enregistrée sur cet appareil.';fermerEditeurNote();ouvrirRubriquePerso('notes');afficherNotesPerso(document.getElementById('rechercheNotesPerso')?.value||'');}
+function afficherNotesPerso(terme=''){const el=document.getElementById('listeNotesPerso');if(!el)return;const t=String(terme||'').toLowerCase();const notes=lireNotesPerso().filter(n=>!n.supprime&&(n.titre+' '+n.texte+' '+n.categorie).toLowerCase().includes(t));const c=document.getElementById('compteurNotesPerso');if(c)c.textContent=notes.length+' note(s)';el.innerHTML=notes.length?notes.map(n=>`<article class="note-perso-carte"><div><span>${echapperHTML(n.categorie||'Personnel')}</span><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p></div><footer><button type="button" onclick="modifierNotePerso('${n.id}')"><span class="material-icons">edit</span> Modifier</button><button type="button" onclick="basculerFavoriNote('${n.id}')"><span class="material-icons">${n.favori?'star':'star_border'}</span> ${n.favori?'Favori':'Ajouter aux favoris'}</button><button type="button" onclick="supprimerNotePerso('${n.id}')"><span class="material-icons">delete_outline</span> Supprimer</button></footer></article>`).join(''):'<div class="notes-vide"><span class="material-icons">note_add</span><b>Aucune note trouvée</b><small>Crée ta première note avec le formulaire ci-dessus.</small></div>'; }
+function modifierNotePerso(id){const n=lireNotesPerso().find(x=>x.id===id);if(!n)return;notePersoEnEdition=id;document.getElementById('titreNotePerso').value=n.titre||'';document.getElementById('texteNotePerso').value=n.texte||'';document.getElementById('categorieNotePerso').value=n.categorie||'Personnel';document.getElementById('etatNotePerso').textContent='Modification en cours.';ouvrirEditeurNote();document.getElementById('titreNotePerso').scrollIntoView({behavior:'smooth',block:'center'});}
+function supprimerNotePerso(id){const notes=lireNotesPerso(),n=notes.find(x=>x.id===id);if(n){n.supprime=true;n.deletedAt=Date.now();sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(notes));}afficherNotesPerso(document.getElementById('rechercheNotesPerso')?.value||'');}
+
+function ouvrirMenuNouveauChat(){fermerMenuPrincipal();fermerMenuContactsPlus();const menu=document.getElementById('menuNouveauChat');if(!menu)return;menu.classList.toggle('cache');}
+function fermerMenuNouveauChat(){document.getElementById('menuNouveauChat')?.classList.add('cache');}
+function actionMenuNouveauChat(action){fermerMenuNouveauChat();if(action==='discussion')ouvrirSelectionDestinataires();else if(action==='notes')ouvrirMessageMoiMeme();else if(action==='groupe')ouvrirCreationGroupe();}
+function ouvrirSelectionDestinataires(){const el=document.getElementById('listeDestinataires');if(!el)return;contactsSelectionMulti=[];const moi=uidCompteActif();contactsDisponiblesCache=contactsSelectionnables();const recherche=document.getElementById('rechercheDestinataires');if(recherche)recherche.value='';rendreListeDestinataires('');const msg=document.getElementById('messageMulti');if(msg)msg.value='';majCompteurDestinataires();const etat=document.getElementById('etatNouvelleDiscussion');if(etat)etat.textContent='';document.getElementById('popupNouvelleDiscussion')?.classList.remove('cache');}
+function carteContactHorizontale(u,i,selectionne,fonction){const nom=u.nom||'Contact';return `<button type="button" class="contact-horizontal ${selectionne?'selectionne':''}" aria-pressed="${selectionne?'true':'false'}" aria-label="${selectionne?'Désélectionner':'Sélectionner'} ${echapperHTML(nom)}" onclick="${fonction}(${i})">${avatarHTML(u,nom,'avatar-selection-contact')}<span class="contact-horizontal-nom">${echapperHTML(nom)}</span><span class="contact-horizontal-coche" aria-hidden="true">${selectionne?'✓':''}</span></button>`;}
+function rendreListeDestinataires(terme=''){const el=document.getElementById('listeDestinataires');if(!el)return;const t=String(terme||'').toLowerCase();const liste=contactsDisponiblesCache.filter(({u})=>[u.nom,u.email,u.tel].some(v=>String(v||'').toLowerCase().includes(t)));el.innerHTML=liste.length?liste.map(({u,i})=>carteContactHorizontale(u,i,contactsSelectionMulti.includes(i),'basculerDestinataire')).join(''):'<div class="contacts-vide"><b>Aucun contact trouvé</b></div>';}
+function filtrerDestinataires(v){rendreListeDestinataires(v);}
+function majCompteurDestinataires(){const n=document.getElementById('nombreDestinataires');if(n)n.textContent=contactsSelectionMulti.length+' sélectionné(s)';}
+function basculerDestinataire(i){contactsSelectionMulti=contactsSelectionMulti.includes(i)?contactsSelectionMulti.filter(x=>x!==i):[...contactsSelectionMulti,i];rendreListeDestinataires(document.getElementById('rechercheDestinataires')?.value||'');majCompteurDestinataires();}
+function majSelectionDestinataires(input){basculerDestinataire(Number(input.value));}
+function retirerDestinataire(i){basculerDestinataire(i);}
+function fermerSelectionDestinataires(){document.getElementById('popupNouvelleDiscussion')?.classList.add('cache');}
+function envoyerAuxDestinataires(){const texte=(document.getElementById('messageMulti')?.value||'').trim();const etat=document.getElementById('etatNouvelleDiscussion');if(!contactsSelectionMulti.length){if(etat)etat.textContent='Sélectionne au moins un contact.';return;}if(!texte){if(etat)etat.textContent='Écris un message avant de l’envoyer.';return;}const cibles=contactsSelectionMulti.map(i=>utilisateurs[i]).filter(Boolean);if(!cibles.length){if(etat)etat.textContent='Aucun destinataire valide.';return;}cibles.forEach(u=>{let idx=trouverDiscussionPourUtilisateur(u);if(idx<0){const nom=u.nom||'Contact';mesChats.unshift({nom,ownerUid:uidCompteActif(),uid:u.uidLocal||u.uid||'',email:u.email||'',tel:u.tel||'',dernier:'',heure:'',updatedAt:Date.now(),nonLus:0,couleur:u.couleur||couleurPour(nom),photoURL:photoUtilisateur(u),messages:[]});idx=0;}const chat=mesChats[idx];if(!chat.messages)chat.messages=[];chat.photoURL=photoUtilisateur(u)||chat.photoURL||'';chat.messages.push({id:'msg-'+genererIdentifiantLocal(),texte,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),lu:false,envoiMultiple:true});chat.dernier=texte;chat.dernierMoi=true;chat.dernierType='texte';chat.heure=heureMaintenant();chat.updatedAt=Date.now();});sauvegarderChats();afficherChats();const m=document.getElementById('messageMulti');if(m)m.value='';fermerSelectionDestinataires();}
+function ouvrirCreationGroupe(){membresSelectionGroupe=[];adminsSelectionGroupe=[];const nom=document.getElementById('nomNouveauGroupe');if(nom)nom.value='';const desc=document.getElementById('descriptionNouveauGroupe');if(desc)desc.value='';const r=document.getElementById('rechercheMembresGroupe');if(r)r.value='';const nc=document.getElementById('nomCreateurGroupe');if(nc)nc.textContent=monNom||'Moi';rendreMembresGroupe('');actualiserAdminsGroupe();document.getElementById('popupCreationGroupe')?.classList.remove('cache');}
+function rendreMembresGroupe(terme=''){const el=document.getElementById('listeMembresGroupe');if(!el)return;const t=String(terme||'').toLowerCase();const liste=contactsSelectionnables().filter(({u})=>[u.nom,u.email,u.tel].some(v=>String(v||'').toLowerCase().includes(t)));el.innerHTML=liste.length?liste.map(({u,i})=>carteContactHorizontale(u,i,membresSelectionGroupe.includes(i),'basculerMembreGroupe')).join(''):'<div class="contacts-vide"><b>Aucun contact disponible</b><small>Les autres membres seront accessibles après configuration Firebase.</small></div>';}
+function filtrerMembresGroupe(v){rendreMembresGroupe(v);}
+function basculerMembreGroupe(i){if(membresSelectionGroupe.includes(i)){membresSelectionGroupe=membresSelectionGroupe.filter(x=>x!==i);adminsSelectionGroupe=adminsSelectionGroupe.filter(x=>x!==i);}else{membresSelectionGroupe.push(i);}rendreMembresGroupe(document.getElementById('rechercheMembresGroupe')?.value||'');actualiserAdminsGroupe();}
+function majMembreGroupe(input){basculerMembreGroupe(Number(input.value));}
+function actualiserAdminsGroupe(){const el=document.getElementById('listeAdminsGroupe');if(!el)return;const c=document.getElementById('compteurMembresGroupe');if(c)c.textContent=membresSelectionGroupe.length+' membre(s) sélectionné(s)';if(!membresSelectionGroupe.length){el.innerHTML='<small>Sélectionne d’abord les membres du groupe.</small>';return;}el.innerHTML=membresSelectionGroupe.map(i=>{const u=utilisateurs[i];if(!u)return '';return `<label class="admin-option"><input type="checkbox" value="${i}" ${adminsSelectionGroupe.includes(i)?'checked':''} onchange="majAdminGroupe(this)">${avatarHTML(u,u.nom||'Contact')}<span><b>${echapperHTML(u.nom||'Contact')}</b><small>Administrateur supplémentaire</small></span></label>`;}).join('');}
+function majAdminGroupe(input){const i=Number(input.value);if(input.checked){if(!adminsSelectionGroupe.includes(i))adminsSelectionGroupe.push(i);}else adminsSelectionGroupe=adminsSelectionGroupe.filter(x=>x!==i);}
+function fermerCreationGroupe(){document.getElementById('popupCreationGroupe')?.classList.add('cache');}
+function validerCreationGroupe(){const nom=(document.getElementById('nomNouveauGroupe')?.value||'').trim();const description=(document.getElementById('descriptionNouveauGroupe')?.value||'').trim();if(!nom){alert('Donne un nom au groupe.');return;}if(membresSelectionGroupe.length<2){alert('Sélectionne au moins deux membres pour créer ce groupe.');return;}const membres=membresSelectionGroupe.map(i=>utilisateurs[i]).filter(Boolean).map(u=>({uid:String(u.uidLocal||u.uid||''),nom:u.nom||'Contact',email:u.email||'',photoURL:photoUtilisateur(u),role:adminsSelectionGroupe.includes(utilisateurs.indexOf(u))?'admin':'membre'}));const createur={uid:uidCompteActif(),nom:monNom||'Moi',photoURL:lireValeurCompte('ivoirechat-photo',''),role:'owner'};const groupe={id:'grp-'+genererIdentifiantLocal(),ownerUid:uidCompteActif(),nom,description,membres:[createur,...membres],admins:[createur.uid,...adminsSelectionGroupe.map(i=>String(utilisateurs[i]?.uidLocal||utilisateurs[i]?.uid||''))],createurUid:createur.uid,createdAt:Date.now(),couleur:couleurPour(nom),messages:[]};mesGroupes.unshift(groupe);sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);synchroniserGroupesDansChats();sauvegarderChats();afficherChats();afficherGroupes();fermerCreationGroupe();ajouterNotification('groupe','Nouveau groupe','Le groupe '+nom+' a été créé sur cet appareil. Tu es administrateur principal.');}
+function construireStoryCardData(x){
+  return {
+    id:x.id||'',
+    auteur:x.auteur||'Contact',
+    auteurUid:x.auteurUid||'',
+    type:x.type||'texte',
+    texte:x.texte||'',
+    style:x.style?{...x.style}:null,
+    question:x.question||'',
+    options:Array.isArray(x.options)?[...x.options]:null,
+    caption:x.caption||'',
+    mediaId:x.mediaId||'',
+    expireAt:Number(x.expireAt)||0
+  };
+}
+function ouvrirStoryDepuisMessage(storyId,auteurUid){
+  if(!storyId)return;
+  const monUid=uidCompteActif();
+  const liste=lireStoriesPourUid(auteurUid||monUid).filter(s=>Number(s.expireAt)>Date.now()&&peutVoirStory(s,monUid));
+  if(liste.some(s=>s.id===storyId)){voirStory(storyId,auteurUid||monUid);}
+  else alert('Cette story a expiré ou n’est plus disponible.');
+}
+function creerElementStoryCard(sc){
+  const card=document.createElement('button');
+  card.type='button';
+  card.className='msg-story-card';
+  card.onclick=()=>ouvrirStoryDepuisMessage(sc.id,sc.auteurUid);
+  const tag=document.createElement('div');
+  tag.className='msg-story-tag';
+  tag.innerHTML='<span class="material-icons">auto_stories</span><span>Story de '+echapperHTML(sc.auteur||'Contact')+'</span>';
+  card.appendChild(tag);
+  if(sc.type==='texte'){
+    const box=document.createElement('div');
+    box.className='msg-story-texte-card';
+    box.textContent=sc.texte||'';
+    const st=sc.style||{};
+    box.style.background=typeof st.background==='string'?st.background:'#0b5d3b';
+    box.style.color=/^#[0-9a-fA-F]{6}$/.test(st.textColor||'')?st.textColor:'#ffffff';
+    box.style.fontFamily=storyFonts[st.fontFamily]||storyFonts.system;
+    card.appendChild(box);
+  }else if(sc.type==='sondage'){
+    const box=document.createElement('div');
+    box.className='msg-story-texte-card msg-story-poll-card';
+    box.innerHTML='<b>'+echapperHTML(sc.question||'Sondage')+'</b><small>'+echapperHTML((sc.options||[]).join(' · '))+'</small>';
+    card.appendChild(box);
+  }else{
+    const wrap=document.createElement('div');
+    wrap.className='msg-story-media-wrap';
+    wrap.textContent=sc.type==='video'?'Vidéo de story':'Photo de story';
+    card.appendChild(wrap);
+    if(sc.mediaId){
+      lireFichierLocal(sc.mediaId).then(rec=>{
+        if(!rec?.blob||!wrap.isConnected)return;
+        const url=URL.createObjectURL(rec.blob);
+        wrap.replaceChildren();
+        const el=document.createElement(sc.type==='video'?'video':'img');
+        el.src=url;
+        if(sc.type==='video'){el.muted=true;el.playsInline=true;el.preload='metadata';}
+        else el.alt='Story de '+(sc.auteur||'Contact');
+        wrap.appendChild(el);
+        if(sc.type==='video'){
+          const play=document.createElement('span');play.className='msg-story-play';play.innerHTML='<span class="material-icons">play_arrow</span>';
+          wrap.appendChild(play);
+        }
+      }).catch(()=>{});
+    }
+    if(sc.caption){
+      const cap=document.createElement('div');cap.className='msg-story-caption';cap.textContent=sc.caption;
+      card.appendChild(cap);
+    }
+  }
+  return card;
+}
+function cleJourDate(ts){const d=new Date(ts);if(Number.isNaN(d.getTime()))return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function libelleDateDiscussion(ts){const d=new Date(ts);if(Number.isNaN(d.getTime()))return '';const auj=new Date();const d0=new Date(auj.getFullYear(),auj.getMonth(),auj.getDate());const d1=new Date(d.getFullYear(),d.getMonth(),d.getDate());const diff=Math.round((d0-d1)/86400000);if(diff===0)return 'Aujourd’hui';if(diff===1)return 'Hier';const txt=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});return txt.charAt(0).toUpperCase()+txt.slice(1);}
+function afficherMessages(filtre=''){
+  const box=document.getElementById('messagesBox');if(!box)return;
+  box.innerHTML='';
+  const c=mesChats[discussionActive];
+  const msgs=((c&&c.messages)||[]).filter(m=>m&&((m.texte||'').trim().length>0||m.storyCard||m.mediaId||m.mediaUrl||m.location));
+  const vide=document.getElementById('messageVide');if(vide)vide.style.display=msgs.length?'none':'block';
+  const f=(filtre||'').toLowerCase();
+  let dernierJour='';
+  msgs.filter(m=>{
+    const txt=(m.texte||'').toLowerCase();
+    const scTxt=(m.storyCard?.texte||m.storyCard?.question||m.storyCard?.caption||'').toLowerCase();
+    return !f||txt.includes(f)||scTxt.includes(f);
+  }).forEach((m)=>{
+    const ts=Number(m.timestamp||m.date||0);
+    if(ts>0){const jour=cleJourDate(ts);if(jour&&jour!==dernierJour){dernierJour=jour;const sep=document.createElement('div');sep.className='separateur-date-msg';const sp=document.createElement('span');sp.textContent=libelleDateDiscussion(ts);sep.appendChild(sp);box.appendChild(sep);}}
+    if(!m.id)m.id='msg-'+genererIdentifiantLocal();
+    const d=document.createElement('div');
+    d.className='msg '+(m.moi?'envoye':'recu');
+    d.dataset.messageId=m.id;
+    if(m.storyCard)d.appendChild(creerElementStoryCard(m.storyCard));
+    if((m.texte||'').trim()&&(!m.storyCard||!m.storyOnly)){
+      const contenu=document.createElement('span');
+      contenu.className='contenu-message';
+      contenu.textContent=m.texte||'';
+      d.appendChild(contenu);
+    }
+    if(m.type==='location'&&m.location){const cartePosition=afficherCarteMessageLocalisation(m);if(cartePosition)d.appendChild(cartePosition);else{const avert=document.createElement('span');avert.className='contenu-message';avert.textContent='Position partagée (coordonnées non disponibles)';d.appendChild(avert);}}
+    if(m.mediaId&&!m.storyCard)chargerApercuMediaMessage(d,m);
+    const meta=document.createElement('span');
+    meta.className='meta-message';
+    meta.textContent=(m.moi?(c.estGroupe&&m.lecteursTotal>1?(m.lu?'✓✓ ':'✓ ')+m.lecteursLus+'/'+m.lecteursTotal+' ':(m.lu?'✓✓ ':'✓ ')):'')+(m.favori?'★ ':'')+(m.modifie?'Modifié · ':'')+(m.heure||heureMaintenant());
+    d.appendChild(meta);
+    box.appendChild(d);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function ouvrirRechercheDiscussion(){
+ const p=document.getElementById('popupRechercheDiscussion');if(!p)return;p.classList.remove('cache');
+ const r=document.getElementById('rechercheMessages');if(r){r.value='';afficherMessages('');setTimeout(()=>r.focus(),80);}
+}
+function fermerRechercheDiscussion(){
+ document.getElementById('popupRechercheDiscussion')?.classList.add('cache');
+ const r=document.getElementById('rechercheMessages');if(r){r.value='';afficherMessages('');}
+}
+function filtrerMessagesDiscussion(v){afficherMessages(v);}
+function surSaisieMessage(){const inp=document.getElementById('inputMsg');const mic=document.getElementById('btnMic'),env=document.getElementById('btnEnvoi');const aTexte=inp&&inp.value.trim().length>0;if(mic)mic.style.display=aTexte?'none':'flex';if(env)env.style.display=aTexte?'flex':'none';if(inp){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px';}}
+function envoyerMsg(){const inp=document.getElementById('inputMsg');if(!inp||!inp.value.trim())return;const texte=inp.value.trim();if(discussionActive<0||!mesChats[discussionActive]){alert('Ouvre une discussion d’abord.');return;}const c=mesChats[discussionActive];if(c.bloque){alert('Cette discussion est bloquée.');return;}if(!c.messages)c.messages=[];c.messages.push({id:'msg-'+genererIdentifiantLocal(),texte,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),lu:false});c.dernier=texte;c.dernierMoi=true;c.dernierType='texte';c.heure=heureMaintenant();c.updatedAt=Date.now();sauvegarderChats();afficherChats();afficherMessages();inp.value='';surSaisieMessage();}
+function basculerMenuPlus(){const m=document.getElementById('menuPlus');if(!m)return;m.classList.toggle('cache');}
+function fermerMenuPlus(){document.getElementById('menuPlus')?.classList.add('cache');}
+function ouvrirCamera(){fermerMenuPlus();document.getElementById('inputCamera')?.click();}
+function ouvrirGalerie(){fermerMenuPlus();document.getElementById('inputPhotoGalerie')?.click();}
+function ouvrirVideo(){fermerMenuPlus();document.getElementById('inputVideoFichier')?.click();}
+function ouvrirDoc(){fermerMenuPlus();document.getElementById('inputDocFichier')?.click();}
+function ouvrirAudio(){fermerMenuPlus();document.getElementById('inputAudioFichier')?.click();}
+function partagerContact(){fermerMenuPlus();const zone=document.getElementById('popupContactsPartage');if(!zone)return;const liste=contactsSelectionnables();zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerPartageContact()"></div><div class="carte-menu-contextuel"><div class="entete-menu-contextuel"><b>Partager un contact</b><button onclick="fermerPartageContact()">×</button></div>${liste.length?liste.map(({u,i})=>`<button class="action-contextuelle" onclick="confirmerPartageContact(${i})">${echapperHTML(u.nom||'Contact')} — ${echapperHTML(u.email||u.tel||'Compte local')}</button>`).join(''):'<p>Aucun contact enregistré à partager sur cet appareil.</p>'}</div>`;zone.classList.remove('cache');}
+function fermerPartageContact(){document.getElementById('popupContactsPartage')?.classList.add('cache');}
+function confirmerPartageContact(i){const u=utilisateurs[i];if(!u||discussionActive<0)return;const infos=[u.nom||'Contact',u.tel||'',u.email||''].filter(Boolean).join(' • ');const c=mesChats[discussionActive];if(!c.messages)c.messages=[];c.messages.push({id:'msg-'+genererIdentifiantLocal(),texte:'Contact partagé : '+infos,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),type:'contact'});c.dernier='Contact partagé : '+(u.nom||'Contact');c.dernierMoi=true;c.updatedAt=Date.now();sauvegarderChats();afficherMessages();afficherChats();fermerPartageContact();}
+function afficherArchives(){const zone=document.getElementById('popupArchives');if(!zone)return;const archives=mesChats.map((c,i)=>({c,i})).filter(x=>x.c.archive);zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerArchives()"></div><div class="carte-menu-contextuel"><div class="entete-menu-contextuel"><b>Discussions archivées</b><button onclick="fermerArchives()">×</button></div>${archives.length?archives.map(({c,i})=>`<div class="ligne-archive"><span>${echapperHTML(c.nom||'Discussion')}</span><button onclick="restaurerArchive(${i})">Restaurer</button></div>`).join(''):'<p>Aucune discussion archivée.</p>'}</div>`;zone.classList.remove('cache');}
+function fermerArchives(){document.getElementById('popupArchives')?.classList.add('cache');}
+function restaurerArchive(i){if(mesChats[i])mesChats[i].archive=false;sauvegarderChats();afficherChats();afficherArchives();}
+
+function partagerLocalisation(){
+ fermerMenuPlus();
+ if(discussionActive<0||!mesChats[discussionActive]){alert('Ouvre une discussion avant de partager ta position.');return;}
+ ouvrirOptionsLocalisation();
+}
+function ouvrirOptionsLocalisation(){
+ const zone=document.getElementById('popupLocalisation');
+ if(!zone){alert('Le panneau de localisation est indisponible.');return;}
+ zone.classList.remove('cache');
+}
+function fermerOptionsLocalisation(){document.getElementById('popupLocalisation')?.classList.add('cache');}
+function demanderPositionActuelle(){
+ fermerOptionsLocalisation();
+ if(!navigator.geolocation){alert('Ce téléphone ou ce navigateur ne prend pas en charge la géolocalisation.');return;}
+ if(!window.isSecureContext){alert('Pour protéger ta position, ouvre IvoireChat depuis une connexion sécurisée HTTPS ou localhost.');return;}
+ const bouton=document.getElementById('btnPositionActuelle');
+ if(bouton){bouton.disabled=true;bouton.textContent='Localisation en cours…';}
+ navigator.geolocation.getCurrentPosition(position=>{
+  if(bouton){bouton.disabled=false;bouton.textContent='Partager ma position actuelle';}
+  const lat=Number(position.coords.latitude),lng=Number(position.coords.longitude);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng)){alert('La position reçue est invalide. Réessaie.');return;}
+  const c=mesChats[discussionActive];if(!c){alert('Cette discussion n’est plus disponible.');return;}
+  if(!c.messages)c.messages=[];
+  const precision=Number.isFinite(position.coords.accuracy)?Math.round(position.coords.accuracy):null;
+  const msg={id:'msg-'+genererIdentifiantLocal(),texte:'Ma position actuelle',type:'location',location:{latitude:lat,longitude:lng,accuracy:precision,provider:'device',sharedAt:Date.now()},moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),lu:false};
+  c.messages.push(msg);c.dernier='📍 Position partagée';c.dernierMoi=true;c.dernierType='location';c.heure=heureMaintenant();c.updatedAt=Date.now();
+  sauvegarderChats();afficherMessages();afficherChats();
+ },error=>{
+  if(bouton){bouton.disabled=false;bouton.textContent='Partager ma position actuelle';}
+  let message='Impossible de récupérer ta position. Vérifie les réglages de localisation et réessaie.';
+  if(error&&error.code===1)message='Autorisation refusée. Autorise la localisation pour IvoireChat dans les réglages du téléphone.';
+  else if(error&&error.code===2)message='Position indisponible. Vérifie le GPS et la connexion, puis réessaie.';
+  else if(error&&error.code===3)message='La demande de localisation a expiré. Réessaie dans un endroit où le GPS capte mieux.';
+  alert(message);
+ },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
+}
+function afficherCarteMessageLocalisation(message){
+ const loc=message.location||{};
+ const lat=Number(loc.latitude),lng=Number(loc.longitude);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng))return null;
+ const carte=document.createElement('div');carte.className='carte-position-message';
+ const apercu=document.createElement('div');apercu.className='apercu-carte-position';
+ const delta=0.006, bbox=[lng-delta,lat-delta,lng+delta,lat+delta].map(v=>v.toFixed(6)).join('%2C');
+ const map=document.createElement('iframe');
+ map.title='Carte OpenStreetMap de la position partagée';
+ map.loading='lazy';map.referrerPolicy='no-referrer';
+ map.src='https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&layer=mapnik&marker='+encodeURIComponent(lat+','+lng);
+ map.style.cssText='display:block;width:100%;height:100%;border:0;';
+ apercu.appendChild(map);
+ const infos=document.createElement('div');infos.className='infos-carte-position';
+ const titre=document.createElement('b');titre.textContent='Position actuelle';
+ const coord=document.createElement('small');coord.textContent=lat.toFixed(5)+', '+lng.toFixed(5)+(loc.accuracy?' · précision ±'+loc.accuracy+' m':'');
+ const lien=document.createElement('a');lien.href='https://www.openstreetmap.org/?mlat='+encodeURIComponent(lat)+'&mlon='+encodeURIComponent(lng)+'#map=16/'+encodeURIComponent(lat)+'/'+encodeURIComponent(lng);lien.target='_blank';lien.rel='noopener noreferrer';lien.className='ouvrir-carte-position';lien.textContent='Ouvrir la carte';
+ const google=document.createElement('a');google.href='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lng);google.target='_blank';google.rel='noopener noreferrer';google.className='ouvrir-carte-position';google.textContent='Google Maps';
+ const attribution=document.createElement('small');attribution.textContent='Carte © OpenStreetMap';attribution.style.cssText='display:block;margin-top:5px;font-size:10px;opacity:.7';
+ infos.append(titre,coord,lien,google,attribution);carte.append(apercu,infos);return carte;
+}
+let watchPositionId=null, lastLiveLocSentAt=0, liveLocTimer=null;
+function activerPartagePositionTempsReel(){
+ fermerOptionsLocalisation();
+ const c=mesChats[discussionActive];
+ if(!c?.id){alert('Ouvre une discussion connectée avant de partager ta position en direct.');return;}
+ if(!navigator.geolocation||!window.isSecureContext){alert('La géolocalisation nécessite un navigateur compatible et HTTPS.');return;}
+ if(watchPositionId!==null){arreterPartagePositionTempsReel();return;}
+ const dureeMin=window.IVOIRECHAT_CONFIG?.QUOTAS?.DUREE_POSITION_TEMPS_REEL_MINUTES||30;
+ const intervalMs=window.IVOIRECHAT_CONFIG?.QUOTAS?.INTERVALLE_POSITION_TEMPS_REEL_MS||10000;
+ watchPositionId=navigator.geolocation.watchPosition(async pos=>{
+  const now=Date.now();
+  if(now-lastLiveLocSentAt<intervalMs)return;
+  lastLiveLocSentAt=now;
+  try{
+   await window.ivoireDataSync.updateLiveLocation(c.id,uidCompteActif(),{latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy||0)},dureeMin);
+  }catch(e){console.warn('Maj position en direct impossible',e);}
+ },err=>{
+  alert('Position en direct impossible : '+(err?.message||'vérifie ton GPS.'));
+  arreterPartagePositionTempsReel();
+ },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+ liveLocTimer=setTimeout(arreterPartagePositionTempsReel,dureeMin*60*1000);
+ window.ivoireDataSync.sendMessage(c.id,{authorUid:uidCompteActif(),type:'text',text:'📍 Partage de position en direct activé ('+dureeMin+' min).'}).catch(()=>{});
+}
+function arreterPartagePositionTempsReel(){
+ if(watchPositionId!==null){navigator.geolocation.clearWatch(watchPositionId);watchPositionId=null;}
+ if(liveLocTimer){clearTimeout(liveLocTimer);liveLocTimer=null;}
+ const c=mesChats[discussionActive];
+ if(c?.id&&window.ivoireDataSync?.enabled)window.ivoireDataSync.stopLiveLocation(c.id,uidCompteActif()).catch(()=>{});
+}
+let timerRechercheLieu=null;
+function rechercherLieuLocalisation(){
+ fermerOptionsLocalisation();
+ const p=document.getElementById('popupRechercheLieu');
+ if(!p)return;
+ const inp=document.getElementById('inputRechercheLieu');if(inp)inp.value='';
+ const res=document.getElementById('resultatsRechercheLieu');
+ if(res)res.innerHTML='<p class="note-localisation-privee">Tape au moins 2 caractères pour rechercher un lieu sur OpenStreetMap.</p>';
+ p.classList.remove('cache');
+ setTimeout(()=>inp?.focus(),80);
+}
+function fermerRechercheLieu(){document.getElementById('popupRechercheLieu')?.classList.add('cache');}
+function executerRechercheLieu(val){
+ clearTimeout(timerRechercheLieu);
+ const box=document.getElementById('resultatsRechercheLieu');if(!box)return;
+ const q=String(val||'').trim();
+ if(q.length<2){box.innerHTML='<p class="note-localisation-privee">Tape au moins 2 caractères pour rechercher.</p>';return;}
+ box.innerHTML='<p class="note-localisation-privee">Recherche en cours…</p>';
+ timerRechercheLieu=setTimeout(async()=>{
+  try{
+   const lieux=await window.ivoireDataSync.searchPlacesOSM(q);
+   if(!lieux.length){box.innerHTML='<p class="note-localisation-privee">Aucun lieu trouvé pour « '+echapperHTML(q)+' ».</p>';return;}
+   box.innerHTML='';
+   lieux.forEach(lieu=>{
+    const btn=document.createElement('button');btn.type='button';btn.className='item-lieu-osm';
+    btn.innerHTML='<span class="material-icons">location_on</span><div><b>'+echapperHTML(lieu.shortName)+'</b><small>'+echapperHTML(lieu.name)+'</small></div>';
+    btn.onclick=async()=>{
+     fermerRechercheLieu();
+     const c=mesChats[discussionActive];if(!c?.id)return;
+     await window.ivoireDataSync.sendMessage(c.id,{authorUid:uidCompteActif(),type:'location',text:'📍 '+lieu.shortName,location:{latitude:lieu.latitude,longitude:lieu.longitude,accuracy:null}});
+    };
+    box.appendChild(btn);
+   });
+  }catch(e){box.innerHTML='<p class="note-localisation-privee">Erreur lors de la recherche OpenStreetMap.</p>';}
+ },450);
+}
+
+// ===== CONTACTS =====
+let contactsTelephone=[];
+function ouvrirMenuContactsPlus(){fermerMenuPrincipal();fermerMenuNouveauChat();const m=document.getElementById('menuContactsPlus');if(m)m.classList.toggle('cache');}
+function fermerMenuContactsPlus(){document.getElementById('menuContactsPlus')?.classList.add('cache');}
+function extraireCodeInvitation(raw){const txt=String(raw||'').trim();if(!txt)return '';try{if(/^(https?:|ivoirechat:)/i.test(txt)){const u=new URL(txt);const c=u.searchParams.get('invite')||u.searchParams.get('code');if(c)return c.trim().toUpperCase();}}catch(e){}const m=txt.match(/[?&](?:invite|code)=([^&#\s]+)/i);if(m)return decodeURIComponent(m[1]).trim().toUpperCase();const mCode=txt.match(/IVC-[A-Z0-9]{4,}/i);return mCode?mCode[0].toUpperCase():txt.toUpperCase();}
+function codeInvitationPourCompte(u){if(!u)return '';if(u.codeInvitation)return String(u.codeInvitation).trim().toUpperCase();const uid=String(u.uidLocal||u.uid||'').trim();if(!uid)return '';return 'IVC-'+uid.replace(/[^a-z0-9]/gi,'').slice(-9).toUpperCase();}
+function codeInvitationPersonnel(){const compte=compteLocalActuel();if(compte?.codeInvitation)return String(compte.codeInvitation).trim().toUpperCase();const uid=uidCompteActif()||'local';let code=String(lireValeurCompte('ivoirechat-code-invitation','')||'').trim().toUpperCase();if(!code){code='IVC-'+uid.replace(/[^a-z0-9]/gi,'').slice(-9).toUpperCase();sauverValeurCompte('ivoirechat-code-invitation',code);}if(compte&&!compte.codeInvitation){compte.codeInvitation=code;localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}return code;}
+function trouverCompteParCodeInvitation(raw){const code=extraireCodeInvitation(raw);if(!code)return null;return utilisateurs.find(u=>codeInvitationPourCompte(u)===code)||null;}
+function lienInvitationPersonnel(){const code=codeInvitationPersonnel();if(/^https?:$/.test(location.protocol)){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('invite',code);return u.toString();}return 'ivoirechat://invite?code='+encodeURIComponent(code);}
+function texteInvitationPersonnel(){return 'Rejoins-moi sur IvoireChat !\nMon code d’invitation : '+codeInvitationPersonnel()+'\nLien : '+lienInvitationPersonnel()+'\n\nIvoireChat — Rapproche les cœurs, au-delà des frontières.';}
+async function copierTexteInvitation(){const t=texteInvitationPersonnel();try{await navigator.clipboard.writeText(t);alert('Invitation copiée. Tu peux maintenant la coller dans WhatsApp, SMS ou e-mail.');}catch(e){afficherZoneCopieInvitation(t);}}
+function afficherZoneCopieInvitation(t){const el=document.getElementById('texteInvitationCopie');if(el){el.value=t;el.focus();el.select();}else alert(t);}
+async function inviterAmi(){fermerMenuContactsPlus();ouvrirInvitationAmis();}
+function ouvrirInvitationAmis(){const code=codeInvitationPersonnel();const lien=lienInvitationPersonnel();let modal=document.getElementById('popupInvitationAmis');if(!modal){modal=document.createElement('div');modal.id='popupInvitationAmis';modal.className='popup cache';modal.onclick=e=>{if(e.target===modal)fermerInvitationAmis();};modal.innerHTML=`<div class="popup-carte invitation-carte"><button class="invitation-fermer" onclick="fermerInvitationAmis()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">person_add_alt_1</span><h3>Inviter à rejoindre IvoireChat</h3><p>Fais découvrir IvoireChat à tes amis.</p></div><div class="invitation-code"><small>Mon code d’invitation</small><b id="codeInvitationAffiche"></b></div><label class="invitation-lien-label">Mon lien d’invitation<textarea id="texteInvitationCopie" rows="3" readonly></textarea></label><button class="btn-gradient" onclick="partagerInvitation()"><span class="material-icons">share</span> Partager l’invitation</button><button class="btn-blanc" onclick="copierTexteInvitation()"><span class="material-icons">content_copy</span> Copier le lien et le code</button><button class="btn-blanc" onclick="ouvrirMonQRCode()"><span class="material-icons">qr_code_2</span> Afficher mon QR code</button><p class="note-prototype">Chaque compte possède son propre code et lien d’invitation. Sur cet appareil, le scan ou le lien retrouve directement ton profil ; le partage entre téléphones utilisera Firebase.</p></div>`;document.body.appendChild(modal);}modal.querySelector('#codeInvitationAffiche').textContent=code;modal.querySelector('#texteInvitationCopie').value=lien;modal.classList.remove('cache');}
+function fermerInvitationAmis(){document.getElementById('popupInvitationAmis')?.classList.add('cache');}
+async function partagerInvitation(){const data={title:'Rejoins IvoireChat',text:texteInvitationPersonnel()};try{if(navigator.share)await navigator.share(data);else await copierTexteInvitation();}catch(e){if(e?.name!=='AbortError')copierTexteInvitation();}}
+function ouvrirMonQRCode(){const code=codeInvitationPersonnel();const payload=lienInvitationPersonnel();const pseudo=lireValeurCompte('ivoirechat-pseudo',genererPseudoLocal(monNom||'IvoireChat'));let modal=document.getElementById('popupMonQRCode');if(!modal){modal=document.createElement('div');modal.id='popupMonQRCode';modal.className='popup cache';modal.onclick=e=>{if(e.target===modal)fermerMonQRCode();};modal.innerHTML=`<div class="popup-carte qr-carte"><button class="invitation-fermer" onclick="fermerMonQRCode()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">qr_code_2</span><h3>Mon QR code IvoireChat</h3><p id="qrCodeProprietaire"></p></div><div id="qrCodeVisuel" class="qr-visuel"><span>Préparation du QR code…</span></div><b id="qrCodeIdentifiant" class="qr-code-texte"></b><button class="btn-gradient" onclick="telechargerMonQRCode()"><span class="material-icons">download</span> Enregistrer le QR code</button><button class="btn-blanc" onclick="partagerQRInvitation()"><span class="material-icons">share</span> Partager mon QR code</button><button class="btn-blanc" onclick="scannerQRInvitation()"><span class="material-icons">photo_camera</span> Scanner ou saisir un code</button><p class="note-prototype">Ce QR code est lié à ton compte unique. En le scannant (ou via ton code), tes contacts retrouvent directement ton profil.</p></div>`;document.body.appendChild(modal);}modal.classList.remove('cache');const prop=document.getElementById('qrCodeProprietaire');if(prop)prop.textContent=(monNom||'Mon compte')+' • '+pseudo;document.getElementById('qrCodeIdentifiant').textContent=code;const zone=document.getElementById('qrCodeVisuel');zone.innerHTML='';if(window.QRCode){new QRCode(zone,{text:payload,width:220,height:220,colorDark:'#17211c',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}else{zone.innerHTML='<p>La bibliothèque QR n’a pas pu être chargée. Vérifie ta connexion Internet puis réessaie.</p>';}}
+function fermerMonQRCode(){document.getElementById('popupMonQRCode')?.classList.add('cache');}
+function telechargerMonQRCode(){const zone=document.getElementById('qrCodeVisuel');const img=zone?.querySelector('img');const canvas=zone?.querySelector('canvas');const src=img?.src||(canvas?.toDataURL?canvas.toDataURL('image/png'):'');if(!src){alert('Le QR code n’est pas encore prêt.');return;}const a=document.createElement('a');a.href=src;a.download='Mon-QR-IvoireChat.png';document.body.appendChild(a);a.click();a.remove();}
+async function partagerQRInvitation(){const zone=document.getElementById('qrCodeVisuel');const canvas=zone?.querySelector('canvas');let blob=null;if(canvas)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob&&navigator.share&&navigator.canShare){const f=new File([blob],'Mon-QR-IvoireChat.png',{type:'image/png'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Mon QR code IvoireChat',text:'Scanne mon QR code pour recevoir mon invitation IvoireChat.'});return;}catch(e){if(e?.name==='AbortError')return;}}}telechargerMonQRCode();}
+let scannerStreamIvoire=null,scannerFrameIvoire=null;
+function traiterCodeInvitationRecu(raw){const code=extraireCodeInvitation(raw);if(!code){alert('Code ou lien d’invitation invalide.');return;}const u=trouverCompteParCodeInvitation(code);if(!u){alert('Code détecté : '+code+'\nAucun compte local ne correspond sur cet appareil (la recherche entre téléphones sera activée avec Firebase).');return;}if(!uidCompteActif()){localStorage.setItem('ivoirechat-invite-en-attente',code);basculerAuth('inscription');alert('Invitation de '+(u.nom||'ce contact')+' ('+code+') détectée ! Inscris-toi pour le rejoindre.');return;}if(estMonCompteUtilisateur(u)){alert('C’est ton propre code QR / code d’invitation ('+code+').');return;}fermerMonQRCode();fermerInvitationAmis();const idx=utilisateurs.indexOf(u);if(idx>=0)voirProfilContact(idx);}
+function validerCodeInvitationManuel(){const inp=document.getElementById('inputCodeInvitationManuel');const val=String(inp?.value||'').trim();if(!val){alert('Colle un lien ou saisis un code IVC-...');return;}fermerScannerQR();traiterCodeInvitationRecu(val);}
+async function scannerQRInvitation(){let modal=document.getElementById('popupScannerQR');if(!modal){modal=document.createElement('div');modal.id='popupScannerQR';modal.className='popup cache';modal.onclick=e=>{if(e.target===modal)fermerScannerQR();};modal.innerHTML=`<div class="popup-carte qr-carte"><button class="invitation-fermer" onclick="fermerScannerQR()" aria-label="Fermer">×</button><h3>Scanner un QR code</h3><video id="videoScannerQR" autoplay playsinline></video><p id="etatScannerQR">Autorise l’accès à la caméra.</p><div class="qr-manuel-box"><label for="inputCodeInvitationManuel">Ou saisis / colle un code ou lien d’invitation</label><div class="qr-manuel-ligne"><input id="inputCodeInvitationManuel" placeholder="Ex. IVC-9Y12FQ70X"/><button type="button" class="btn-gradient" onclick="validerCodeInvitationManuel()">Valider</button></div></div><button class="btn-blanc" onclick="fermerScannerQR()">Fermer</button></div>`;document.body.appendChild(modal);}modal.classList.remove('cache');const inp=document.getElementById('inputCodeInvitationManuel');if(inp)inp.value='';if(!('BarcodeDetector'in window)){const et=document.getElementById('etatScannerQR');if(et)et.textContent='Caméra QR non prise en charge ici — utilise le champ ci-dessous pour entrer le code ou le lien.';return;}try{scannerStreamIvoire=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=document.getElementById('videoScannerQR');video.srcObject=scannerStreamIvoire;await video.play();const detector=new BarcodeDetector({formats:['qr_code']});const analyser=async()=>{if(modal.classList.contains('cache')||!video.videoWidth)return;try{const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue;document.getElementById('etatScannerQR').textContent='Code détecté !';fermerScannerQR();traiterCodeInvitationRecu(raw);return;}}catch(e){}scannerFrameIvoire=requestAnimationFrame(analyser);};analyser();}catch(e){document.getElementById('etatScannerQR').textContent='Caméra indisponible — saisis ou colle le code d’invitation ci-dessous.';}}
+function fermerScannerQR(){if(scannerFrameIvoire)cancelAnimationFrame(scannerFrameIvoire);scannerFrameIvoire=null;if(scannerStreamIvoire){scannerStreamIvoire.getTracks().forEach(t=>t.stop());scannerStreamIvoire=null;}const v=document.getElementById('videoScannerQR');if(v)v.srcObject=null;document.getElementById('popupScannerQR')?.classList.add('cache');}
+function ajouterContactManuel(){fermerMenuContactsPlus();fermerMenuPrincipal();const p=document.getElementById('popupAjouterContact');if(!p)return;const inp=document.getElementById('inputAjoutContact');if(inp){inp.value='';}rechercherContactAjout('');p.classList.remove('cache');setTimeout(()=>inp?.focus(),60);}
+function fermerAjouterContact(){document.getElementById('popupAjouterContact')?.classList.add('cache');}
+function identifiantsPublicsCompte(u){const p=preferencesPubliquesCompte(u);if(!autoriseVisibilite(u,p.privacyProfil))return 'Informations masquées';const em=autoriseVisibilite(u,p.privacyEmail)?(u.email||''):'';const tl=autoriseVisibilite(u,p.privacyTel)?(u.tel||''):'';return [em,tl].filter(Boolean).join(' • ')||'Identifiants masqués';}
+function rechercherContactAjout(val){const box=document.getElementById('resultatAjoutContact');if(!box)return;const q=String(val||'').trim().toLowerCase();const dispos=utilisateurs.filter(u=>!estMonCompteUtilisateur(u)&&(u.nom||u.email||u.tel||u.uidLocal));const matches=q?dispos.filter(u=>[u.nom,u.pseudo,u.email,u.tel,u.uidLocal,u.codeInvitation].some(v=>String(v||'').toLowerCase().includes(q))):dispos.slice(0,4);if(!matches.length){box.innerHTML='<div class="ajout-vide"><b>Aucun compte trouvé sur cet appareil</b><small>Vérifie l’orthographe, scanne son QR code ou envoie-lui une invitation IvoireChat.</small></div>';return;}box.innerHTML=matches.map(u=>{const idx=utilisateurs.indexOf(u),nom=u.nom||'Contact',pseudo=u.pseudo?u.pseudo+' • ':'',st=libelleStatut(statutCompte(u));return `<div class="carte-resultat-contact">${avatarHTML(u,nom)}<div class="infos-resultat-contact"><b>${echapperHTML(nom)}</b><small>${echapperHTML(pseudo+st)}</small><small>${echapperHTML(identifiantsPublicsCompte(u))}</small></div><div class="actions-resultat-contact"><button type="button" class="btn-blanc" onclick="fermerAjouterContact();voirProfilContact(${idx})">Profil</button><button type="button" class="btn-gradient" onclick="fermerAjouterContact();ouvrirDiscussionDepuisContact(${idx})">Écrire</button></div></div>`;}).join('');}
+function ouvrirMessagesFavoris(){const p=document.getElementById('popupMessagesFavoris');const box=document.getElementById('listeMessagesFavoris');if(!p||!box)return;const favs=[];mesChats.forEach((c,ci)=>{(c.messages||[]).forEach(m=>{if(m&&m.favori)favs.push({c,ci,m});});});if(!favs.length){box.innerHTML='<div class="ajout-vide"><b>Aucun message favori</b><small>Appuie longuement sur un message dans une discussion puis choisis « Ajouter aux favoris ».</small></div>';}else{box.innerHTML=favs.map(({c,ci,m})=>`<div class="carte-favori"><div><b>${echapperHTML(c.nom||'Discussion')}</b><small>${echapperHTML(m.heure||'')}</small><p>${echapperHTML(m.texte||(m.storyCard?'Story partagée':'Média'))}</p></div><div class="actions-favori"><button type="button" class="btn-gradient" onclick="fermerMessagesFavoris();ouvrirDiscussion(${ci})">Ouvrir</button><button type="button" class="btn-blanc" onclick="retirerFavoriDepuisListe(${ci},'${echapperHTML(m.id||'')}')">Retirer</button></div></div>`).join('');}p.classList.remove('cache');}
+function fermerMessagesFavoris(){document.getElementById('popupMessagesFavoris')?.classList.add('cache');}
+function retirerFavoriDepuisListe(ci,msgId){const c=mesChats[ci];const m=(c?.messages||[]).find(x=>x.id===msgId);if(m)m.favori=false;sauvegarderChats();if(discussionActive===ci)afficherMessages();ouvrirMessagesFavoris();}
+function copierIdentifiantProfil(){const val=document.getElementById('inputIdentifiant')?.value||'';if(!val)return;navigator.clipboard?.writeText(val).then(()=>alert('Identifiant copié : '+val)).catch(()=>alert('Ton identifiant : '+val));}
+function afficherListeContacts(){afficherContacts();}
+function afficherContacts(){const el=document.getElementById('listeContacts');if(!el)return;const monId=(localStorage.getItem('ivoirechat-identifiant')||'').toLowerCase(),monEmail=(localStorage.getItem('ivoirechat-email')||'').toLowerCase(),monTel=localStorage.getItem('ivoirechat-tel')||'';const liste=utilisateurs.filter(u=>{const ids=identifiantsPersonne(u);return !(ids.includes(monId)&&monId)&&!(u.email&&u.email.toLowerCase()===monEmail)&&!(u.tel&&u.tel===monTel);});const statut=document.getElementById('statutContacts');if(!liste.length){el.innerHTML='<div class="contacts-vide"><span class="material-icons">people_outline</span><b>Aucun contact pour le moment</b><small>Les contacts IvoireChat disponibles sur cet appareil apparaîtront ici.</small></div>';}else{el.innerHTML=liste.map(u=>{const nom=u.nom||'Contact',idx=utilisateurs.indexOf(u);return `<div class="chat ligne-contact"><button class="avatar-action" onclick="voirPhotoContact(${idx})" aria-label="Voir la photo">${avatarHTML(u,nom)}</button><button class="contact-identite" onclick="voirProfilContact(${idx})"><b>${echapperHTML(nom)}</b><small>${u.pseudo?echapperHTML(u.pseudo)+' • ':''}${echapperHTML(libelleStatut(statutCompte(u)))}</small></button><button class="contact-action" onclick="ouvrirDiscussionDepuisContact(${idx})" aria-label="Écrire"><span class="material-icons">chat_bubble_outline</span></button></div>`;}).join('');}const tel=document.getElementById('listeContactsTel');if(tel){tel.innerHTML=contactsTelephone.map((c,i)=>{const compte=trouverCompteParTelephone((c.tel||[])[0]||'');return `<div class="chat ligne-contact">${avatarHTML(compte||{couleur:couleurPour(c.name)},c.name)}<div class="contact-identite"><b>${echapperHTML(c.name)}</b><small>${compte?'Sur IvoireChat':echapperHTML((c.tel||[])[0]||'Non inscrit')}</small></div><button class="contact-action" onclick="agirContactTelephone(${i})"><span class="material-icons">${compte?'chat_bubble_outline':'person_add'}</span></button></div>`;}).join('');}if(statut&&contactsTelephone.length)statut.textContent=contactsTelephone.length+' contact(s) du téléphone sélectionné(s).';}
+function ouvrirDiscussionDepuisContact(i){const u=utilisateurs[i];if(u)ouvrirDiscussionParNom(u.nom||'Contact',true,u);}
+function voirPhotoContact(i){const u=utilisateurs[i];if(!u)return;const photo=u.photoURL||u.photo;if(photo){const w=window.open('','_blank');if(w){const im=w.document.createElement('img');im.src=photo;im.alt=u.nom||'Photo du contact';im.style.maxWidth='100%';im.style.maxHeight='90vh';w.document.body.appendChild(im);}}else alert('Ce contact n’a pas encore ajouté de photo.');}
+let contactProfilActifIndex=-1;
+function preferencesPubliquesCompte(u){if(!u)return {...PREFERENCES_DEFAUT};const uid=String(u.uidLocal||u.uid||'').trim();let stock=u.privacySettings||{};if(uid){try{stock={...JSON.parse(localStorage.getItem(CLE_PREFERENCES+':'+uid)||'{}'),...stock};}catch(e){}}return {...PREFERENCES_DEFAUT,...stock};}
+function visiteurEstContactDe(u){if(!u)return false;return mesChats.some(c=>!c.estGroupe&&!c.estDiscussionPersonnelle&&identitesEnCommun(c,u));}
+function autoriseVisibilite(u,regle){if(regle==='tous')return true;if(regle==='personne')return false;if(regle==='contacts')return visiteurEstContactDe(u);return true;}
+function remplirEtOuvrirProfilContact(u,fallbackChat=null){const zone=document.getElementById('popupProfilContact');if(!zone)return;const nom=(u?.nom||fallbackChat?.nom||'Contact'),av=document.getElementById('profilContactAvatar'),prefs=preferencesPubliquesCompte(u),moi=!!(u&&estMonCompteUtilisateur(u));const profilVisible=moi||autoriseVisibilite(u,prefs.privacyProfil);const photo=profilVisible?(u?photoUtilisateur(u):photoPourAvatar(fallbackChat||{})):'';if(av)appliquerAvatar(av,photo,nom,(u?.couleur||fallbackChat?.couleur||couleurPour(nom)));const titre=document.getElementById('profilContactNom');if(titre)titre.textContent=nom;const stEl=document.getElementById('profilContactStatut');if(stEl){const statutVisible=moi||(prefs.privacyEnLigne&&autoriseVisibilite(u,prefs.privacyDernierePresence));const st=statutVisible?(u?statutCompte(u):(fallbackChat?.statut||'horsligne')):'hors ligne';stEl.textContent=statutVisible?libelleStatut(st):'Présence masquée';}const infos=document.getElementById('profilContactIdentifiants');if(infos){if(!profilVisible){infos.textContent='Informations du profil masquées par ce contact.';}else{const pseudo=u?.pseudo||'';const em=(moi||autoriseVisibilite(u,prefs.privacyEmail))?(u?.email||fallbackChat?.email||''):'';const tl=(moi||autoriseVisibilite(u,prefs.privacyTel))?(u?.tel||fallbackChat?.tel||''):'';infos.textContent=[pseudo,em,tl].filter(Boolean).join(' • ')||'Aucun identifiant affichable';}}const bio=document.getElementById('profilContactBio');if(bio){const b=profilVisible?(u?bioCompte(u):(fallbackChat?.bio||'')):'';bio.textContent=b||(profilVisible?'Aucune présentation enregistrée.':'Présentation masquée.');}const idx=u?utilisateurs.indexOf(u):-1;contactProfilActifIndex=idx;const btn=document.getElementById('btnEcrireProfilContact');if(btn)btn.classList.toggle('cache',idx<0||estMonCompteUtilisateur(u));zone.classList.remove('cache');}
+function ecrireDepuisProfilContact(){if(contactProfilActifIndex<0)return;const u=utilisateurs[contactProfilActifIndex];fermerProfilContact();if(u)ouvrirDiscussionParNom(u.nom||'Contact',true,u);}
+function voirProfilContact(i){const u=utilisateurs[i];if(!u)return;remplirEtOuvrirProfilContact(u,null);}
+function actionAppelProfilContact(type){const u=utilisateurs[contactProfilActifIndex];if(!u){alert('Ouvre le profil d’un contact pour lancer cette action.');return;}const idx=trouverDiscussionPourUtilisateur(u);if(idx<0){ouvrirDiscussionParNom(u.nom||'Contact',true,u);}else ouvrirDiscussion(idx);lancerAppel(type,u.nom||'Contact');}
+function fermerProfilContact(){document.getElementById('popupProfilContact')?.classList.add('cache');}
+function numeroComparable(v){return String(v||'').replace(/\D/g,'').replace(/^0+/,'');}
+function trouverCompteParTelephone(tel){const cible=numeroComparable(tel);if(!cible)return null;return utilisateurs.find(u=>{const n=numeroComparable(u.tel||u.phone);return !!n&&(n===cible||n.endsWith(cible)||cible.endsWith(n));});}
+function agirContactTelephone(i){const c=contactsTelephone[i];if(!c)return;const compte=trouverCompteParTelephone((c.tel||[])[0]||'');if(compte)ouvrirDiscussionDepuisContact(utilisateurs.indexOf(compte));else inviterContactTel(c.name,(c.tel||[])[0]||'');}
+function rechercherContacts(txt){rechercherContactsUI(txt);}
+function rechercherContactsUI(txt){const t=(txt||'').toLowerCase(),el=document.getElementById('listeContacts');if(!el)return;const liste=utilisateurs.filter(u=>{const moi=(u.email&&u.email.toLowerCase()===(localStorage.getItem('ivoirechat-email')||'').toLowerCase())||(u.tel&&u.tel===(localStorage.getItem('ivoirechat-tel')||''));return !moi&&[u.nom,u.email,u.tel,u.uidLocal].some(v=>String(v||'').toLowerCase().includes(t));});if(!liste.length){el.innerHTML='<div class="contacts-vide"><b>Aucun contact correspondant</b><small>Essaie avec un autre nom, e-mail ou numéro.</small></div>';return;}el.innerHTML=liste.map(u=>{const nom=u.nom||'Contact',idx=utilisateurs.indexOf(u);return `<div class="chat ligne-contact">${avatarHTML(u,nom)}<button class="contact-identite" onclick="voirProfilContact(${idx})"><b>${echapperHTML(nom)}</b><small>Sur IvoireChat</small></button><button class="contact-action" onclick="ouvrirDiscussionDepuisContact(${idx})"><span class="material-icons">chat_bubble_outline</span></button></div>`;}).join('');}
+async function demanderContacts(){const statut=document.getElementById('statutContacts');if(!window.isSecureContext){if(statut)statut.textContent='Pour protéger tes données, l’accès aux contacts demande une page sécurisée (HTTPS) et un navigateur compatible.';alert('L’accès aux contacts du téléphone nécessite HTTPS et une fonction de sélection compatible.');return;}
+ if(!navigator.contacts?.select){if(statut)statut.textContent='Ce navigateur ne propose pas encore le sélecteur de contacts. Les contacts IvoireChat restent consultables.';alert('La sélection des contacts n’est pas prise en charge dans ce navigateur. Cette fonction complète pourra être activée dans une application Android native.');return;}
+ try{const result=await navigator.contacts.select(['name','tel'],{multiple:true});contactsTelephone=result.map(c=>({name:(c.name||[])[0]||'Contact',tel:c.tel||[]}));afficherContacts();if(statut)statut.textContent=contactsTelephone.length+' contact(s) sélectionné(s).';}catch(e){if(statut)statut.textContent='Sélection annulée ou accès refusé. Les autres fonctions restent disponibles.';}}
+// ===== STORIES : EXPERIENCE LOCALE AMELIOREE =====
+let storiesLocales=[];
+let storiesArchiveLocales=[];
+let storyAudienceEnCours='contacts';
+let storyExcludedUids=[];
+let storyAllowedUids=[];
+let storyPendingMedia=null;
+let storyActiveIndex=0, storyTimer=null, storyObjectUrl=null, storyDebut=0, storyDuree=6000, storyElapsed=0, storyPause=false, storyPointer=null;
+function sauvegarderStories(){sauvegarderListeCompte('ivoirechat-stories',storiesLocales);}
+function sauvegarderStoriesPourAuteur(auteurUid,liste){
+  const uid=String(auteurUid||'').trim();
+  if(!uid||uid===uidCompteActif()){storiesLocales=liste;sauvegarderStories();return;}
+  try{
+    const brut=JSON.stringify(Array.isArray(liste)?liste:[]);
+    localStorage.setItem('ivoirechat-stories:'+uid,brut);
+    localStorage.setItem('ivoirechat-stories-v2:'+uid,brut);
+  }catch(e){console.warn('Sauvegarde story auteur impossible',e);}
+}
+function lireStoriesPourUid(uid){
+  const id=String(uid||'').trim();
+  if(!id)return [];
+  if(id===uidCompteActif())return storiesLocales;
+  try{
+    const brut=localStorage.getItem('ivoirechat-stories:'+id)||localStorage.getItem('ivoirechat-stories-v2:'+id)||'[]';
+    const arr=JSON.parse(brut);
+    return Array.isArray(arr)?arr:[];
+  }catch(e){return [];}
+}
+function sauvegarderArchivesStories(){sauvegarderListeCompte('ivoirechat-stories-archives',storiesArchiveLocales);}
+function nettoyerStories(){
+  const maintenant=Date.now();
+  const expirees=storiesLocales.filter(x=>Number(x.expireAt)<=maintenant);
+  expirees.forEach(x=>{
+    if(x.auteurUid===uidCompteActif()&&!storiesArchiveLocales.some(a=>a.id===x.id)){
+      x.archivee=true;
+      storiesArchiveLocales.unshift(x);
+    }
+  });
+  storiesLocales=storiesLocales.filter(x=>Number(x.expireAt)>maintenant);
+  sauvegarderStories();
+  sauvegarderArchivesStories();
+}
+function peutVoirStory(story,viewerUid){
+  if(!story)return false;
+  const monUid=String(viewerUid||'').trim();
+  if(!monUid)return false;
+  if(story.auteurUid===monUid)return true;
+  const aud=story.audience||'contacts';
+  if(aud==='personne')return false;
+  if(aud==='sauf')return !(Array.isArray(story.excludedUids)&&story.excludedUids.includes(monUid));
+  if(aud==='selection')return Array.isArray(story.allowedUids)&&story.allowedUids.includes(monUid);
+  return true;
+}
+function lireToutesStoriesVisibles(){
+  const monUid=uidCompteActif(), maintenant=Date.now();
+  const uids=new Set([monUid]);
+  (utilisateurs||[]).forEach(u=>{const id=String(u.uidLocal||u.uid||'').trim();if(id)uids.add(id);});
+  const resultat=[];
+  uids.forEach(uid=>{
+    const arr=lireStoriesPourUid(uid).filter(s=>s&&Number(s.expireAt)>maintenant&&peutVoirStory(s,monUid));
+    arr.forEach(s=>resultat.push(s));
+  });
+  return resultat;
+}
+function creerConteneurStory(){
+  if(document.getElementById('storyViewer'))return;
+  const d=document.createElement('div');
+  d.id='storyViewer';
+  d.className='story-viewer cache';
+  d.innerHTML=`<div class="story-viewer-carte"><div class="story-progress" id="storyProgress"></div><header><button onclick="storyPrecedente()" aria-label="Story précédente">‹</button><div class="avatar story-header-avatar" id="storyAvatarAuteur">?</div><div class="story-header-meta"><b id="storyAuteur">Ma story</b><small id="storyTemps"></small></div><button onclick="fermerStoryViewer()" aria-label="Fermer">×</button></header><div class="story-contenu" id="storyContenu"></div><div id="storyCaptionAffiche" class="story-caption cache"></div><div id="storyReactions" class="story-reactions"></div><div class="story-outils"><button type="button" id="storyBtnRepondrePrive" onclick="ouvrirReponsePriveeStory()"><span class="material-icons">reply</span> Répondre</button><button type="button" onclick="ouvrirCommentairesStory()"><span class="material-icons">chat_bubble_outline</span> Commentaires <b id="storyNbCommentaires">0</b></button><button type="button" id="storyVoirVues" onclick="ouvrirVuesStory()"><span class="material-icons">visibility</span> Vues <b id="storyNbVues">0</b></button><button type="button" onclick="partagerStoryActive()"><span class="material-icons">share</span> Partager</button></div><div class="story-bas"><button id="storySupprimer" onclick="supprimerStoryActive()"><span class="material-icons">delete_outline</span> Supprimer</button><button onclick="storySuivante()">Suivant <span class="material-icons">chevron_right</span></button></div></div>`;
+  d.addEventListener('click',e=>{if(e.target===d)fermerStoryViewer();});
+  const carte=d.querySelector('.story-viewer-carte');
+  if(carte){
+    carte.addEventListener('pointerdown',storyPointerDown);
+    carte.addEventListener('pointerup',storyPointerUp);
+    carte.addEventListener('pointercancel',storyPointerCancel);
+    carte.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  document.body.appendChild(d);
+}
+let storyEditorStyle={background:'#0b5d3b',textColor:'#ffffff',fontFamily:'system',fontSize:30,textAlign:'center'};
+const storyFonts={system:'system-ui, sans-serif',classic:'Georgia, serif',modern:'Arial, sans-serif',rounded:'Trebuchet MS, sans-serif',mono:'Courier New, monospace',elegant:'Palatino Linotype, Book Antiqua, serif'};
+function creerMenuCreationStory(){
+  let d=document.getElementById('storyCreateModal');
+  if(d)return d;
+  d=document.createElement('div');
+  d.id='storyCreateModal';
+  d.className='story-create-modal cache';
+  d.innerHTML=`<section class="story-create-card" role="dialog" aria-modal="true" aria-labelledby="storyCreateTitle"><header><b id="storyCreateTitle">Créer une story</b><button type="button" onclick="fermerCreationStory()" aria-label="Fermer">×</button></header><p>Choisis le type de contenu à partager.</p><div class="story-create-options"><button type="button" onclick="choisirTypeStory('texte')"><span class="material-icons">text_fields</span><b>Texte</b><small>Écrire un statut</small></button><button type="button" onclick="choisirTypeStory('photo')"><span class="material-icons">photo_camera</span><b>Photo</b><small>Choisir une image</small></button><button type="button" onclick="choisirTypeStory('video')"><span class="material-icons">videocam</span><b>Vidéo</b><small>Choisir une vidéo</small></button><button type="button" onclick="choisirTypeStory('sondage')"><span class="material-icons">poll</span><b>Sondage</b><small>Poser une question</small></button></div><label class="story-audience-general">Qui peut voir cette story ?<select id="storyAudienceSelect" onchange="changerAudienceStory(this.value)"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="sauf">Mes contacts sauf…</option><option value="selection">Partager uniquement avec…</option><option value="personne">Moi uniquement</option></select></label><div id="storyAudienceContactsBox" class="story-audience-contacts cache"></div><button type="button" class="story-archive-open" onclick="ouvrirArchivesStories()">Mes archives de stories</button><div id="storyTextEditor" class="story-text-editor cache"><label for="storyTextInput">Ton texte</label><textarea id="storyTextInput" maxlength="500" placeholder="Écris ta story…" oninput="actualiserApercuStory()"></textarea><small>500 caractères maximum</small><label>Fond de la story</label><div class="story-palette"><button type="button" style="--swatch:#0b5d3b" aria-label="Vert IvoireChat" onclick="choisirFondStory('#0b5d3b')"></button><button type="button" style="--swatch:#123b75" aria-label="Bleu" onclick="choisirFondStory('#123b75')"></button><button type="button" style="--swatch:#713b91" aria-label="Violet" onclick="choisirFondStory('#713b91')"></button><button type="button" style="--swatch:#b83d58" aria-label="Rose" onclick="choisirFondStory('#b83d58')"></button><button type="button" style="--swatch:#d97706" aria-label="Orange" onclick="choisirFondStory('#d97706')"></button><button type="button" style="--swatch:#171717" aria-label="Noir" onclick="choisirFondStory('#171717')"></button><button type="button" style="--swatch:linear-gradient(135deg,#0b5d3b,#123b75)" aria-label="Dégradé vert bleu" onclick="choisirFondStory('linear-gradient(135deg,#0b5d3b,#123b75)')"></button><button type="button" style="--swatch:linear-gradient(135deg,#713b91,#b83d58)" aria-label="Dégradé violet rose" onclick="choisirFondStory('linear-gradient(135deg,#713b91,#b83d58)')"></button></div><div class="story-control-grid"><label>Police<select id="storyFontSelect" onchange="actualiserStyleStory()"><option value="system">Classique</option><option value="classic">Sérif</option><option value="modern">Moderne</option><option value="rounded">Arrondie</option><option value="mono">Machine à écrire</option><option value="elegant">Élégante</option></select></label><label>Taille<select id="storySizeSelect" onchange="actualiserStyleStory()"><option value="22">Petite</option><option value="26">Moyenne</option><option value="30" selected>Grande</option><option value="36">Très grande</option><option value="42">XXL</option></select></label><label>Couleur du texte<div class="story-text-swatches" id="storyTextSwatches"><button type="button" class="actif" style="--tswatch:#ffffff" aria-label="Blanc" onclick="choisirCouleurTexteStory('#ffffff',this)"></button><button type="button" style="--tswatch:#111111" aria-label="Noir" onclick="choisirCouleurTexteStory('#111111',this)"></button><button type="button" style="--tswatch:#ffd43b" aria-label="Jaune" onclick="choisirCouleurTexteStory('#ffd43b',this)"></button><button type="button" style="--tswatch:#74c0fc" aria-label="Bleu clair" onclick="choisirCouleurTexteStory('#74c0fc',this)"></button><button type="button" style="--tswatch:#faa2c1" aria-label="Rose" onclick="choisirCouleurTexteStory('#faa2c1',this)"></button></div></label><label>Alignement<select id="storyAlignSelect" onchange="actualiserStyleStory()"><option value="left">Gauche</option><option value="center" selected>Centre</option><option value="right">Droite</option></select></label></div><div class="story-preview-label">Aperçu</div><div id="storyTextPreview" class="story-text-preview">Ta story apparaîtra ici</div><button type="button" class="story-btn-publier" onclick="publierStoryTexte()">Publier la story</button></div><div id="storyPollEditor" class="story-text-editor cache"><label for="storyPollQuestion">Question du sondage</label><input id="storyPollQuestion" maxlength="160" placeholder="Ex. On sort ce soir ?"/><label for="storyPollOptA">Option 1</label><input id="storyPollOptA" maxlength="60" placeholder="Ex. Oui, carrément !"/><label for="storyPollOptB">Option 2</label><input id="storyPollOptB" maxlength="60" placeholder="Ex. Une prochaine fois"/><button type="button" class="story-btn-publier" onclick="publierStorySondage()">Publier le sondage</button></div><div id="storyMediaPreviewBox" class="story-media-preview-box cache"><div class="story-preview-label">Aperçu avant publication</div><div id="storyMediaPreviewRender" class="story-media-preview-render"></div><label class="story-caption-label" for="storyCaptionInput">Légende (facultative)</label><input id="storyCaptionInput" maxlength="200" placeholder="Ajouter une légende…"/><div class="story-media-preview-actions"><button type="button" class="btn-blanc" onclick="annulerPreviewMedia()">Annuler</button><button type="button" class="story-btn-publier" onclick="publierStoryMedia()">Publier la story</button></div></div></section>`;
+  d.addEventListener('click',e=>{if(e.target===d)fermerCreationStory();});
+  document.body.appendChild(d);
+  return d;
+}
+function changerAudienceStory(val){
+  storyAudienceEnCours=val||'contacts';
+  const box=document.getElementById('storyAudienceContactsBox');
+  if(!box)return;
+  if(val!=='sauf'&&val!=='selection'){box.classList.add('cache');box.innerHTML='';return;}
+  const liste=contactsSelectionnables();
+  if(!liste.length){
+    box.innerHTML='<small class="story-audience-empty">Aucun autre compte local disponible sur cet appareil pour filtrer.</small>';
+    box.classList.remove('cache');
+    return;
+  }
+  const titre=val==='sauf'?'Masquer pour :':'Partager uniquement avec :';
+  const cibleArr=val==='sauf'?storyExcludedUids:storyAllowedUids;
+  box.innerHTML=`<small>${titre}</small><div class="story-audience-list">${liste.map(({u})=>{
+    const id=String(u.uidLocal||u.uid||'');
+    if(!id)return '';
+    const checked=cibleArr.includes(id)?'checked':'';
+    return `<label><input type="checkbox" value="${echapperHTML(id)}" ${checked} onchange="majAudienceContactStory('${val}',this)"><span>${echapperHTML(u.nom||'Contact')}</span></label>`;
+  }).join('')}</div>`;
+  box.classList.remove('cache');
+}
+function majAudienceContactStory(mode,input){
+  const id=String(input.value||'');
+  if(!id)return;
+  if(mode==='sauf'){
+    if(input.checked){if(!storyExcludedUids.includes(id))storyExcludedUids.push(id);}
+    else storyExcludedUids=storyExcludedUids.filter(x=>x!==id);
+  }else{
+    if(input.checked){if(!storyAllowedUids.includes(id))storyAllowedUids.push(id);}
+    else storyAllowedUids=storyAllowedUids.filter(x=>x!==id);
+  }
+}
+function ouvrirCreationStory(){
+  const d=creerMenuCreationStory();
+  annulerPreviewMedia(true);
+  d.classList.remove('cache');
+  document.getElementById('storyTextEditor')?.classList.add('cache');
+  document.getElementById('storyPollEditor')?.classList.add('cache');
+  const sel=document.getElementById('storyAudienceSelect');
+  if(sel)changerAudienceStory(sel.value);
+}
+function fermerCreationStory(){
+  annulerPreviewMedia(false);
+  document.getElementById('storyCreateModal')?.classList.add('cache');
+}
+function choisirTypeStory(type){
+  if(type==='texte'){
+    annulerPreviewMedia(true);
+    document.getElementById('storyPollEditor')?.classList.add('cache');
+    storyEditorStyle={background:'#0b5d3b',textColor:'#ffffff',fontFamily:'system',fontSize:30,textAlign:'center'};
+    document.getElementById('storyTextEditor')?.classList.remove('cache');
+    actualiserApercuStory();
+    document.getElementById('storyTextInput')?.focus();
+    return;
+  }
+  if(type==='sondage'){
+    annulerPreviewMedia(true);
+    document.getElementById('storyTextEditor')?.classList.add('cache');
+    document.getElementById('storyPollEditor')?.classList.remove('cache');
+    document.getElementById('storyPollQuestion')?.focus();
+    return;
+  }
+  document.getElementById('storyTextEditor')?.classList.add('cache');
+  document.getElementById('storyPollEditor')?.classList.add('cache');
+  const input=document.getElementById(type==='photo'?'inputStoryPhoto':'inputStoryVideo');
+  if(input)input.click();
+}
+function publierStorySondage(){
+  const q=(document.getElementById('storyPollQuestion')?.value||'').trim();
+  const a=(document.getElementById('storyPollOptA')?.value||'').trim();
+  const b=(document.getElementById('storyPollOptB')?.value||'').trim();
+  if(!q||!a||!b){alert('Remplis la question et les deux options du sondage.');return;}
+  storyAudienceEnCours=document.getElementById('storyAudienceSelect')?.value||'contacts';
+  enregistrerStory({type:'sondage',question:q,options:[a,b],votes:{}});
+  document.getElementById('storyPollQuestion').value='';
+  document.getElementById('storyPollOptA').value='';
+  document.getElementById('storyPollOptB').value='';
+  fermerCreationStory();
+}
+function choisirFondStory(value){storyEditorStyle.background=value;actualiserApercuStory();}
+function choisirCouleurTexteStory(color,btn){
+  storyEditorStyle.textColor=color;
+  document.querySelectorAll('#storyTextSwatches button').forEach(b=>b.classList.remove('actif'));
+  if(btn)btn.classList.add('actif');
+  actualiserApercuStory();
+}
+function actualiserStyleStory(){
+  const font=document.getElementById('storyFontSelect')?.value||'system';
+  storyEditorStyle.fontFamily=font;
+  storyEditorStyle.fontSize=Number(document.getElementById('storySizeSelect')?.value||30);
+  storyEditorStyle.textAlign=document.getElementById('storyAlignSelect')?.value||'center';
+  actualiserApercuStory();
+}
+function actualiserApercuStory(){
+  const preview=document.getElementById('storyTextPreview');
+  if(!preview)return;
+  const text=document.getElementById('storyTextInput')?.value.trim()||'Ta story apparaîtra ici';
+  preview.textContent=text;
+  preview.style.background=storyEditorStyle.background;
+  preview.style.color=storyEditorStyle.textColor;
+  preview.style.fontFamily=storyFonts[storyEditorStyle.fontFamily]||storyFonts.system;
+  preview.style.fontSize=storyEditorStyle.fontSize+'px';
+  preview.style.textAlign=storyEditorStyle.textAlign;
+}
+function publierStoryTexte(){
+  const el=document.getElementById('storyTextInput'),texte=(el?.value||'').trim();
+  if(!texte){alert('Écris un texte avant de publier.');return;}
+  if(texte.length>500){alert('Le texte est trop long (500 caractères maximum).');return;}
+  storyAudienceEnCours=document.getElementById('storyAudienceSelect')?.value||'contacts';
+  enregistrerStory({type:'texte',texte,style:{...storyEditorStyle}});
+  if(el)el.value='';
+  fermerCreationStory();
+}
+async function choisirReactionStory(emoji){
+  const x=(window._ivoireStoriesActives||[])[storyActiveIndex];
+  if(!x)return;
+  const uid=uidCompteActif();if(!uid)return;
+  x.reactions=x.reactions&&typeof x.reactions==='object'?x.reactions:{};
+  const retirer=x.reactions[uid]?.emoji===emoji;
+  if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){
+    try{await window.ivoireDataSync.setStoryReaction(x.id,uid,retirer?'':emoji,monNom||'Moi');}
+    catch(e){alert('Réaction non enregistrée : '+(e?.message||'erreur Supabase'));return;}
+  }
+  if(retirer)delete x.reactions[uid];else x.reactions[uid]={emoji,nom:monNom||'Moi',date:Date.now()};
+  const listeAuteur=lireStoriesPourUid(x.auteurUid),cible=listeAuteur.find(s=>s.id===x.id);
+  if(cible){cible.reactions=x.reactions;sauvegarderStoriesPourAuteur(x.auteurUid,listeAuteur);}
+  afficherReactionsStory(x);afficherStories();
+}
+function afficherReactionsStory(x){
+  const zone=document.getElementById('storyReactions');
+  if(!zone)return;
+  const uid=uidCompteActif();
+  const maReaction=x.reactions?.[uid]?.emoji||'';
+  const r=Object.values(x.reactions||{});
+  zone.innerHTML=`<div class="story-reaction-buttons">${['❤️','👍','😂','😮','👏'].map(e=>`<button type="button" class="${maReaction===e?'actif':''}" onclick="choisirReactionStory('${e}')" aria-label="Réagir ${e}">${e}</button>`).join('')}</div><small>${r.length?`Réactions (${r.length}) : `+r.map(v=>echapperHTML(v.nom||'Utilisateur')+' '+v.emoji).join(' · '):'Aucune réaction pour le moment'}</small>`;
+}
+async function traiterFichierStory(e,type){
+  const f=e.target.files?.[0];
+  if(!f)return;
+  const mimeOK=type==='photo'?f.type.startsWith('image/'):f.type.startsWith('video/');
+  if(!mimeOK){alert('Le fichier choisi ne correspond pas au type demandé.');e.target.value='';return;}
+  const limite=type==='video'?30*1024*1024:10*1024*1024;
+  if(f.size>limite){alert(type==='video'?'La vidéo dépasse 30 Mo.':'La photo dépasse 10 Mo.');e.target.value='';return;}
+  let url='';
+  if(type==='photo'){
+    try{
+      url=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||''));
+        reader.onerror=()=>reject(new Error('Lecture photo impossible'));
+        reader.readAsDataURL(f);
+      });
+    }catch(_err){
+      url=URL.createObjectURL(f);
+    }
+  }else{
+    url=URL.createObjectURL(f);
+    const vTest=document.createElement('video');
+    vTest.preload='metadata';
+    vTest.src=url;
+    const duree=await new Promise(resolve=>{
+      vTest.addEventListener('loadedmetadata',()=>resolve(vTest.duration||0),{once:true});
+      vTest.addEventListener('error',()=>resolve(0),{once:true});
+      setTimeout(()=>resolve(0),2500);
+    });
+    if(Number.isFinite(duree)&&duree>60){
+      URL.revokeObjectURL(url);
+      e.target.value='';
+      alert('La vidéo dépasse 60 secondes. Choisis un clip plus court.');
+      return;
+    }
+  }
+  annulerPreviewMedia(false);
+  storyPendingMedia={file:f,type,url};
+  const modal=creerMenuCreationStory();
+  modal.classList.remove('cache');
+  document.getElementById('storyTextEditor')?.classList.add('cache');
+  const box=document.getElementById('storyMediaPreviewBox');
+  const render=document.getElementById('storyMediaPreviewRender');
+  const cap=document.getElementById('storyCaptionInput');
+  if(cap)cap.value='';
+  if(render){
+    render.replaceChildren();
+    if(type==='photo'){
+      const img=document.createElement('img');
+      img.src=url;
+      img.alt='Aperçu photo';
+      render.appendChild(img);
+    }else{
+      const vid=document.createElement('video');
+      vid.src=url;
+      vid.controls=true;
+      vid.playsInline=true;
+      render.appendChild(vid);
+    }
+  }
+  modal.querySelector('.story-create-card > p')?.classList.add('cache');
+  modal.querySelector('.story-create-options')?.classList.add('cache');
+  modal.querySelector('.story-archive-open')?.classList.add('cache');
+  if(box)box.classList.remove('cache');
+  e.target.value='';
+}
+function annulerPreviewMedia(cacher=true){
+  if(storyPendingMedia?.url&&storyPendingMedia.url.startsWith('blob:')){try{URL.revokeObjectURL(storyPendingMedia.url);}catch(_e){}}
+  storyPendingMedia=null;
+  const render=document.getElementById('storyMediaPreviewRender');
+  if(render)render.replaceChildren();
+  const box=document.getElementById('storyMediaPreviewBox');
+  if(box&&cacher)box.classList.add('cache');
+  const modal=document.getElementById('storyCreateModal');
+  if(modal){
+    modal.querySelector('.story-create-card > p')?.classList.remove('cache');
+    modal.querySelector('.story-create-options')?.classList.remove('cache');
+    modal.querySelector('.story-archive-open')?.classList.remove('cache');
+  }
+}
+async function compresserImageStory(file){
+  if(!file||!file.type.startsWith('image/')||file.size<250*1024)return file;
+  try{
+    const bmpUrl=URL.createObjectURL(file);
+    const img=new Image();
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=bmpUrl;});
+    const maxDim=1280;
+    let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+    if(w>maxDim||h>maxDim){const ratio=Math.min(maxDim/w,maxDim/h);w=Math.round(w*ratio);h=Math.round(h*ratio);}
+    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+    canvas.getContext('2d').drawImage(img,0,0,w,h);
+    URL.revokeObjectURL(bmpUrl);
+    const blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',0.82));
+    if(blob&&blob.size<file.size)return new File([blob],(file.name||'story').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+  }catch(_e){}
+  return file;
+}
+async function publierStoryMedia(){
+  if(!storyPendingMedia?.file)return;
+  const {file,type}=storyPendingMedia;
+  const finalFile=type==='photo'?await compresserImageStory(file):file;
+  const caption=(document.getElementById('storyCaptionInput')?.value||'').trim().slice(0,200);
+  const mediaId='story-media-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+  try{
+    await stockerFichierLocal(finalFile,{id:mediaId,nom:finalFile.name||'Story',type:'story-'+type,taille:finalFile.size,date:new Date().toISOString()});
+    storyAudienceEnCours=document.getElementById('storyAudienceSelect')?.value||'contacts';
+    enregistrerStory({type,mediaId,nom:finalFile.name||'Story',caption});
+    fermerCreationStory();
+  }catch(err){
+    console.error(err);
+    alert('Impossible d’enregistrer ce média sur cet appareil. Vérifie l’espace disponible.');
+  }
+}
+function enregistrerStory(data){
+  const story={
+    ...data,
+    id:'story-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),
+    auteur:monNom||'Moi',
+    auteurUid:uidCompteActif(),
+    audience:storyAudienceEnCours||'contacts',
+    excludedUids:storyAudienceEnCours==='sauf'?[...storyExcludedUids]:[],
+    allowedUids:storyAudienceEnCours==='selection'?[...storyAllowedUids]:[],
+    createdAt:Date.now(),
+    expireAt:Date.now()+24*60*60*1000,
+    vues:[],
+    reactions:{},
+    commentaires:[],
+    partages:0
+  };
+  storiesLocales.unshift(story);
+  sauvegarderStories();
+  afficherStories();
+  // Story enregistrée
+}
+async function afficherStories(){
+  nettoyerStories();
+  document.querySelectorAll('#storiesRow [data-preview-url]').forEach(el=>{
+    if(el.dataset.previewUrl){URL.revokeObjectURL(el.dataset.previewUrl);el.dataset.previewUrl='';}
+  });
+  const row=document.getElementById('storiesRow');
+  if(!row)return;
+  const monUid=uidCompteActif();
+  const toutes=lireToutesStoriesVisibles();
+  const parAuteur=new Map();
+  toutes.forEach(s=>{
+    const key=s.auteurUid||'autre';
+    if(!parAuteur.has(key))parAuteur.set(key,[]);
+    parAuteur.get(key).push(s);
+  });
+  let html=`<div class="story" onclick="ouvrirCreationStory()"><div class="cercle-story moi"><span class="material-icons">add</span></div><small>Ma story</small></div>`;
+  const groupes=[];
+  if(parAuteur.has(monUid)){groupes.push({uid:monUid,moi:true,liste:parAuteur.get(monUid)});parAuteur.delete(monUid);}
+  parAuteur.forEach((liste,uid)=>groupes.push({uid,moi:false,liste}));
+  groupes.forEach((g,idx)=>{
+    const liste=g.liste.sort((a,b)=>a.createdAt-b.createdAt);
+    const derniere=liste[liste.length-1];
+    const toutesVues=liste.every(s=>Array.isArray(s.vues)&&s.vues.includes(monUid));
+    const nomAffiche=g.moi?`Ma story (${liste.length})`:(derniere.auteur||'Contact');
+    html+=`<div class="story" onclick="voirStory('${derniere.id}','${echapperHTML(g.uid)}')"><div class="cercle-story story-publiee ${toutesVues?'story-vue':''}" id="storyAvatarPreview_${idx}"><span class="material-icons">${derniere.type==='texte'?'text_fields':derniere.type==='sondage'?'poll':derniere.type==='video'?'videocam':'photo'}</span></div><small>${echapperHTML(nomAffiche)}</small></div>`;
+    g.derniere=derniere;
+    g.elId='storyAvatarPreview_'+idx;
+  });
+  row.innerHTML=html;
+  for(const g of groupes){
+    const av=document.getElementById(g.elId);
+    const derniere=g.derniere;
+    if(!av||!derniere)continue;
+    if(derniere.type==='texte'||derniere.type==='sondage'){
+      av.innerHTML=`<span class="story-mini-texte" style="background:${(derniere.style?.background||'#0b5d3b').replace(/"/g,'')}">${echapperHTML((derniere.type==='sondage'?derniere.question:derniere.texte||'').slice(0,28))}</span>`;
+    }else if(derniere.type==='photo'&&derniere.mediaId){
+      try{
+        const rec=await lireFichierLocal(derniere.mediaId);
+        if(rec?.blob){
+          const url=URL.createObjectURL(rec.blob);
+          av.innerHTML=`<img src="${url}" alt="Aperçu story"><span class="story-mini-badge">${Object.keys(derniere.reactions||{}).length?'♥':''}</span>`;
+          av.dataset.previewUrl=url;
+        }
+      }catch(e){console.warn('Aperçu story indisponible',e);}
+    }else if(derniere.type==='video'&&derniere.mediaId){
+      try{
+        const rec=await lireFichierLocal(derniere.mediaId);
+        if(rec?.blob){
+          const url=URL.createObjectURL(rec.blob),video=document.createElement('video');
+          video.muted=true;video.playsInline=true;video.preload='metadata';video.src=url;
+          await new Promise(resolve=>{video.addEventListener('loadeddata',resolve,{once:true});video.addEventListener('error',resolve,{once:true});setTimeout(resolve,1800);});
+          if(video.videoWidth&&video.videoHeight){
+            const canvas=document.createElement('canvas');canvas.width=120;canvas.height=120;
+            const ctx=canvas.getContext('2d'),scale=Math.max(120/video.videoWidth,120/video.videoHeight),w=video.videoWidth*scale,h=video.videoHeight*scale;
+            ctx.drawImage(video,(120-w)/2,(120-h)/2,w,h);
+            av.innerHTML=`<img src="${canvas.toDataURL('image/jpeg',.72)}" alt="Aperçu vidéo"><span class="story-mini-badge">▶</span>`;
+          }else av.innerHTML='<span class="material-icons">play_circle_filled</span><span class="story-mini-badge">VIDÉO</span>';
+          URL.revokeObjectURL(url);
+        }
+      }catch(e){av.innerHTML='<span class="material-icons">play_circle_filled</span><span class="story-mini-badge">VIDÉO</span>';}
+    }
+  }
+}
+
+function voirStory(id,auteurUid){
+  nettoyerStories();
+  const monUid=uidCompteActif();
+  const cibleUid=auteurUid||monUid;
+  const liste=lireStoriesPourUid(cibleUid).filter(s=>Number(s.expireAt)>Date.now()&&peutVoirStory(s,monUid)).sort((a,b)=>a.createdAt-b.createdAt);
+  if(!liste.length)return;
+  const idx=liste.findIndex(s=>s.id===id);
+  storyActiveIndex=idx>=0?idx:0;
+  window._ivoireStoriesActives=liste;
+  creerConteneurStory();
+  afficherStoryActive();
+}
+async function afficherStoryActive(){
+  const liste=window._ivoireStoriesActives||[],x=liste[storyActiveIndex];
+  if(!x){fermerStoryViewer();return;}
+  clearTimeout(storyTimer);
+  if(storyObjectUrl){URL.revokeObjectURL(storyObjectUrl);storyObjectUrl=null;}
+  const viewer=document.getElementById('storyViewer'),contenu=document.getElementById('storyContenu'),auteur=document.getElementById('storyAuteur'),temps=document.getElementById('storyTemps'),progress=document.getElementById('storyProgress'),del=document.getElementById('storySupprimer'),avAuteur=document.getElementById('storyAvatarAuteur'),capEl=document.getElementById('storyCaptionAffiche');
+  if(!viewer||!contenu)return;
+  viewer.classList.remove('cache');
+  const nomAuteur=x.auteur||'Utilisateur';
+  auteur.textContent=nomAuteur;
+  if(avAuteur){
+    const photoAuteur=x.auteurUid===uidCompteActif()?lireValeurCompte('ivoirechat-photo',''):photoUtilisateur(utilisateurs.find(u=>String(u.uidLocal||u.uid||'')===String(x.auteurUid))||{});
+    appliquerAvatar(avAuteur,photoAuteur,nomAuteur,couleurPour(nomAuteur));
+  }
+  if(capEl){
+    if(x.caption&&x.type!=='texte'){capEl.textContent=x.caption;capEl.classList.remove('cache');}
+    else{capEl.textContent='';capEl.classList.add('cache');}
+  }
+  afficherReactionsStory(x);
+  if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser&&x.id&&!x._cloudInteractionsLoaded){
+    x._cloudInteractionsLoaded=true;
+    window.ivoireDataSync.getStoryInteractions(x.id,uidCompteActif(),x.auteurUid).then(async data=>{
+      if(window._ivoireStoriesActives?.[storyActiveIndex]?.id!==x.id)return;
+      x.reactions=data.reactions||{};x.vues=data.views||[];x.commentaires=data.comments||[];afficherReactionsStory(x);
+      const v=document.getElementById('storyNbVues'),c=document.getElementById('storyNbCommentaires');if(v)v.textContent=String(x.vues.length);if(c)c.textContent=String(x.commentaires.length);
+      const viewerUid=uidCompteActif();if(viewerUid&&viewerUid!==x.auteurUid&&!x.vues.includes(viewerUid)){try{await window.ivoireDataSync.addStoryView(x.id,viewerUid);x.vues.push(viewerUid);if(v)v.textContent=String(x.vues.length);}catch(err){console.warn('Vue de story non enregistrée',err);}}
+    }).catch(e=>{x._cloudInteractionsLoaded=false;console.warn('Interactions de story indisponibles',e);});
+  }
+  const owner=x.auteurUid===uidCompteActif();
+  const repBtn=document.getElementById('storyBtnRepondrePrive');if(repBtn)repBtn.style.display=owner?'none':'inline-flex';
+  const views=Array.isArray(x.vues)?x.vues:[];
+  const comments=Array.isArray(x.commentaires)?x.commentaires:[];
+  const nbv=document.getElementById('storyNbVues'),nbc=document.getElementById('storyNbCommentaires'),viewBtn=document.getElementById('storyVoirVues');
+  if(nbv)nbv.textContent=String(views.length);
+  if(nbc)nbc.textContent=String(comments.length);
+  if(viewBtn)viewBtn.style.display=owner?'inline-flex':'none';
+  temps.textContent='Expire dans '+Math.max(1,Math.ceil((x.expireAt-Date.now())/3600000))+' h';
+  del.style.display=owner?'inline-flex':'none';
+  contenu.replaceChildren();
+  contenu.classList.remove('story-contenu-media');
+  storyDuree=6000;
+  storyElapsed=0;storyDebut=Date.now();storyPause=false;storyPointer=null;
+  if(x.type==='sondage'){
+    const box=document.createElement('div');box.className='story-texte story-sondage-box';
+    const q=document.createElement('div');q.className='story-sondage-question';q.textContent=x.question||'Sondage';
+    box.appendChild(q);
+    const opts=document.createElement('div');opts.className='story-sondage-options';
+    const votes=x.votes&&typeof x.votes==='object'?x.votes:{};
+    const totalVotes=Object.keys(votes).length;
+    const monVote=votes[uidCompteActif()];
+    (x.options||['Oui','Non']).forEach((opt,idx)=>{
+      const count=Object.values(votes).filter(v=>v===idx).length;
+      const pct=totalVotes?Math.round((count/totalVotes)*100):0;
+      const btn=document.createElement('button');btn.type='button';
+      btn.className='story-sondage-btn'+(monVote===idx?' actif':'');
+      const fillPct=monVote!==undefined?pct:0;
+      btn.innerHTML=`<span class="story-sondage-fill" style="width:${fillPct}%"></span><span class="story-sondage-label">${echapperHTML(opt)}</span>${monVote!==undefined?`<b class="story-sondage-pct">${pct}%</b>`:''}`;
+      btn.onclick=()=>voterSondageStory(idx);
+      opts.appendChild(btn);
+    });
+    box.appendChild(opts);
+    if(totalVotes){const tot=document.createElement('small');tot.className='story-sondage-total';tot.textContent=totalVotes+' vote(s)';box.appendChild(tot);}
+    contenu.appendChild(box);
+  }else if(x.type==='texte'){
+    const t=document.createElement('div');t.className='story-texte';t.textContent=x.texte||'';const st=x.style||{};t.style.background=typeof st.background==='string'?st.background:'#0b5d3b';t.style.color=/^#[0-9a-fA-F]{6}$/.test(st.textColor||'')?st.textColor:'#ffffff';t.style.fontFamily=storyFonts[st.fontFamily]||storyFonts.system;t.style.fontSize=Math.min(42,Math.max(18,Number(st.fontSize)||30))+'px';t.style.textAlign=['left','center','right'].includes(st.textAlign)?st.textAlign:'center';contenu.appendChild(t);
+  }else if(x.mediaId){
+    try{
+      const rec=await lireFichierLocal(x.mediaId);if(!rec)throw new Error('Média absent');
+      storyObjectUrl=URL.createObjectURL(rec.blob);
+      contenu.classList.add('story-contenu-media');
+      const fond=document.createElement(x.type==='video'?'video':'div');fond.className='story-media-backdrop';
+      if(x.type==='video'){fond.src=storyObjectUrl;fond.muted=true;fond.loop=true;fond.autoplay=true;fond.playsInline=true;fond.setAttribute('aria-hidden','true');}
+      else fond.style.backgroundImage=`url("${storyObjectUrl}")`;
+      contenu.appendChild(fond);
+      const el=document.createElement(x.type==='video'?'video':'img');el.className='story-media-principal';el.src=storyObjectUrl;
+      if(x.type==='video'){
+        el.controls=true;el.autoplay=true;el.playsInline=true;el.preload='metadata';
+        el.addEventListener('loadedmetadata',()=>{if(Number.isFinite(el.duration)&&el.duration>0){storyDuree=el.duration*1000;storyElapsed=el.currentTime*1000;mettreAJourBarresStories();}},{once:true});
+        el.addEventListener('timeupdate',()=>{if(Number.isFinite(el.duration)&&el.duration>0){storyDuree=el.duration*1000;storyElapsed=el.currentTime*1000;mettreAJourBarresStories();}});
+        el.addEventListener('play',()=>{fond.play?.().catch(()=>{});storyPause=false;clearTimeout(storyTimer);});
+        el.addEventListener('pause',()=>{fond.pause?.();storyElapsed=el.currentTime*1000;storyPause=true;clearTimeout(storyTimer);mettreAJourBarresStories();});
+        el.onended=()=>storySuivante();
+        fond.play?.().catch(()=>{});
+      }else el.alt='Story de '+(x.auteur||'utilisateur');
+      contenu.appendChild(el);
+    }catch(e){const msg=document.createElement('p');msg.className='story-erreur';msg.textContent='Ce média n’est plus disponible sur cet appareil.';contenu.appendChild(msg);}
+  }
+  x.vues=Array.isArray(x.vues)?x.vues:[];
+  const uid=uidCompteActif();
+  if(uid&&uid!==x.auteurUid&&!x.vues.includes(uid)&&!(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser)){
+    x.vues.push(uid);const listeAuteur=lireStoriesPourUid(x.auteurUid),cible=listeAuteur.find(s=>s.id===x.id);
+    if(cible){cible.vues=x.vues;sauvegarderStoriesPourAuteur(x.auteurUid,listeAuteur);}
+  }
+  progress.innerHTML=liste.map((_,i)=>'<span class="story-progress-segment"><i></i></span>').join('');
+  progress.style.display='flex';progress.style.gap='4px';
+  mettreAJourBarresStories();
+  if(x.type!=='video')demarrerProgressStory();
+}
+function mettreAJourBarresStories(){
+  const segments=document.querySelectorAll('#storyProgress .story-progress-segment i');
+  segments.forEach((bar,i)=>{bar.style.width=(i<storyActiveIndex?'100%':i===storyActiveIndex?Math.min(100,(storyElapsed/storyDuree)*100)+'%':'0%');});
+}
+function demarrerProgressStory(){
+  clearTimeout(storyTimer);if(storyPause)return;
+  const tick=()=>{
+    if(storyPause)return;
+    storyElapsed=Math.min(storyDuree,storyElapsed+(Date.now()-storyDebut));storyDebut=Date.now();
+    mettreAJourBarresStories();
+    if(storyElapsed>=storyDuree){storySuivante();return;}
+    storyTimer=setTimeout(tick,60);
+  };
+  storyDebut=Date.now();storyTimer=setTimeout(tick,60);
+}
+function mettreEnPauseStory(masquerInterface=false){
+  if(masquerInterface)document.getElementById('storyViewer')?.classList.add('story-en-pause');
+  if(storyPause)return;
+  storyElapsed=Math.min(storyDuree,storyElapsed+(Date.now()-storyDebut));
+  storyPause=true;clearTimeout(storyTimer);mettreAJourBarresStories();
+  const video=document.querySelector('#storyContenu video.story-media-principal');if(video&&!video.paused)video.pause();
+}
+function reprendreStory(){
+  const viewer=document.getElementById('storyViewer');
+  viewer?.classList.remove('story-en-pause');
+  if(!viewer||viewer.classList.contains('cache'))return;
+  const video=document.querySelector('#storyContenu video.story-media-principal');
+  if(video){if(video.paused)video.play().catch(()=>{});return;}
+  if(!storyPause)return;
+  storyPause=false;storyDebut=Date.now();
+  demarrerProgressStory();
+}
+function storyPointerDown(e){
+  if(e.target.closest('button,.story-reactions,.story-outils,.story-bas,input,select,textarea'))return;
+  if(e.button!==undefined&&e.button!==0)return;
+  if(e.target.closest('video'))return;
+  storyPointer={id:e.pointerId,x:e.clientX,y:e.clientY,at:Date.now(),isVideo:false};
+  try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_e){}
+  mettreEnPauseStory(true);
+}
+function storyPointerUp(e){
+  if(!storyPointer||e.pointerId!==storyPointer.id)return;
+  const p=storyPointer;storyPointer=null;
+  const duration=Date.now()-p.at,dx=Math.abs(e.clientX-p.x),dy=Math.abs(e.clientY-p.y);
+  if(p.isVideo){return;}
+  if(duration<260&&dx<24&&dy<24){
+    reprendreStory();
+    const rect=e.currentTarget.getBoundingClientRect();
+    if(e.clientX>rect.left+rect.width/2)storySuivante();else storyPrecedente();
+    return;
+  }
+  reprendreStory();
+}
+function storyPointerCancel(){storyPointer=null;reprendreStory();}
+function storySuivante(){const l=window._ivoireStoriesActives||[];if(storyActiveIndex<l.length-1){storyActiveIndex++;afficherStoryActive();}else fermerStoryViewer();}
+function storyPrecedente(){if(storyActiveIndex>0){storyActiveIndex--;afficherStoryActive();}else fermerStoryViewer();}
+function fermerStoryViewer(){clearTimeout(storyTimer);storyPause=false;storyPointer=null;document.querySelectorAll('#storyContenu video').forEach(video=>{video.pause();video.removeAttribute('src');video.load();});const v=document.getElementById('storyViewer');if(v)v.classList.add('cache');if(storyObjectUrl){URL.revokeObjectURL(storyObjectUrl);storyObjectUrl=null;}window._ivoireStoriesActives=[];afficherStories();}
+async function supprimerStoryActive(){const x=(window._ivoireStoriesActives||[])[storyActiveIndex];if(!x||x.auteurUid!==uidCompteActif())return;if(!confirm('Supprimer définitivement cette story ?'))return;if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){try{await window.ivoireDataSync.deleteStory(x.id);}catch(e){alert('Suppression de la story impossible : '+(e?.message||'erreur Supabase'));return;}}if(x.mediaId)try{await supprimerFichierLocal(x.mediaId);}catch(e){console.warn(e);}storiesLocales=storiesLocales.filter(s=>s.id!==x.id);sauvegarderStories();afficherStories();const l=window._ivoireStoriesActives||[];l.splice(storyActiveIndex,1);if(l.length){storyActiveIndex=Math.min(storyActiveIndex,l.length-1);afficherStoryActive();}else fermerStoryViewer();}
+// ===== INTERACTIONS STORIES : commentaires, vues, archives et partage =====
+function storyActive(){return (window._ivoireStoriesActives||[])[storyActiveIndex]||null;}
+function sauvegarderCommentairesStory(x){
+  const listeAuteur=lireStoriesPourUid(x.auteurUid);
+  const cible=listeAuteur.find(s=>s.id===x.id);
+  if(cible){cible.commentaires=x.commentaires;sauvegarderStoriesPourAuteur(x.auteurUid,listeAuteur);}
+}
+function creerPanneauStory(id,titre){
+  let el=document.getElementById(id);
+  if(el)return el;
+  el=document.createElement('div');
+  el.id=id;
+  el.className='story-panel cache';
+  el.innerHTML=`<section class="story-panel-card" role="dialog" aria-modal="true"><header><b>${titre}</b><button type="button" onclick="fermerPanneauStory('${id}')" aria-label="Fermer">×</button></header><div class="story-panel-content" id="${id}Content"></div></section>`;
+  el.addEventListener('click',e=>{if(e.target===el)fermerPanneauStory(id);});
+  document.body.appendChild(el);
+  return el;
+}
+function fermerPanneauStory(id){
+  document.getElementById(id)?.classList.add('cache');
+  if(id==='storyCommentsPanel'||id==='storyViewsPanel'||id==='storyReplyPanel'||id==='storySharePanel')reprendreStory();
+}
+function ouvrirCommentairesStory(){
+  const x=storyActive();if(!x)return;
+  mettreEnPauseStory();
+  const p=creerPanneauStory('storyCommentsPanel','Commentaires');
+  const c=document.getElementById('storyCommentsPanelContent');
+  const arr=Array.isArray(x.commentaires)?x.commentaires:[];
+  c.replaceChildren();
+  if(!arr.length){const vide=document.createElement('p');vide.className='story-panel-empty';vide.textContent='Aucun commentaire pour le moment.';c.appendChild(vide);}
+  arr.forEach((item,i)=>{
+    const ligne=document.createElement('article');ligne.className='story-comment';
+    const auteur=document.createElement('b');auteur.textContent=item.nom||'Utilisateur';
+    const texte=document.createElement('p');texte.textContent=item.texte||'';
+    const meta=document.createElement('small');meta.textContent=new Date(item.date||Date.now()).toLocaleString();
+    ligne.append(auteur,texte,meta);
+    const actions=document.createElement('div');actions.className='story-comment-actions';
+    const repondre=document.createElement('button');repondre.textContent='Répondre';repondre.onclick=()=>repondreCommentaireStory(i);actions.appendChild(repondre);
+    if(item.uid===uidCompteActif()||x.auteurUid===uidCompteActif()){const supprimer=document.createElement('button');supprimer.textContent='Supprimer';supprimer.onclick=()=>supprimerCommentaireStory(i);actions.appendChild(supprimer);}
+    if(Array.isArray(item.reponses))item.reponses.forEach(rep=>{const r=document.createElement('p');r.className='story-comment-reply';r.textContent=(rep.nom||'Utilisateur')+' : '+rep.texte;ligne.appendChild(r);});
+    ligne.appendChild(actions);c.appendChild(ligne);
+  });
+  const form=document.createElement('form');form.className='story-comment-form';
+  const input=document.createElement('textarea');input.maxLength=500;input.placeholder='Écrire un commentaire…';input.required=true;
+  const send=document.createElement('button');send.type='submit';send.textContent='Envoyer';
+  form.append(input,send);
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const txt=input.value.trim();if(!txt)return;
+    x.commentaires=Array.isArray(x.commentaires)?x.commentaires:[];
+    if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){
+      try{const item=await window.ivoireDataSync.addStoryComment(x.id,uidCompteActif(),monNom||'Moi',txt);x.commentaires.push(item);}
+      catch(err){alert('Commentaire non enregistré : '+(err?.message||'erreur Supabase'));return;}
+    }else{x.commentaires.push({id:'com-'+Date.now(),uid:uidCompteActif(),nom:monNom||'Moi',texte:txt,date:Date.now(),reponses:[]});sauvegarderCommentairesStory(x);}
+    ouvrirCommentairesStory();const n=document.getElementById('storyNbCommentaires');if(n)n.textContent=String(x.commentaires.length);
+  };
+  c.appendChild(form);
+  p.classList.remove('cache');
+}
+function repondreCommentaireStory(i){
+  const x=storyActive(),item=x?.commentaires?.[i];if(!item)return;
+  if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){alert('Les réponses aux commentaires seront activées dans une prochaine étape. Le commentaire reste disponible.');return;}
+  const txt=prompt('Ta réponse au commentaire de '+(item.nom||'Utilisateur')+' :');
+  if(!txt||!txt.trim())return;
+  item.reponses=Array.isArray(item.reponses)?item.reponses:[];
+  item.reponses.push({uid:uidCompteActif(),nom:monNom||'Moi',texte:txt.trim().slice(0,500),date:Date.now()});
+  sauvegarderCommentairesStory(x);
+  ouvrirCommentairesStory();
+}
+async function supprimerCommentaireStory(i){
+  const x=storyActive();if(!x||!Array.isArray(x.commentaires)||!x.commentaires[i])return;
+  if(!confirm('Supprimer ce commentaire ?'))return;
+  const item=x.commentaires[i];
+  if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){try{await window.ivoireDataSync.deleteStoryComment(x.id,item.id);}catch(e){alert('Suppression impossible : '+(e?.message||'erreur Supabase'));return;}}
+  x.commentaires.splice(i,1);sauvegarderCommentairesStory(x);ouvrirCommentairesStory();
+  const n=document.getElementById('storyNbCommentaires');if(n)n.textContent=String(x.commentaires.length);
+}
+function ouvrirVuesStory(){
+  const x=storyActive();if(!x||x.auteurUid!==uidCompteActif())return;
+  mettreEnPauseStory();
+  const p=creerPanneauStory('storyViewsPanel','Personnes ayant vu la story');
+  const c=document.getElementById('storyViewsPanelContent');
+  c.replaceChildren();
+  const ids=Array.isArray(x.vues)?x.vues:[];
+  const total=document.createElement('p');total.className='story-panel-total';total.textContent=ids.length+' vue(s) enregistrée(s)';c.appendChild(total);
+  ids.forEach(id=>{
+    const u=utilisateurs.find(v=>String(v.uidLocal||v.uid||'')===String(id));
+    const li=document.createElement('p');li.className='story-viewer-row';li.textContent=u?.nom||(id===uidCompteActif()?'Moi':'Utilisateur');c.appendChild(li);
+  });
+  p.classList.remove('cache');
+}
+function voterSondageStory(idx){
+  const x=storyActive();if(!x||x.type!=='sondage')return;
+  const uid=uidCompteActif();if(!uid)return;
+  x.votes=x.votes&&typeof x.votes==='object'?x.votes:{};
+  x.votes[uid]=idx;
+  const listeAuteur=lireStoriesPourUid(x.auteurUid);
+  const cible=listeAuteur.find(s=>s.id===x.id);
+  if(cible){cible.votes=x.votes;sauvegarderStoriesPourAuteur(x.auteurUid,listeAuteur);}
+  afficherStoryActive();
+}
+function ouvrirReponsePriveeStory(){
+  const x=storyActive();if(!x||x.auteurUid===uidCompteActif())return;
+  mettreEnPauseStory();
+  const p=creerPanneauStory('storyReplyPanel','Répondre en privé à '+(x.auteur||'Contact'));
+  const c=document.getElementById('storyReplyPanelContent');
+  c.replaceChildren();
+  const resume=document.createElement('p');resume.className='story-panel-empty';
+  resume.textContent='Story : '+(x.type==='texte'?(x.texte||'').slice(0,80):x.type==='sondage'?(x.question||'Sondage'):(x.caption||x.nom||'Média'));
+  const form=document.createElement('form');form.className='story-comment-form';
+  const input=document.createElement('textarea');input.maxLength=500;input.placeholder='Écris ta réponse privée…';input.required=true;
+  const send=document.createElement('button');send.type='submit';send.textContent='Envoyer';
+  form.append(input,send);
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const txt=input.value.trim();if(!txt)return;
+    if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){
+      try{const sync=window.ivoireDataSync,uid=window.ivoireSupabase.auth.currentUser.uid,chat=await sync.createOrGetPrivateChat(uid,x.auteurUid);await sync.sendMessage(chat.id,{authorUid:uid,type:'text',text:'Réponse à la story de '+(x.auteur||'Contact')+' : '+txt});fermerPanneauStory('storyReplyPanel');alert('Réponse envoyée dans la discussion privée.');}
+      catch(err){alert('Réponse non envoyée : '+(err?.message||'erreur Supabase'));}return;
+    }
+    const auteurUser=utilisateurs.find(u=>String(u.uidLocal||u.uid||'')===String(x.auteurUid))||{nom:x.auteur||'Contact',uidLocal:x.auteurUid};
+    let idx=trouverDiscussionPourUtilisateur(auteurUser);
+    if(idx<0){
+      mesChats.unshift({id:'chat-'+genererIdentifiantLocal(),nom:auteurUser.nom||'Contact',ownerUid:uidCompteActif(),uid:auteurUser.uidLocal||'',uidLocal:auteurUser.uidLocal||'',email:auteurUser.email||'',tel:auteurUser.tel||'',dernier:'',heure:'',updatedAt:Date.now(),nonLus:0,couleur:couleurPour(auteurUser.nom||'Contact'),photoURL:photoUtilisateur(auteurUser),messages:[]});
+      idx=0;
+    }
+    const chat=mesChats[idx];if(!chat.messages)chat.messages=[];
+    chat.messages.push({id:'msg-'+genererIdentifiantLocal(),texte:txt,storyCard:construireStoryCardData(x),storyOnly:false,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),lu:false});
+    chat.dernier='Réponse à la story : '+txt;chat.dernierMoi=true;chat.dernierType='texte';chat.heure=heureMaintenant();chat.updatedAt=Date.now();
+    sauvegarderChats();afficherChats();
+    fermerPanneauStory('storyReplyPanel');
+    alert('Réponse envoyée dans votre discussion privée.');
+  };
+  c.append(resume,form);
+  p.classList.remove('cache');
+  input.focus();
+}
+async function telechargerStoryActive(){
+  const x=storyActive();if(!x||!x.mediaId)return;
+  try{
+    const rec=await lireFichierLocal(x.mediaId);
+    if(!rec?.blob){alert('Média introuvable sur cet appareil.');return;}
+    const url=URL.createObjectURL(rec.blob);
+    const a=document.createElement('a');a.href=url;a.download=x.nom||('story-ivoirechat.'+(x.type==='video'?'mp4':'jpg'));
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }catch(_e){alert('Téléchargement impossible.');}
+}
+async function transfererStoryVersChat(chatIndex){
+  const x=storyActive(), chat=mesChats[chatIndex];
+  if(!x||!chat)return;
+  if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){
+    if(x.type!=='texte'){alert('Le transfert des stories avec médias ou sondages sera activé après la configuration du stockage distant.');return;}
+    try{const uid=window.ivoireSupabase.auth.currentUser.uid;await window.ivoireDataSync.sendMessage(chat.id,{authorUid:uid,type:'text',text:'Story de '+(x.auteur||'Utilisateur')+' : '+(x.texte||'')});fermerPanneauStory('storySharePanel');alert('Story texte partagée dans la discussion avec '+(chat.nom||'Contact')+'.');}
+    catch(e){alert('Partage impossible : '+(e?.message||'erreur Supabase'));}return;
+  }
+  if(!chat.messages)chat.messages=[];
+  const resume=x.type==='texte'?(x.texte||'').slice(0,45):x.type==='sondage'?(x.question||'Sondage'):(x.caption||'Story de '+(x.auteur||'Contact'));
+  chat.messages.push({id:'msg-'+genererIdentifiantLocal(),texte:'',storyCard:construireStoryCardData(x),storyOnly:true,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),mediaId:x.mediaId||undefined,mediaType:x.type==='photo'||x.type==='video'?x.type:undefined});
+  chat.dernier='Story : '+resume;chat.dernierMoi=true;chat.dernierType='texte';chat.heure=heureMaintenant();chat.updatedAt=Date.now();
+  sauvegarderChats();afficherChats();
+  fermerPanneauStory('storySharePanel');
+  alert('Story partagée dans la discussion avec '+(chat.nom||'Contact')+'.');
+}
+async function partagerStoryActive(){
+  const x=storyActive();if(!x)return;
+  mettreEnPauseStory();
+  const p=creerPanneauStory('storySharePanel','Partager / Enregistrer');
+  const c=document.getElementById('storySharePanelContent');
+  c.replaceChildren();
+  if(x.mediaId){
+    const dl=document.createElement('button');dl.className='btn-blanc';dl.textContent='Télécharger sur cet appareil';
+    dl.onclick=()=>telechargerStoryActive();
+    c.appendChild(dl);
+  }
+  const sys=document.createElement('button');sys.className='btn-blanc';sys.textContent='Partager vers une autre appli / Copier';
+  sys.onclick=async()=>{
+    const texte=x.type==='texte'?x.texte:x.type==='sondage'?x.question:(x.caption||'Story IvoireChat de '+(x.auteur||'un contact'));
+    try{
+      if(navigator.share)await navigator.share({title:'Story IvoireChat',text:texte});
+      else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(texte);alert('Texte copié.');}
+    }catch(e){if(e?.name!=='AbortError')console.warn(e);}
+  };
+  c.appendChild(sys);
+  const titreChats=document.createElement('small');titreChats.textContent='Transférer dans une discussion :';c.appendChild(titreChats);
+  if(!mesChats.length){
+    const vide=document.createElement('p');vide.className='story-panel-empty';vide.textContent='Aucune discussion ouverte pour transférer.';c.appendChild(vide);
+  }else{
+    mesChats.forEach((ch,i)=>{
+      const b=document.createElement('button');b.className='story-viewer-row story-share-chat-btn';b.textContent=ch.nom||'Discussion';
+      b.onclick=()=>transfererStoryVersChat(i);
+      c.appendChild(b);
+    });
+  }
+  p.classList.remove('cache');
+}
+function ouvrirArchivesStories(){
+  nettoyerStories();
+  const p=creerPanneauStory('storyArchivesPanel','Archives de stories');
+  const c=document.getElementById('storyArchivesPanelContent');
+  c.replaceChildren();
+  if(!storiesArchiveLocales.length){const vide=document.createElement('p');vide.className='story-panel-empty';vide.textContent='Aucune story archivée pour le moment. Les stories expirées de ce compte apparaîtront ici.';c.appendChild(vide);}
+  storiesArchiveLocales.forEach((x,i)=>{
+    const ligne=document.createElement('article');ligne.className='story-comment';
+    const titre=document.createElement('b');titre.textContent=(x.type==='texte'?'Story texte':x.type==='photo'?'Story photo':'Story vidéo')+' · '+new Date(x.createdAt).toLocaleDateString();
+    const detail=document.createElement('p');detail.textContent=x.type==='texte'?(x.texte||''):(x.caption||x.nom||'Média enregistré sur cet appareil');
+    const actions=document.createElement('div');actions.className='story-comment-actions';
+    const repub=document.createElement('button');repub.textContent='Republier';
+    repub.onclick=()=>{
+      const copie={...x,id:undefined,createdAt:undefined,expireAt:undefined,vues:[],reactions:{},commentaires:[],archivee:false};
+      delete copie.id;
+      enregistrerStory(copie);
+      fermerPanneauStory('storyArchivesPanel');
+    };
+    const del=document.createElement('button');del.textContent='Supprimer';
+    del.onclick=async()=>{
+      if(!confirm('Supprimer cette archive ?'))return;
+      if(x.mediaId){try{await supprimerFichierLocal(x.mediaId);}catch(_e){}}
+      storiesArchiveLocales.splice(i,1);
+      sauvegarderArchivesStories();
+      ouvrirArchivesStories();
+    };
+    actions.append(repub,del);ligne.append(titre,detail,actions);c.appendChild(ligne);
+  });
+  p.classList.remove('cache');
+}
+// ===== GROUPES =====
+function normaliserGroupes(){const owner=uidCompteActif();mesGroupes=mesGroupes.filter(g=>!g.ownerUid||!owner||g.ownerUid===owner);mesGroupes.forEach(g=>{g.ownerUid=owner||g.ownerUid||'';if(!Array.isArray(g.membres))g.membres=[];if(!Array.isArray(g.admins))g.admins=[g.createurUid||owner].filter(Boolean);if(!g.createurUid)g.createurUid=owner;if(!Array.isArray(g.messages))g.messages=[];if(!g.couleur)g.couleur=couleurPour(g.nom);});sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);synchroniserGroupesDansChats();sauvegarderChats();}
+function synchroniserGroupesDansChats(){const owner=uidCompteActif();(mesGroupes||[]).forEach(g=>{if(!g||!g.id||!g.nom)return;let chat=mesChats.find(c=>c.estGroupe&&String(c.groupeId||'')===String(g.id));if(!chat){chat={ownerUid:owner,nom:g.nom,dernier:g.messages?.length?'': 'Groupe créé',heure:'',updatedAt:Number(g.createdAt)||Date.now(),nonLus:0,couleur:g.couleur||couleurPour(g.nom),photoURL:g.photoURL||'',messages:Array.isArray(g.messages)?g.messages:[],estGroupe:true,groupeId:g.id};mesChats.push(chat);}else{chat.ownerUid=owner;chat.nom=g.nom;chat.couleur=g.couleur||chat.couleur||couleurPour(g.nom);chat.photoURL=g.photoURL||chat.photoURL||'';if(!Array.isArray(chat.messages))chat.messages=Array.isArray(g.messages)?g.messages:[];}});mesChats.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));}
+function creerGroupe(){ouvrirCreationGroupe();}
+function afficherGroupes(){const l=document.getElementById('listeGroupes');if(!l)return;const v=document.getElementById('groupesVide');if(v)v.style.display=mesGroupes.length?'none':'block';l.innerHTML=mesGroupes.map((g,i)=>`<div class="carte-groupe"><button class="groupe-ouvrir" onclick="ouvrirGroupe(${i})"><div class="avatar" style="background:${g.couleur||couleurPour(g.nom)}">${(g.nom||'G')[0].toUpperCase()}</div><div><b>${g.nom}</b><small>${(g.membres||[]).length} membre(s) • ${(g.admins||[]).length} admin(s)</small></div></button><button class="groupe-gerer" onclick="gererGroupe(${i})">Gérer</button></div>`).join('');}
+function ouvrirGroupe(i){const g=mesGroupes[i];if(!g)return;let idx=mesChats.findIndex(c=>c.estGroupe&&(c.groupeId===g.id||(c.nom||'')===g.nom));if(idx<0){mesChats.unshift({ownerUid:uidCompteActif(),nom:g.nom,dernier:'Groupe',heure:'',updatedAt:Date.now(),nonLus:0,couleur:g.couleur||couleurPour(g.nom),messages:g.messages||[],estGroupe:true,groupeId:g.id||('g-'+i)});idx=0;sauvegarderChats();}afficherChats();ouvrirDiscussion(idx);}
+function gererGroupe(i){const g=mesGroupes[i];if(!g)return;if(confirm('Supprimer le groupe '+g.nom+' de cet appareil ?')){mesGroupes.splice(i,1);sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);afficherGroupes();}}
+// ===== APPELS =====
+let filtreHistoriqueAppels='tous';
+function filtrerHistoriqueAppels(f){filtreHistoriqueAppels=f||'tous';afficherHistoriqueAppels();}
+function libelleGroupeAppel(ts){
+ if(!Number(ts))return 'Date non disponible';
+ const d=new Date(Number(ts)),n=new Date();
+ const jour=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+ const diff=Math.floor((jour(n)-jour(d))/86400000);
+ if(diff===0)return 'Aujourd’hui';if(diff===1)return 'Hier';
+ return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+}
+function afficherHistoriqueAppels(filtre=''){
+ const l=document.getElementById('listeHistoriqueAppels');if(!l)return;
+ const terme=(filtre||'').toLowerCase();
+ const liste=(historiqueAppels||[]).filter(a=>{
+  const direction=a.direction||'sortant',manque=a.type==='Manqué'||a.type==='manque';
+  return (a.nom||'').toLowerCase().includes(terme)&&
+   (filtreHistoriqueAppels==='tous'||
+    (filtreHistoriqueAppels==='manques'&&manque)||
+    (filtreHistoriqueAppels==='entrants'&&direction==='entrant')||
+    (filtreHistoriqueAppels==='sortants'&&direction==='sortant'));
+ });
+ const filtres='<div class="filtres-historique-appels">'+
+  '<button class="'+(filtreHistoriqueAppels==='tous'?'actif':'')+'" onclick="filtrerHistoriqueAppels(\'tous\')">Tous</button>'+
+  '<button class="'+(filtreHistoriqueAppels==='manques'?'actif':'')+'" onclick="filtrerHistoriqueAppels(\'manques\')">Manqués</button>'+
+  '<button class="'+(filtreHistoriqueAppels==='entrants'?'actif':'')+'" onclick="filtrerHistoriqueAppels(\'entrants\')">Entrants</button>'+
+  '<button class="'+(filtreHistoriqueAppels==='sortants'?'actif':'')+'" onclick="filtrerHistoriqueAppels(\'sortants\')">Sortants</button></div>';
+ if(!liste.length){l.innerHTML=filtres+'<p class="appel-vide">Aucun appel dans cette catégorie.</p>';return;}
+ const groupes=new Map();
+ liste.forEach(a=>{const g=libelleGroupeAppel(a.timestamp);if(!groupes.has(g))groupes.set(g,[]);groupes.get(g).push(a);});
+ const ordre=['Aujourd’hui','Hier'];
+ const keys=[...ordre.filter(k=>groupes.has(k)),...Array.from(groupes.keys()).filter(k=>!ordre.includes(k))];
+ let contenu=filtres;
+ keys.forEach(g=>{
+  contenu+='<h4 class="titre-groupe-appels">'+echapperHTML(g)+'</h4>';
+  contenu+=groupes.get(g).map(a=>{
+   const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a),direction=a.direction||'sortant';
+   const manque=a.type==='Manqué'||a.type==='manque',entrant=direction==='entrant';
+   const icone=manque?'phone-missed':(entrant?'phone-incoming':'phone-outgoing');
+   const couleur=manque?'manque':(entrant?'entrant':'sortant');
+   const type=a.kind==='video'?'Vidéo':'Audio';
+   const duree=!manque&&Number(a.duree)>0?' · '+String(Math.floor(a.duree/60)).padStart(2,'0')+':'+String(a.duree%60).padStart(2,'0'):'';
+   const sens=manque?(entrant?'Appel entrant manqué':'Appel sortant sans réponse'):(entrant?'Appel entrant reçu':'Appel sortant');
+   const date=a.timestamp?new Date(Number(a.timestamp)):null;
+   const heure=a.heure||(date?date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Heure non disponible');
+   const contact=utilisateurs.find(u=>(u.nom||'').toLowerCase()===nom.toLowerCase());
+   const svgPath=manque?'M6 6l12 12M18 6L6 18':(entrant?'M7 17l10-10M9 7h8v8':'M17 7L7 17M15 17H7V9');
+   return '<div class="ligne-appel"><div class="wrap-avatar-appel">'+avatarHTML(contact||{},nom)+
+    '<span class="icone-type-appel '+couleur+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+svgPath+'"/></svg></span></div>'+
+    '<div class="infos-appel"><b>'+echapperHTML(nom)+'</b><small>'+type+' · '+sens+duree+' · '+echapperHTML(heure)+'</small></div>'+
+    '<div class="actions-appel"><button class="btn-appel-ligne" onclick="appelerDepuisHistorique('+idx+',\'vocal\')" aria-label="Rappeler en audio"><span class="material-icons">call</span></button><button class="btn-appel-ligne" onclick="appelerDepuisHistorique('+idx+',\'video\')" aria-label="Rappeler en vidéo"><span class="material-icons">videocam</span></button></div></div>';
+  }).join('');
+ });
+ l.innerHTML=contenu;
+ const la=document.getElementById('listeAppels');if(la)la.innerHTML='';
+}
+function rechercherAppels(txt){afficherHistoriqueAppels(txt||'');}
+function appelerDepuisHistorique(idx,type){const a=historiqueAppels[idx];if(!a)return;lancerAppel(type||'vocal',a.nom||'Contact');}
+function lancerAppelGroupe(nom){lancerAppel('video',nom||'Groupe');}
+function actualiserDureeAppel(){const m=String(Math.floor(secondesAppel/60)).padStart(2,'0'),s=String(secondesAppel%60).padStart(2,'0');const d=document.getElementById('dureeAppel');if(d)d.textContent=m+':'+s;}
+async function lancerAppel(type,nomForce){
+ const chat=mesChats[discussionActive]||{};
+ const nom=nomForce||chat.nom||document.getElementById('nomDisc')?.textContent||'Contact';
+ if(!nom||nom==='...'||nom==='Contact'){alert('Ouvre d’abord une discussion avec un vrai contact.');return;}
+ if(!chat.uid||chat.estGroupe){alert('Sélectionne une discussion privée pour passer un appel.');return;}
+ nomAppelEnCours=nom;typeAppelEnCours=type||'vocal';
+ const av=document.getElementById('avatarAppel');if(av)appliquerAvatar(av,photoPourAvatar(chat),nom,chat.couleur||couleurPour(nom));
+ appelEnCours=true;
+ try{
+  await window.ivoireCalls.startCall(chat.uid,nom,typeAppelEnCours,chat.id||null);
+ }catch(e){
+  appelEnCours=false;
+  alert(e?.message||'Impossible de démarrer l’appel.');
+ }
+}
+async function accepterAppel(){if(window.ivoireCalls?.enabled)await window.ivoireCalls.acceptIncomingCall();}
+async function raccrocher(){
+ const duree=window.ivoireCalls?.enabled?await window.ivoireCalls.hangUp():0;
+ appelEnCours=false;
+ historiqueAppels.unshift({nom:nomAppelEnCours||'Contact',kind:typeAppelEnCours,direction:'sortant',type:duree>0?'Reçu':'Manqué',duree:duree||0,heure:heureMaintenant(),timestamp:Date.now()});
+ sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);
+ afficherHistoriqueAppels();
+}
+function actualiserEtatCommandesAppel(){const m=document.getElementById('btnMicroAppel'),h=document.getElementById('btnHautParleur');if(m){m.innerHTML=microCoupe?'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8M3 3l18 18"/></svg>':'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg>';m.classList.toggle('etat-coupe',microCoupe);m.setAttribute('aria-label',microCoupe?'Activer le micro':'Couper le micro');m.setAttribute('aria-pressed',String(microCoupe));}if(h){h.innerHTML=hautParleurOn?'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg>':'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9l5 6m0-6-5 6"/></svg>';h.classList.toggle('etat-coupe',!hautParleurOn);h.setAttribute('aria-label',hautParleurOn?'Désactiver le haut-parleur':'Activer le haut-parleur');h.setAttribute('aria-pressed',String(hautParleurOn));}}
+function couperMicro(){if(!window.ivoireCalls?.enabled)return;microCoupe=window.ivoireCalls.toggleMute();actualiserEtatCommandesAppel();}
+function basculerHautParleur(){if(!window.ivoireCalls?.enabled){const t=document.getElementById('texteAppel');if(t)t.textContent='Commande audio en attente de configuration.';return;}hautParleurOn=!hautParleurOn;actualiserEtatCommandesAppel();}
+function basculerCameraAppel(){if(!window.ivoireCalls?.enabled)return;cameraOn=window.ivoireCalls.toggleCamera();document.getElementById('btnCameraAppel')?.classList.toggle('actif',!cameraOn);}
+// ===== PROFIL / PREFERENCES =====
+function changerPhoto(e){const file=e?.target?.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Choisis un fichier image.');return;}if(file.size>2*1024*1024){alert('La photo doit faire 2 Mo maximum.');return;}const r=new FileReader();r.onload=()=>{const im=document.getElementById('photoProfil');if(im){im.src=r.result;im.style.display='block';}document.getElementById('lettreProfil').style.display='none';sauverValeurCompte('ivoirechat-photo',r.result);actualiserPhotoDansContacts(r.result);const av=document.getElementById('avatarMoi');appliquerAvatar(av,r.result,monNom||'Moi','#FF6B00');if(discussionActive>=0&&mesChats[discussionActive]?.estNotePerso){appliquerAvatar(document.getElementById('avatarDisc'),r.result,'Mes notes','#FF6B00');}afficherChats();afficherListeContacts();};r.readAsDataURL(file);}
+function changerMonStatut(v){monStatut=v;sauverValeurCompte('ivoirechat-statut',v);synchroniserProfilDansUsers({statut:v});chargerProfil();}
+function basculerEditionProfil(){const d=document.getElementById('editionProfil');if(!d)return;d.open=!d.open;if(d.open)d.scrollIntoView({behavior:'smooth',block:'start'});}
+function afficherInfoProfil(titre,texte){const zone=document.getElementById('etatProfil');if(zone){zone.textContent=titre+' : '+texte;zone.scrollIntoView({behavior:'smooth',block:'nearest'});}else alert(titre+'\n'+texte);}
+function supprimerPhotoProfil(){sauverValeurCompte('ivoirechat-photo','');actualiserPhotoDansContacts('');const im=document.getElementById('photoProfil');if(im){im.removeAttribute('src');im.style.display='none';}const lt=document.getElementById('lettreProfil');if(lt){lt.textContent=(monNom||'I').trim().charAt(0).toUpperCase();lt.style.display='block';}appliquerAvatar(document.getElementById('avatarMoi'),'',monNom||'Moi','#FF6B00');chargerProfil();afficherChats();afficherListeContacts();}
+function sauverProfil(){const val=id=>String(document.getElementById(id)?.value||'').trim();const nom=val('inputNom');if(!nom){alert('Le nom ne peut pas être vide.');return;}const email=val('inputEmail').toLowerCase();if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('E-mail invalide.');return;}const ind=document.getElementById('indicatifProfil')?.value||'+225';let num=val('inputTel').replace(/[\s()-]/g,'');if(num.startsWith(ind))num=num.slice(ind.length);if(num.startsWith('0'))num=num.slice(1);const telComplet=num?ind+num:'';monNom=nom;localStorage.setItem('ivoirechat-nom',nom);localStorage.setItem('ivoirechat-email',email);localStorage.setItem('ivoirechat-tel',telComplet);sauverValeurCompte('ivoirechat-bio',val('inputBio'));sauverValeurCompte('ivoirechat-statut',val('monStatut')||'enligne');sauverValeurCompte('ivoirechat-naissance',val('inputNaissance'));const pseudo=val('inputPseudo')||genererPseudoLocal(nom);sauverValeurCompte('ivoirechat-pseudo',pseudo);const c=utilisateurs.find(u=>estMonCompteUtilisateur(u));const errD=trouverDoublonIdentifiant({email,tel:telComplet,exclureCompte:c});if(errD){alert(errD);return;}const stVal=val('monStatut')||'enligne';monStatut=stVal;const bioVal=val('inputBio');if(c){c.nom=nom;if(email)c.email=email;if(telComplet)c.tel=telComplet;c.statut=stVal;c.bio=bioVal;c.pseudo=pseudo;c.photoURL=lireValeurCompte('ivoirechat-photo','');c.photo=c.photoURL;localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}chargerProfil();afficherChats();afficherListeContacts();const ed=document.getElementById('editionProfil');if(ed)ed.open=false;const etat=document.getElementById('etatProfil');if(etat)etat.textContent='Profil mis à jour.';}
+function genererPseudoLocal(nom){const base=String(nom||'ivoirechat').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')||'ivoirechat';return '@'+base;}
+function chargerProfil(){const get=(id,key)=>{const e=document.getElementById(id);if(e)e.value=localStorage.getItem(key)||'';};get('inputNom','ivoirechat-nom');get('inputEmail','ivoirechat-email');get('inputBio',cleCompte('ivoirechat-bio'));get('inputNaissance',cleCompte('ivoirechat-naissance'));let id=localStorage.getItem('ivoirechat-identifiant');if(!id){id=genererIdentifiantLocal();localStorage.setItem('ivoirechat-identifiant',id);}const ch=document.getElementById('inputIdentifiant');if(ch)ch.value=id;let pseudo=lireValeurCompte('ivoirechat-pseudo','');if(!pseudo){pseudo=genererPseudoLocal(monNom||'IvoireChat');sauverValeurCompte('ivoirechat-pseudo',pseudo);}const ip=document.getElementById('inputPseudo');if(ip)ip.value=pseudo;const nomAff=document.getElementById('profilNomAffiche');if(nomAff)nomAff.textContent=monNom||'Mon profil';const pseudoAff=document.getElementById('profilPseudoAffiche');if(pseudoAff)pseudoAff.textContent=pseudo;const bioAff=document.getElementById('profilBioAffiche');if(bioAff)bioAff.textContent=lireValeurCompte('ivoirechat-bio','')||'Ajoute une courte présentation à ton profil.';const telAff=document.getElementById('profilTelAffiche');if(telAff)telAff.textContent=localStorage.getItem('ivoirechat-tel')||'Numéro non renseigné';const naissanceAff=document.getElementById('profilNaissanceAffiche');if(naissanceAff){const dn=lireValeurCompte('ivoirechat-naissance','');naissanceAff.textContent=/^\d{4}-\d{2}-\d{2}$/.test(dn)?dn.split('-').reverse().join('/'):(dn||'À renseigner');}const statutAff=document.getElementById('profilStatutAffiche');if(statutAff)statutAff.textContent=libelleStatut(lireValeurCompte('ivoirechat-statut','enligne'));const st=document.getElementById('monStatut');if(st)st.value=lireValeurCompte('ivoirechat-statut','enligne');const ph=lireValeurCompte('ivoirechat-photo','');{const im=document.getElementById('photoProfil');const lt=document.getElementById('lettreProfil');if(ph){if(im){im.src=ph;im.style.display='block';}if(lt)lt.style.display='none';}else{if(im){im.removeAttribute('src');im.style.display='none';}if(lt){lt.textContent=(monNom||'I').trim().charAt(0).toUpperCase();lt.style.display='block';}}}const bioResume=document.getElementById('profilBioResume');if(bioResume)bioResume.textContent=lireValeurCompte('ivoirechat-bio','')||'Modifier ma présentation personnelle';const av=document.getElementById('avatarMoi');if(av)appliquerAvatar(av,ph,monNom||'Moi','#FF6B00');const telComplet=localStorage.getItem('ivoirechat-tel')||'';const sep=separerTel(telComplet);const indEl=document.getElementById('indicatifProfil');if(indEl)indEl.value=sep.indicatif;const telEl=document.getElementById('inputTel');if(telEl)telEl.value=sep.numero;const ce=document.getElementById('compteEmail');if(ce)ce.value=localStorage.getItem('ivoirechat-email')||'';const ct=document.getElementById('compteTel');if(ct)ct.value=telComplet;const p=lirePreferences();const ve=document.getElementById('visibiliteEmailProfil');if(ve)ve.textContent='Visible par : '+libelleVisibilite(p.privacyEmail);const vt=document.getElementById('visibiliteTelProfil');if(vt)vt.textContent='Visible par : '+libelleVisibilite(p.privacyTel);}
+function changerTheme(sombre){document.body.classList.toggle('sombre',!!sombre);sauverValeurCompte('ivoirechat-theme',sombre?'sombre':'clair');}
+function initialiserTheme(){const s=lireValeurCompte('ivoirechat-theme','clair')==='sombre';document.body.classList.toggle('sombre',s);const t=document.getElementById('reglageTheme');if(t)t.checked=s;}
+const CLE_PREFERENCES='ivoirechat-preferences-v1';const PREFERENCES_DEFAUT={privacyProfil:'tous',privacyTel:'tous',privacyEmail:'tous',privacyDernierePresence:'contacts',privacyEnLigne:true,privacyLecture:true,privacyAppels:'tous',appelsSilencieuxInconnus:false,privacyGroupes:'contacts',notifSons:true,notifMessages:true,notifGroupes:true,notifAppels:true};
+function lirePreferences(){try{return {...PREFERENCES_DEFAUT,...JSON.parse(lireValeurCompte(CLE_PREFERENCES,'{}'))};}catch(e){return {...PREFERENCES_DEFAUT};}}
+function sauverPreferences(){const ids=['privacyProfil','privacyTel','privacyEmail','privacyDernierePresence','privacyEnLigne','privacyLecture','privacyAppels','appelsSilencieuxInconnus','privacyGroupes','notifSons','notifMessages','notifGroupes','notifAppels'];const v={};ids.forEach(id=>{const el=document.getElementById(id);if(el)v[id]=el.type==='checkbox'?el.checked:el.value;});const prefs={...lirePreferences(),...v};sauverValeurCompte(CLE_PREFERENCES,JSON.stringify(prefs));const compte=compteLocalActuel();if(compte){compte.privacySettings=prefs;compte.email=localStorage.getItem('ivoirechat-email')||compte.email||'';compte.tel=localStorage.getItem('ivoirechat-tel')||compte.tel||'';compte.nom=monNom||compte.nom;compte.pseudo=lireValeurCompte('ivoirechat-pseudo',compte.pseudo||'');compte.bio=lireValeurCompte('ivoirechat-bio',compte.bio||'');compte.photoURL=lireValeurCompte('ivoirechat-photo',compte.photoURL||'');localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}chargerProfil();}
+function chargerPreferences(){const p=lirePreferences();Object.keys(p).forEach(id=>{const el=document.getElementById(id);if(el){if(el.type==='checkbox')el.checked=!!p[id];else el.value=p[id];}});chargerProfil();}
+function ouvrirRubriqueProfil(nom){
+ const accueil=document.getElementById('profilAccueil');
+ if(accueil)accueil.classList.add('cache');
+ document.querySelectorAll('#page-profil .profil-rubrique-detail').forEach(el=>el.classList.add('cache'));
+ const panneau=document.getElementById('reglage-'+nom);
+ if(panneau)panneau.classList.remove('cache');
+ if(nom==='confidentialite'||nom==='notifications')chargerPreferences();
+ if(nom==='securite'){
+  ['securiteMdpActuel','securiteMdpNouveau','securiteMdpConfirmation'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+ }
+ if(nom==='apparence')initialiserTheme();
+ if(nom==='stockage'){afficherMedias();actualiserResumeStockage();}
+ if(nom==='bloques')afficherComptesBloques();
+}
+async function actualiserResumeStockage(){
+ let total=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('ivoirechat-'))total+=new Blob([localStorage.getItem(k)||'']).size;}
+ try{const db=await ouvrirBaseMedias();total+=await new Promise((resolve,reject)=>{const tx=db.transaction(IVC_STORE,'readonly'),rq=tx.objectStore(IVC_STORE).getAll();rq.onsuccess=()=>resolve((rq.result||[]).reduce((n,r)=>n+Number(r.blob?.size||r.taille||0),0));rq.onerror=()=>reject(rq.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error);};});}catch(e){console.warn('Taille IndexedDB indisponible',e);}
+ const el=document.getElementById('stockageTxt');if(el)el.textContent=tailleLisible(total);
+ return total;
+}
+function afficherComptesBloques(){
+ const el=document.getElementById('listeComptesBloques');if(!el)return;
+ const bloques=mesChats.map((c,i)=>({c,i})).filter(x=>x.c&&x.c.bloque);
+ if(!bloques.length){el.innerHTML='<div class="reglage-vide"><span class="material-icons">check_circle_outline</span><b>Aucun compte bloqué</b><small>Les personnes que tu bloques apparaîtront ici.</small></div>';return;}
+ el.innerHTML=bloques.map(({c,i})=>`<div class="ligne-archive"><span>${echapperHTML(c.nom||'Contact')}</span><button onclick="debloquerContact(${i})">Débloquer</button></div>`).join('');
+}
+function debloquerContact(i){
+ if(!mesChats[i])return;
+ mesChats[i].bloque=false;sauvegarderChats();afficherChats();afficherComptesBloques();
+}
+function fermerRubriqueProfil(){
+ document.querySelectorAll('#page-profil .profil-rubrique-detail').forEach(el=>el.classList.add('cache'));
+ const accueil=document.getElementById('profilAccueil');
+ if(accueil)accueil.classList.remove('cache');
+}
+function changerMotDePasseLocal(){afficherMessageAuth('La modification du mot de passe nécessite la vérification Firebase sécurisée.');}
+async function afficherInfosStockage(){try{const total=await actualiserResumeStockage();alert('Données IvoireChat sur cet appareil (stockage local + médias IndexedDB) : environ '+tailleLisible(total)+'.');}catch(e){console.warn('Mesure du stockage impossible',e);alert('Impossible de mesurer tout le stockage sur cet appareil.');}}
+async function viderCache(){
+ if(!confirm('Supprimer uniquement les caches temporaires du navigateur ? Les discussions, comptes, réglages et médias enregistrés seront conservés.'))return;
+ let supprimes=0;try{if('caches' in window){const noms=await caches.keys();for(const nom of noms){if(/^ivoirechat(?:-|$)/i.test(nom)){if(await caches.delete(nom))supprimes++;}}}else{alert('Ce navigateur ne donne pas accès au nettoyage des caches. Aucune donnée n’a été supprimée.');return;}await actualiserResumeStockage();alert(supprimes?`${supprimes} cache(s) temporaire(s) supprimé(s). Tes données personnelles ont été conservées.`:'Aucun cache temporaire IvoireChat à supprimer. Tes données ont été conservées.');}catch(e){console.warn('Nettoyage du cache impossible',e);alert('Le navigateur n’a pas permis de nettoyer les caches. Aucune discussion ni média n’a été supprimé.');}
+}
+function blobEnDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(r.error||new Error('Lecture média impossible'));r.readAsDataURL(blob);});}
+function dataURLVersBlob(dataURL){const m=String(dataURL||'').match(/^data:([^;,]+)?(;base64)?,(.*)$/s);if(!m)throw new Error('Média de sauvegarde invalide.');const mime=m[1]||'application/octet-stream';const bin=m[2]?atob(m[3]):decodeURIComponent(m[3]);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Blob([bytes],{type:mime});}
+async function lireTousMediasIDB(){const db=await ouvrirBaseMedias();return new Promise((resolve,reject)=>{const tx=db.transaction(IVC_STORE,'readonly'),rq=tx.objectStore(IVC_STORE).getAll();rq.onsuccess=()=>resolve(rq.result||[]);rq.onerror=()=>reject(rq.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error);};});}
+async function exporterSauvegardeLocale(){
+ try{const medias=[];for(const meta of mediasLocaux){const rec=await lireFichierLocal(meta.id);if(rec?.blob)medias.push({...meta,dataURL:await blobEnDataURL(rec.blob)});}
+ const paquet={application:'IvoireChat',format:'ivoirechat-local-backup',version:2,createdAt:new Date().toISOString(),contenuInclus:['discussions et messages locaux','groupes locaux','notifications locales','métadonnées et fichiers médias présents dans IndexedDB'],limites:['Cette sauvegarde ne contient pas les données hébergées dans Firebase.','Les stories, réglages et données de compte ne sont pas inclus.'],chats:mesChats,groupes:mesGroupes,notifications:notificationsLocales,medias};
+ const blob=new Blob([JSON.stringify(paquet)],{type:'application/json'});if(blob.size>150*1024*1024&&!confirm('La sauvegarde dépasse 150 Mo. Le navigateur peut manquer de mémoire. Continuer ?'))return;
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ivoirechat-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);alert(`Sauvegarde exportée (${tailleLisible(blob.size)}). Médias inclus : ${medias.length}/${mediasLocaux.length}. Les données Firebase et les stories ne sont pas incluses.`);
+ }catch(e){console.error('Export sauvegarde impossible',e);alert('Impossible de créer la sauvegarde complète. Vérifie l’espace disponible sur ton appareil.');}
+}
+async function importerSauvegardeLocale(event){
+ const f=event?.target?.files?.[0];if(!f)return;
+ let db=null,localAvant=null;
+ try{
+  if(window.ivoireSupabase?.auth?.currentUser)throw new Error('Tu es connecté à Firebase. Cette sauvegarde est locale et ne peut pas remplacer les discussions du cloud. Déconnecte-toi avant de restaurer une sauvegarde locale.');
+  if(f.size>200*1024*1024)throw new Error('Fichier trop volumineux pour une restauration sûre dans le navigateur (limite : 200 Mo).');
+  const contenu=JSON.parse(await f.text());
+  if(!contenu||contenu.format!=='ivoirechat-local-backup'||!Array.isArray(contenu.chats)||![1,2].includes(Number(contenu.version)))throw new Error('Fichier non reconnu ou version incompatible.');
+  if(Number(contenu.version)===2&&(!Array.isArray(contenu.groupes)||!Array.isArray(contenu.notifications)||!Array.isArray(contenu.medias)))throw new Error('La sauvegarde V2 est incomplète : groupes, notifications et médias doivent être présents.');
+  const groupes=Array.isArray(contenu.groupes)?contenu.groupes:[];
+  const notifications=Array.isArray(contenu.notifications)?contenu.notifications:[];
+  const mediasSource=Array.isArray(contenu.medias)?contenu.medias:[];
+  if(!contenu.chats.every(x=>x&&typeof x==='object'&&!Array.isArray(x))||!groupes.every(x=>x&&typeof x==='object'&&!Array.isArray(x))||!notifications.every(x=>x&&typeof x==='object'&&!Array.isArray(x)))throw new Error('La sauvegarde contient des données de discussion, groupe ou notification invalides.');
+  const ids=new Set();let volumeMedias=0;
+  const mediasRestaures=mediasSource.map(m=>{
+   if(!m||typeof m!=='object'||typeof m.id!=='string'||!m.id.trim()||typeof m.dataURL!=='string'||ids.has(m.id))throw new Error('Un média de la sauvegarde est invalide ou possède un identifiant en double.');
+   ids.add(m.id);const blob=dataURLVersBlob(m.dataURL);volumeMedias+=blob.size;
+   if(volumeMedias>180*1024*1024)throw new Error('Les médias dépassent la limite de restauration sûre (180 Mo).');
+   return {...m,blob};
+  });
+  const chatsRestaures=contenu.chats;
+  const notificationsRestaures=notifications.slice(0,100);
+  if(!confirm(`Restaurer cette sauvegarde locale ?\n\n${chatsRestaures.length} discussion(s), ${groupes.length} groupe(s), ${notificationsRestaures.length} notification(s) et ${mediasRestaures.length} média(s) seront restaurés. Les données Firebase ne sont pas concernées.`))return;
+
+  // Préparer les écritures locales avant de toucher à IndexedDB.
+  const uid=uidCompteActif();if(!uid)throw new Error('Aucun compte local actif. Connecte-toi à ton compte local avant la restauration.');
+  const cles=['ivoirechat-chats:'+uid,'ivoirechat-chats-v2:'+uid,'ivoirechat-groupes:'+uid,'ivoirechat-groupes-v2:'+uid,CLE_NOTIFICATIONS+':'+uid,CLE_NOTIFICATIONS+'-v2:'+uid,'ivoirechat-medias:'+uid,'ivoirechat-medias-v2:'+uid];
+  localAvant=new Map(cles.map(k=>[k,localStorage.getItem(k)]));
+  const mediasMeta=mediasRestaures.map(({dataURL,blob,...m})=>({...m,taille:Number(m.taille)||blob.size}));
+  const ecrireListe=(base,val)=>{const brut=JSON.stringify(val);localStorage.setItem(base+':'+uid,brut);localStorage.setItem(base+'-v2:'+uid,brut);};
+  try{
+   ecrireListe('ivoirechat-chats',chatsRestaures);ecrireListe('ivoirechat-groupes',groupes);ecrireListe('ivoirechat-notifications',notificationsRestaures);ecrireListe('ivoirechat-medias',mediasMeta);
+  }catch(e){for(const [k,v] of localAvant){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}}localAvant=null;throw new Error('Espace local insuffisant pour préparer la restauration. Aucune discussion ni média existant n’a été remplacé.');}
+
+  db=await ouvrirBaseMedias();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(IVC_STORE,'readwrite'),store=tx.objectStore(IVC_STORE);
+   (mediasLocaux||[]).forEach(m=>{if(m?.id)store.delete(m.id);});
+   mediasRestaures.forEach(m=>store.put({id:m.id,blob:m.blob,nom:m.nom||'Fichier',type:m.type||'document',taille:Number(m.taille)||m.blob.size,date:m.date||new Date().toISOString()}));
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Écriture des médias impossible'));tx.onabort=()=>reject(tx.error||new Error('Restauration des médias annulée'));
+  });
+  db.close();db=null;localAvant=null;
+  mesChats=chatsRestaures;mesGroupes=groupes;notificationsLocales=notificationsRestaures;mediasLocaux=mediasMeta;
+  normaliserGroupes();afficherChats();afficherGroupes();afficherNotifications();await afficherMedias();await actualiserResumeStockage();
+  alert('Sauvegarde locale restaurée sur cet appareil. Les données Firebase, les stories et les réglages ne sont pas inclus.');
+ }catch(e){if(db)try{db.close();}catch(_){}if(localAvant){for(const [k,v] of localAvant){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}}}console.error('Import sauvegarde impossible',e);alert(e.message||'Restauration impossible. Vérifie l’espace disponible sur ton appareil.');}
+ finally{if(event?.target)event.target.value='';}
+}
+function supprimerCompte(){if(!confirm('Supprimer les données IvoireChat sur cet appareil ?'))return;const tape=prompt('Tape SUPPRIMER en majuscules :');if(tape!=='SUPPRIMER'){alert('Suppression annulée.');return;}const uid=uidCompteActif();if(uid){['ivoirechat-chats','ivoirechat-groupes','ivoirechat-medias','ivoirechat-historique-appels',CLE_NOTIFICATIONS,'ivoirechat-stories','ivoirechat-statut','ivoirechat-photo','ivoirechat-bio','ivoirechat-theme',CLE_PREFERENCES].forEach(k=>localStorage.removeItem(k+':'+uid));}utilisateurs=utilisateurs.filter(u=>String(u.uidLocal||'')!==uid);localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));['ivoirechat-nom','ivoirechat-email','ivoirechat-tel','ivoirechat-identifiant'].forEach(k=>localStorage.removeItem(k));mesChats=[];mesGroupes=[];mediasLocaux=[];notificationsLocales=[];monNom='';discussionActive=-1;afficherChats();afficherGroupes();document.getElementById('app')?.classList.remove('actif');document.getElementById('login')?.classList.add('actif');alert('Données locales supprimées.');}
+function deconnexion(){const p=document.getElementById('popupDeconnexion');if(p){p.classList.remove('cache');return;}return confirmerDeconnexion();}function fermerPopupDeconnexion(){document.getElementById('popupDeconnexion')?.classList.add('cache');}async function confirmerDeconnexion(){const bouton=document.querySelector('[onclick="confirmerDeconnexion()"]');if(bouton){bouton.disabled=true;bouton.textContent='Déconnexion…';}sauvegarderChats();sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);sauverNotifications();sauvegarderStories();try{if(window.ivoireSupabase?.auth?.currentUser)await window.ivoireSupabase.deconnecter();}catch(e){console.error('Déconnexion Supabase impossible',e);afficherMessageAuth('La déconnexion sécurisée a échoué. Vérifie Internet puis réessaie.');if(bouton){bouton.disabled=false;bouton.textContent='Se déconnecter';}return false;}fermerPopupDeconnexion();['ivoirechat-identifiant','ivoirechat-nom','ivoirechat-email','ivoirechat-tel','ivoirechat-supabase-uid'].forEach(k=>localStorage.removeItem(k));mesChats=[];mesGroupes=[];historiqueAppels=[];mediasLocaux=[];notificationsLocales=[];storiesLocales=[];discussionActive=-1;clearInterval(intervalAppel);document.getElementById('ecranAppel')?.classList.add('cache');document.getElementById('app')?.classList.remove('actif');document.getElementById('login')?.classList.add('actif');document.body.classList.remove('en-discussion');if(bouton){bouton.disabled=false;bouton.textContent='Se déconnecter';}return true;}
+// ===== MEDIAS =====
+const IVC_DB='ivoirechat-medias-db',IVC_STORE='fichiers';let enregistrementVocalActif=null,fluxMicroVocal=null,morceauxVocal=[],vocalEnAttente=null,vocalApercuUrl=null,vocalDureeEnAttente=0;
+function ouvrirBaseMedias(){return new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error('IndexedDB indisponible'));return;}const req=indexedDB.open(IVC_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(IVC_STORE))db.createObjectStore(IVC_STORE,{keyPath:'id'});};req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error);});}
+async function stockerFichierLocal(file,meta){const db=await ouvrirBaseMedias();return new Promise((res,rej)=>{const tx=db.transaction(IVC_STORE,'readwrite');tx.objectStore(IVC_STORE).put({id:meta.id,blob:file,nom:meta.nom,type:meta.type,taille:meta.taille,date:meta.date});tx.oncomplete=()=>{db.close();res(true);};tx.onerror=()=>{db.close();rej(tx.error);};});}
+async function lireFichierLocal(id){const db=await ouvrirBaseMedias();return new Promise((res,rej)=>{const tx=db.transaction(IVC_STORE,'readonly'),rq=tx.objectStore(IVC_STORE).get(id);rq.onsuccess=()=>{db.close();res(rq.result||null);};rq.onerror=()=>{db.close();rej(rq.error);};});}
+async function supprimerFichierLocal(id){const db=await ouvrirBaseMedias();return new Promise((res,rej)=>{const tx=db.transaction(IVC_STORE,'readwrite');tx.objectStore(IVC_STORE).delete(id);tx.oncomplete=()=>{db.close();res();};tx.onerror=()=>{db.close();rej(tx.error);};});}
+function tailleLisible(n){return n<1024*1024?(n/1024).toFixed(0)+' Ko':(n/1024/1024).toFixed(1)+' Mo';}
+async function envoyerFichier(e,type){const file=e.target.files&&e.target.files[0];if(!file)return;const limite=type==='video'?50*1024*1024:25*1024*1024;if(file.size>limite){alert('Fichier trop volumineux.');e.target.value='';return;}const id='media-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);const typeFinal=type==='camera'?'photo':(type==='galerie'?(file.type.startsWith('video/')?'video':'photo'):type);const meta={id,nom:file.name||'Fichier',type:typeFinal,taille:file.size,date:new Date().toISOString(),...(typeFinal==='audio'?{durationSeconds:Number(file.ivoireDurationSeconds)||0}:{})};try{await stockerFichierLocal(file,meta);mediasLocaux.unshift(meta);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);const url=URL.createObjectURL(file);if(discussionActive>=0&&mesChats[discussionActive]){const c=mesChats[discussionActive];if(!c.messages)c.messages=[];c.messages.push({id:'msg-'+genererIdentifiantLocal(),texte:meta.type==='photo'?'Photo':meta.type==='video'?'Vidéo':meta.type==='audio'?'Message vocal':meta.nom,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),mediaId:id,mediaType:meta.type,...(meta.type==='audio'?{durationSeconds:meta.durationSeconds||0}:{})});c.dernier=meta.type==='photo'?'Photo':meta.type==='video'?'Vidéo':meta.type==='audio'?'Message vocal':'Document';c.dernierType=meta.type;c.dernierMoi=true;c.heure=heureMaintenant();c.updatedAt=Date.now();sauvegarderChats();}const box=document.getElementById('messagesBox');if(box){const div=document.createElement('div');div.className='msg envoye';div.textContent=meta.type==='photo'?'Photo':meta.type==='video'?'Vidéo':meta.type==='audio'?'Message vocal':'Document';if(meta.type==='photo'){const im=document.createElement('img');im.src=url;div.appendChild(im);}else if(meta.type==='video'){const v=document.createElement('video');v.src=url;v.controls=true;div.appendChild(v);}else if(meta.type==='audio'){const a=document.createElement('audio');a.src=url;a.controls=true;div.appendChild(a);}box.appendChild(div);}if(discussionActive>=0&&mesChats[discussionActive]){mesChats[discussionActive].dernier=meta.type==='photo'?'Photo':meta.type==='video'?'Vidéo':meta.type==='audio'?'Message vocal':'Document';mesChats[discussionActive].dernierType=meta.type;mesChats[discussionActive].dernierMoi=true;mesChats[discussionActive].heure=heureMaintenant();mesChats[discussionActive].updatedAt=Date.now();sauvegarderChats();afficherChats();}afficherMedias();}catch(err){alert('Impossible de conserver ce fichier sur cet appareil.');}finally{e.target.value='';}}
+function formaterDureeAudio(secondes){const s=Math.max(0,Math.floor(Number(secondes)||0));return Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0');}
+function afficherApercuVocal(blob){
+ vocalEnAttente=blob;vocalDureeEnAttente=0;
+ if(vocalApercuUrl)URL.revokeObjectURL(vocalApercuUrl);
+ vocalApercuUrl=URL.createObjectURL(blob);
+ const popup=document.getElementById('popupApercuVocal'),audio=document.getElementById('audioApercuVocal'),duree=document.getElementById('dureeApercuVocal');
+ if(!popup||!audio){return;}
+ audio.src=vocalApercuUrl;audio.onloadedmetadata=()=>{vocalDureeEnAttente=Number.isFinite(audio.duration)?audio.duration:0;if(duree)duree.textContent=formaterDureeAudio(vocalDureeEnAttente);};
+ if(duree)duree.textContent='Durée en cours de calcul…';popup.classList.remove('cache');
+}
+function annulerApercuVocal(){const popup=document.getElementById('popupApercuVocal'),audio=document.getElementById('audioApercuVocal');if(audio){audio.pause();audio.removeAttribute('src');audio.load();}popup?.classList.add('cache');vocalEnAttente=null;vocalDureeEnAttente=0;if(vocalApercuUrl){URL.revokeObjectURL(vocalApercuUrl);vocalApercuUrl=null;}}
+async function envoyerApercuVocal(){if(!vocalEnAttente)return;const blob=vocalEnAttente,duree=vocalDureeEnAttente;annulerApercuVocal();const file=new File([blob],'message-vocal-'+Date.now()+'.webm',{type:blob.type||'audio/webm'});file.ivoireDurationSeconds=duree;await envoyerFichier({target:{files:[file],value:''}},'audio');}
+async function enregistrerVocal(){
+ if(enregistrementVocalActif){enregistrementVocalActif.stop();const b=document.getElementById('btnMic');if(b){b.classList.remove('enregistrement-actif');b.setAttribute('aria-label','Enregistrer un message vocal');}return;}
+ if(discussionActive<0||!mesChats[discussionActive]){alert('Ouvre une discussion avant d’enregistrer un message vocal.');return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert('L’enregistrement vocal n’est pas pris en charge par ce navigateur.');return;}
+ if(!window.isSecureContext){alert('Le microphone nécessite une connexion sécurisée HTTPS ou localhost.');return;}
+ try{
+  fluxMicroVocal=await navigator.mediaDevices.getUserMedia({audio:true});morceauxVocal=[];
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported?.(t));
+  enregistrementVocalActif=new MediaRecorder(fluxMicroVocal,mime?{mimeType:mime}:undefined);
+  const recorder=enregistrementVocalActif;
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)morceauxVocal.push(e.data);};
+  recorder.onstop=()=>{const blob=new Blob(morceauxVocal,{type:recorder.mimeType||'audio/webm'});fluxMicroVocal?.getTracks().forEach(t=>t.stop());fluxMicroVocal=null;enregistrementVocalActif=null;if(blob.size)afficherApercuVocal(blob);};
+  recorder.start();const b=document.getElementById('btnMic');if(b){b.classList.add('enregistrement-actif');b.setAttribute('aria-label','Arrêter l’enregistrement vocal');}
+ }catch(err){fluxMicroVocal?.getTracks().forEach(t=>t.stop());fluxMicroVocal=null;enregistrementVocalActif=null;alert('Impossible de démarrer le microphone. Vérifie son autorisation pour IvoireChat.');}
+}
+async function afficherMedias(f='tous'){const grid=document.getElementById('gridMedia');if(!grid)return;const liste=mediasLocaux.filter(m=>f==='tous'||m.type===f);grid.innerHTML='';if(!liste.length){grid.innerHTML='<p>Aucun média enregistré sur cet appareil.</p>';return;}for(const m of liste){const card=document.createElement('div');card.className='carte-media carte-media-fichier';const t=document.createElement('b');t.textContent=m.type==='photo'?'Photo':m.type==='video'?'Vidéo':m.type==='audio'?'Audio':'Document';const n=document.createElement('small');n.textContent=m.nom+' - '+tailleLisible(m.taille);const o=document.createElement('button');o.textContent='Ouvrir';o.onclick=async()=>{try{const rec=await lireFichierLocal(m.id);if(!rec){alert('Fichier introuvable.');return;}const url=URL.createObjectURL(rec.blob);const w=window.open('','_blank');if(!w)return;const el=m.type==='photo'?w.document.createElement('img'):w.document.createElement(m.type);el.src=url;if(m.type!=='photo')el.controls=true;el.style.maxWidth='100%';w.document.body.appendChild(el);}catch(e){alert('Impossible d’ouvrir ce média.');}};const s=document.createElement('button');s.textContent='Supprimer';s.onclick=async()=>{if(!confirm('Supprimer ce média ?'))return;await supprimerFichierLocal(m.id);mediasLocaux=mediasLocaux.filter(x=>x.id!==m.id);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);afficherMedias(f);};card.append(t,n,o,s);grid.appendChild(card);}}
+function filtrerMedia(f,btn){document.querySelectorAll('.tabs-media button').forEach(b=>b.classList.remove('actif'));if(btn)btn.classList.add('actif');afficherMedias(f);}
+function supprimerMedias(){mediasLocaux=[];sauvegarderListeCompte('ivoirechat-medias',[]);afficherMedias();alert('Médias supprimés');}
+// ===== INIT =====
+if(uidCompteActif()){chargerDonneesCompte();normaliserChats();afficherChats();normaliserGroupes();afficherGroupes();afficherStories();}else{mesChats=[];mesGroupes=[];}changerPays();afficherListeContacts();chargerProfil();initialiserTheme();afficherHistoriqueAppels();afficherMedias();basculerAuth('connexion');appliquerLangue();mettreCompteurNotifications();
+document.getElementById('messagesBox')?.addEventListener('click',fermerMenuPlus);
+document.addEventListener('click',function(e){if(!e.target.closest('#menuNouveauChat')&&!e.target.closest('#page-chats .fab'))fermerMenuNouveauChat();if(!e.target.closest('#menuPrincipal')&&!e.target.closest('button[onclick="ouvrirMenu3Points()"]'))fermerMenuPrincipal();if(!e.target.closest('#menuContactsPlus')&&!e.target.closest('button[onclick="ouvrirMenuContactsPlus()"]'))fermerMenuContactsPlus();});
+
+// ===== MENUS CONTEXTUELS ET GESTION DES DISCUSSIONS =====
+let contexteActuel=null, minuteurAppuiLong=null, appuiLongDeclenche=false;
+function ouvrirMenuContextuel(type, index=null, messageId=null){
+  contexteActuel={type,index,messageId};const zone=document.getElementById('menuContextuel');if(!zone)return;
+  const chat=type==='chat'?mesChats[index]:mesChats[discussionActive];const nom=chat?.nom||'Discussion';
+  let actions=[];
+  if(type==='message'){
+    const m=(chat?.messages||[]).find(x=>x.id===messageId);if(!m)return;
+    actions=[...(m.moi?[['edit','Modifier'],['delete-all','Supprimer pour tout le monde']]:[]),[m.favori?'unfavorite':'favorite',m.favori?'Retirer des favoris':'Ajouter aux favoris'],['delete-me','Supprimer pour moi'],['copy','Copier'],['reply','Répondre']];
+  }else if(type==='chat'){
+    actions=[[chat?.epingle?'unpin':'pin',chat?.epingle?'Désépingler':'Épingler la discussion'],[chat?.archive?'unarchive':'archive',chat?.archive?'Restaurer la discussion':'Archiver la discussion'],['unread','Marquer comme non lu'],[chat?.silence?'unsilence':'silence',chat?.silence?'Réactiver les notifications':'Désactiver les notifications'],['remove','Supprimer la discussion']];
+  }else{
+    actions=[['profile','Voir le profil'],['search','Rechercher dans la discussion'],['media','Médias, liens et documents'],[chat?.silence?'unsilence':'silence',chat?.silence?'Réactiver les notifications':'Désactiver les notifications'],[chat?.epingle?'unpin':'pin',chat?.epingle?'Désépingler la discussion':'Épingler la discussion'],['block','Bloquer le contact'],['report','Signaler le contact'],['clear','Effacer la discussion']];
+  }
+  zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerMenuContextuel()"></div><div class="carte-menu-contextuel" role="menu"><div class="entete-menu-contextuel"><b>${echapperHTML(type==='message'?'Options du message':type==='chat'?'Gérer la discussion':nom)}</b><button onclick="fermerMenuContextuel()" aria-label="Fermer">×</button></div>${actions.map(([a,l])=>`<button class="action-contextuelle ${a.includes('delete')||a==='remove'||a==='clear'||a==='block'?'action-danger':''}" onclick="executerActionContextuelle('${a}')">${a==='pin'||a==='unpin'?'<svg class="svg-epingle-menu" viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-3 4v4l-2 2-2-6-6-6 2-2 6 6h4l4-3z"/></svg>':''}${echapperHTML(l)}</button>`).join('')}</div>`;
+  zone.classList.remove('cache');
+}
+function fermerMenuContextuel(){document.getElementById('menuContextuel')?.classList.add('cache');contexteActuel=null;}
+function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)return;const c=ctx.type==='chat'?mesChats[ctx.index]:mesChats[discussionActive];if(!c)return;
+  if(ctx.type==='message'){
+    const i=(c.messages||[]).findIndex(m=>m.id===ctx.messageId);if(i<0)return;const m=c.messages[i];
+    if(action==='edit'){if(!m.moi)return;ouvrirEditeurMessage(m.id,m.texte||'');fermerMenuContextuel();return;}
+    else if(action==='delete-all'){if(!m.moi||!confirm('Dans cette version locale, le message sera retiré uniquement de cet appareil. La suppression chez le destinataire nécessitera Firebase. Continuer ?'))return;c.messages.splice(i,1);}
+    else if(action==='delete-me'){if(!confirm('Supprimer ce message de cette discussion sur cet appareil ?'))return;c.messages.splice(i,1);}
+    else if(action==='favorite'||action==='unfavorite'){m.favori=(action==='favorite');}else if(action==='copy'){navigator.clipboard?.writeText(m.texte||'').then(()=>alert('Message copié.')).catch(()=>alert('Copie non disponible dans ce navigateur.'));}
+    else if(action==='reply'){const input=document.getElementById('inputMsg');if(input){input.value='↪ '+(m.texte||'')+'\n';input.focus();surSaisieMessage();}}
+    if(action.startsWith('delete')){c.dernier=c.messages.at(-1)?.texte||'';c.dernierMoi=!!c.messages.at(-1)?.moi;}
+    sauvegarderChats();afficherMessages();afficherChats();fermerMenuContextuel();return;
+  }
+  if(action==='pin'||action==='unpin')c.epingle=action==='pin';
+  else if(action==='archive'||action==='unarchive')c.archive=action==='archive';
+  else if(action==='silence'||action==='unsilence')c.silence=action==='silence';
+  else if(action==='unread')c.nonLus=Math.max(1,Number(c.nonLus)||0);
+  else if(action==='remove'){if(!confirm('Retirer cette discussion de ta liste ? Son historique local sera supprimé.'))return;mesChats.splice(ctx.index,1);}
+  else if(action==='profile'){fermerMenuContextuel();ouvrirProfilContact();return;}
+  else if(action==='search'){fermerMenuContextuel();ouvrirRechercheDiscussion();return;}
+  else if(action==='media'){fermerMenuContextuel();aller('profil');ouvrirRubriqueProfil('stockage');afficherMedias();return;}
+  else if(action==='block'){if(!confirm('Bloquer ce contact sur cet appareil ?'))return;c.bloque=true;}else if(action==='unblock'){if(!confirm('Débloquer ce contact ?'))return;c.bloque=false;}
+  else if(action==='report'){const motif=prompt('Motif du signalement :');if(motif===null||!motif.trim())return;try{const key='ivoirechat-signalements-v1:'+String(uidCompteActif()||'local'),items=JSON.parse(localStorage.getItem(key)||'[]');items.unshift({chatId:c.id||'',contactUid:c.uid||'',nom:c.nom||'Contact',motif:motif.trim().slice(0,500),date:Date.now()});localStorage.setItem(key,JSON.stringify(items.slice(0,100)));alert('Signalement conservé sur cet appareil. Il n’a pas été transmis à une équipe de modération.');}catch(e){alert('Impossible de conserver ce signalement sur cet appareil.');}}
+  else if(action==='clear'){if(!confirm('Effacer tous les messages de cette discussion sur cet appareil ?'))return;c.messages=[];c.dernier='';}
+  sauvegarderChats();afficherChats();fermerMenuContextuel();
+}
+function demarrerAppuiLong(type,index,id){appuiLongDeclenche=false;clearTimeout(minuteurAppuiLong);minuteurAppuiLong=setTimeout(()=>{appuiLongDeclenche=true;ouvrirMenuContextuel(type,index,id);},520);}
+function annulerAppuiLong(){clearTimeout(minuteurAppuiLong);}
+document.addEventListener('pointerdown',e=>{const msg=e.target.closest('#messagesBox .msg');const chat=e.target.closest('#listeChats .chat');if(msg){demarrerAppuiLong('message',null,msg.dataset.messageId);}else if(chat){demarrerAppuiLong('chat',Number(chat.dataset.chatIndex),null);}});
+document.addEventListener('pointerup',annulerAppuiLong);document.addEventListener('pointercancel',annulerAppuiLong);
+document.addEventListener('click',e=>{if(appuiLongDeclenche){e.preventDefault();e.stopImmediatePropagation();appuiLongDeclenche=false;}},true);
+
+
+function ouvrirEditeurMessage(id,texte){const zone=document.getElementById('popupEditionMessage');if(!zone)return;zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerEditeurMessage()"></div><div class="carte-menu-contextuel editeur-message"><div class="entete-menu-contextuel"><b>Modifier le message</b><button onclick="fermerEditeurMessage()">×</button></div><textarea id="texteEditionMessage" rows="4" maxlength="5000"></textarea><small class="note-reglage">La modification est enregistrée sur cet appareil. La synchronisation avec le destinataire nécessitera Firebase.</small><div class="actions-edition-message"><button onclick="fermerEditeurMessage()">Annuler</button><button onclick="enregistrerEditionMessage('${id}')">Enregistrer</button></div></div>`;zone.classList.remove('cache');const input=document.getElementById('texteEditionMessage');input.value=texte;input.focus();}
+function fermerEditeurMessage(){document.getElementById('popupEditionMessage')?.classList.add('cache');}
+function enregistrerEditionMessage(id){const c=mesChats[discussionActive],m=(c?.messages||[]).find(x=>x.id===id),input=document.getElementById('texteEditionMessage');if(!m||!m.moi||!input)return;const texte=input.value.trim();if(!texte){alert('Le message ne peut pas être vide.');return;}m.texte=texte;m.modifie=true;m.updatedAt=Date.now();c.dernier=texte;c.updatedAt=Date.now();sauvegarderChats();afficherMessages();afficherChats();fermerEditeurMessage();}
+
+async function chargerApercuMediaMessage(element,message){try{const rec=await lireFichierLocal(message.mediaId);if(!rec?.blob||!element.isConnected)return;const url=URL.createObjectURL(rec.blob);let media;if(message.mediaType==='photo')media=document.createElement('img');else if(message.mediaType==='video'){media=document.createElement('video');media.controls=true;}else if(message.mediaType==='audio'){const bloc=document.createElement('div');bloc.className='lecteur-vocal-message';media=document.createElement('audio');media.controls=true;media.preload='metadata';const duree=document.createElement('small');duree.className='duree-vocal-message';duree.textContent=formaterDureeAudio(message.durationSeconds||0);media.addEventListener('loadedmetadata',()=>{if(Number.isFinite(media.duration))duree.textContent=formaterDureeAudio(media.duration);},{once:true});bloc.append(media,duree);media.src=url;bloc.className='lecteur-vocal-message';bloc.querySelector('audio').className='apercu-media-message';element.insertBefore(bloc,element.querySelector('.meta-message'));return;}else return;media.src=url;media.className='apercu-media-message';element.insertBefore(media,element.querySelector('.meta-message'));}catch(e){console.warn('Aperçu média indisponible',e);}}
+
+function ouvrirProfilContact(){const c=mesChats[discussionActive];if(!c)return;const u=trouverComptePourChat(c);remplirEtOuvrirProfilContact(u,c);}
+
+// ===== ESPACE PERSONNEL ORGANISE =====
+let rubriquePersoActive='notes';
+function ouvrirEditeurNote(){const e=document.getElementById('editeurNotePerso');if(!e)return;e.classList.remove('cache');document.getElementById('titreEditeurNote').textContent=notePersoEnEdition?'Modifier la note':'Nouvelle note';document.getElementById('titreNotePerso')?.focus();}
+function fermerEditeurNote(){document.getElementById('editeurNotePerso')?.classList.add('cache');notePersoEnEdition=null;const t=document.getElementById('titreNotePerso'),v=document.getElementById('texteNotePerso');if(t)t.value='';if(v)v.value='';}
+function ouvrirRubriquePerso(r){rubriquePersoActive=r;document.querySelectorAll('.note-rubrique').forEach(b=>b.classList.toggle('active',b.dataset.rubrique===r));const titres={notes:['Mes notes','Tes idées, bien organisées'],documents:['Documents','Tes fichiers conservés sur cet appareil'],photos:['Photos','Tes images personnelles'],videos:['Vidéos','Tes vidéos personnelles'],enregistres:['Éléments enregistrés','Retrouve tes contenus conservés'],favoris:['Favoris','Tes contenus préférés'],corbeille:['Corbeille','Notes supprimées récemment']};const a=titres[r]||titres.notes;document.getElementById('titreRubriquePerso').textContent=a[0];document.getElementById('sousTitreRubriquePerso').textContent=a[1];document.getElementById('btnNouvelleNote').classList.toggle('cache',r!=='notes');fermerEditeurNote();afficherRubriquePerso();}
+function rechercherEspacePerso(v){if(rubriquePersoActive==='notes')afficherNotesPerso(v);else afficherRubriquePerso(v);}
+function afficherRubriquePerso(terme=''){const el=document.getElementById('listeNotesPerso');if(!el)return;const q=String(terme||'').toLowerCase();if(rubriquePersoActive==='notes'){afficherNotesPerso(terme);return;}if(rubriquePersoActive==='corbeille'){const sup=lireNotesPerso().filter(n=>n.supprime&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=sup.length+' élément(s)';el.innerHTML=sup.length?sup.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="restaurerNotePerso('${n.id}')">Restaurer</button><button type="button" onclick="supprimerDefinitivementNotePerso('${n.id}')">Supprimer définitivement</button></footer></article>`).join(''):'<div class="notes-vide"><b>Corbeille vide</b><small>Les notes supprimées apparaîtront ici.</small></div>';return;}if(['documents','photos','videos'].includes(rubriquePersoActive)){const type={documents:'document',photos:'photo',videos:'video'}[rubriquePersoActive];const items=(mediasLocaux||[]).filter(m=>(m.type===type||type==='document'&&['document','fichier'].includes(m.type))&&String(m.nom||'').toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=items.length+' élément(s)';el.innerHTML=items.length?items.map(m=>`<article class="note-perso-carte"><b>${echapperHTML(m.nom||'Fichier')}</b><p>${tailleLisible(m.taille||0)} · ${echapperHTML(m.date||'')}</p><footer><button type="button" onclick="ouvrirMediaPerso('${m.id}')">Ouvrir</button><button type="button" onclick="supprimerMediaPerso('${m.id}')">Supprimer</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément</b><small>Les fichiers ajoutés depuis les pièces jointes apparaîtront ici.</small></div>';return;}const notes=lireNotesPerso().filter(n=>rubriquePersoActive==='favoris'?!!n.favori:!!n.enregistre&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=notes.length+' note(s)';el.innerHTML=notes.length?notes.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="modifierNotePerso('${n.id}')">Modifier</button><button type="button" onclick="basculerFavoriNote('${n.id}')">${n.favori?'Retirer des favoris':'Ajouter aux favoris'}</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément pour le moment</b><small>Les éléments ajoutés à cette rubrique seront affichés ici.</small></div>';}
+function basculerFavoriNote(id){const a=lireNotesPerso(),n=a.find(x=>x.id===id);if(!n)return;n.favori=!n.favori;sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(a));afficherRubriquePerso();}
+async function ouvrirMediaPerso(id){const m=(mediasLocaux||[]).find(x=>x.id===id);if(!m)return;try{const rec=await lireFichierLocal(id);if(!rec?.blob){alert('Fichier introuvable sur cet appareil.');return;}const url=URL.createObjectURL(rec.blob),w=window.open('','_blank');if(!w){URL.revokeObjectURL(url);return;}const e=document.createElement(m.type==='photo'?'img':m.type==='video'?'video':'a');e.src=url;if(e.tagName==='VIDEO')e.controls=true;if(e.tagName==='A'){e.href=url;e.download=m.nom||'document';e.textContent='Ouvrir le document';}e.style.maxWidth='100%';w.document.body.appendChild(e);}catch(e){alert('Impossible d’ouvrir ce fichier.');}}
+async function supprimerMediaPerso(id){if(!confirm('Supprimer ce fichier de cet appareil ?'))return;await supprimerFichierLocal(id);mediasLocaux=mediasLocaux.filter(x=>x.id!==id);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);afficherRubriquePerso();}
+
+function restaurerNotePerso(id){const a=lireNotesPerso(),n=a.find(x=>x.id===id);if(!n)return;n.supprime=false;delete n.deletedAt;sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(a));afficherRubriquePerso();}
+function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=>x.id!==id);sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(a));afficherRubriquePerso();}
+
+// ===== COUCHE CLOUD SUPABASE IVOIRECHAT =====
+(function installerCoucheCloudSupabase(){
+  const waitForSync=()=>new Promise((resolve,reject)=>{
+    if(window.ivoireDataSync?.enabled)return resolve(window.ivoireDataSync);
+    const timer=setTimeout(()=>reject(new Error('Supabase ne répond pas. Vérifie supabase-config.js.')),12000);
+    document.addEventListener('ivoirechat-sync-ready',()=>{clearTimeout(timer);window.ivoireDataSync?.enabled?resolve(window.ivoireDataSync):reject(new Error('Synchronisation Supabase indisponible.'));},{once:true});
+  });
+  let cloudUnsubs=[],cloudLoadPromise=null,cloudLoadUid='',cloudSessionVersion=0,sessionFinalisationPromise=null,sessionFinalisationUid='',cloudUid='',activeChatUnsub=null,chatListUnsub=null,chatListVersion=0,presenceWriterStop=null,activePresenceUnsub=null,activeLiveLocUnsub=null;
+
+  function cloudNotice(message,type='erreur'){if(typeof afficherMessageAuth==='function')afficherMessageAuth(message,type);else alert(message);}
+  function clePreferencesChatsCloud(){return 'ivoirechat-cloud-chat-prefs-v1:'+String(cloudUid||'');}
+  function lirePreferencesChatsCloud(){try{return JSON.parse(localStorage.getItem(clePreferencesChatsCloud())||'{}')||{};}catch(_){return {};}}
+  function sauvegarderPreferencesChatsCloud(){const prefs={};mesChats.forEach(c=>{if(!c?.id)return;const p={};['epingle','archive','silence','nonLus','bloque'].forEach(k=>{if(c[k])p[k]=c[k];});if(Object.keys(p).length)prefs[c.id]=p;});try{localStorage.setItem(clePreferencesChatsCloud(),JSON.stringify(prefs));}catch(e){}}
+
+  function cloudChatFromDoc(d,profiles){
+    const members=Array.isArray(d.members)?d.members:[];
+    const other=members.find(x=>x!==cloudUid)||'';
+    const p=profiles.get(other)||{},prefs=lirePreferencesChatsCloud()[d.id]||{};
+    return {
+      id:d.id,remoteId:d.id,ownerUid:cloudUid,uid:other,uidDestinataire:other,
+      nom:d.type==='group'?(d.title||'Groupe'):(p.displayName||'Utilisateur'),
+      estGroupe:d.type==='group',groupeId:d.type==='group'?d.id:'',
+      members,admins:Array.isArray(d.admins)?d.admins:[],groupOwnerUid:d.ownerUid||d.createdBy||'',
+      type:d.type,dernier:d.lastMessage||'',
+      heure:d.updatedAtMillis?new Date(d.updatedAtMillis).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'',
+      updatedAt:d.updatedAtMillis||Date.now(),
+      nonLus:Number(prefs.nonLus)||0,epingle:!!prefs.epingle,archive:!!prefs.archive,silence:!!prefs.silence,bloque:!!prefs.bloque,
+      couleur:couleurPour(p.displayName||d.title||'IvoireChat'),photoURL:p.photoURL||'',messages:[]
+    };
+  }
+
+  function ecouterLocalisationTempsReelChat(chat){
+    if(activeLiveLocUnsub){try{activeLiveLocUnsub();}catch(_){}activeLiveLocUnsub=null;}
+    const bandeau=document.getElementById('bandeauPositionTempsReel');
+    if(!chat?.id||!window.ivoireDataSync?.listenLiveLocations){if(bandeau)bandeau.classList.add('cache');return;}
+    activeLiveLocUnsub=window.ivoireDataSync.listenLiveLocations(chat.id,rows=>{
+      if(!bandeau)return;
+      if(!rows||!rows.length){bandeau.classList.add('cache');bandeau.innerHTML='';return;}
+      const moi=rows.find(r=>r.user_id===cloudUid);
+      const autre=rows.find(r=>r.user_id!==cloudUid)||rows[0];
+      const mapUrl='https://www.openstreetmap.org/?mlat='+encodeURIComponent(autre.latitude)+'&mlon='+encodeURIComponent(autre.longitude)+'#map=16/'+encodeURIComponent(autre.latitude)+'/'+encodeURIComponent(autre.longitude);
+      bandeau.innerHTML='<span>📍 Position en direct active</span><div class="actions-live-loc"><a href="'+mapUrl+'" target="_blank" rel="noopener noreferrer">Voir sur la carte</a>'+(moi?'<button type="button" onclick="arreterPartagePositionTempsReel()">Arrêter</button>':'')+'</div>';
+      bandeau.classList.remove('cache');
+    });
+  }
+
+  function ecouterMessagesCloud(chat){
+    if(!chat?.id||!window.ivoireDataSync)return;
+    arreterEcouteMessagesActive();
+    const stop=window.ivoireDataSync.listenToMessages(chat.id,docs=>{
+      chat.messages=(docs||[]).map(x=>{
+        const date=x.created_at?new Date(x.created_at):new Date();
+        const readBy=Array.isArray(x.read_by)?x.read_by:[];
+        const recipients=(chat.members||[]).filter(uid=>uid!==x.author_id);
+        const readCount=recipients.filter(uid=>readBy.includes(uid)).length;
+        return {
+          id:x.id,texte:x.text||'',type:x.type||'text',location:x.location||null,
+          mediaUrl:x.media_url||'',mediaType:x.media_type||'',mediaName:x.media_name||'',durationSeconds:x.duration_seconds||0,
+          moi:x.author_id===cloudUid,auteurUid:x.author_id,timestamp:date.getTime(),
+          heure:date.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
+          lu:recipients.length>0&&readCount===recipients.length,lecteursLus:readCount,lecteursTotal:recipients.length,
+          modifie:!!x.edited,favori:Array.isArray(x.favorited_by)&&x.favorited_by.includes(cloudUid),reactions:x.reactions||{},replyTo:x.reply_to||null
+        };
+      });
+      const last=chat.messages[chat.messages.length-1];
+      if(last){chat.dernier=last.type==='location'?'📍 Position partagée':(last.texte||last.mediaName||'Média');chat.dernierType=last.type;chat.dernierMoi=last.moi;chat.updatedAt=last.timestamp;}
+      mesChats.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+      const activeIndex=mesChats.findIndex(c=>c.id===chat.id);
+      if(activeIndex>=0)discussionActive=activeIndex;
+      if(activeIndex>=0&&document.getElementById('page-discussion')?.classList.contains('actif')){
+        afficherMessages();
+        const unread=(docs||[]).filter(d=>d.author_id!==cloudUid&&!(Array.isArray(d.read_by)&&d.read_by.includes(cloudUid))).map(d=>d.id);
+        if(unread.length&&lirePreferences().privacyLecture!==false)window.ivoireDataSync.markMessagesRead(chat.id,unread,cloudUid).catch(()=>{});
+      }
+      afficherChats();
+    },err=>cloudNotice('Impossible de charger les messages : '+(err?.message||'erreur Supabase')));
+    activeChatUnsub=stop;cloudUnsubs=[stop];
+  }
+
+  function arreterEcouteMessagesActive(){if(activeChatUnsub){try{activeChatUnsub();}catch(_){}activeChatUnsub=null;}if(activeLiveLocUnsub){try{activeLiveLocUnsub();}catch(_){}activeLiveLocUnsub=null;}cloudUnsubs=[];}
+  function arreterEcoutePresenceActive(){if(activePresenceUnsub){try{activePresenceUnsub();}catch(_){}activePresenceUnsub=null;}}
+
+  async function demarrerPresenceCloud(sync,uid){
+    if(!sync?.presenceAvailable)return;
+    if(presenceWriterStop){try{await presenceWriterStop();}catch(_){}presenceWriterStop=null;}
+    const prefs=lirePreferences(),visibility=prefs.privacyEnLigne===false?'personne':(prefs.privacyDernierePresence||'contacts');
+    const stop=await sync.startPresence(uid,visibility);if(typeof stop==='function')presenceWriterStop=stop;
+  }
+
+  function ecouterPresenceCloud(chat){
+    arreterEcoutePresenceActive();if(!chat?.uid||chat.estGroupe||!window.ivoireDataSync?.presenceAvailable)return;
+    activePresenceUnsub=window.ivoireDataSync.listenPresence(chat.uid,data=>{
+      const statut=data?.state==='online'?'enligne':'horsligne';chat.statut=statut;
+      const contact=utilisateurs.find(u=>u.uid===chat.uid);if(contact)contact.statut=statut;
+      if(document.getElementById('page-discussion')?.classList.contains('actif')&&mesChats[discussionActive]?.id===chat.id){
+        const st=document.getElementById('statutDisc');if(st){st.textContent=libelleStatut(statut);st.className='statut-'+statut;}
+      }
+      afficherChats();
+    });
+  }
+
+  function ecouterListeChatsCloud(sync,uid,profileMap){
+    if(chatListUnsub){try{chatListUnsub();}catch(_){}chatListUnsub=null;}
+    chatListUnsub=sync.listenToUserChats(uid,docs=>{
+      const version=++chatListVersion;
+      (async()=>{
+        const needed=[...new Set((docs||[]).flatMap(d=>d.members||[]).filter(id=>!profileMap.has(id)))].slice(0,200);
+        if(needed.length){try{(await sync.getPublicProfiles(needed)).forEach(p=>profileMap.set(p.uid,p));}catch(_){}}
+        if(version!==chatListVersion)return;
+        const activeId=mesChats[discussionActive]?.id||'';
+        const next=(docs||[]).map(raw=>{
+          const old=mesChats.find(c=>c.id===raw.id),converted=cloudChatFromDoc(raw,profileMap);
+          if(old){const messages=old.messages||[];Object.assign(old,converted,{messages});return old;}
+          return converted;
+        });
+        next.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));mesChats=next;
+        discussionActive=activeId?mesChats.findIndex(c=>c.id===activeId):-1;
+        mesGroupes=mesChats.filter(c=>c.estGroupe).map(c=>({id:c.id,nom:c.nom,membres:(c.members||[]).map(memberUid=>({uid:memberUid,nom:profileMap.get(memberUid)?.displayName||'Utilisateur'})),admins:c.admins||[],createurUid:c.groupOwnerUid||'',ownerUid:c.groupOwnerUid||'',messages:[]}));
+        afficherChats();afficherGroupes();
+      })().catch(()=>{});
+    },err=>cloudNotice('Mise à jour des discussions impossible : '+(err?.message||'erreur Supabase')));
+  }
+
+  // Afficher les médias distants (Storage URL) dans les bulles de message
+  const origChargerApercu=chargerApercuMediaMessage;
+  chargerApercuMediaMessage=async function(element,message){
+    if(message.mediaUrl){
+      let media;
+      if(message.mediaType==='photo'){media=document.createElement('img');media.src=message.mediaUrl;media.alt='Photo';}
+      else if(message.mediaType==='video'){media=document.createElement('video');media.src=message.mediaUrl;media.controls=true;}
+      else if(message.mediaType==='audio'){media=document.createElement('audio');media.src=message.mediaUrl;media.controls=true;}
+      else{media=document.createElement('a');media.href=message.mediaUrl;media.target='_blank';media.rel='noopener noreferrer';media.textContent='📎 '+(message.mediaName||'Ouvrir le document');media.style.color='inherit';media.style.fontWeight='700';}
+      media.className='apercu-media-message';
+      element.insertBefore(media,element.querySelector('.meta-message'));
+      return;
+    }
+    return origChargerApercu(element,message);
+  };
+
+  const originalAllerCloud=aller;
+  aller=function(page){originalAllerCloud(page);if(page!=='discussion'){arreterEcouteMessagesActive();arreterEcoutePresenceActive();}};
+  const originalOpenDiscussionCloud=ouvrirDiscussion;
+  ouvrirDiscussion=function(index){originalOpenDiscussionCloud(index);const c=mesChats[index];if(c?.id&&!c.bloque&&document.getElementById('page-discussion')?.classList.contains('actif')){ecouterMessagesCloud(c);ecouterPresenceCloud(c);ecouterLocalisationTempsReelChat(c);}};
+
+  function nettoyerEcoutesCloud(){cloudSessionVersion++;cloudLoadPromise=null;cloudLoadUid='';arreterEcouteMessagesActive();arreterEcoutePresenceActive();if(chatListUnsub){try{chatListUnsub();}catch(_){}chatListUnsub=null;}chatListVersion++;if(presenceWriterStop){presenceWriterStop().catch(()=>{});presenceWriterStop=null;}cloudUid='';sessionFinalisationUid='';sessionFinalisationPromise=null;}
+  const originalLogoutCloud=confirmerDeconnexion;
+  confirmerDeconnexion=async function(){const ok=await originalLogoutCloud();if(ok)nettoyerEcoutesCloud();return ok;};
+
+  document.addEventListener('ivoirechat-supabase-ready',()=>{
+    window.ivoireSupabase?.onAuthStateChanged?.(user=>{
+      if(user){
+        if(!uidCompteActif()||uidCompteActif()!==user.uid){finaliserSessionSupabase(user,user.displayName||'');}
+      }else{nettoyerEcoutesCloud();}
+    });
+  });
+
+  function chargerDonneesCloud(uid){
+    uid=String(uid||'').trim();if(!uid)return Promise.resolve(false);
+    if(cloudLoadPromise&&cloudLoadUid===uid)return cloudLoadPromise;
+    const version=cloudSessionVersion;cloudLoadUid=uid;cloudUid=uid;
+    cloudLoadPromise=(async()=>{
+      try{
+        const sync=await waitForSync();if(version!==cloudSessionVersion||cloudUid!==uid)return false;
+        arreterEcouteMessagesActive();if(chatListUnsub){try{chatListUnsub();}catch(_){}chatListUnsub=null;}
+        const [contactRefs,chatDocs]=await Promise.all([sync.listMyContacts(uid),sync.listMyChats(uid)]);
+        if(version!==cloudSessionVersion||cloudUid!==uid)return false;
+        const profileIds=[uid,...contactRefs.map(x=>x.uid),...chatDocs.flatMap(c=>c.members||[])];
+        const profiles=await sync.getPublicProfiles(profileIds);
+        const profileMap=new Map(profiles.map(p=>[p.uid,p]));const me=profileMap.get(uid)||{};
+        if(me.photoURL){sauverValeurCompte('ivoirechat-photo',me.photoURL);}
+        utilisateurs=[{uid,uidLocal:uid,nom:me.displayName||monNom,email:me.email||'',pseudo:me.pseudo||'',photoURL:me.photoURL||'',bio:me.bio||'',privacySettings:me.privacySettings||lirePreferences(),statut:'enligne'},...contactRefs.map(c=>{const pr=profileMap.get(c.uid)||{};return {uid:c.uid,uidLocal:c.uid,nom:pr.displayName||'Utilisateur',pseudo:pr.pseudo||'',photoURL:pr.photoURL||'',bio:pr.bio||'',privacySettings:pr.privacySettings||{},statut:'horsligne'};})];
+        mesChats=chatDocs.map(d=>cloudChatFromDoc(d,profileMap));
+        mesGroupes=mesChats.filter(c=>c.estGroupe).map(c=>({id:c.id,nom:c.nom,membres:(c.members||[]).map(memberUid=>({uid:memberUid,nom:profileMap.get(memberUid)?.displayName||'Utilisateur'})),admins:c.admins||[],createurUid:c.groupOwnerUid||'',ownerUid:c.groupOwnerUid||'',messages:[]}));
+        try{
+          const remoteStories=await sync.listVisibleStories(uid);
+          storiesLocales=remoteStories.map(st=>({id:st.id,auteurUid:st.author_id,auteur:profileMap.get(st.author_id)?.displayName||'Utilisateur',type:st.type||'texte',texte:st.text||'',style:st.style||null,question:st.question||'',options:st.options||null,votes:st.votes||{},mediaUrl:st.media_url||'',caption:st.caption||'',audience:st.audience,createdAt:new Date(st.created_at).getTime(),expireAt:new Date(st.expires_at).getTime(),vues:st.views||[],reactions:st.reactions||{},commentaires:[]}));
+        }catch(_){}
+        chargerProfil();afficherStories();afficherContacts();afficherGroupes();afficherChats();ecouterListeChatsCloud(sync,uid,profileMap);
+        await demarrerPresenceCloud(sync,uid).catch(()=>{});
+        cloudNotice('IvoireChat connecté via Supabase.','succes');return true;
+      }catch(e){cloudNotice('Erreur de chargement Supabase : '+(e?.message||''));return false;}
+      finally{cloudLoadPromise=null;cloudLoadUid='';}
+    })();
+    return cloudLoadPromise;
+  }
+
+  const originalLoadAccount=chargerDonneesCompte;
+  chargerDonneesCompte=function(){originalLoadAccount();mesChats=[];mesGroupes=[];storiesLocales=[];storiesArchiveLocales=[];notificationsLocales=[];};
+  assurerDiscussionPersonnelle=function(){};
+  sauvegarderChats=function(){sauvegarderPreferencesChatsCloud();return true;};
+  sauvegarderStories=function(){return true;};
+  sauvegarderArchivesStories=function(){return true;};
+  lireStoriesPourUid=function(uid){return (storiesLocales||[]).filter(s=>String(s.auteurUid||'')===String(uid||''));};
+
+  const originalFinaliser=finaliserSessionSupabase;
+  finaliserSessionSupabase=function(user,nom){
+    const uid=String(user?.uid||'');if(!uid)return Promise.resolve(false);
+    if(sessionFinalisationPromise&&sessionFinalisationUid===uid)return sessionFinalisationPromise;
+    sessionFinalisationUid=uid;
+    sessionFinalisationPromise=(async()=>{
+      originalFinaliser(user,nom);
+      mesChats=[];mesGroupes=[];afficherChats();
+      try{await window.ivoireSupabase.enregistrerProfil(uid,{displayName:nom||user.displayName||'',email:user.email||'',photoURL:user.photoURL||''});}
+      catch(e){cloudNotice(window.ivoireSupabase.messageErreur(e));return false;}
+      return await chargerDonneesCloud(uid);
+    })();
+    return sessionFinalisationPromise;
+  };
+
+  ouvrirDiscussionParNom=async function(nom,creer=true,u=null){
+    if(!creer||(!u?.uid&&!u?.uidLocal)){cloudNotice('Sélectionne un compte valide.');return;}
+    try{
+      const sync=await waitForSync(),other=String(u.uid||u.uidLocal);
+      await sync.addContact(cloudUid,other).catch(()=>{});
+      const remote=await sync.createOrGetPrivateChat(cloudUid,other);
+      let idx=mesChats.findIndex(c=>c.id===remote.id);
+      if(idx<0){const profile=(await sync.getPublicProfiles([other]))[0]||u;const c=cloudChatFromDoc(remote,new Map([[other,profile]]));mesChats.unshift(c);idx=0;}
+      ouvrirDiscussion(idx);
+    }catch(e){cloudNotice('Impossible d’ouvrir la discussion : '+(e?.message||''));}
+  };
+
+  envoyerMsg=async function(){
+    const inp=document.getElementById('inputMsg'),texte=(inp?.value||'').trim(),c=mesChats[discussionActive];
+    if(!texte||!c)return;
+    if(c.bloque){cloudNotice('Ce contact est bloqué.');return;}
+    const maxLen=window.IVOIRECHAT_CONFIG?.QUOTAS?.MAX_LONGUEUR_MESSAGE||2000;
+    if(texte.length>maxLen){cloudNotice('Message trop long ('+maxLen+' caractères maximum).');return;}
+    try{await (await waitForSync()).sendMessage(c.id,{authorUid:cloudUid,type:'text',text:texte});inp.value='';surSaisieMessage();}
+    catch(e){cloudNotice('Message non envoyé : '+(e?.message||''));}
+  };
+
+  demanderPositionActuelle=function(){
+    fermerOptionsLocalisation();const c=mesChats[discussionActive];if(!c?.id){cloudNotice('Ouvre une discussion d’abord.');return;}
+    if(!navigator.geolocation||!window.isSecureContext){cloudNotice('La localisation nécessite HTTPS ou localhost.');return;}
+    const b=document.getElementById('btnPositionActuelle');if(b){b.disabled=true;b.textContent='Localisation en cours…';}
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      try{await (await waitForSync()).sendMessage(c.id,{authorUid:cloudUid,type:'location',text:'Ma position actuelle',location:{latitude:Number(pos.coords.latitude),longitude:Number(pos.coords.longitude),accuracy:Math.round(pos.coords.accuracy||0)}});}
+      catch(e){cloudNotice('Position non envoyée : '+(e?.message||''));}
+      finally{if(b){b.disabled=false;b.textContent='Partager ma position actuelle';}}
+    },err=>{if(b){b.disabled=false;b.textContent='Partager ma position actuelle';}cloudNotice(err.code===1?'Autorisation GPS refusée.':'Position indisponible.');},{enableHighAccuracy:true,timeout:25000,maximumAge:0});
+  };
+
+  rechercherContactAjout=async function(term){
+    const box=document.getElementById('resultatAjoutContact');if(!box)return;
+    const q=String(term||'').trim();
+    if(!q){box.innerHTML='<div class="ajout-vide"><b>Recherche un utilisateur IvoireChat</b><small>Nom, @pseudo, e-mail ou code IVC-...</small></div>';return;}
+    try{
+      const sync=await waitForSync(),found=await sync.searchProfiles(q,20);
+      const others=found.filter(p=>p.uid!==cloudUid);
+      utilisateurs=utilisateurs.filter(u=>u.uid===cloudUid);
+      utilisateurs.push(...others.map(p=>({uid:p.uid,uidLocal:p.uid,nom:p.displayName||'Utilisateur',pseudo:p.pseudo||'',photoURL:p.photoURL||'',bio:p.bio||'',privacySettings:p.privacySettings||{}})));
+      if(!others.length){box.innerHTML='<div class="ajout-vide"><b>Aucun compte trouvé</b><small>Vérifie l’orthographe ou invite ton ami.</small></div>';return;}
+      box.innerHTML=others.map(p=>{const idx=utilisateurs.findIndex(u=>u.uid===p.uid);return `<div class="carte-resultat-contact">${avatarHTML(p,p.displayName||'Utilisateur')}<div class="infos-resultat-contact"><b>${echapperHTML(p.displayName||'Utilisateur')}</b><small>${echapperHTML(p.pseudo||'')}</small></div><div class="actions-resultat-contact"><button type="button" class="btn-blanc" onclick="fermerAjouterContact();voirProfilContact(${idx})">Profil</button><button type="button" class="btn-gradient" onclick="fermerAjouterContact();ouvrirDiscussionDepuisContact(${idx})">Écrire</button></div></div>`;}).join('');
+    }catch(e){box.innerHTML='<div class="ajout-vide"><b>Recherche impossible</b><small>'+echapperHTML(e?.message||'')+'</small></div>';}
+  };
+
+  ouvrirDiscussionDepuisContact=async function(i){const u=utilisateurs[i];if(!u?.uid)return;await ouvrirDiscussionParNom(u.nom||'Utilisateur',true,u);};
+
+  envoyerAuxDestinataires=async function(){
+    const text=(document.getElementById('messageMulti')?.value||'').trim(),etat=document.getElementById('etatNouvelleDiscussion');
+    if(!text){if(etat)etat.textContent='Écris un message avant de l’envoyer.';return;}
+    const targets=contactsSelectionMulti.map(i=>utilisateurs[i]).filter(u=>u?.uid&&u.uid!==cloudUid);
+    if(!targets.length){if(etat)etat.textContent='Sélectionne au moins un contact.';return;}
+    try{const sync=await waitForSync();for(const u of targets){const chat=await sync.createOrGetPrivateChat(cloudUid,u.uid);await sync.sendMessage(chat.id,{authorUid:cloudUid,type:'text',text});}await chargerDonneesCloud(cloudUid);document.getElementById('messageMulti').value='';fermerSelectionDestinataires();}
+    catch(e){cloudNotice('Envoi interrompu : '+(e?.message||''));}
+  };
+
+  confirmerPartageContact=async function(i){const u=utilisateurs[i],c=mesChats[discussionActive];if(!u?.uid||!c?.id)return;try{await (await waitForSync()).sendMessage(c.id,{authorUid:cloudUid,type:'contact',text:'Contact partagé : '+(u.nom||'Contact')+' • '+(u.pseudo||u.uid)});fermerPartageContact();}catch(e){cloudNotice('Partage impossible : '+(e?.message||''));}};
+
+  // Médias réels via Supabase Storage (photos compressées, audio, vidéo, documents)
+  envoyerFichier=async function(e,type){
+    const file=e?.target?.files?.[0];if(!file)return;
+    const c=mesChats[discussionActive];
+    if(!c?.id){cloudNotice('Ouvre une discussion avant d’envoyer un fichier.');e.target.value='';return;}
+    const typeFinal=type==='camera'?'photo':(type==='galerie'?(file.type.startsWith('video/')?'video':'photo'):type);
+    try{
+      cloudNotice('Envoi du fichier en cours…','info');
+      const sync=await waitForSync();
+      const uploaded=await sync.uploadMedia(cloudUid,file,'chats');
+      await sync.sendMessage(c.id,{authorUid:cloudUid,type:typeFinal,text:typeFinal==='doc'?uploaded.name:'',mediaUrl:uploaded.url,mediaType:typeFinal,mediaName:uploaded.name,durationSeconds:Number(file.ivoireDurationSeconds)||0});
+      cloudNotice('Fichier envoyé !','succes');
+    }catch(err){cloudNotice(err?.message||'Envoi du média impossible.');}
+    finally{if(e?.target)e.target.value='';}
+  };
+
+  changerPhoto=async function(e){
+    const file=e?.target?.files?.[0];if(!file)return;
+    try{
+      const sync=await waitForSync();
+      const uploaded=await sync.uploadMedia(cloudUid,file,'avatars');
+      await sync.saveProfile(cloudUid,{displayName:monNom||'Utilisateur',photoURL:uploaded.url});
+      sauverValeurCompte('ivoirechat-photo',uploaded.url);actualiserPhotoDansContacts(uploaded.url);chargerProfil();
+      cloudNotice('Photo de profil mise à jour !','succes');
+    }catch(err){cloudNotice(err?.message||'Mise à jour de la photo impossible.');}
+    finally{if(e?.target)e.target.value='';}
+  };
+
+  enregistrerStory=async function(data){
+    try{
+      const sync=await waitForSync();
+      let mediaUrl='';
+      if(data?.mediaId){
+        const rec=await lireFichierLocal(data.mediaId);
+        if(rec?.blob){const up=await sync.uploadMedia(cloudUid,new File([rec.blob],data.nom||'story.jpg',{type:rec.blob.type||'image/jpeg'}),'stories');mediaUrl=up.url;}
+      }
+      const id=await sync.publishStory({authorUid:cloudUid,type:data.type||'texte',text:data.texte||'',style:data.style||null,question:data.question||'',options:data.options||null,mediaUrl,caption:data.caption||'',audience:storyAudienceEnCours||'contacts',excludedUids:storyExcludedUids,allowedUids:storyAllowedUids});
+      storiesLocales.unshift({id,auteurUid:cloudUid,auteur:monNom,type:data.type||'texte',texte:data.texte||'',style:data.style||null,question:data.question||'',options:data.options||null,mediaUrl,caption:data.caption||'',audience:storyAudienceEnCours||'contacts',createdAt:Date.now(),expireAt:Date.now()+86400000,vues:[],reactions:{},commentaires:[]});
+      afficherStories();cloudNotice('Story publiée pour 24 h !','succes');
+    }catch(e){cloudNotice('Publication story impossible : '+(e?.message||''));}
+  };
+
+  validerCreationGroupe=async function(){
+    const nom=(document.getElementById('nomNouveauGroupe')?.value||'').trim(),desc=(document.getElementById('descriptionNouveauGroupe')?.value||'').trim();
+    if(!nom){alert('Donne un nom au groupe.');return;}
+    const selected=membresSelectionGroupe.map(i=>utilisateurs[i]).filter(u=>u?.uid&&u.uid!==cloudUid);
+    if(selected.length<2){alert('Sélectionne au moins deux autres utilisateurs.');return;}
+    const selectedAdmins=adminsSelectionGroupe.map(i=>utilisateurs[i]?.uid).filter(Boolean);
+    try{const sync=await waitForSync();await sync.createGroupChat(cloudUid,nom,selected.map(u=>u.uid),selectedAdmins,desc);await chargerDonneesCloud(cloudUid);fermerCreationGroupe();}
+    catch(e){cloudNotice('Création du groupe impossible : '+(e?.message||''));}
+  };
+
+  const originalSaveProfile=sauverProfil;
+  sauverProfil=async function(){originalSaveProfile();try{const sync=await waitForSync();await sync.saveProfile(cloudUid,{displayName:monNom,pseudo:lireValeurCompte('ivoirechat-pseudo',''),bio:lireValeurCompte('ivoirechat-bio',''),statut:monStatut||'enligne',tel:localStorage.getItem('ivoirechat-tel')||'',privacySettings:lirePreferences()});cloudNotice('Profil enregistré !','succes');}catch(e){cloudNotice('Profil non synchronisé : '+(e?.message||''));}};
+  const originalSavePreferences=sauverPreferences;
+  sauverPreferences=async function(){originalSavePreferences();if(!cloudUid)return;try{const sync=await waitForSync();await sync.updatePrivacySettings(cloudUid,lirePreferences());await demarrerPresenceCloud(sync,cloudUid);}catch(_){}};
+  changerMotDePasseLocal=async function(){const actuel=document.getElementById('securiteMdpActuel')?.value||'',nouveau=document.getElementById('securiteMdpNouveau')?.value||'',confirmation=document.getElementById('securiteMdpConfirmation')?.value||'';if(!actuel||nouveau.length<6||nouveau!==confirmation){alert('Vérifie tes mots de passe (6 caractères minimum).');return;}try{await window.ivoireSupabase.changerMotDePasse(actuel,nouveau);['securiteMdpActuel','securiteMdpNouveau','securiteMdpConfirmation'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});cloudNotice('Mot de passe mis à jour !','succes');}catch(e){cloudNotice(e?.message||'Erreur.');}};
+  executerActionContextuelle=async function(action){
+    const ctx=contexteActuel;
+    if(ctx?.type==='message'&&action==='delete-all'){const c=mesChats[discussionActive],m=(c?.messages||[]).find(x=>x.id===ctx.messageId);if(!m?.moi||!c?.id)return;if(!confirm('Supprimer ce message pour tout le monde ?'))return;try{await (await waitForSync()).deleteMessage(c.id,m.id);fermerMenuContextuel();}catch(e){cloudNotice(e?.message||'');}return;}
+    if(ctx?.type==='message'&&(action==='favorite'||action==='unfavorite')){const c=mesChats[discussionActive],m=(c?.messages||[]).find(x=>x.id===ctx.messageId);if(!c?.id||!m)return;try{await (await waitForSync()).setMessageFavorite(c.id,m.id,cloudUid,action==='favorite');fermerMenuContextuel();}catch(e){cloudNotice(e?.message||'');}return;}
+    originalContextAction(action);
+  };
+  enregistrerEditionMessage=async function(id){const c=mesChats[discussionActive],input=document.getElementById('texteEditionMessage');if(!c?.id||!input)return;const value=input.value.trim();if(!value)return;try{await (await waitForSync()).updateMessage(c.id,id,value);fermerEditeurMessage();}catch(e){cloudNotice(e?.message||'');}};
+})();
+
+// ===== MISES A NIVEL PRO : GEOLOCALISATION AVANCEE & 100% CLOUD SUPABASE =====
+(function installerAmeliorationsProIvoireChat() {
+  let dureeLiveLocMinutes = 30;
+  let lastKnownGps = null;
+  let replyTargetMsg = null;
+  let typingStopFn = null;
+  let typingTimeout = null;
+  let typingHideTimer = null;
+  let liveMapRefreshTimer = null;
+  let activeLiveRows = [];
+
+  window.choisirDureeLiveLoc = function (min) {
+    dureeLiveLocMinutes = [15, 30, 60].includes(Number(min)) ? Number(min) : 30;
+    document.querySelectorAll('#dureesLiveLoc .chip-duree-loc').forEach(btn => {
+      btn.classList.toggle('actif', Number(btn.dataset.minutes) === dureeLiveLocMinutes);
+    });
+    const st = document.getElementById('sousTitreLiveLoc');
+    if (st) st.textContent = 'Mise à jour continue pendant ' + (dureeLiveLocMinutes === 60 ? '1 heure' : dureeLiveLocMinutes + ' min');
+  };
+
+  function distanceHaversine(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    const d = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
+  }
+
+  // Enrichir l'ouverture du menu localisation avec statut GPS en direct
+  const origOuvrirLoc = window.ouvrirOptionsLocalisation;
+  window.ouvrirOptionsLocalisation = function () {
+    if (typeof origOuvrirLoc === 'function') origOuvrirLoc();
+    const st = document.getElementById('statutGpsModal');
+    if (st && navigator.geolocation && window.isSecureContext) {
+      st.textContent = lastKnownGps ? '📍 GPS prêt (±' + Math.round(lastKnownGps.accuracy || 15) + ' m)' : '📍 Détection GPS en cours…';
+      navigator.geolocation.getCurrentPosition(pos => {
+        lastKnownGps = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+        if (st) st.textContent = '📍 GPS actif : ' + lastKnownGps.lat.toFixed(4) + ', ' + lastKnownGps.lng.toFixed(4) + ' (±' + Math.round(lastKnownGps.accuracy || 15) + ' m)';
+      }, () => {
+        if (st) st.textContent = '📍 OpenStreetMap prêt (autorise le GPS pour ta position exacte)';
+      }, { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 });
+    }
+  };
+
+  // Recherche rapide par categorie dans #popupRechercheLieu
+  window.rechercherCategorieLieu = function (cat) {
+    const inp = document.getElementById('inputRechercheLieu');
+    const query = lastKnownGps ? cat : cat + ' Abidjan';
+    if (inp) inp.value = query;
+    if (typeof window.executerRechercheLieu === 'function') window.executerRechercheLieu(query);
+  };
+
+  // Enrichir l'affichage des resultats de lieux avec distance & icone
+  const origExecSearch = window.executerRechercheLieu;
+  window.executerRechercheLieu = function (val) {
+    clearTimeout(window.timerRechercheLieu);
+    const box = document.getElementById('resultatsRechercheLieu');
+    if (!box) return;
+    const q = String(val || '').trim();
+    if (q.length < 2) {
+      box.innerHTML = '<p class="note-localisation-privee">Tape au moins 2 caractères ou choisis une catégorie.</p>';
+      return;
+    }
+    box.innerHTML = '<p class="note-localisation-privee">Recherche sur OpenStreetMap…</p>';
+    window.timerRechercheLieu = setTimeout(async () => {
+      try {
+        const items = await window.ivoireDataSync.searchPlacesOSM(q);
+        if (!items.length) {
+          box.innerHTML = '<p class="note-localisation-privee">Aucun lieu trouvé pour « ' + echapperHTML(q) + ' ».</p>';
+          return;
+        }
+        box.innerHTML = items.map((it, i) => {
+          const dist = lastKnownGps ? ' · à ' + distanceHaversine(lastKnownGps.lat, lastKnownGps.lng, it.latitude, it.longitude) : '';
+          return '<button type="button" class="option-localisation" data-osm-idx="' + i + '">' +
+            '<span class="icone-option-localisation lieu"><span class="material-icons">place</span></span>' +
+            '<span><b>' + echapperHTML(it.name) + '</b><small>' + echapperHTML(it.displayName) + echapperHTML(dist) + '</small></span></button>';
+        }).join('');
+        box.querySelectorAll('[data-osm-idx]').forEach(btn => {
+          btn.onclick = async () => {
+            const item = items[Number(btn.dataset.osmIdx)];
+            const c = mesChats[discussionActive];
+            if (!c?.id || !item) return;
+            fermerRechercheLieu();
+            await window.ivoireDataSync.sendMessage(c.id, {
+              authorUid: uidCompteActif(),
+              type: 'location',
+              text: '📍 ' + item.name,
+              location: { latitude: item.latitude, longitude: item.longitude, placeName: item.name, address: item.displayName, kind: 'place' }
+            });
+          };
+        });
+      } catch (_) {
+        if (typeof origExecSearch === 'function') origExecSearch(val);
+      }
+    }, 350);
+  };
+
+  // Rendu pro des cartes de localisation dans les bulles de discussion
+  window.afficherCarteMessageLocalisation = function (message) {
+    const loc = message.location || {};
+    const lat = Number(loc.latitude), lng = Number(loc.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const carte = document.createElement('div');
+    carte.className = 'carte-position-message';
+
+    const apercu = document.createElement('div');
+    apercu.className = 'apercu-carte-position';
+    const delta = 0.0055;
+    const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map(v => v.toFixed(6)).join('%2C');
+    const map = document.createElement('iframe');
+    map.title = 'Carte OpenStreetMap';
+    map.loading = 'lazy';
+    map.referrerPolicy = 'no-referrer';
+    map.src = 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + encodeURIComponent(lat + ',' + lng);
+    map.style.cssText = 'display:block;width:100%;height:100%;border:0;';
+    apercu.appendChild(map);
+
+    const badge = document.createElement('span');
+    badge.className = 'badge-carte-loc' + (loc.kind === 'live' ? ' live' : '');
+    badge.innerHTML = loc.kind === 'live'
+      ? '<span class="point-live-pulse"></span> En direct'
+      : (loc.kind === 'place' ? '📌 Lieu partagé' : '📍 Position actuelle');
+    apercu.appendChild(badge);
+    carte.appendChild(apercu);
+
+    const infos = document.createElement('div');
+    infos.className = 'infos-carte-position';
+    const titre = document.createElement('div');
+    titre.className = 'titre-lieu-msg';
+    titre.textContent = loc.placeName || (loc.kind === 'live' ? 'Position en temps réel' : 'Position GPS partagée');
+    infos.appendChild(titre);
+
+    const coords = document.createElement('div');
+    coords.className = 'coords-lieu-msg';
+    const acc = loc.accuracy ? ' · Précision ±' + Math.round(Number(loc.accuracy)) + ' m' : '';
+    coords.textContent = lat.toFixed(5) + ', ' + lng.toFixed(5) + acc;
+    infos.appendChild(coords);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions-carte-position';
+    const gmaps = document.createElement('a');
+    gmaps.href = 'https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lng);
+    gmaps.target = '_blank'; gmaps.rel = 'noopener noreferrer';
+    gmaps.textContent = 'Google Maps';
+    const route = document.createElement('a');
+    route.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat + ',' + lng);
+    route.target = '_blank'; route.rel = 'noopener noreferrer';
+    route.textContent = 'Itinéraire';
+    actions.appendChild(gmaps);
+    actions.appendChild(route);
+    infos.appendChild(actions);
+    carte.appendChild(infos);
+    return carte;
+  };
+
+  // Modale carte temps reel + bandeau ameliore
+  window.ouvrirCarteTempsReel = function () {
+    const modal = document.getElementById('popupCarteTempsReel');
+    if (!modal || !activeLiveRows.length) return;
+    modal.classList.remove('cache');
+    mettreAJourCarteTempsReelModal();
+  };
+  window.fermerCarteTempsReel = function () {
+    document.getElementById('popupCarteTempsReel')?.classList.add('cache');
+  };
+  function mettreAJourCarteTempsReelModal() {
+    const box = document.getElementById('conteneurCarteLive');
+    const infos = document.getElementById('infosCarteLive');
+    if (!box || !activeLiveRows.length) return;
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    const target = activeLiveRows.find(r => r.user_id !== uid) || activeLiveRows[0];
+    const lat = Number(target.latitude), lng = Number(target.longitude);
+    const delta = 0.005;
+    const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map(v => v.toFixed(6)).join('%2C');
+    box.innerHTML = '<iframe title="Position en direct" style="width:100%;height:100%;border:0" src="https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + encodeURIComponent(lat + ',' + lng) + '"></iframe>';
+    if (infos) {
+      const restMs = Math.max(0, new Date(target.expires_at).getTime() - Date.now());
+      const restMin = Math.ceil(restMs / 60000);
+      infos.innerHTML = '<span>⏱️ ' + restMin + ' min restantes · ±' + Math.round(Number(target.accuracy || 15)) + ' m</span>' +
+        '<a href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat + ',' + lng) + '" target="_blank" rel="noopener noreferrer" style="color:#0b7a53;font-weight:700">Itinéraire Google Maps</a>';
+    }
+  }
+
+  // Surcharge activerPartagePositionTempsReel pour utiliser la duree choisie et envoyer un message carte
+  window.activerPartagePositionTempsReel = function () {
+    fermerOptionsLocalisation();
+    const c = mesChats[discussionActive];
+    if (!c?.id) { alert('Ouvre une discussion connectée avant de partager ta position en direct.'); return; }
+    if (!navigator.geolocation || !window.isSecureContext) { alert('La géolocalisation nécessite HTTPS.'); return; }
+    if (window.watchPositionId !== null && window.watchPositionId !== undefined) {
+      if (typeof window.arreterPartagePositionTempsReel === 'function') window.arreterPartagePositionTempsReel();
+      return;
+    }
+    const dureeMin = dureeLiveLocMinutes || 30;
+    const intervalMs = window.IVOIRECHAT_CONFIG?.QUOTAS?.INTERVALLE_POSITION_TEMPS_REEL_MS || 10000;
+    let firstSent = false;
+    window.lastLiveLocSentAt = 0;
+    window.watchPositionId = navigator.geolocation.watchPosition(async pos => {
+      const now = Date.now();
+      if (now - (window.lastLiveLocSentAt || 0) < intervalMs) return;
+      window.lastLiveLocSentAt = now;
+      const uid = uidCompteActif();
+      try {
+        await window.ivoireDataSync.updateLiveLocation(c.id, uid, {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy
+        }, dureeMin);
+        if (!firstSent) {
+          firstSent = true;
+          await window.ivoireDataSync.sendMessage(c.id, {
+            authorUid: uid,
+            type: 'location',
+            text: '🟢 Position en direct (' + dureeMin + ' min)',
+            location: { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy, kind: 'live', placeName: 'Position en direct (' + dureeMin + ' min)' }
+          });
+        }
+      } catch (_) {}
+    }, () => {
+      if (typeof window.arreterPartagePositionTempsReel === 'function') window.arreterPartagePositionTempsReel();
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+    window.liveLocationStopTimer = setTimeout(() => {
+      if (typeof window.arreterPartagePositionTempsReel === 'function') window.arreterPartagePositionTempsReel();
+    }, dureeMin * 60 * 1000);
+  };
+
+  const origStopLive = window.arreterPartagePositionTempsReel;
+  window.arreterPartagePositionTempsReel = function () {
+    if (typeof origStopLive === 'function') origStopLive();
+    const c = mesChats[discussionActive];
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (c?.id && uid && window.ivoireDataSync?.stopLiveLocation) {
+      window.ivoireDataSync.stopLiveLocation(c.id, uid).catch(() => {});
+    }
+  };
+
+  // Indicateur de frappe ("est en train d'ecrire...")
+  const origSurSaisie = window.surSaisieMessage;
+  window.surSaisieMessage = function () {
+    if (typeof origSurSaisie === 'function') origSurSaisie();
+    const c = mesChats[discussionActive];
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (!c?.id || !uid || !window.ivoireDataSync?.sendTyping) return;
+    const inp = document.getElementById('inputMsg');
+    const typing = !!(inp && inp.value.trim().length > 0);
+    window.ivoireDataSync.sendTyping(c.id, uid, typing, monNom || 'Contact');
+    clearTimeout(typingTimeout);
+    if (typing) {
+      typingTimeout = setTimeout(() => {
+        window.ivoireDataSync.sendTyping(c.id, uid, false, monNom || 'Contact');
+      }, 2500);
+    }
+  };
+
+  // Reponses citees + Reactions emoji sur les messages
+  window.basculerReactionCloud = async function (messageId, emoji) {
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (!uid || !messageId || !window.ivoireDataSync?.toggleMessageReaction) return;
+    try {
+      await window.ivoireDataSync.toggleMessageReaction(messageId, uid, emoji);
+      if (typeof fermerMenuContextuel === 'function') fermerMenuContextuel();
+    } catch (_) {}
+  };
+
+  // Enrichir le menu contextuel message avec la barre de reactions rapides
+  const origOuvrirMenuCtx = window.ouvrirMenuContextuel;
+  window.ouvrirMenuContextuel = function (type, index, messageId) {
+    if (typeof origOuvrirMenuCtx === 'function') origOuvrirMenuCtx(type, index, messageId);
+    if (type !== 'message') return;
+    const carte = document.querySelector('#menuContextuel .carte-menu-contextuel');
+    if (!carte || carte.querySelector('.barre-reactions-rapides')) return;
+    const bar = document.createElement('div');
+    bar.className = 'barre-reactions-rapides';
+    ['👍', '❤️', '😂', '😮', '😢', '🙏'].forEach(em => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = em;
+      b.onclick = () => window.basculerReactionCloud(messageId, em);
+      bar.appendChild(b);
+    });
+    const entete = carte.querySelector('.entete-menu-contextuel');
+    if (entete) entete.after(bar);
+  };
+
+  // Charger notes personnelles, historique d'appels et notifications depuis Supabase
+  window.chargerHistoriqueAppelsCloud = async function () {
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (!uid || !window.ivoireDataSync?.listCallLogs) return;
+    const logs = await window.ivoireDataSync.listCallLogs(uid);
+    if (!logs.length) return;
+    window.historiqueAppels = logs.map(l => {
+      const entrant = l.callee_id === uid;
+      const otherId = entrant ? l.caller_id : l.callee_id;
+      const u = (utilisateurs || []).find(x => x.uid === otherId);
+      const dt = new Date(l.created_at);
+      return {
+        id: l.id,
+        nom: u?.nom || 'Contact',
+        uid: otherId,
+        type: l.call_type === 'video' ? 'video' : 'audio',
+        direction: entrant ? 'entrant' : 'sortant',
+        statut: l.status === 'missed' ? 'manque' : (l.status === 'rejected' ? 'refuse' : 'repondu'),
+        duree: l.duration_seconds ? Math.floor(l.duration_seconds / 60) + 'm ' + (l.duration_seconds % 60) + 's' : '',
+        timestamp: dt.getTime(),
+        heure: dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      };
+    });
+    if (typeof afficherHistoriqueAppels === 'function') afficherHistoriqueAppels();
+  };
+
+  window.synchroniserNotesCloud = async function () {
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (!uid || !window.ivoireDataSync?.listUserNotes) return;
+    const remote = await window.ivoireDataSync.listUserNotes(uid);
+    if (remote.length && typeof sauverValeurCompte === 'function' && typeof CLE_NOTES_PERSO !== 'undefined') {
+      const mapped = remote.map(n => ({
+        id: n.id, titre: n.title, contenu: n.content, favori: !!n.favori,
+        supprime: !!n.supprime, deletedAt: n.deleted_at ? new Date(n.deleted_at).getTime() : null,
+        date: new Date(n.updated_at).getTime()
+      }));
+      sauverValeurCompte(CLE_NOTES_PERSO, JSON.stringify(mapped));
+      if (typeof afficherNotesPerso === 'function') afficherNotesPerso();
+    }
+  };
+
+  // Hooks sur les actions notes personnelles pour sauvegarder en ligne
+  ['sauvegarderNotePerso', 'basculerFavoriNote', 'restaurerNotePerso', 'supprimerNotePerso'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = function () {
+        const res = orig.apply(this, arguments);
+        const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+        if (uid && window.ivoireDataSync?.upsertUserNote && typeof lireNotesPerso === 'function') {
+          lireNotesPerso().slice(0, 30).forEach(n => window.ivoireDataSync.upsertUserNote(uid, n).catch(() => {}));
+        }
+        return res;
+      };
+    }
+  });
+
+  // Hooks sur les stories (vues, reactions, sondages, commentaires)
+  const origVoter = window.voterSondageStory;
+  window.voterSondageStory = function (idx) {
+    if (typeof origVoter === 'function') origVoter(idx);
+    const x = typeof storyActive === 'function' ? storyActive() : null;
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (x?.id && uid && window.ivoireDataSync?.voteStoryPoll) {
+      window.ivoireDataSync.voteStoryPoll(x.id, uid, idx).catch(() => {});
+    }
+  };
+
+  // Ecoute des frappe + live locations enrichi a l'ouverture d'une discussion
+  const origOuvrirDisc = window.ouvrirDiscussion;
+  window.ouvrirDiscussion = function (index) {
+    if (typeof origOuvrirDisc === 'function') origOuvrirDisc(index);
+    const c = mesChats[index];
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (typingStopFn) { try { typingStopFn(); } catch (_) {} typingStopFn = null; }
+    if (c?.id && uid && window.ivoireDataSync?.listenTyping) {
+      typingStopFn = window.ivoireDataSync.listenTyping(c.id, uid, payload => {
+        const st = document.getElementById('statutDisc');
+        if (!st) return;
+        clearTimeout(typingHideTimer);
+        if (payload.isTyping) {
+          st.textContent = (c.estGroupe ? (payload.displayName || 'Un membre') + ' écrit…' : 'est en train d’écrire…');
+          st.className = 'statut-enligne';
+          typingHideTimer = setTimeout(() => { st.textContent = libelleStatut(c.statut || 'horsligne'); }, 3000);
+        } else {
+          st.textContent = libelleStatut(c.statut || 'horsligne');
+        }
+      });
+    }
+    if (c?.id && window.ivoireDataSync?.listenLiveLocations) {
+      window.ivoireDataSync.listenLiveLocations(c.id, rows => {
+        activeLiveRows = rows || [];
+        const bandeau = document.getElementById('bandeauPositionTempsReel');
+        if (!bandeau) return;
+        if (!activeLiveRows.length) {
+          bandeau.classList.add('cache');
+          bandeau.innerHTML = '';
+          return;
+        }
+        const target = activeLiveRows.find(r => r.user_id !== uid) || activeLiveRows[0];
+        const restMin = Math.max(1, Math.ceil((new Date(target.expires_at).getTime() - Date.now()) / 60000));
+        bandeau.innerHTML = '<span><span class="point-live-pulse"></span> Position en direct (' + restMin + ' min)</span>' +
+          '<div class="actions-live-loc"><button type="button" style="background:#0b7a53" onclick="ouvrirCarteTempsReel()">Voir sur la carte</button>' +
+          (activeLiveRows.some(r => r.user_id === uid) ? '<button type="button" onclick="arreterPartagePositionTempsReel()">Arrêter</button>' : '') +
+          '</div>';
+        bandeau.classList.remove('cache');
+        if (!document.getElementById('popupCarteTempsReel')?.classList.contains('cache')) mettreAJourCarteTempsReelModal();
+      });
+    }
+  };
+
+  // Declencher la synchro notes & historique appels quand Supabase est pret
+  document.addEventListener('ivoirechat-sync-ready', () => {
+    setTimeout(() => {
+      window.chargerHistoriqueAppelsCloud().catch(() => {});
+      window.synchroniserNotesCloud().catch(() => {});
+    }, 1500);
+  });
+})();
+
+// ===== ICONES SVG PRO & RACCORDEMENT FINAL DES COMMANDES =====
+(function finaliserSVGVoiciCommandes() {
+  const SVG_PIN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+  const SVG_GPS = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 7-7 7 7 0 0 1-7 7z"/></svg>';
+  const SVG_MAP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>';
+  const SVG_ROUTE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>';
+  const SVG_CLOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>';
+
+  // Surcharge SVG de afficherCarteMessageLocalisation
+  window.afficherCarteMessageLocalisation = function (message) {
+    const loc = message.location || {};
+    const lat = Number(loc.latitude), lng = Number(loc.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const carte = document.createElement('div');
+    carte.className = 'carte-position-message';
+
+    const apercu = document.createElement('div');
+    apercu.className = 'apercu-carte-position';
+    const delta = 0.0055;
+    const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map(v => v.toFixed(6)).join('%2C');
+    const map = document.createElement('iframe');
+    map.title = 'Carte OpenStreetMap';
+    map.loading = 'lazy';
+    map.referrerPolicy = 'no-referrer';
+    map.src = 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + encodeURIComponent(lat + ',' + lng);
+    map.style.cssText = 'display:block;width:100%;height:100%;border:0;';
+    apercu.appendChild(map);
+
+    const badge = document.createElement('span');
+    badge.className = 'badge-carte-loc' + (loc.kind === 'live' ? ' live' : '');
+    badge.innerHTML = loc.kind === 'live'
+      ? '<span class="point-live-pulse"></span> En direct'
+      : (loc.kind === 'place' ? SVG_PIN + ' Lieu partagé' : SVG_GPS + ' Position actuelle');
+    apercu.appendChild(badge);
+    carte.appendChild(apercu);
+
+    const infos = document.createElement('div');
+    infos.className = 'infos-carte-position';
+    const titre = document.createElement('div');
+    titre.className = 'titre-lieu-msg';
+    titre.textContent = loc.placeName || (loc.kind === 'live' ? 'Position en temps réel' : 'Position GPS partagée');
+    infos.appendChild(titre);
+
+    const coords = document.createElement('div');
+    coords.className = 'coords-lieu-msg';
+    const acc = loc.accuracy ? ' · Précision ±' + Math.round(Number(loc.accuracy)) + ' m' : '';
+    coords.textContent = lat.toFixed(5) + ', ' + lng.toFixed(5) + acc;
+    infos.appendChild(coords);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions-carte-position';
+    const gmaps = document.createElement('a');
+    gmaps.href = 'https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lng);
+    gmaps.target = '_blank'; gmaps.rel = 'noopener noreferrer';
+    gmaps.innerHTML = SVG_MAP + ' Google Maps';
+    const route = document.createElement('a');
+    route.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat + ',' + lng);
+    route.target = '_blank'; route.rel = 'noopener noreferrer';
+    route.innerHTML = SVG_ROUTE + ' Itinéraire';
+    actions.appendChild(gmaps);
+    actions.appendChild(route);
+    infos.appendChild(actions);
+    carte.appendChild(infos);
+    return carte;
+  };
+
+  // Mettre a jour le statut GPS modal avec SVG (sans emoji)
+  const origOuvrirLoc2 = window.ouvrirOptionsLocalisation;
+  window.ouvrirOptionsLocalisation = function () {
+    if (typeof origOuvrirLoc2 === 'function') origOuvrirLoc2();
+    const st = document.getElementById('statutGpsModal');
+    if (st && navigator.geolocation && window.isSecureContext) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        st.innerHTML = SVG_GPS + ' <span>GPS actif : ' + pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4) + ' (±' + Math.round(pos.coords.accuracy || 15) + ' m)</span>';
+      }, () => {
+        st.innerHTML = SVG_GPS + ' <span>OpenStreetMap prêt (autorise le GPS pour ta position exacte)</span>';
+      }, { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 });
+    }
+  };
+
+  // Mettre a jour la recherche de lieux pour utiliser SVG_PIN au lieu de material-icons
+  const origExecSearch2 = window.executerRechercheLieu;
+  window.executerRechercheLieu = function (val) {
+    if (typeof origExecSearch2 === 'function') origExecSearch2(val);
+    setTimeout(() => {
+      document.querySelectorAll('#resultatsRechercheLieu .icone-option-localisation.lieu').forEach(el => {
+        if (el.querySelector('.material-icons')) el.innerHTML = SVG_PIN;
+      });
+    }, 450);
+  };
+
+  // Rendre les citations (reply_to) et reactions emoji dans chaque bulle de message
+  const origAfficherMessages = window.afficherMessages;
+  window.afficherMessages = function (filtre = '') {
+    if (typeof origAfficherMessages === 'function') origAfficherMessages(filtre);
+    const c = mesChats[discussionActive];
+    const box = document.getElementById('messagesBox');
+    if (!c || !box) return;
+    const msgMap = new Map((c.messages || []).map(m => [m.id, m]));
+    const myUid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    box.querySelectorAll('.msg[data-message-id]').forEach(el => {
+      const m = msgMap.get(el.dataset.messageId);
+      if (!m) return;
+      if (m.replyTo && !el.querySelector('.citation-reply-msg')) {
+        const cite = document.createElement('div');
+        cite.className = 'citation-reply-msg';
+        cite.innerHTML = '<b>' + echapperHTML(m.replyTo.authorName || 'Message') + '</b><span>' + echapperHTML(m.replyTo.text || '') + '</span>';
+        el.prepend(cite);
+      }
+      if (m.reactions && Object.keys(m.reactions).length && !el.querySelector('.barre-reactions-msg')) {
+        const bar = document.createElement('div');
+        bar.className = 'barre-reactions-msg';
+        Object.entries(m.reactions).forEach(([emoji, users]) => {
+          if (!Array.isArray(users) || !users.length) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pill-reaction-msg' + (users.includes(myUid) ? ' moi' : '');
+          btn.textContent = emoji + ' ' + users.length;
+          btn.onclick = () => window.basculerReactionCloud(m.id, emoji);
+          bar.appendChild(btn);
+        });
+        if (bar.children.length) el.appendChild(bar);
+      }
+    });
+  };
+
+  // Raccorder enregistrerNotePerso a Supabase user_notes
+  const origEnregNote = window.enregistrerNotePerso;
+  window.enregistrerNotePerso = function () {
+    const res = typeof origEnregNote === 'function' ? origEnregNote.apply(this, arguments) : undefined;
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (uid && window.ivoireDataSync?.upsertUserNote && typeof lireNotesPerso === 'function') {
+      lireNotesPerso().slice(0, 20).forEach(n => window.ivoireDataSync.upsertUserNote(uid, n).catch(() => {}));
+    }
+    return res;
+  };
+
+  // Raccorder les signalements (report) a Supabase reports
+  const origExecCtx = window.executerActionContextuelle;
+  window.executerActionContextuelle = async function (action) {
+    if (action === 'report') {
+      const ctx = window.contexteActuel;
+      const c = ctx?.type === 'chat' ? mesChats[ctx.index] : mesChats[discussionActive];
+      const motif = prompt('Motif du signalement :');
+      if (motif && motif.trim() && c?.id && window.ivoireDataSync?.submitReport) {
+        await window.ivoireDataSync.submitReport(uidCompteActif(), c.id, c.uid || null, motif.trim()).catch(() => {});
+        if (typeof afficherMessageAuth === 'function') afficherMessageAuth('Signalement envoyé à la modération.', 'succes');
+        if (typeof fermerMenuContextuel === 'function') fermerMenuContextuel();
+        return;
+      }
+    }
+    if (typeof origExecCtx === 'function') return origExecCtx.apply(this, arguments);
+  };
+})();
+
+// ===== QR CODE & LIENS D'INVITATION CONNECTES A SUPABASE =====
+(function raccorderQRCodeEtInvitationsCloud() {
+  const origTraitement = window.traiterCodeInvitationRecu;
+  window.traiterCodeInvitationRecu = async function (raw) {
+    const code = typeof extraireCodeInvitation === 'function' ? extraireCodeInvitation(raw) : '';
+    if (!code) {
+      alert('Code ou lien d’invitation invalide.');
+      return;
+    }
+    const localMatch = typeof trouverCompteParCodeInvitation === 'function' ? trouverCompteParCodeInvitation(code) : null;
+    if (localMatch && localMatch.uid && localMatch.uid !== (typeof uidCompteActif === 'function' ? uidCompteActif() : '')) {
+      if (typeof fermerScannerQR === 'function') fermerScannerQR();
+      if (typeof fermerInvitationAmis === 'function') fermerInvitationAmis();
+      await window.ouvrirDiscussionParNom(localMatch.nom || 'Utilisateur', true, localMatch);
+      return;
+    }
+    if (window.ivoireDataSync?.enabled) {
+      try {
+        const myUid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+        const found = await window.ivoireDataSync.searchProfiles(code, 5);
+        const target = (found || []).find(p => p.uid !== myUid && (String(p.inviteCode || '').toUpperCase() === code || String(p.pseudo || '').toUpperCase() === code)) || (found || []).find(p => p.uid !== myUid);
+        if (!target) {
+          alert('Aucun compte IvoireChat trouvé pour le code ' + code + '.');
+          return;
+        }
+        const mapped = {
+          uid: target.uid, uidLocal: target.uid, nom: target.displayName || 'Utilisateur',
+          pseudo: target.pseudo || '', photoURL: target.photoURL || '', bio: target.bio || '',
+          inviteCode: target.inviteCode || code, codeInvitation: target.inviteCode || code
+        };
+        if (!utilisateurs.some(u => u.uid === mapped.uid)) utilisateurs.push(mapped);
+        await window.ivoireDataSync.addContact(myUid, mapped.uid).catch(() => {});
+        if (typeof fermerScannerQR === 'function') fermerScannerQR();
+        if (typeof fermerInvitationAmis === 'function') fermerInvitationAmis();
+        await window.ouvrirDiscussionParNom(mapped.nom, true, mapped);
+        return;
+      } catch (e) {
+        alert('Impossible de vérifier ce code : ' + (e?.message || 'erreur réseau'));
+        return;
+      }
+    }
+    if (typeof origTraitement === 'function') return origTraitement.apply(this, arguments);
+  };
+
+  // Enregistrer le code d'invitation personnel dans Supabase et traiter ?invite= au demarrage
+  document.addEventListener('ivoirechat-sync-ready', () => {
+    setTimeout(async () => {
+      const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+      if (!uid || !window.ivoireDataSync?.saveProfile) return;
+      if (typeof codeInvitationPersonnel === 'function') {
+        window.ivoireDataSync.saveProfile(uid, {
+          displayName: (typeof monNom !== 'undefined' && monNom) ? monNom : 'Utilisateur',
+          inviteCode: codeInvitationPersonnel()
+        }).catch(() => {});
+      }
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const pendingCode = params.get('invite') || params.get('code');
+        if (pendingCode && !window.__ivoireInviteHandled) {
+          window.__ivoireInviteHandled = true;
+          await window.traiterCodeInvitationRecu(pendingCode);
+          params.delete('invite'); params.delete('code');
+          const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+          window.history.replaceState({}, '', cleanUrl);
+        }
+      } catch (_) {}
+    }, 1800);
+  });
+})();
+
+// ===== ACCES CONTACTS TELEPHONE CONNECTE A SUPABASE =====
+(function raccorderContactsTelephoneCloud() {
+  async function trouverCompteCloudPourContactTel(c) {
+    if (!c) return null;
+    const tel = (c.tel || [])[0] || '';
+    const email = (c.email || [])[0] || '';
+    let local = tel && typeof trouverCompteParTelephone === 'function' ? trouverCompteParTelephone(tel) : null;
+    if (!local && email) {
+      local = (utilisateurs || []).find(u => String(u.email || '').toLowerCase() === String(email).toLowerCase()) || null;
+    }
+    if (local?.uid) return local;
+    if (!window.ivoireDataSync?.enabled) return null;
+    const myUid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    const queries = [email, tel].map(x => String(x || '').trim()).filter(Boolean);
+    for (const q of queries) {
+      try {
+        const found = await window.ivoireDataSync.searchProfiles(q, 5);
+        const match = (found || []).find(p => p.uid !== myUid);
+        if (match) {
+          const mapped = {
+            uid: match.uid, uidLocal: match.uid, nom: match.displayName || c.name || 'Utilisateur',
+            email: match.email || '', pseudo: match.pseudo || '', photoURL: match.photoURL || '',
+            bio: match.bio || '', tel: match.phone || tel, inviteCode: match.inviteCode || ''
+          };
+          if (!utilisateurs.some(u => u.uid === mapped.uid)) utilisateurs.push(mapped);
+          return mapped;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  const origDemander = window.demanderContacts;
+  window.demanderContacts = async function () {
+    const statut = document.getElementById('statutContacts');
+    if (!window.isSecureContext) {
+      if (statut) statut.textContent = 'Pour protéger tes données, l’accès aux contacts demande HTTPS.';
+      return;
+    }
+    if (!navigator.contacts?.select) {
+      if (statut) statut.textContent = 'Ce navigateur ne propose pas l’accès au répertoire (disponible sur Chrome Android). Utilise Ajouter ou Inviter.';
+      return;
+    }
+    try {
+      const props = ['name', 'tel', 'email'];
+      let result;
+      try { result = await navigator.contacts.select(props, { multiple: true }); }
+      catch (_) { result = await navigator.contacts.select(['name', 'tel'], { multiple: true }); }
+      window.contactsTelephone = (result || []).map(c => ({
+        name: (c.name || [])[0] || 'Contact',
+        tel: c.tel || [],
+        email: c.email || []
+      }));
+      if (statut) statut.textContent = 'Vérification des comptes IvoireChat en cours…';
+      for (const ct of window.contactsTelephone.slice(0, 25)) {
+        await trouverCompteCloudPourContactTel(ct);
+      }
+      if (typeof afficherContacts === 'function') afficherContacts();
+      if (statut) statut.textContent = window.contactsTelephone.length + ' contact(s) importé(s) et vérifié(s) sur IvoireChat.';
+    } catch (_) {
+      if (typeof origDemander === 'function') return origDemander.apply(this, arguments);
+    }
+  };
+
+  window.agirContactTelephone = async function (i) {
+    const c = (window.contactsTelephone || [])[i];
+    if (!c) return;
+    const compte = await trouverCompteCloudPourContactTel(c);
+    if (compte) {
+      const idx = utilisateurs.indexOf(compte);
+      if (idx >= 0 && typeof ouvrirDiscussionDepuisContact === 'function') {
+        await ouvrirDiscussionDepuisContact(idx);
+        return;
+      }
+    }
+    if (typeof ouvrirInvitationAmis === 'function') ouvrirInvitationAmis();
+  };
+})();
+
+// ===== SYNCHRO FINALE : GROUPES, PHOTO PROFIL, NOTIFS & PREFS CHATS =====
+(function finaliserToutesCommandesCloud() {
+  // 1. Quitter / renommer un groupe en ligne
+  window.gererGroupe = async function (i) {
+    const g = (window.mesGroupes || [])[i];
+    if (!g) return;
+    const choix = prompt('Groupe « ' + g.nom + ' »\nTape un nouveau nom pour renommer, ou laisse vide pour quitter le groupe :');
+    if (choix === null) return;
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    const nouveauNom = choix.trim();
+    if (nouveauNom) {
+      if (g.id && window.ivoireDataSync?.renameGroup) {
+        await window.ivoireDataSync.renameGroup(g.id, nouveauNom).catch(() => {});
+      }
+      g.nom = nouveauNom;
+      const chat = (mesChats || []).find(c => c.id === g.id);
+      if (chat) chat.nom = nouveauNom;
+      if (typeof afficherGroupes === 'function') afficherGroupes();
+      if (typeof afficherChats === 'function') afficherChats();
+      return;
+    }
+    if (!confirm('Quitter le groupe « ' + g.nom + ' » ?')) return;
+    if (g.id && uid && window.ivoireDataSync?.leaveGroup) {
+      await window.ivoireDataSync.leaveGroup(g.id, uid).catch(() => {});
+    }
+    mesGroupes.splice(i, 1);
+    mesChats = (mesChats || []).filter(c => c.id !== g.id);
+    if (typeof afficherGroupes === 'function') afficherGroupes();
+    if (typeof afficherChats === 'function') afficherChats();
+  };
+
+  // 2. Supprimer la photo de profil aussi sur Supabase
+  const origSupprPhoto = window.supprimerPhotoProfil;
+  window.supprimerPhotoProfil = function () {
+    if (typeof origSupprPhoto === 'function') origSupprPhoto.apply(this, arguments);
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (uid && window.ivoireDataSync?.saveProfile) {
+      window.ivoireDataSync.saveProfile(uid, { displayName: monNom || 'Utilisateur', photoURL: '' }).catch(() => {});
+    }
+  };
+
+  // 3. Notifications en ligne (lecture, marquer comme lues, supprimer)
+  const origToutMarquer = window.toutMarquerNotificationsLues;
+  window.toutMarquerNotificationsLues = function () {
+    if (typeof origToutMarquer === 'function') origToutMarquer.apply(this, arguments);
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (uid && window.ivoireDataSync?.markNotificationsRead) {
+      window.ivoireDataSync.markNotificationsRead(uid).catch(() => {});
+    }
+  };
+  const origSupprNotifs = window.supprimerToutesNotifications;
+  window.supprimerToutesNotifications = function () {
+    if (typeof origSupprNotifs === 'function') origSupprNotifs.apply(this, arguments);
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (uid && window.ivoireDataSync?.deleteNotifications) {
+      window.ivoireDataSync.deleteNotifications(uid).catch(() => {});
+    }
+  };
+
+  // 4. Sauvegarde des preferences de discussions (epingle, archive, silence, bloque) dans Supabase privacy_settings
+  let chatPrefsTimer = null;
+  const origSauverChats = window.sauvegarderChats;
+  window.sauvegarderChats = function () {
+    const res = typeof origSauverChats === 'function' ? origSauverChats.apply(this, arguments) : true;
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (uid && window.ivoireDataSync?.updatePrivacySettings && typeof lirePreferences === 'function') {
+      clearTimeout(chatPrefsTimer);
+      chatPrefsTimer = setTimeout(() => {
+        const chatPrefs = {};
+        (mesChats || []).forEach(c => {
+          if (!c?.id) return;
+          if (c.epingle || c.archive || c.silence || c.bloque) {
+            chatPrefs[c.id] = { epingle: !!c.epingle, archive: !!c.archive, silence: !!c.silence, bloque: !!c.bloque };
+          }
+        });
+        const prefs = Object.assign({}, lirePreferences(), { chat_prefs: chatPrefs });
+        window.ivoireDataSync.updatePrivacySettings(uid, prefs).catch(() => {});
+      }, 600);
+    }
+    return res;
+  };
+
+  // Charger notifications & chat_prefs au demarrage
+  document.addEventListener('ivoirechat-sync-ready', () => {
+    setTimeout(async () => {
+      const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+      if (!uid || !window.ivoireDataSync?.enabled) return;
+      try {
+        const remoteNotifs = await window.ivoireDataSync.listNotifications(uid);
+        if (remoteNotifs.length) {
+          window.notificationsLocales = remoteNotifs.map(n => ({
+            id: n.id, type: n.type || 'info', titre: n.title || '', texte: n.body || '',
+            date: new Date(n.created_at).getTime(), lue: !!n.read
+          }));
+          if (typeof mettreCompteurNotifications === 'function') mettreCompteurNotifications();
+        }
+        const profs = await window.ivoireDataSync.getPublicProfiles([uid]);
+        const remotePrefs = profs?.[0]?.privacySettings?.chat_prefs;
+        if (remotePrefs && typeof remotePrefs === 'object') {
+          (mesChats || []).forEach(c => {
+            if (c?.id && remotePrefs[c.id]) Object.assign(c, remotePrefs[c.id]);
+          });
+          if (typeof afficherChats === 'function') afficherChats();
+        }
+      } catch (_) {}
+    }, 2000);
+  });
+})();

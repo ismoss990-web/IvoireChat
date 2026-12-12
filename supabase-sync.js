@@ -1,0 +1,813 @@
+// ===== SYNCHRONISATION TEMPS RÉEL SUPABASE (MESSAGES, CONTACTS, LOCALISATION, STORIES, STORAGE) =====
+(function () {
+  function getClient() {
+    const sb = window.ivoireSupabase?.supabase;
+    if (!sb) throw new Error("Supabase n’est pas encore configuré.");
+    return sb;
+  }
+
+  function cfgQuotas() {
+    return window.IVOIRECHAT_CONFIG?.QUOTAS || {
+      MAX_MESSAGES_PAR_CHARGEMENT: 40,
+      MAX_LONGUEUR_MESSAGE: 2000,
+      MAX_PHOTO_MO: 2,
+      MAX_AUDIO_MO: 3,
+      MAX_VIDEO_MO: 10,
+      MAX_DOC_MO: 5
+    };
+  }
+
+  function adapterProfil(p) {
+    if (!p) return null;
+    return {
+      uid: p.id,
+      displayName: p.display_name || "Utilisateur",
+      pseudo: p.pseudo || "",
+      email: p.email || "",
+      tel: p.phone || "",
+      bio: p.bio || "",
+      photoURL: p.photo_url || "",
+      statut: p.status || "enligne",
+      codeInvitation: p.invite_code || "",
+      privacySettings: p.privacy_settings || {}
+    };
+  }
+
+  function adapterChat(c) {
+    return {
+      id: c.id,
+      type: c.type,
+      title: c.title || "",
+      description: c.description || "",
+      ownerUid: c.owner_id || "",
+      createdBy: c.owner_id || "",
+      members: Array.isArray(c.members) ? c.members : [],
+      admins: Array.isArray(c.admins) ? c.admins : [],
+      lastMessage: c.last_message || "",
+      lastMessageType: c.last_message_type || "text",
+      updatedAtMillis: c.updated_at ? new Date(c.updated_at).getTime() : Date.now()
+    };
+  }
+
+  async function compresserImage(file, maxDim = 1280) {
+    if (!file || !file.type.startsWith("image/") || file.size < 200 * 1024) return file;
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (w > maxDim || h > maxDim) {
+        const r = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * r);
+        h = Math.round(h * r);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.8));
+      if (blob && blob.size < file.size) {
+        return new File([blob], (file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+      }
+    } catch (_) {}
+    return file;
+  }
+
+  let presenceChannel = null;
+  let onlineUsersMap = new Map();
+  let presenceListeners = new Set();
+
+  const sync = {
+    get enabled() {
+      return !!window.ivoireSupabase?.ready;
+    },
+    presenceAvailable: true,
+
+    async getPublicProfiles(uids) {
+      const ids = [...new Set((uids || []).filter(Boolean))];
+      if (!ids.length) return [];
+      const sb = getClient();
+      const { data, error } = await sb.from("profiles").select("*").in("id", ids);
+      if (error) throw error;
+      return (data || []).map(adapterProfil);
+    },
+
+    async searchProfiles(term, limit = 20) {
+      const q = String(term || "").trim();
+      if (!q) return [];
+      const sb = getClient();
+      const pattern = `%${q}%`;
+      const { data, error } = await sb
+        .from("profiles")
+        .select("*")
+        .or(`display_name.ilike.${pattern},pseudo.ilike.${pattern},email.ilike.${pattern},invite_code.ilike.${pattern}`)
+        .limit(limit);
+      if (error) throw error;
+      return (data || []).map(adapterProfil);
+    },
+
+    async saveProfile(uid, payload) {
+      if (!uid) return;
+      const sb = getClient();
+      const row = {
+        id: uid,
+        display_name: payload.displayName || "Utilisateur",
+        pseudo: payload.pseudo || "",
+        bio: payload.bio || "",
+        status: payload.statut || "enligne",
+        ...(payload.photoURL !== undefined ? { photo_url: payload.photoURL } : {}),
+        ...(payload.email ? { email: payload.email } : {}),
+        ...(payload.tel !== undefined ? { phone: payload.tel } : {}),
+        ...(payload.codeInvitation ? { invite_code: payload.codeInvitation } : {}),
+        ...(payload.privacySettings ? { privacy_settings: payload.privacySettings } : {}),
+        last_seen: new Date().toISOString()
+      };
+      const { error } = await sb.from("profiles").upsert(row, { onConflict: "id" });
+      if (error) throw error;
+    },
+
+    async updatePrivacySettings(uid, prefs) {
+      const sb = getClient();
+      const { error } = await sb.from("profiles").update({ privacy_settings: prefs }).eq("id", uid);
+      if (error) throw error;
+    },
+
+    async listMyContacts(uid) {
+      const sb = getClient();
+      const { data, error } = await sb.from("contacts").select("contact_id").eq("owner_id", uid);
+      if (error) throw error;
+      return (data || []).map((x) => ({ uid: x.contact_id }));
+    },
+
+    async addContact(ownerUid, contactUid) {
+      if (!ownerUid || !contactUid || ownerUid === contactUid) return;
+      const sb = getClient();
+      await sb.from("contacts").upsert({ owner_id: ownerUid, contact_id: contactUid }, { onConflict: "owner_id,contact_id" });
+    },
+
+    async listMyChats(uid) {
+      const sb = getClient();
+      const { data, error } = await sb
+        .from("chats")
+        .select("*")
+        .contains("members", [uid])
+        .order("updated_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return (data || []).map(adapterChat);
+    },
+
+    listenToUserChats(uid, onUpdate, onError) {
+      const sb = getClient();
+      const channel = sb
+        .channel("user-chats-" + uid)
+        .on("postgres_changes", { event: "*", schema: "public", table: "chats" }, async () => {
+          try {
+            const list = await sync.listMyChats(uid);
+            onUpdate(list);
+          } catch (e) {
+            onError?.(e);
+          }
+        })
+        .subscribe();
+      return () => sb.removeChannel(channel);
+    },
+
+    async createOrGetPrivateChat(uid, otherUid) {
+      const sb = getClient();
+      const { data: existing, error: findErr } = await sb
+        .from("chats")
+        .select("*")
+        .eq("type", "private")
+        .contains("members", [uid, otherUid]);
+      if (findErr) throw findErr;
+      const exact = (existing || []).find((c) => Array.isArray(c.members) && c.members.length === 2);
+      if (exact) return adapterChat(exact);
+
+      const { data, error } = await sb
+        .from("chats")
+        .insert({
+          type: "private",
+          owner_id: uid,
+          members: [uid, otherUid],
+          admins: [uid, otherUid]
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return adapterChat(data);
+    },
+
+    async createGroupChat(ownerUid, title, memberUids, adminUids = [], description = "") {
+      const sb = getClient();
+      const members = [...new Set([ownerUid, ...(memberUids || [])])];
+      const admins = [...new Set([ownerUid, ...(adminUids || [])])];
+      const { data, error } = await sb
+        .from("chats")
+        .insert({
+          type: "group",
+          title,
+          description,
+          owner_id: ownerUid,
+          members,
+          admins,
+          last_message: "Groupe créé"
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return adapterChat(data);
+    },
+
+    async updateGroup(chatId, _actorUid, changes) {
+      const sb = getClient();
+      const { data, error } = await sb
+        .from("chats")
+        .update({
+          ...(changes.title ? { title: changes.title } : {}),
+          ...(changes.members ? { members: changes.members } : {}),
+          ...(changes.admins ? { admins: changes.admins } : {}),
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", chatId)
+        .select()
+        .single();
+      if (error) throw error;
+      return adapterChat(data);
+    },
+
+    async loadMessages(chatId) {
+      const sb = getClient();
+      const limit = cfgQuotas().MAX_MESSAGES_PAR_CHARGEMENT || 40;
+      const { data, error } = await sb
+        .from("messages")
+        .select("*")
+        .eq("chat_id", chatId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return (data || []).reverse();
+    },
+
+    listenToMessages(chatId, onMessages, onError) {
+      const sb = getClient();
+      sync.loadMessages(chatId).then(onMessages).catch((e) => onError?.(e));
+      const channel = sb
+        .channel("chat-messages-" + chatId)
+        .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` }, async () => {
+          try {
+            const msgs = await sync.loadMessages(chatId);
+            onMessages(msgs);
+          } catch (e) {
+            onError?.(e);
+          }
+        })
+        .subscribe();
+      return () => sb.removeChannel(channel);
+    },
+
+    async sendMessage(chatId, payload) {
+      const sb = getClient();
+      const maxLen = cfgQuotas().MAX_LONGUEUR_MESSAGE || 2000;
+      const text = String(payload.text || "").slice(0, maxLen);
+      const { error } = await sb.from("messages").insert({
+        chat_id: chatId,
+        author_id: payload.authorUid,
+        type: payload.type || "text",
+        text,
+        location: payload.location || null,
+        media_url: payload.mediaUrl || "",
+        media_type: payload.mediaType || "",
+        media_name: payload.mediaName || "",
+        duration_seconds: Number(payload.durationSeconds) || 0,
+        read_by: [payload.authorUid]
+      });
+      if (error) throw error;
+
+      const preview =
+        payload.type === "location" ? "📍 Position partagée" :
+        payload.type === "photo" ? "Photo" :
+        payload.type === "video" ? "Vidéo" :
+        payload.type === "audio" ? "Message vocal" :
+        payload.type === "doc" ? (payload.mediaName || "Document") : text;
+
+      await sb.from("chats").update({
+        last_message: preview.slice(0, 120),
+        last_message_type: payload.type || "text",
+        updated_at: new Date().toISOString()
+      }).eq("id", chatId);
+    },
+
+    async updateMessage(chatId, msgId, newText) {
+      const sb = getClient();
+      const { error } = await sb
+        .from("messages")
+        .update({ text: String(newText || "").slice(0, 2000), edited: true })
+        .eq("id", msgId)
+        .eq("chat_id", chatId);
+      if (error) throw error;
+    },
+
+    async deleteMessage(chatId, msgId) {
+      const sb = getClient();
+      const { error } = await sb.from("messages").delete().eq("id", msgId).eq("chat_id", chatId);
+      if (error) throw error;
+    },
+
+    async markMessagesRead(chatId, msgIds, readerUid) {
+      if (!msgIds?.length || !readerUid) return;
+      const sb = getClient();
+      const { data } = await sb.from("messages").select("id,read_by").in("id", msgIds);
+      for (const m of data || []) {
+        const current = Array.isArray(m.read_by) ? m.read_by : [];
+        if (!current.includes(readerUid)) {
+          await sb.from("messages").update({ read_by: [...current, readerUid] }).eq("id", m.id);
+        }
+      }
+    },
+
+    async setMessageFavorite(_chatId, msgId, uid, isFav) {
+      const sb = getClient();
+      const { data, error } = await sb.from("messages").select("favorited_by").eq("id", msgId).single();
+      if (error) throw error;
+      const list = Array.isArray(data.favorited_by) ? data.favorited_by : [];
+      const next = isFav ? [...new Set([...list, uid])] : list.filter((x) => x !== uid);
+      const { error: upErr } = await sb.from("messages").update({ favorited_by: next }).eq("id", msgId);
+      if (upErr) throw upErr;
+    },
+
+    // ===== STOCKAGE MÉDIAS SUPABASE (AVEC COMPRESSION ET QUOTAS) =====
+    async uploadMedia(uid, file, folder = "chat") {
+      const sb = getClient();
+      const q = cfgQuotas();
+      const isImg = file.type.startsWith("image/");
+      const isVid = file.type.startsWith("video/");
+      const isAud = file.type.startsWith("audio/");
+
+      let finalFile = isImg ? await compresserImage(file) : file;
+      const maxBytes = isImg
+        ? q.MAX_PHOTO_MO * 1024 * 1024
+        : isVid
+        ? q.MAX_VIDEO_MO * 1024 * 1024
+        : isAud
+        ? q.MAX_AUDIO_MO * 1024 * 1024
+        : q.MAX_DOC_MO * 1024 * 1024;
+
+      if (finalFile.size > maxBytes) {
+        const maxMo = Math.round(maxBytes / (1024 * 1024));
+        throw new Error(`Fichier trop volumineux pour le quota gratuit (maximum ${maxMo} Mo).`);
+      }
+
+      const ext = (finalFile.name || "bin").split(".").pop().replace(/[^a-z0-9]/gi, "") || "bin";
+      const path = `${uid}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await sb.storage.from("ivoirechat-media").upload(path, finalFile, {
+        cacheControl: "3600",
+        upsert: false
+      });
+      if (error) throw error;
+      const { data: pub } = sb.storage.from("ivoirechat-media").getPublicUrl(path);
+      return { url: pub.publicUrl, path, size: finalFile.size, name: finalFile.name };
+    },
+
+    // ===== LOCALISATION TEMPS RÉEL & RECHERCHE DE LIEU (OPENSTREETMAP) =====
+    async updateLiveLocation(chatId, userId, coords, durationMinutes = 30) {
+      const sb = getClient();
+      const expiresAt = new Date(Date.now() + durationMinutes * 60 * 1000).toISOString();
+      const { error } = await sb.from("live_locations").upsert({
+        chat_id: chatId,
+        user_id: userId,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        accuracy: coords.accuracy || null,
+        expires_at: expiresAt,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "chat_id,user_id" });
+      if (error) throw error;
+    },
+
+    async stopLiveLocation(chatId, userId) {
+      const sb = getClient();
+      await sb.from("live_locations").delete().eq("chat_id", chatId).eq("user_id", userId);
+    },
+
+    listenLiveLocations(chatId, onChange) {
+      const sb = getClient();
+      const fetchNow = async () => {
+        const { data } = await sb
+          .from("live_locations")
+          .select("*")
+          .eq("chat_id", chatId)
+          .gt("expires_at", new Date().toISOString());
+        onChange(data || []);
+      };
+      fetchNow();
+      const channel = sb
+        .channel("live-loc-" + chatId)
+        .on("postgres_changes", { event: "*", schema: "public", table: "live_locations", filter: `chat_id=eq.${chatId}` }, fetchNow)
+        .subscribe();
+      return () => sb.removeChannel(channel);
+    },
+
+    async searchPlacesOSM(query) {
+      const q = String(query || "").trim();
+      if (q.length < 2) return [];
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error("Recherche de lieu indisponible.");
+      const data = await res.json();
+      return (data || []).map((item) => ({
+        name: item.display_name,
+        shortName: item.name || item.display_name.split(",")[0],
+        latitude: Number(item.lat),
+        longitude: Number(item.lon)
+      }));
+    },
+
+    // ===== STORIES =====
+    async publishStory(payload) {
+      const sb = getClient();
+      const { data, error } = await sb
+        .from("stories")
+        .insert({
+          author_id: payload.authorUid,
+          type: payload.type || "texte",
+          text: payload.text || "",
+          style: payload.style || null,
+          question: payload.question || "",
+          options: payload.options || null,
+          media_url: payload.mediaUrl || "",
+          caption: payload.caption || "",
+          audience: payload.audience || "contacts",
+          excluded_uids: payload.excludedUids || [],
+          allowed_uids: payload.allowedUids || []
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return data.id;
+    },
+
+    async listVisibleStories(viewerUid) {
+      const sb = getClient();
+      const { data, error } = await sb
+        .from("stories")
+        .select("*")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(80);
+      if (error) throw error;
+      return (data || []).filter((s) => {
+        if (s.author_id === viewerUid) return true;
+        if (s.audience === "personne") return false;
+        if (s.audience === "sauf") return !(s.excluded_uids || []).includes(viewerUid);
+        if (s.audience === "selection") return (s.allowed_uids || []).includes(viewerUid);
+        return true;
+      });
+    },
+
+    async getStoryInteractions(storyId) {
+      const sb = getClient();
+      const [{ data: story }, { data: comments }] = await Promise.all([
+        sb.from("stories").select("views,reactions,votes").eq("id", storyId).maybeSingle(),
+        sb.from("story_comments").select("*").eq("story_id", storyId).order("created_at", { ascending: true })
+      ]);
+      return {
+        views: story?.views || [],
+        reactions: story?.reactions || {},
+        votes: story?.votes || {},
+        comments: (comments || []).map((c) => ({
+          id: c.id,
+          uid: c.author_id,
+          nom: c.author_name,
+          texte: c.text,
+          date: new Date(c.created_at).getTime(),
+          reponses: []
+        }))
+      };
+    },
+
+    async addStoryView(storyId, viewerUid) {
+      const sb = getClient();
+      const { data } = await sb.from("stories").select("views").eq("id", storyId).maybeSingle();
+      const views = Array.isArray(data?.views) ? data.views : [];
+      if (!views.includes(viewerUid)) {
+        await sb.from("stories").update({ views: [...views, viewerUid] }).eq("id", storyId);
+      }
+    },
+
+    async setStoryReaction(storyId, uid, emoji, nom) {
+      const sb = getClient();
+      const { data } = await sb.from("stories").select("reactions").eq("id", storyId).maybeSingle();
+      const reactions = data?.reactions && typeof data.reactions === "object" ? { ...data.reactions } : {};
+      if (!emoji) delete reactions[uid];
+      else reactions[uid] = { emoji, nom, date: Date.now() };
+      await sb.from("stories").update({ reactions }).eq("id", storyId);
+    },
+
+    async voteStoryPoll(storyId, uid, optionIdx) {
+      const sb = getClient();
+      const { data } = await sb.from("stories").select("votes").eq("id", storyId).maybeSingle();
+      const votes = data?.votes && typeof data.votes === "object" ? { ...data.votes } : {};
+      votes[uid] = optionIdx;
+      await sb.from("stories").update({ votes }).eq("id", storyId);
+    },
+
+    async addStoryComment(storyId, uid, nom, texte) {
+      const sb = getClient();
+      const { data, error } = await sb
+        .from("story_comments")
+        .insert({ story_id: storyId, author_id: uid, author_name: nom, text: texte })
+        .select()
+        .single();
+      if (error) throw error;
+      return { id: data.id, uid, nom, texte, date: new Date(data.created_at).getTime(), reponses: [] };
+    },
+
+    async deleteStoryComment(_storyId, commentId) {
+      const sb = getClient();
+      const { error } = await sb.from("story_comments").delete().eq("id", commentId);
+      if (error) throw error;
+    },
+
+    async deleteStory(storyId) {
+      const sb = getClient();
+      const { error } = await sb.from("stories").delete().eq("id", storyId);
+      if (error) throw error;
+    },
+
+    // ===== PRÉSENCE EN LIGNE (SUPABASE REALTIME PRESENCE - 0 OCTET EN BDD) =====
+    async startPresence(uid, visibility = "contacts") {
+      const sb = getClient();
+      if (presenceChannel) {
+        await sb.removeChannel(presenceChannel);
+        presenceChannel = null;
+      }
+      if (visibility === "personne") return () => {};
+      presenceChannel = sb.channel("ivoirechat-presence", { config: { presence: { key: uid } } });
+      presenceChannel
+        .on("presence", { event: "sync" }, () => {
+          const state = presenceChannel.presenceState();
+          onlineUsersMap = new Map();
+          Object.keys(state).forEach((k) => {
+            onlineUsersMap.set(k, { state: "online" });
+          });
+          presenceListeners.forEach((cb) => cb());
+        })
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            await presenceChannel.track({ online_at: new Date().toISOString() });
+          }
+        });
+      return async () => {
+        if (presenceChannel) {
+          await sb.removeChannel(presenceChannel);
+          presenceChannel = null;
+        }
+      };
+    },
+
+    listenPresence(targetUid, onData) {
+      const notify = () => {
+        onData(onlineUsersMap.get(targetUid) || { state: "offline" });
+      };
+      presenceListeners.add(notify);
+      notify();
+      return () => presenceListeners.delete(notify);
+    }
+  };
+
+  window.ivoireDataSync = sync;
+  document.dispatchEvent(new CustomEvent("ivoirechat-sync-ready"));
+})();
+
+// ===== EXTENSIONS CLOUD COMPLETES (REACTIONS, FRAPPE, NOTES, APPELS, NOTIFS, STORIES) =====
+(function extendIvoireSync() {
+  const s = window.ivoireDataSync;
+  if (!s) return;
+  const client = () => window.ivoireSupabase?.client || window.ivoireSupabaseClient;
+
+  // Typing indicator via Realtime Broadcast (0 octet en BDD)
+  const typingChannels = new Map();
+  s.sendTyping = async function (chatId, userId, isTyping, displayName) {
+    const sb = client();
+    if (!sb || !chatId || !userId) return;
+    let ch = typingChannels.get(chatId);
+    if (!ch) {
+      ch = sb.channel("typing-" + chatId);
+      await ch.subscribe();
+      typingChannels.set(chatId, ch);
+    }
+    await ch.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { userId, isTyping: !!isTyping, displayName: displayName || "" }
+    }).catch(() => {});
+  };
+
+  s.listenTyping = function (chatId, myUid, callback) {
+    const sb = client();
+    if (!sb || !chatId) return () => {};
+    let ch = typingChannels.get(chatId);
+    if (!ch) {
+      ch = sb.channel("typing-" + chatId);
+      typingChannels.set(chatId, ch);
+    }
+    ch.on("broadcast", { event: "typing" }, ({ payload }) => {
+      if (payload && payload.userId !== myUid) callback(payload);
+    });
+    if (ch.state !== "joined") ch.subscribe();
+    return () => {
+      try { sb.removeChannel(ch); typingChannels.delete(chatId); } catch (_) {}
+    };
+  };
+
+  // Reactions sur messages (JSONB { "👍": [uid1, uid2] })
+  s.toggleMessageReaction = async function (messageId, userId, emoji) {
+    const sb = client();
+    if (!sb || !messageId || !userId || !emoji) return;
+    const { data, error } = await sb.from("messages").select("reactions").eq("id", messageId).single();
+    if (error) throw error;
+    const reactions = Object.assign({}, data?.reactions || {});
+    const list = Array.isArray(reactions[emoji]) ? [...reactions[emoji]] : [];
+    const idx = list.indexOf(userId);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(userId);
+    if (list.length) reactions[emoji] = list;
+    else delete reactions[emoji];
+    const { error: upErr } = await sb.from("messages").update({ reactions }).eq("id", messageId);
+    if (upErr) throw upErr;
+    return reactions;
+  };
+
+  // Envoi de message avec reponse citee (reply_to)
+  const origSendMessage = s.sendMessage.bind(s);
+  s.sendMessage = async function (chatId, msg) {
+    if (!msg?.replyTo) return origSendMessage(chatId, msg);
+    const sb = client();
+    if (!sb) return origSendMessage(chatId, msg);
+    const payload = {
+      chat_id: chatId,
+      author_id: msg.authorUid,
+      type: msg.type || "text",
+      text: msg.text || "",
+      location: msg.location || null,
+      media_url: msg.mediaUrl || "",
+      media_type: msg.mediaType || "",
+      media_name: msg.mediaName || "",
+      duration_seconds: Number(msg.durationSeconds) || 0,
+      reply_to: msg.replyTo,
+      read_by: [msg.authorUid]
+    };
+    const { data, error } = await sb.from("messages").insert(payload).select().single();
+    if (error) throw error;
+    const preview = payload.type === "location" ? "📍 Position partagée" : (payload.text || payload.media_name || "Média");
+    await sb.from("chats").update({ last_message: preview, updated_at: new Date().toISOString() }).eq("id", chatId);
+    return data;
+  };
+
+  // Notes personnelles en ligne
+  s.listUserNotes = async function (uid) {
+    const sb = client();
+    if (!sb || !uid) return [];
+    const { data, error } = await sb.from("user_notes").select("*").eq("user_id", uid).order("updated_at", { ascending: false }).limit(200);
+    if (error) return [];
+    return data || [];
+  };
+  s.upsertUserNote = async function (uid, note) {
+    const sb = client();
+    if (!sb || !uid || !note?.id) return;
+    await sb.from("user_notes").upsert({
+      id: note.id,
+      user_id: uid,
+      title: note.titre || "",
+      content: note.contenu || "",
+      favori: !!note.favori,
+      supprime: !!note.supprime,
+      deleted_at: note.deletedAt ? new Date(note.deletedAt).toISOString() : null,
+      updated_at: new Date().toISOString()
+    });
+  };
+  s.deleteUserNote = async function (uid, noteId) {
+    const sb = client();
+    if (!sb || !uid || !noteId) return;
+    await sb.from("user_notes").delete().eq("id", noteId).eq("user_id", uid);
+  };
+
+  // Historique des appels en ligne
+  s.logCall = async function (entry) {
+    const sb = client();
+    if (!sb || !entry?.callerId || !entry?.calleeId) return;
+    await sb.from("call_logs").insert({
+      caller_id: entry.callerId,
+      callee_id: entry.calleeId,
+      chat_id: entry.chatId || "",
+      call_type: entry.callType === "video" ? "video" : "audio",
+      status: entry.status || "completed",
+      duration_seconds: Math.max(0, Math.round(Number(entry.durationSeconds) || 0))
+    });
+  };
+  s.listCallLogs = async function (uid) {
+    const sb = client();
+    if (!sb || !uid) return [];
+    const { data, error } = await sb.from("call_logs").select("*").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at", { ascending: false }).limit(50);
+    if (error) return [];
+    return data || [];
+  };
+
+  // Signalements
+  s.submitReport = async function (reporterId, chatId, targetUserId, reason) {
+    const sb = client();
+    if (!sb || !reporterId || !reason) return;
+    await sb.from("reports").insert({
+      reporter_id: reporterId,
+      chat_id: chatId || "",
+      target_user_id: targetUserId || null,
+      reason: String(reason).slice(0, 500)
+    });
+  };
+
+  // Notifications en ligne
+  s.listNotifications = async function (uid) {
+    const sb = client();
+    if (!sb || !uid) return [];
+    const { data, error } = await sb.from("notifications").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(50);
+    if (error) return [];
+    return data || [];
+  };
+  s.markNotificationsRead = async function (uid) {
+    const sb = client();
+    if (!sb || !uid) return;
+    await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false);
+  };
+
+  // Arret explicite de position temps reel
+  s.stopLiveLocation = async function (chatId, userId) {
+    const sb = client();
+    if (!sb || !chatId || !userId) return;
+    await sb.from("live_locations").delete().eq("chat_id", chatId).eq("user_id", userId);
+  };
+
+  // Interactions Stories en ligne
+  s.reactToStory = async function (storyId, userId, emoji) {
+    const sb = client();
+    if (!sb || !storyId || !userId) return;
+    const { data } = await sb.from("stories").select("reactions").eq("id", storyId).single();
+    const reactions = Object.assign({}, data?.reactions || {});
+    reactions[userId] = emoji;
+    await sb.from("stories").update({ reactions }).eq("id", storyId);
+  };
+  s.voteStoryPoll = async function (storyId, userId, optionIndex) {
+    const sb = client();
+    if (!sb || !storyId || !userId) return;
+    const { data } = await sb.from("stories").select("votes").eq("id", storyId).single();
+    const votes = Object.assign({}, data?.votes || {});
+    votes[userId] = optionIndex;
+    await sb.from("stories").update({ votes }).eq("id", storyId);
+  };
+  s.markStoryViewed = async function (storyId, userId) {
+    const sb = client();
+    if (!sb || !storyId || !userId) return;
+    const { data } = await sb.from("stories").select("views").eq("id", storyId).single();
+    const views = Array.isArray(data?.views) ? [...data.views] : [];
+    if (!views.includes(userId)) {
+      views.push(userId);
+      await sb.from("stories").update({ views }).eq("id", storyId);
+    }
+  };
+  s.commentOnStory = async function (storyId, userId, text) {
+    const sb = client();
+    if (!sb || !storyId || !userId || !text) return;
+    await sb.from("story_comments").insert({ story_id: storyId, author_id: userId, text: String(text).slice(0, 500) });
+  };
+})();
+(function extendGroupsAndNotifs() {
+  const s = window.ivoireDataSync;
+  if (!s) return;
+  const client = () => window.ivoireSupabase?.client || window.ivoireSupabaseClient;
+
+  s.leaveGroup = async function (chatId, uid) {
+    const sb = client();
+    if (!sb || !chatId || !uid) return;
+    const { data, error } = await sb.from("chats").select("members,admins").eq("id", chatId).single();
+    if (error) throw error;
+    const members = (data?.members || []).filter(m => m !== uid);
+    const admins = (data?.admins || []).filter(a => a !== uid);
+    const { error: upErr } = await sb.from("chats").update({ members, admins, updated_at: new Date().toISOString() }).eq("id", chatId);
+    if (upErr) throw upErr;
+  };
+
+  s.renameGroup = async function (chatId, title) {
+    const sb = client();
+    if (!sb || !chatId || !title) return;
+    const { error } = await sb.from("chats").update({ title: String(title).slice(0, 80), updated_at: new Date().toISOString() }).eq("id", chatId);
+    if (error) throw error;
+  };
+
+  s.deleteNotifications = async function (uid) {
+    const sb = client();
+    if (!sb || !uid) return;
+    await sb.from("notifications").delete().eq("user_id", uid);
+  };
+})();

@@ -1,0 +1,40 @@
+// ===== CONFIGURATION SUPABASE & QUOTAS IVOIRECHAT =====
+// Remplis SUPABASE_URL et SUPABASE_ANON_KEY depuis ton tableau de bord Supabase :
+// Paramètres du projet (Settings) -> API -> Project URL et Project API keys (anon public)
+
+window.IVOIRECHAT_CONFIG = {
+  SUPABASE_URL: "https://ytygsafphvowblfdghch.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_fPBOXd7FzyxkoYFa9CT1IQ_X8P9sY3F",
+
+  // Limite d'utilisateurs au démarrage pour protéger les quotas gratuits
+  MAX_USERS: 600,
+
+  // Garde-fous pour rester sous le quota gratuit Supabase (500 Mo BDD, 1 Go Storage, 5 Go bande passante/mois)
+  QUOTAS: {
+    MAX_MESSAGES_PAR_CHARGEMENT: 40,
+    MAX_LONGUEUR_MESSAGE: 2000,
+    MAX_PHOTO_MO: 2,
+    MAX_AUDIO_MO: 3,
+    MAX_VIDEO_MO: 10,
+    MAX_DOC_MO: 5,
+    INTERVALLE_POSITION_TEMPS_REEL_MS: 10000,
+    DUREE_POSITION_TEMPS_REEL_MINUTES: 30
+  },
+
+  // Serveurs STUN (gratuits) et TURN (ajoute tes identifiants Cloudflare / Metered gratuits si besoin)
+  ICE_SERVERS: [
+    {
+      urls: [
+        "stun:stun.cloudflare.com:3478",
+        "stun:stun.l.google.com:19302",
+        "stun:stun1.l.google.com:19302"
+      ]
+    }
+    // Décommente et remplis si tu ajoutes un serveur TURN gratuit (Cloudflare Realtime ou Metered Open Relay) :
+    // ,{
+    //   urls: "turn:a.relay.metered.ca:80",
+    //   username: "VOTRE_USERNAME_TURN",
+    //   credential: "VOTRE_PASSWORD_TURN"
+    // }
+  ]
+};
