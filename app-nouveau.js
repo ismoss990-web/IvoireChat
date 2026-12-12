@@ -77,10 +77,13 @@ function basculerAuth(mode){modeAuth=mode;const c=document.getElementById('btnCo
 function basculerMethode(m){methodeAuth=m;const e=document.getElementById('btnEmail'),t=document.getElementById('btnTel');if(e)e.classList.toggle('actif',m==='email');if(t)t.classList.toggle('actif',m==='tel');const be=document.getElementById('blocEmail'),bt=document.getElementById('blocTel'),info=document.getElementById('infoMethode');if(be)be.style.display=m==='email'?'block':'none';if(bt)bt.style.display=m==='tel'?'block':'none';if(info)info.textContent=m==='email'?'Connecte-toi avec ton e-mail et ton mot de passe.':'La connexion par SMS est prévue, mais elle n’est pas encore activée.';const sms=document.getElementById('smsIndisponible');if(sms)sms.hidden=m!=='tel';}
 function changerPays(){const s=document.getElementById('indicatif'),a=document.getElementById('apercuTel');if(s&&a)a.textContent='Ton numéro : '+s.value+' ...';}
 function normaliserTel(){const ind=document.getElementById('indicatif')?.value||'+225';let t=(document.getElementById('telUser')?.value||'').replace(/[\s()-]/g,'');if(t.startsWith(ind))t=t.slice(ind.length);if(t.startsWith('0'))t=t.slice(1);return ind+t;}
+let _ivoireAuthNoticeTimer=null;
 function afficherMessageAuth(message, type='erreur'){
   let zone=document.getElementById('ivoireAuthNotice');
-  if(!zone){zone=document.createElement('div');zone.id='ivoireAuthNotice';zone.className='ivoire-auth-notice';zone.setAttribute('role','status');document.body.appendChild(zone);}
+  if(!zone){zone=document.createElement('div');zone.id='ivoireAuthNotice';zone.className='ivoire-auth-notice';zone.setAttribute('role','status');zone.onclick=()=>zone.classList.remove('visible');document.body.appendChild(zone);}
   zone.textContent=message;zone.dataset.type=type;zone.classList.add('visible');
+  clearTimeout(_ivoireAuthNoticeTimer);
+  _ivoireAuthNoticeTimer=setTimeout(()=>zone.classList.remove('visible'), type==='erreur'?4500:2500);
 }
 function finaliserSessionSupabase(user, nomSaisi=''){
   const uid=String(user.uid);const email=String(user.email||'').toLowerCase();const nom=nomSaisi||user.displayName||email.split('@')[0]||'Utilisateur';
@@ -1927,7 +1930,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         }catch(_){}
         chargerProfil();afficherStories();afficherContacts();afficherGroupes();afficherChats();ecouterListeChatsCloud(sync,uid,profileMap);
         await demarrerPresenceCloud(sync,uid).catch(()=>{});
-        cloudNotice('IvoireChat connecté via Supabase.','succes');return true;
+        document.getElementById('ivoireAuthNotice')?.classList.remove('visible');return true;
       }catch(e){cloudNotice('Erreur de chargement Supabase : '+(e?.message||''));return false;}
       finally{cloudLoadPromise=null;cloudLoadUid='';}
     })();
