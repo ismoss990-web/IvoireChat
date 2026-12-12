@@ -202,6 +202,11 @@
         const row = payload.new;
         if (!row) return;
         if (row.status === "ended" || row.status === "rejected") {
+          if (row.status === "ended" && role === "callee" && !callAccepted && typeof window.ajouterNotification === "function") {
+            const nom = document.getElementById("nomAppel")?.textContent || "Contact";
+            window.ajouterNotification("appel", nom, currentCallType === "video" ? "Appel vidéo manqué" : "Appel vocal manqué");
+            window.afficherNotifications?.();
+          }
           cleanupCall(row.status === "rejected" ? "Appel refusé" : "Appel terminé");
           return;
         }

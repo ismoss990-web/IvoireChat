@@ -1453,3 +1453,182 @@ body.sombre .bandeau-reponse-en-cours{background:#1e293b;border-color:#334155;co
   background: #0b0e14;
   z-index: 2;
 }
+
+
+/* ===== CORRECTIFS APPEL VIDEO, STATUTS, VOCAL WHATSAPP & POPUPS ===== */
+#ecranAppel #videoLocalAppel {
+  top: 124px;
+  right: 14px;
+}
+#ecranAppel .video-placeholder {
+  top: calc(50% + 76px);
+  bottom: auto;
+}
+
+.statut-enligne { color: #1ea854 !important; font-weight: 600; }
+.statut-horsligne { color: #7a828c !important; font-weight: 500; }
+.statut-ecrit { color: #ff6b00 !important; font-weight: 600; }
+
+#popupProfilContact,
+#popupRechercheDiscussion {
+  z-index: 1250;
+}
+
+/* Barre d'enregistrement vocal façon WhatsApp */
+.barre-enregistrement-vocal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  border-top: 1px solid #eceff3;
+}
+.barre-enregistrement-vocal.cache { display: none !important; }
+body.sombre .barre-enregistrement-vocal {
+  background: #222;
+  border-top-color: #333;
+}
+
+.btn-vocal-suppr,
+.btn-vocal-pause {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #f3f4f6;
+  color: #4b5563;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-vocal-suppr { color: #ef4444; background: #fee2e2; }
+body.sombre .btn-vocal-pause { background: #333; color: #eee; }
+
+.btn-vocal-envoyer {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #ff8a1e, #ff5100);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(255, 81, 0, 0.3);
+}
+
+.vocal-live-info {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  background: #f6f7f9;
+  padding: 8px 12px;
+  border-radius: 999px;
+}
+body.sombre .vocal-live-info { background: #2c2f36; }
+
+.point-enreg-actif {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+  animation: pulseVocal 1s infinite ease-in-out;
+}
+.point-enreg-actif.en-pause {
+  animation: none;
+  background: #9ca3af;
+}
+@keyframes pulseVocal {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.duree-enreg-live {
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #1f2937;
+  min-width: 38px;
+}
+body.sombre .duree-enreg-live { color: #f3f4f6; }
+
+.ondes-enreg-live {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  overflow: hidden;
+}
+.ondes-enreg-live span {
+  flex: 1;
+  max-width: 4px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ff6b00;
+  animation: ondeVocal 0.9s infinite ease-in-out alternate;
+}
+.ondes-enreg-live.en-pause span { animation-play-state: paused; opacity: 0.45; }
+.ondes-enreg-live span:nth-child(2n) { animation-delay: 0.15s; height: 14px; }
+.ondes-enreg-live span:nth-child(3n) { animation-delay: 0.3s; height: 10px; }
+.ondes-enreg-live span:nth-child(4n) { animation-delay: 0.45s; height: 18px; }
+@keyframes ondeVocal {
+  0% { transform: scaleY(0.45); }
+  100% { transform: scaleY(1.15); }
+}
+
+/* Lecteur de bulle vocale façon WhatsApp */
+.wa-vocal-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+  max-width: 265px;
+  padding: 4px 2px;
+}
+.wa-vocal-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 107, 0, 0.16);
+  color: #ff6b00;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.msg.envoye .wa-vocal-btn {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+.wa-vocal-centre {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.wa-vocal-range {
+  width: 100%;
+  height: 4px;
+  accent-color: #ff6b00;
+  cursor: pointer;
+  margin: 0;
+}
+.msg.envoye .wa-vocal-range {
+  accent-color: #fff;
+}
+.wa-vocal-duree {
+  font-size: 11px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}

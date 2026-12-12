@@ -293,6 +293,9 @@
         .on("broadcast", { event: "new-msg" }, ({ payload }) => {
           if (payload?.msg) mergeMsg(payload.msg);
         })
+        .on("broadcast", { event: "msg-delete" }, ({ payload }) => {
+          if (payload?.id) removeMsg(payload.id);
+        })
         .subscribe();
 
       return () => {
@@ -354,6 +357,10 @@
 
     async deleteMessage(chatId, msgId) {
       const sb = getClient();
+      try {
+        const fast = sb.channel("fast-chat-" + chatId);
+        await fast.send({ type: "broadcast", event: "msg-delete", payload: { id: msgId } });
+      } catch (_) {}
       const { error } = await sb.from("messages").delete().eq("id", msgId).eq("chat_id", chatId);
       if (error) throw error;
     },
@@ -608,6 +615,17 @@
           presenceChannel = null;
         }
       };
+    },
+
+    isUserOnline(targetUid) {
+      return onlineUsersMap.get(targetUid)?.state === "online";
+    },
+
+    listenAllPresence(onChange) {
+      const notify = () => { try { onChange(onlineUsersMap); } catch (_) {} };
+      presenceListeners.add(notify);
+      notify();
+      return () => presenceListeners.delete(notify);
     },
 
     listenPresence(targetUid, onData) {
