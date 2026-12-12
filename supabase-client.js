@@ -41,7 +41,8 @@ if (urlValide && cleValide && typeof createClient === "function") {
       auth: {
         persistSession: storageOk,
         autoRefreshToken: true,
-        detectSessionInUrl: true
+        detectSessionInUrl: true,
+        lock: async (_name, _acquireTimeout, fn) => await fn()
       }
     });
   } catch (e) {
@@ -196,7 +197,7 @@ const api = {
     supabase.auth.getSession().then(({ data }) => {
       api._currentUser = adapterUtilisateur(data?.session?.user || null);
       if (api._currentUser) callback(api._currentUser);
-    });
+    }).catch(() => {});
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       api._currentUser = adapterUtilisateur(session?.user || null);
       callback(api._currentUser);

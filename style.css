@@ -1584,28 +1584,30 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
   100% { transform: scaleY(1.15); }
 }
 
-/* Lecteur de bulle vocale façon WhatsApp */
+/* Lecteur de bulle vocale moderne façon WhatsApp / Telegram */
 .wa-vocal-player {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 210px;
-  max-width: 265px;
-  padding: 4px 2px;
+  min-width: 225px;
+  max-width: 280px;
+  padding: 4px 2px 2px;
 }
 .wa-vocal-btn {
   width: 38px;
   height: 38px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 107, 0, 0.16);
+  background: rgba(255, 107, 0, 0.14);
   color: #ff6b00;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: transform 0.12s ease;
 }
+.wa-vocal-btn:active { transform: scale(0.92); }
 .msg.envoye .wa-vocal-btn {
   background: rgba(255, 255, 255, 0.24);
   color: #fff;
@@ -1614,25 +1616,60 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
-.wa-vocal-range {
-  width: 100%;
-  height: 4px;
-  accent-color: #ff6b00;
+.wa-waveform {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 26px;
   cursor: pointer;
-  margin: 0;
+  touch-action: none;
+  user-select: none;
 }
-.msg.envoye .wa-vocal-range {
-  accent-color: #fff;
+.wa-bar {
+  flex: 1;
+  min-width: 2.5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.2);
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+.msg.envoye .wa-bar {
+  background: rgba(255, 255, 255, 0.42);
+}
+.wa-bar.played {
+  background: #ff6b00;
+}
+.msg.envoye .wa-bar.played {
+  background: #ffffff;
+}
+.wa-vocal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .wa-vocal-duree {
   font-size: 11px;
-  opacity: 0.85;
+  font-weight: 600;
+  opacity: 0.88;
   font-variant-numeric: tabular-nums;
 }
-
+.wa-speed-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  cursor: pointer;
+}
+.msg.envoye .wa-speed-btn {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
 
 /* ===== CORRECTIFS FINAUX : BARRE VOCALE, BADGE VERT, MICRO LIVE ===== */
 #app .barre-ecrire.cache {
@@ -1653,4 +1690,12 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
   font-size: 15px !important;
   color: #25D366 !important;
   animation: pulseVocal 1s infinite ease-in-out;
+}
+
+#menuContextuel.menu-contextuel,
+#popupEditionMessage.menu-contextuel {
+  z-index: 1300 !important;
+}
+#menuContextuel .carte-menu-contextuel {
+  z-index: 2;
 }
