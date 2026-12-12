@@ -1198,3 +1198,258 @@ body.sombre .bandeau-reponse-en-cours{background:#1e293b;border-color:#334155;co
 .categories-lieux button{display:inline-flex;align-items:center;gap:5px}
 .actions-carte-position a{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .bandeau-position-temps-reel span{display:inline-flex;align-items:center;gap:6px}
+
+
+/* === MODERNISATION CONNEXION / INSCRIPTION & LOGO === */
+#login{background:linear-gradient(180deg,#FFF6EB 0%,#F6F2FF 100%);padding:16px 14px 28px}
+#login .auth-carte{max-width:420px;margin:0 auto;background:#fff;border-radius:22px;padding:22px 18px 18px;box-shadow:0 12px 34px rgba(123,47,247,.08),0 2px 8px rgba(255,122,0,.06);border:1px solid rgba(255,122,0,.10)}
+#login .auth-entete{text-align:center;margin-bottom:14px}
+#login .logo-wa.petit{width:64px;height:64px;margin:0 auto 10px;filter:drop-shadow(0 6px 14px rgba(123,47,247,.20))}
+#login h1{font-size:24px;margin:0;letter-spacing:-.3px;color:#1b1b1f}
+#login h2{font-size:15px;font-weight:500;color:#6b7280;margin:4px 0 0}
+.logo-wa{filter:drop-shadow(0 8px 20px rgba(123,47,247,.22))}
+.choix-auth{background:#F3F4F6;padding:4px;border-radius:14px;gap:4px;margin:12px 0 10px}
+.choix-btn{border:none;background:transparent;border-radius:11px;padding:10px;font-size:14px;color:#4b5563;transition:all .2s ease}
+.choix-btn.actif{background:linear-gradient(90deg,#FF7A00,#7B2FF7);color:#fff;box-shadow:0 4px 12px rgba(123,47,247,.22)}
+.choix-methode{gap:8px;margin:8px 0 10px}
+.methode-btn{padding:10px 8px;border-radius:12px;font-size:13px;border:1px solid #e5e7eb;color:#374151}
+.methode-btn.actif{background:#FFF4E8;border:1.5px solid #FF7A00;color:#d95b00}
+.badge-bientot{font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:#EDE9FE;color:#6D28D9;margin-left:2px}
+.info-methode{font-size:12.5px;color:#6b7280;font-weight:500;margin:4px 0 10px}
+.sms-indisponible{background:#F5F3FF;border:1px solid #DDD6FE;border-radius:14px;padding:14px;text-align:center;margin:8px 0 12px}
+.sms-indisponible b{display:block;color:#5B21B6;font-size:14px;margin-bottom:4px}
+.sms-indisponible small{display:block;color:#6b7280;font-size:12.5px;line-height:1.45}
+.champ-icone{position:relative;display:flex;align-items:center;margin:7px 0}
+.champ-icone>svg{position:absolute;left:13px;width:18px;height:18px;fill:#9ca3af;pointer-events:none}
+.champ-icone input{margin:0;padding:12px 42px 12px 40px;border:1.5px solid #e5e7eb;border-radius:13px;background:#FAFAFC;font-size:15px;transition:border-color .18s ease,background .18s ease}
+.champ-icone input:focus{outline:none;border-color:#FF7A00;background:#fff;box-shadow:0 0 0 3px rgba(255,122,0,.12)}
+.btn-oeil{position:absolute;right:8px;border:0;background:transparent;padding:6px;color:#6b7280;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.btn-oeil .material-icons{font-size:20px}
+#login .btn-gradient{margin:12px 0 6px;padding:13px;border-radius:13px;font-size:15px;box-shadow:0 6px 16px rgba(123,47,247,.22)}
+#login .mdp-oublie{text-align:center;margin:8px 0 4px;font-size:13px}
+#login .petit-texte{margin:12px 0 0}
+
+
+/* === SPLASH SCREEN EPURE IVOIRECHAT === */
+#splash.ecran.actif{display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;background:linear-gradient(180deg,#FFFBF5 0%,#FFF3E4 100%);padding:24px 20px;overflow:hidden}
+.splash-deco{position:absolute;inset:0;pointer-events:none}
+.splash-deco svg{width:100%;height:100%}
+#splash .splash-centre{position:relative;z-index:1;text-align:center;margin-top:auto}
+#splash .logo-wa{width:108px;height:108px;margin:0 auto 18px;filter:drop-shadow(0 12px 24px rgba(255,106,0,.22))}
+#splash h1{font-size:32px;margin:0 0 8px;color:#141726;letter-spacing:-.5px}
+#splash p{font-size:15px;color:#5b6070;margin:0;line-height:1.45}
+#splash .barre-chargement{position:relative;z-index:1;width:100%;max-width:280px;height:7px;background:#F3E5D5;border-radius:999px;overflow:hidden;margin:auto auto 28px}
+#splash .remplissage{background:linear-gradient(90deg,#FF9820,#FF5100)}
+#login .logo-wa.petit{filter:drop-shadow(0 6px 14px rgba(255,106,0,.20))}
+
+
+/* === SELECTEUR CONTACT APPEL === */
+.appel-select-carte{max-height:78vh;display:flex;flex-direction:column}
+.entete-popup-appel{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.entete-popup-appel h3{margin:0;font-size:17px}
+.entete-popup-appel .fermer-profil-contact{position:static;margin:0}
+.liste-contacts-appel{overflow-y:auto;max-height:52vh;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.ligne-contact-appel{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #f0f0f0;border-radius:14px;background:#fff}
+.ligne-contact-appel .avatar{width:42px;height:42px;flex:0 0 42px;font-size:15px}
+.ligne-contact-appel .infos-contact-appel{flex:1;min-width:0}
+.ligne-contact-appel .infos-contact-appel b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ligne-contact-appel .infos-contact-appel small{font-size:12px;color:#757575}
+.btn-appel-rapide{width:38px;height:38px;border:0;border-radius:50%;background:#FFF0E2;color:#FF6B00;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.btn-appel-rapide.video{background:#F3E8FF;color:#7B2FF7}
+.btn-appel-rapide .material-icons{font-size:20px}
+
+
+/* === APPELS DE GROUPE (JUSQU'A 4 PARTICIPANTS) === */
+.aide-appel-groupe{display:block;font-size:12px;color:#6b7280;margin:2px 0 6px}
+.check-appel{width:20px;height:20px;accent-color:#FF6B00;flex-shrink:0;cursor:pointer;margin:0}
+.barre-appel-groupe{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:#FFF5EB;border:1px solid #FFD8B0}
+.barre-appel-groupe span{font-size:13px;font-weight:700;color:#c45b00}
+.actions-appel-groupe{display:flex;gap:8px}
+.grille-video-groupe{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;background:#11131a;z-index:2}
+.tuile-video-groupe{position:relative;border-radius:14px;overflow:hidden;background:#1e2230;display:flex;align-items:center;justify-content:center;min-height:130px}
+.tuile-video-groupe video{width:100%;height:100%;object-fit:cover}
+.tuile-video-groupe .nom-tuile{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:600}
+
+
+/* ===== REFONTE INTERFACE APPEL AUDIO / VIDEO MODERNE ===== */
+#ecranAppel.ecran-appel {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 25%, #232a3b 0%, #10131a 68%, #090b10 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: env(safe-area-inset-top, 18px) 16px calc(env(safe-area-inset-bottom, 18px) + 18px);
+  overflow: hidden;
+  z-index: 9999;
+}
+#ecranAppel.cache { display: none !important; }
+
+#ecranAppel .zone-video-appel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: #0b0e14;
+  overflow: hidden;
+  z-index: 1;
+}
+
+#ecranAppel #videoDistantAppel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0b0e14;
+}
+
+#ecranAppel #videoLocalAppel {
+  position: absolute;
+  top: 86px;
+  right: 14px;
+  width: 104px;
+  height: 148px;
+  object-fit: cover;
+  transform: scaleX(-1);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  background: #1b2230;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  z-index: 4;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+#ecranAppel #videoLocalAppel.camera-coupee {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#ecranAppel .video-placeholder {
+  position: absolute;
+  left: 50%;
+  bottom: 120px;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 18, 26, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e4e8f0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#ecranAppel .appel-top-bar {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 16px;
+  background: linear-gradient(180deg, rgba(9, 11, 16, 0.78) 0%, rgba(9, 11, 16, 0) 100%);
+  text-align: center;
+}
+
+#ecranAppel .appel-badge-securite {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 600;
+  color: #d7f5e3;
+  letter-spacing: 0.2px;
+}
+#ecranAppel .appel-badge-securite .material-icons {
+  font-size: 13px;
+  color: #4ade80;
+}
+
+#ecranAppel .appel-identite h2 {
+  margin: 2px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+#ecranAppel .appel-meta-ligne {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+#ecranAppel .appel-centre-avatar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  transition: opacity 0.25s ease;
+}
+
+#ecranAppel.video-connectee .appel-centre-avatar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#ecranAppel .avatar-grand {
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  font-size: 38px;
+  box-shadow: 0 0 0 8px rgba(255, 107, 0, 0.18), 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+
+#ecranAppel .boutons-appel {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 0;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: rgba(18, 21, 30, 0.82);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+}
+
+#ecranAppel .btn-appel {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+#ecranAppel .btn-appel:active:not(:disabled) {
+  transform: scale(0.93);
+}
+#ecranAppel .btn-appel.cache {
+  display: none !important;
+}
+
+#ecranAppel .grille-video-groupe {
+  position: absolute;
+  inset: 0;
+  padding: 76px 8px 104px;
+  background: #0b0e14;
+  z-index: 2;
+}

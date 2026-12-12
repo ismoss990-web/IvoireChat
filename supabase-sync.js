@@ -162,7 +162,7 @@
     listenToUserChats(uid, onUpdate, onError) {
       const sb = getClient();
       const channel = sb
-        .channel("user-chats-" + uid)
+        .channel("user-chats-" + uid + "-" + Math.random().toString(36).slice(2, 7))
         .on("postgres_changes", { event: "*", schema: "public", table: "chats" }, async () => {
           try {
             const list = await sync.listMyChats(uid);
@@ -253,26 +253,60 @@
 
     listenToMessages(chatId, onMessages, onError) {
       const sb = getClient();
-      sync.loadMessages(chatId).then(onMessages).catch((e) => onError?.(e));
-      const channel = sb
-        .channel("chat-messages-" + chatId)
-        .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` }, async () => {
-          try {
-            const msgs = await sync.loadMessages(chatId);
-            onMessages(msgs);
-          } catch (e) {
-            onError?.(e);
+      let cache = [];
+      let stopped = false;
+
+      const mergeMsg = (row) => {
+        if (!row || !row.id) return;
+        const idx = cache.findIndex((m) => m.id === row.id);
+        if (idx >= 0) cache[idx] = { ...cache[idx], ...row };
+        else cache.push(row);
+        cache.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+        if (!stopped) onMessages([...cache]);
+      };
+
+      sync.loadMessages(chatId).then((msgs) => {
+        if (stopped) return;
+        cache = msgs || [];
+        onMessages([...cache]);
+      }).catch((e) => onError?.(e));
+
+      const dbChannel = sb
+        .channel("chat-messages-" + chatId + "-" + Math.random().toString(36).slice(2, 7))
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` }, (payload) => {
+          mergeMsg(payload.new);
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` }, (payload) => {
+          mergeMsg(payload.new);
+        })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` }, (payload) => {
+          const oldId = payload.old?.id;
+          if (oldId) {
+            cache = cache.filter((m) => m.id !== oldId);
+            if (!stopped) onMessages([...cache]);
           }
         })
         .subscribe();
-      return () => sb.removeChannel(channel);
+
+      const fastChannel = sb
+        .channel("fast-chat-" + chatId, { config: { broadcast: { self: false } } })
+        .on("broadcast", { event: "new-msg" }, ({ payload }) => {
+          if (payload?.msg) mergeMsg(payload.msg);
+        })
+        .subscribe();
+
+      return () => {
+        stopped = true;
+        sb.removeChannel(dbChannel);
+        sb.removeChannel(fastChannel);
+      };
     },
 
     async sendMessage(chatId, payload) {
       const sb = getClient();
       const maxLen = cfgQuotas().MAX_LONGUEUR_MESSAGE || 2000;
       const text = String(payload.text || "").slice(0, maxLen);
-      const { error } = await sb.from("messages").insert({
+      const { data: inserted, error } = await sb.from("messages").insert({
         chat_id: chatId,
         author_id: payload.authorUid,
         type: payload.type || "text",
@@ -283,8 +317,16 @@
         media_name: payload.mediaName || "",
         duration_seconds: Number(payload.durationSeconds) || 0,
         read_by: [payload.authorUid]
-      });
+      }).select().single();
       if (error) throw error;
+
+      // Diffusion instantanée (<100 ms) sans attendre le délai Postgres WAL
+      try {
+        const ch = sb.channel("fast-chat-" + chatId);
+        await ch.subscribe();
+        await ch.send({ type: "broadcast", event: "new-msg", payload: { msg: inserted } });
+        setTimeout(() => { try { sb.removeChannel(ch); } catch (_) {} }, 1200);
+      } catch (_) {}
 
       const preview =
         payload.type === "location" ? "📍 Position partagée" :
@@ -404,7 +446,7 @@
       };
       fetchNow();
       const channel = sb
-        .channel("live-loc-" + chatId)
+        .channel("live-loc-" + chatId + "-" + Math.random().toString(36).slice(2, 7))
         .on("postgres_changes", { event: "*", schema: "public", table: "live_locations", filter: `chat_id=eq.${chatId}` }, fetchNow)
         .subscribe();
       return () => sb.removeChannel(channel);
@@ -586,7 +628,7 @@
 (function extendIvoireSync() {
   const s = window.ivoireDataSync;
   if (!s) return;
-  const client = () => window.ivoireSupabase?.client || window.ivoireSupabaseClient;
+  const client = () => window.ivoireSupabase?.supabase || window.ivoireSupabase?.client || window.ivoireSupabaseClient;
 
   // Typing indicator via Realtime Broadcast (0 octet en BDD)
   const typingChannels = new Map();
@@ -741,6 +783,38 @@
     if (!sb || !uid) return;
     await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false);
   };
+  s.createNotification = async function (userId, type, title, body) {
+    const sb = client();
+    if (!sb || !userId) return;
+    try {
+      await sb.from("notifications").insert({
+        user_id: userId,
+        type: type || "message",
+        title: String(title || "Activité").slice(0, 90),
+        body: String(body || "").slice(0, 180),
+        read: false
+      });
+    } catch (_) {}
+  };
+  s.listenToNotifications = function (uid, onUpdate) {
+    const sb = client();
+    if (!sb || !uid) return () => {};
+    let active = true;
+    const emit = async () => {
+      if (!active) return;
+      const rows = await s.listNotifications(uid);
+      if (active) onUpdate(rows);
+    };
+    emit();
+    const ch = sb
+      .channel("user-notifs-" + uid + "-" + Math.random().toString(36).slice(2, 6))
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` }, () => emit())
+      .subscribe();
+    return () => {
+      active = false;
+      try { sb.removeChannel(ch); } catch (_) {}
+    };
+  };
 
   // Arret explicite de position temps reel
   s.stopLiveLocation = async function (chatId, userId) {
@@ -785,7 +859,7 @@
 (function extendGroupsAndNotifs() {
   const s = window.ivoireDataSync;
   if (!s) return;
-  const client = () => window.ivoireSupabase?.client || window.ivoireSupabaseClient;
+  const client = () => window.ivoireSupabase?.supabase || window.ivoireSupabase?.client || window.ivoireSupabaseClient;
 
   s.leaveGroup = async function (chatId, uid) {
     const sb = client();

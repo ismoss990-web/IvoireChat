@@ -16,6 +16,65 @@
   let camOff = false;
   let processedCandidatesCount = 0;
 
+  let ringCtx = null;
+  let ringTimer = null;
+
+  function playBeep(freq, startOffset, dur, vol = 0.14) {
+    try {
+      if (!ringCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ringCtx = new AC();
+      }
+      if (ringCtx.state === "suspended") ringCtx.resume().catch(() => {});
+      const t = ringCtx.currentTime + startOffset;
+      const osc = ringCtx.createOscillator();
+      const gain = ringCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ringCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch (_) {}
+  }
+
+  function stopRingtone() {
+    if (ringTimer) {
+      clearInterval(ringTimer);
+      ringTimer = null;
+    }
+    try { navigator.vibrate?.(0); } catch (_) {}
+  }
+
+  function startRingtone(mode, callerName = "") {
+    stopRingtone();
+    const cycle = () => {
+      if (mode === "incoming") {
+        playBeep(660, 0, 0.35, 0.18);
+        playBeep(880, 0.12, 0.35, 0.18);
+        playBeep(660, 0.55, 0.35, 0.18);
+        playBeep(880, 0.67, 0.35, 0.18);
+        try { navigator.vibrate?.([400, 180, 400]); } catch (_) {}
+      } else {
+        playBeep(440, 0, 0.85, 0.08);
+      }
+    };
+    cycle();
+    ringTimer = setInterval(cycle, mode === "incoming" ? 2300 : 3200);
+    if (mode === "incoming" && document.hidden && "Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification("IvoireChat — Appel entrant", {
+          body: `${callerName || "Un contact"} vous appelle...`,
+          tag: "ivoirechat-incoming-call"
+        });
+      } catch (_) {}
+    }
+  }
+
   function getSb() {
     return window.ivoireSupabase?.supabase || null;
   }
@@ -48,7 +107,10 @@
     const mic = document.getElementById("btnMicroAppel");
     const hp = document.getElementById("btnHautParleur");
     const cam = document.getElementById("btnCameraAppel");
-    if (acc) acc.disabled = state !== "incoming";
+    if (acc) {
+      acc.disabled = state !== "incoming";
+      acc.classList.toggle("cache", state !== "incoming");
+    }
     if (mic) mic.disabled = state === "idle";
     if (hp) hp.disabled = state === "idle";
     if (cam) cam.disabled = state === "idle";
@@ -75,13 +137,23 @@
 
     const remoteVideo = document.getElementById("videoDistantAppel");
     if (remoteVideo) remoteVideo.srcObject = remoteStream;
+    const remoteAudio = document.getElementById("audioDistantAppel");
+    if (remoteAudio) remoteAudio.srcObject = remoteStream;
 
     if (localStream) {
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
     }
 
     pc.ontrack = (event) => {
-      event.streams[0]?.getTracks().forEach((track) => remoteStream.addTrack(track));
+      const tracks = event.streams[0]?.getTracks() || [event.track];
+      tracks.forEach((track) => {
+        remoteStream.addTrack(track);
+        if (track.kind === "video") {
+          document.getElementById("ecranAppel")?.classList.add("video-connectee");
+        }
+      });
+      const remoteAudio = document.getElementById("audioDistantAppel");
+      if (remoteAudio) remoteAudio.play().catch(() => {});
       const placeholder = document.querySelector("#ecranAppel .video-placeholder");
       if (placeholder) placeholder.style.display = "none";
     };
@@ -100,6 +172,7 @@
     pc.onconnectionstatechange = () => {
       if (!pc) return;
       if (pc.connectionState === "connected") {
+        stopRingtone();
         uiSetStatus("En communication");
         if (!callAccepted) {
           callAccepted = true;
@@ -124,7 +197,7 @@
     processedCandidatesCount = 0;
 
     activeCallChannel = sb
-      .channel("call-" + callId)
+      .channel("call-" + callId + "-" + Math.random().toString(36).slice(2, 6))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_signals", filter: `id=eq.${callId}` }, async (payload) => {
         const row = payload.new;
         if (!row) return;
@@ -133,6 +206,7 @@
           return;
         }
         if (role === "caller" && row.answer && pc && !pc.currentRemoteDescription) {
+          stopRingtone();
           await pc.setRemoteDescription(new RTCSessionDescription(row.answer));
         }
         const remoteCol = role === "caller" ? "callee_candidates" : "caller_candidates";
@@ -150,6 +224,7 @@
   }
 
   async function cleanupCall(reason = "") {
+    stopRingtone();
     clearInterval(timerInterval);
     timerInterval = null;
     const sb = getSb();
@@ -165,6 +240,10 @@
       localStream.getTracks().forEach((t) => t.stop());
       localStream = null;
     }
+    const remoteAudio = document.getElementById("audioDistantAppel");
+    if (remoteAudio) { remoteAudio.pause(); remoteAudio.srcObject = null; }
+    const remoteVideo = document.getElementById("videoDistantAppel");
+    if (remoteVideo) { remoteVideo.pause(); remoteVideo.srcObject = null; }
     remoteStream = null;
     activeCallId = null;
     callAccepted = false;
@@ -172,7 +251,12 @@
     camOff = false;
     setButtonsState("idle");
     if (reason) uiSetStatus(reason);
-    document.getElementById("ecranAppel")?.classList.add("cache");
+    const ecr = document.getElementById("ecranAppel");
+    if (ecr) {
+      ecr.classList.add("cache");
+      ecr.classList.remove("appel-video-actif", "video-connectee");
+    }
+    document.getElementById("videoLocalAppel")?.classList.remove("camera-coupee");
     const placeholder = document.querySelector("#ecranAppel .video-placeholder");
     if (placeholder) placeholder.style.display = "block";
   }
@@ -188,7 +272,7 @@
       if (!sb || !myUid) return;
       if (incomingListenerChannel) sb.removeChannel(incomingListenerChannel);
       incomingListenerChannel = sb
-        .channel("incoming-calls-" + myUid)
+        .channel("incoming-calls-" + myUid + "-" + Math.random().toString(36).slice(2, 6))
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `callee_id=eq.${myUid}` }, async (payload) => {
           const row = payload.new;
           if (!row || row.status !== "ringing" || activeCallId) return;
@@ -202,13 +286,22 @@
             if (profiles[0]) callerName = profiles[0].displayName;
           } catch (_) {}
 
-          document.getElementById("ecranAppel")?.classList.remove("cache");
+          const ecr = document.getElementById("ecranAppel");
+          if (ecr) {
+            ecr.classList.remove("cache", "video-connectee");
+            ecr.classList.toggle("appel-video-actif", currentCallType === "video");
+          }
           document.getElementById("nomAppel").textContent = callerName;
           uiSetStatus(currentCallType === "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…");
           uiSetTimer(0);
           document.getElementById("btnCameraAppel")?.classList.toggle("cache", currentCallType !== "video");
           document.getElementById("zoneVideoAppel")?.classList.toggle("cache", currentCallType !== "video");
           setButtonsState("incoming");
+          startRingtone("incoming", callerName);
+          if (typeof window.ajouterNotification === "function") {
+            window.ajouterNotification("appel", callerName, currentCallType === "video" ? "Appel vidéo entrant" : "Appel vocal entrant");
+            window.afficherNotifications?.();
+          }
         })
         .subscribe();
     },
@@ -227,13 +320,18 @@
       callSeconds = 0;
       callAccepted = false;
 
-      document.getElementById("ecranAppel")?.classList.remove("cache");
+      const ecr = document.getElementById("ecranAppel");
+      if (ecr) {
+        ecr.classList.remove("cache", "video-connectee");
+        ecr.classList.toggle("appel-video-actif", type === "video");
+      }
       document.getElementById("nomAppel").textContent = calleeName || "Contact";
       uiSetStatus("Appel en cours…");
       uiSetTimer(0);
       document.getElementById("btnCameraAppel")?.classList.toggle("cache", type !== "video");
       document.getElementById("zoneVideoAppel")?.classList.toggle("cache", type !== "video");
       setButtonsState("outgoing");
+      startRingtone("outgoing");
 
       await initMedia(type);
       const { data: row, error } = await sb
@@ -261,6 +359,7 @@
     },
 
     async acceptIncomingCall() {
+      stopRingtone();
       const sb = getSb();
       if (!sb || !activeCallId) return;
       const { data: row } = await sb.from("call_signals").select("*").eq("id", activeCallId).single();
@@ -311,6 +410,10 @@
     }
   };
 
+  callsApi._startRing = startRingtone;
+  callsApi._stopRing = stopRingtone;
+  callsApi._setButtonsState = setButtonsState;
+  callsApi._uiSetTimer = uiSetTimer;
   window.ivoireCalls = callsApi;
   document.addEventListener("ivoirechat-supabase-ready", () => {
     window.ivoireSupabase?.onAuthStateChanged?.((user) => {
@@ -345,7 +448,7 @@
   }
   if (typeof origRaccrocher === "function") {
     window.raccrocher = function () {
-      const etat = (document.getElementById("etatAppel")?.textContent || "").toLowerCase();
+      const etat = (document.getElementById("texteAppel")?.textContent || "").toLowerCase();
       const status = etat.includes("cours") || etat.includes("connect") ? "completed" : "cancelled";
       enregistrerJournalAppel(status);
       return origRaccrocher.apply(this, arguments);
@@ -358,4 +461,334 @@
       return origRefuser.apply(this, arguments);
     };
   }
+})();
+
+
+// ===== EXTENSION APPELS DE GROUPE WEBRTC (2 A 4 PARTICIPANTS VIA REALTIME BROADCAST) =====
+(function extendGroupCalls() {
+  const api = window.ivoireCalls;
+  if (!api) return;
+
+  let groupRoomId = null;
+  let groupChannel = null;
+  let groupStream = null;
+  let groupPeers = new Map();
+  let groupType = "video";
+  let pendingInvite = null;
+  let groupMute = false;
+  let groupCamOff = false;
+  let inviteListener = null;
+
+  function getSb() { return window.ivoireSupabase?.supabase || null; }
+  function getMyUid() { return window.ivoireSupabase?.auth?.currentUser?.uid || ""; }
+  function getMyName() { return localStorage.getItem("ivoirechat-nom") || "Participant"; }
+  function getIceConfig() {
+    return { iceServers: window.IVOIRECHAT_CONFIG?.ICE_SERVERS || [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }] };
+  }
+
+  function showGroupGrid(show) {
+    const grid = document.getElementById("grilleVideoGroupe");
+    const single = document.getElementById("videoDistantAppel");
+    if (grid) grid.classList.toggle("cache", !show);
+    if (single) single.classList.toggle("cache", show);
+  }
+
+  function addRemoteTile(uid, name, stream) {
+    const grid = document.getElementById("grilleVideoGroupe");
+    if (!grid) return;
+    let tile = grid.querySelector(`[data-peer-uid="${uid}"]`);
+    if (!tile) {
+      tile = document.createElement("div");
+      tile.className = "tuile-video-groupe";
+      tile.dataset.peerUid = uid;
+      const vid = document.createElement("video");
+      vid.autoplay = true;
+      vid.playsInline = true;
+      const badge = document.createElement("span");
+      badge.className = "nom-tuile";
+      badge.textContent = name || "Participant";
+      tile.appendChild(vid);
+      tile.appendChild(badge);
+      grid.appendChild(tile);
+    }
+    const vid = tile.querySelector("video");
+    if (vid && vid.srcObject !== stream) vid.srcObject = stream;
+    const audioBox = document.getElementById("audioGroupeContainer");
+    if (audioBox && groupType !== "video") {
+      let aud = audioBox.querySelector(`[data-peer-audio="${uid}"]`);
+      if (!aud) {
+        aud = document.createElement("audio");
+        aud.autoplay = true;
+        aud.playsInline = true;
+        aud.dataset.peerAudio = uid;
+        audioBox.appendChild(aud);
+      }
+      if (aud.srcObject !== stream) aud.srcObject = stream;
+      aud.play().catch(() => {});
+    }
+    const ph = document.querySelector("#ecranAppel .video-placeholder");
+    if (ph) ph.style.display = "none";
+    document.getElementById("ecranAppel")?.classList.add("video-connectee");
+  }
+
+  function removeRemoteTile(uid) {
+    document.querySelector(`#grilleVideoGroupe [data-peer-uid="${uid}"]`)?.remove();
+    document.querySelector(`#audioGroupeContainer [data-peer-audio="${uid}"]`)?.remove();
+  }
+
+  async function initGroupMedia(type) {
+    groupStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: type === "video" ? { width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 20 } } : false
+    });
+    const lv = document.getElementById("videoLocalAppel");
+    if (lv && type === "video") lv.srcObject = groupStream;
+    return groupStream;
+  }
+
+  function createGroupPeer(remoteUid, remoteName, shouldOffer) {
+    if (groupPeers.has(remoteUid)) return groupPeers.get(remoteUid).pc;
+    const pc = new RTCPeerConnection(getIceConfig());
+    const rStream = new MediaStream();
+    groupPeers.set(remoteUid, { pc, stream: rStream, name: remoteName });
+
+    if (groupStream) groupStream.getTracks().forEach(t => pc.addTrack(t, groupStream));
+    pc.ontrack = (ev) => {
+      (ev.streams[0]?.getTracks() || [ev.track]).forEach(tr => rStream.addTrack(tr));
+      addRemoteTile(remoteUid, remoteName, rStream);
+      api._stopRing?.();
+      const st = document.getElementById("texteAppel");
+      if (st) st.textContent = `Appel de groupe (${groupPeers.size + 1} participants)`;
+    };
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate && groupChannel) {
+        groupChannel.send({
+          type: "broadcast",
+          event: "signal",
+          payload: { kind: "ice", from: getMyUid(), to: remoteUid, candidate: ev.candidate.toJSON() }
+        }).catch(() => {});
+      }
+    };
+    pc.onconnectionstatechange = () => {
+      if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+        removeRemoteTile(remoteUid);
+        groupPeers.delete(remoteUid);
+      }
+    };
+
+    if (shouldOffer) {
+      pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
+        groupChannel?.send({
+          type: "broadcast",
+          event: "signal",
+          payload: { kind: "offer", from: getMyUid(), fromName: getMyName(), to: remoteUid, offer: pc.localDescription }
+        }).catch(() => {});
+      }).catch(() => {});
+    }
+    return pc;
+  }
+
+  async function joinRoom(roomId, type) {
+    const sb = getSb();
+    const myUid = getMyUid();
+    if (!sb || !myUid) return;
+    groupRoomId = roomId;
+    groupType = type || "video";
+    groupMute = false;
+    groupCamOff = false;
+
+    await initGroupMedia(groupType);
+    showGroupGrid(true);
+    document.getElementById("zoneVideoAppel")?.classList.toggle("cache", groupType !== "video");
+    document.getElementById("btnCameraAppel")?.classList.toggle("cache", groupType !== "video");
+
+    groupChannel = sb.channel("group-call-" + roomId, { config: { broadcast: { self: false } } });
+    groupChannel.on("broadcast", { event: "signal" }, async ({ payload }) => {
+      if (!payload || payload.from === myUid) return;
+      if (payload.to && payload.to !== myUid) return;
+
+      if (payload.kind === "join") {
+        createGroupPeer(payload.from, payload.fromName, true);
+      } else if (payload.kind === "offer") {
+        const pc = createGroupPeer(payload.from, payload.fromName, false);
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        groupChannel.send({
+          type: "broadcast",
+          event: "signal",
+          payload: { kind: "answer", from: myUid, fromName: getMyName(), to: payload.from, answer: pc.localDescription }
+        }).catch(() => {});
+      } else if (payload.kind === "answer") {
+        const entry = groupPeers.get(payload.from);
+        if (entry && !entry.pc.currentRemoteDescription) {
+          await entry.pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
+        }
+      } else if (payload.kind === "ice") {
+        const entry = groupPeers.get(payload.from);
+        if (entry && payload.candidate) {
+          try { await entry.pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (_) {}
+        }
+      } else if (payload.kind === "leave") {
+        const entry = groupPeers.get(payload.from);
+        if (entry) { try { entry.pc.close(); } catch (_) {} groupPeers.delete(payload.from); }
+        removeRemoteTile(payload.from);
+      }
+    });
+
+    await groupChannel.subscribe();
+    await groupChannel.send({
+      type: "broadcast",
+      event: "signal",
+      payload: { kind: "join", from: myUid, fromName: getMyName() }
+    });
+  }
+
+  function cleanupGroupCall() {
+    api._stopRing?.();
+    if (groupChannel) {
+      groupChannel.send({
+        type: "broadcast",
+        event: "signal",
+        payload: { kind: "leave", from: getMyUid() }
+      }).catch(() => {});
+      try { getSb()?.removeChannel(groupChannel); } catch (_) {}
+      groupChannel = null;
+    }
+    groupPeers.forEach(entry => { try { entry.pc.close(); } catch (_) {} });
+    groupPeers.clear();
+    if (groupStream) { groupStream.getTracks().forEach(t => t.stop()); groupStream = null; }
+    const grid = document.getElementById("grilleVideoGroupe");
+    if (grid) grid.innerHTML = "";
+    const audioBox = document.getElementById("audioGroupeContainer");
+    if (audioBox) audioBox.innerHTML = "";
+    showGroupGrid(false);
+    const ecr = document.getElementById("ecranAppel");
+    if (ecr) {
+      ecr.classList.add("cache");
+      ecr.classList.remove("appel-video-actif", "video-connectee");
+    }
+    document.getElementById("videoLocalAppel")?.classList.remove("camera-coupee");
+    api._setButtonsState?.("idle");
+    groupRoomId = null;
+    pendingInvite = null;
+  }
+
+  api.startGroupCall = async function (memberUids, label, type = "video") {
+    const sb = getSb();
+    const myUid = getMyUid();
+    if (!sb || !myUid) throw new Error("Connecte-toi pour passer un appel de groupe.");
+    if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
+      throw new Error("Les appels nécessitent une connexion HTTPS et l’accès au micro.");
+    }
+    const targets = [...new Set((memberUids || []).filter(u => u && u !== myUid))].slice(0, 3);
+    if (!targets.length) throw new Error("Sélectionne au moins un contact.");
+    const roomId = "grp-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+
+    const ecr = document.getElementById("ecranAppel");
+    if (ecr) {
+      ecr.classList.remove("cache", "video-connectee");
+      ecr.classList.toggle("appel-video-actif", type === "video");
+    }
+    document.getElementById("nomAppel").textContent = label || `Groupe (${targets.length + 1})`;
+    const st = document.getElementById("texteAppel");
+    if (st) st.textContent = "Appel de groupe en cours…";
+    api._setButtonsState?.("outgoing");
+    api._startRing?.("outgoing");
+    const dur = document.getElementById("dureeAppel");
+    if (dur) dur.textContent = "00:00";
+
+    await joinRoom(roomId, type);
+
+    for (const uid of targets) {
+      const ch = sb.channel("group-invite-" + uid);
+      await ch.subscribe();
+      await ch.send({
+        type: "broadcast",
+        event: "invite",
+        payload: { roomId, hostUid: myUid, hostName: getMyName(), callType: type, label: label || "Appel de groupe" }
+      }).catch(() => {});
+      setTimeout(() => { try { sb.removeChannel(ch); } catch (_) {} }, 1500);
+    }
+  };
+
+  function listenGroupInvites() {
+    const sb = getSb();
+    const myUid = getMyUid();
+    if (!sb || !myUid) return;
+    if (inviteListener) try { sb.removeChannel(inviteListener); } catch (_) {}
+    inviteListener = sb.channel("group-invite-" + myUid)
+      .on("broadcast", { event: "invite" }, ({ payload }) => {
+        if (!payload || !payload.roomId || groupRoomId) return;
+        pendingInvite = payload;
+        const ecr = document.getElementById("ecranAppel");
+        if (ecr) {
+          ecr.classList.remove("cache", "video-connectee");
+          ecr.classList.toggle("appel-video-actif", payload.callType === "video");
+        }
+        document.getElementById("nomAppel").textContent = `${payload.hostName || "Contact"} (Groupe)`;
+        const st = document.getElementById("texteAppel");
+        if (st) st.textContent = payload.callType === "video" ? "Appel vidéo de groupe entrant…" : "Appel vocal de groupe entrant…";
+        api._setButtonsState?.("incoming");
+        api._startRing?.("incoming", payload.hostName || "Groupe");
+        if (typeof window.ajouterNotification === "function") {
+          window.ajouterNotification("appel", `${payload.hostName || "Contact"} (Groupe)`, payload.callType === "video" ? "Appel vidéo de groupe entrant" : "Appel vocal de groupe entrant");
+          window.afficherNotifications?.();
+        }
+        document.getElementById("btnCameraAppel")?.classList.toggle("cache", payload.callType !== "video");
+        document.getElementById("zoneVideoAppel")?.classList.toggle("cache", payload.callType !== "video");
+      })
+      .subscribe();
+  }
+
+  const origAccept = api.acceptIncomingCall.bind(api);
+  api.acceptIncomingCall = async function () {
+    if (pendingInvite) {
+      const inv = pendingInvite;
+      pendingInvite = null;
+      api._stopRing?.();
+      api._setButtonsState?.("connected");
+      const st = document.getElementById("texteAppel");
+      if (st) st.textContent = "Connexion au groupe…";
+      await joinRoom(inv.roomId, inv.callType || "video");
+      return;
+    }
+    return origAccept();
+  };
+
+  const origHang = api.hangUp.bind(api);
+  api.hangUp = async function () {
+    if (groupRoomId || pendingInvite) {
+      cleanupGroupCall();
+      document.getElementById("ecranAppel")?.classList.add("cache");
+      return 0;
+    }
+    return origHang();
+  };
+
+  const origMute = api.toggleMute.bind(api);
+  api.toggleMute = function () {
+    if (groupStream) {
+      groupMute = !groupMute;
+      groupStream.getAudioTracks().forEach(t => { t.enabled = !groupMute; });
+      return groupMute;
+    }
+    return origMute();
+  };
+
+  const origCam = api.toggleCamera.bind(api);
+  api.toggleCamera = function () {
+    if (groupStream) {
+      groupCamOff = !groupCamOff;
+      groupStream.getVideoTracks().forEach(t => { t.enabled = !groupCamOff; });
+      return !groupCamOff;
+    }
+    return origCam();
+  };
+
+  document.addEventListener("ivoirechat-supabase-ready", () => {
+    window.ivoireSupabase?.onAuthStateChanged?.((user) => {
+      if (user) listenGroupInvites();
+    });
+  });
 })();
