@@ -426,7 +426,7 @@ function afficherChats(){
 function rechercherChats(txt){const t=(txt||'').toLowerCase();const liste=document.getElementById('listeChats');if(!liste)return;const f=mesChats.map((c,i)=>({c,i})).filter(x=>(x.c.nom||'').toLowerCase().includes(t)||(x.c.dernier||'').toLowerCase().includes(t));liste.innerHTML=f.filter(x=>!x.c.archive).map(({c,i})=>`<div class="chat ${c.nonLus?'chat-non-lu':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,c.nom||'Contact')}<div class="chat-infos"><b>${echapperHTML(c.nom||'Contact')}</b><small>${echapperHTML(c.dernier||'')}</small></div><div class="chat-droite"><div class="heure">${echapperHTML(c.heure||'')}</div>${c.nonLus?`<span class="badge-nb">${c.nonLus}</span>`:''}</div></div>`).join('');}
 function trouverDiscussionPourUtilisateur(u){return mesChats.findIndex(c=>!c.estGroupe&&identitesEnCommun(c,u));}
 function ouvrirDiscussionParNom(nom,creer=true,utilisateur=null){let idx=utilisateur?trouverDiscussionPourUtilisateur(utilisateur):-1;if(idx<0&&!utilisateur)idx=mesChats.findIndex(c=>!c.estGroupe&&(c.nom||'').toLocaleLowerCase()===String(nom||'').toLocaleLowerCase());if(idx<0&&creer){const compte=utilisateur||{};const uid=identiteUtilisateur(compte);const existant=uid?mesChats.findIndex(c=>!c.estGroupe&&identiteChat(c)===uid):-1;if(existant>=0)idx=existant;else{const nouveau={id:'chat-'+genererIdentifiantLocal(),nom:nom||compte.nom||'Contact',ownerUid:uidCompteActif(),uid:compte.uidLocal||compte.uid||'',uidLocal:compte.uidLocal||'',email:String(compte.email||'').toLowerCase(),tel:compte.tel||'',dernier:'',heure:'',updatedAt:Date.now(),nonLus:0,couleur:compte.couleur||couleurPour(nom),photoURL:compte.photoURL||'',messages:[]};mesChats.unshift(nouveau);sauvegarderChats();idx=0;}}if(idx>=0)ouvrirDiscussion(idx);}
-function ouvrirDiscussion(i){const c=mesChats[i];if(c?.bloque){alert('Ce contact est bloqué. Débloque-le pour reprendre la discussion.');return;}if(!c|| (c.ownerUid&&c.ownerUid!==uidCompteActif())){alert('Cette discussion n’appartient pas à ce compte.');return;}discussionActive=i;c.nonLus=0;c.lastOpenedAt=Date.now();
+function ouvrirDiscussion(i){const c=mesChats[i];if(!c|| (c.ownerUid&&c.ownerUid!==uidCompteActif())){alert('Cette discussion n’appartient pas à ce compte.');return;}discussionActive=i;c.nonLus=0;c.lastOpenedAt=Date.now();
  const readIds=[];
  notificationsLocales.forEach(n=>{
   if(!n.lue&&(n.type==='message'||n.type==='groupe')&&((c.id&&n.chatId===c.id)||n.titre===c.nom)){
@@ -573,6 +573,7 @@ function afficherMessages(filtre=''){
     const d=document.createElement('div');
     d.className='msg '+(m.moi?'envoye':'recu');
     d.dataset.messageId=m.id;
+    if(m.replyTo){const original=(c.messages||[]).find(x=>String(x.id)===String(m.replyTo));const quote=document.createElement('div');quote.className='message-reponse-citee';quote.textContent='↪ '+String(original?.texte||'Message précédent').slice(0,100);d.appendChild(quote);}
     if(m.storyCard)d.appendChild(creerElementStoryCard(m.storyCard));
     if((m.texte||'').trim()&&(!m.storyCard||!m.storyOnly)){
       const contenu=document.createElement('span');
@@ -2083,7 +2084,7 @@ function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)ret
     else if(action==='delete-all'){if(!m.moi||!confirm('Dans cette version locale, le message sera retiré uniquement de cet appareil. La suppression chez le destinataire nécessitera Firebase. Continuer ?'))return;c.messages.splice(i,1);}
     else if(action==='delete-me'){if(!confirm('Supprimer ce message de cette discussion sur cet appareil ?'))return;c.messages.splice(i,1);}
     else if(action==='favorite'||action==='unfavorite'){m.favori=(action==='favorite');}else if(action==='copy'){navigator.clipboard?.writeText(m.texte||'').then(()=>alert('Message copié.')).catch(()=>alert('Copie non disponible dans ce navigateur.'));}
-    else if(action==='reply'){const input=document.getElementById('inputMsg');if(input){input.value='↪ '+(m.texte||'')+'\n';input.focus();surSaisieMessage();}}
+    else if(action==='reply'){window.ivoireReplyTargetId=m.id;const input=document.getElementById('inputMsg');if(input){input.value='';input.placeholder='Réponse à : '+String(m.texte||'Message').slice(0,55);input.focus();surSaisieMessage();}afficherMessageAuth('Réponse liée au message sélectionné.','info');}
     if(action.startsWith('delete')){c.dernier=c.messages.at(-1)?.texte||'';c.dernierMoi=!!c.messages.at(-1)?.moi;}
     sauvegarderChats();afficherMessages();afficherChats();fermerMenuContextuel();return;
   }
@@ -2130,7 +2131,7 @@ document.addEventListener('click',e=>{
 },true);
 
 
-function ouvrirEditeurMessage(id,texte){const zone=document.getElementById('popupEditionMessage');if(!zone)return;zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerEditeurMessage()"></div><div class="carte-menu-contextuel editeur-message"><div class="entete-menu-contextuel"><b>Modifier le message</b><button onclick="fermerEditeurMessage()">×</button></div><textarea id="texteEditionMessage" rows="4" maxlength="5000"></textarea><small class="note-reglage">La modification est enregistrée sur cet appareil. La synchronisation avec le destinataire nécessitera Firebase.</small><div class="actions-edition-message"><button onclick="fermerEditeurMessage()">Annuler</button><button onclick="enregistrerEditionMessage('${id}')">Enregistrer</button></div></div>`;zone.classList.remove('cache');const input=document.getElementById('texteEditionMessage');input.value=texte;input.focus();}
+function ouvrirEditeurMessage(id,texte){const zone=document.getElementById('popupEditionMessage');if(!zone)return;zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerEditeurMessage()"></div><div class="carte-menu-contextuel editeur-message"><div class="entete-menu-contextuel"><b>Modifier le message</b><button onclick="fermerEditeurMessage()">×</button></div><textarea id="texteEditionMessage" rows="4" maxlength="5000"></textarea><small class="note-reglage">La modification sera synchronisée avec les participants de la discussion.</small><div class="actions-edition-message"><button onclick="fermerEditeurMessage()">Annuler</button><button onclick="enregistrerEditionMessage('${id}')">Enregistrer</button></div></div>`;zone.classList.remove('cache');const input=document.getElementById('texteEditionMessage');input.value=texte;input.focus();}
 function fermerEditeurMessage(){document.getElementById('popupEditionMessage')?.classList.add('cache');}
 function enregistrerEditionMessage(id){const c=mesChats[discussionActive],m=(c?.messages||[]).find(x=>x.id===id),input=document.getElementById('texteEditionMessage');if(!m||!m.moi||!input)return;const texte=input.value.trim();if(!texte){alert('Le message ne peut pas être vide.');return;}m.texte=texte;m.modifie=true;m.updatedAt=Date.now();c.dernier=texte;c.updatedAt=Date.now();sauvegarderChats();afficherMessages();afficherChats();fermerEditeurMessage();}
 
@@ -2197,8 +2198,9 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     }catch(_){}
   }
   function mapperMessagesCloud(chat,docs){
-    let _delSet=null;try{_delSet=new Set(JSON.parse(localStorage.getItem('ivoirechat-deleted-msgs:'+String(uidCompteActif()||'local'))||'[]'));}catch(_){}
-    return (docs||[]).filter(x=>!_delSet||!_delSet.has(x.id)).map(x=>{
+    let _delSet=new Set();
+    try{_delSet=new Set([...(JSON.parse(localStorage.getItem('ivoirechat-deleted-msgs:'+String(uidCompteActif()||'local'))||[])),...(JSON.parse(localStorage.getItem('ivoirechat-hidden-msgs-cloud:'+String(uidCompteActif()||'local'))||[]))]);}catch(_){}
+    return (docs||[]).filter(x=>!_delSet.has(x.id)).map(x=>{
       const date=x.created_at?new Date(x.created_at):new Date();
       const readBy=Array.isArray(x.read_by)?x.read_by:[];
       const recipients=(chat.members||[]).filter(uid=>uid!==x.author_id);
@@ -2314,7 +2316,25 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     });
   }
 
+  let hiddenChatsCloudSet=new Set();
+  let blockedUsersCloudSet=new Set();
+  async function chargerMasquagesCloud(sync,uid){
+    try{
+      const [msgIds,chatIds,blockedIds]=await Promise.all([sync.listHiddenMessages(uid),sync.listHiddenChats(uid),sync.listBlockedUsers(uid)]);
+      localStorage.setItem('ivoirechat-hidden-msgs-cloud:'+uid,JSON.stringify(msgIds||[]));
+      localStorage.setItem('ivoirechat-hidden-chats-cloud:'+uid,JSON.stringify(chatIds||[]));
+      hiddenChatsCloudSet=new Set(chatIds||[]);
+      blockedUsersCloudSet=new Set(blockedIds||[]);
+      localStorage.setItem('ivoirechat-blocked-users-cloud:'+uid,JSON.stringify(blockedIds||[]));
+      mesChats=(mesChats||[]).filter(c=>!hiddenChatsCloudSet.has(c.id));
+      mesChats.forEach(c=>{if(c.uid)c.bloque=blockedUsersCloudSet.has(c.uid);});
+      const active=mesChats[discussionActive];
+      if(active?.id&&sync.loadAllMessages){const docs=await sync.loadAllMessages(active.id);if(mesChats[discussionActive]?.id===active.id){active.messages=mapperMessagesCloud(active,docs);active._messagesLoaded=true;if(document.getElementById('page-discussion')?.classList.contains('actif'))afficherMessages();}}
+    }catch(e){console.warn('[IvoireChat] Masquages personnels non chargés :',e?.message||e);}
+  }
+
   function ecouterListeChatsCloud(sync,uid,profileMap){
+    const masquagesPromise=chargerMasquagesCloud(sync,uid).then(()=>{ if(cloudUid===uid) afficherChats(); }).catch(()=>{});
     if(chatListUnsub){try{chatListUnsub();}catch(_){}chatListUnsub=null;}
     if(window._ivoireNotifUnsub){try{window._ivoireNotifUnsub();}catch(_){}window._ivoireNotifUnsub=null;}
     try{notificationsLocales=lireListeCompte(CLE_NOTIFICATIONS);mettreCompteurNotifications();}catch(_){}
@@ -2357,12 +2377,16 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     chatListUnsub=sync.listenToUserChats(uid,docs=>{
       const version=++chatListVersion;
       (async()=>{
+        await masquagesPromise;
         const needed=[...new Set((docs||[]).flatMap(d=>d.members||[]).filter(id=>!profileMap.has(id)))].slice(0,200);
         if(needed.length){try{(await sync.getPublicProfiles(needed)).forEach(p=>profileMap.set(p.uid,p));}catch(_){}}
         if(version!==chatListVersion)return;
         const activeId=mesChats[discussionActive]?.id||'';
-        const next=(docs||[]).map(raw=>{
+        let hiddenChats=[];try{hiddenChats=JSON.parse(localStorage.getItem('ivoirechat-hidden-chats-cloud:'+uid)||'[]');}catch(_){}
+        const hiddenSet=new Set([...hiddenChats,...hiddenChatsCloudSet]);
+        const next=(docs||[]).filter(raw=>!hiddenSet.has(raw.id)).map(raw=>{
           const old=mesChats.find(c=>c.id===raw.id),converted=cloudChatFromDoc(raw,profileMap);
+          if(converted.uid)converted.bloque=blockedUsersCloudSet.has(converted.uid);
           if(old){const messages=old.messages||[];Object.assign(old,converted,{messages});return old;}
           return converted;
         });
@@ -2376,13 +2400,13 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           const p=prefsMap[raw.id]||{};
           const lastOpened=Number(p.lastOpenedAt)||0;
           if(initialChatsLoaded){
-            if(curAt>prevAt&&raw.lastMessageSenderId&&raw.lastMessageSenderId!==uid&&raw.id!==openId){
+            if(converted&&curAt>prevAt&&raw.lastMessageSenderId&&raw.lastMessageSenderId!==uid&&raw.id!==openId&&!converted.silence&&!converted.bloque){
               if(converted){converted.nonLus=(Number(converted.nonLus)||0)+1;}
               ajouterNotification(raw.isGroup?'groupe':'message',converted?.nom||'Nouveau message',raw.lastMessage||'Nouveau message reçu',{chatId:raw.id});
               if(document.getElementById('page-notifications')?.classList.contains('actif'))afficherNotifications();
             }
           }else{
-            if(curAt>lastOpened&&raw.lastMessageSenderId&&raw.lastMessageSenderId!==uid&&raw.id!==openId){
+            if(converted&&curAt>lastOpened&&raw.lastMessageSenderId&&raw.lastMessageSenderId!==uid&&raw.id!==openId&&!converted.silence&&!converted.bloque){
               if(converted){converted.nonLus=Math.max(1,Number(converted.nonLus)||0);}
               const nid='offline-msg-'+raw.id+'-'+curAt;
               if(!notificationsLocales.some(n=>n.id===nid)&&!lireIdsNotifsLues().has(nid)){
@@ -2585,6 +2609,9 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       const sync=await waitForSync(),other=String(u.uid||u.uidLocal);
       await sync.addContact(cloudUid,other).catch(()=>{});
       const remote=await sync.createOrGetPrivateChat(cloudUid,other);
+      await sync.hideChatForUser(cloudUid,remote.id,false).catch(()=>{});
+      hiddenChatsCloudSet.delete(remote.id);
+      try{const hidden=JSON.parse(localStorage.getItem('ivoirechat-hidden-chats-cloud:'+cloudUid)||'[]').filter(id=>id!==remote.id);localStorage.setItem('ivoirechat-hidden-chats-cloud:'+cloudUid,JSON.stringify(hidden));}catch(_){}
       let idx=mesChats.findIndex(c=>c.id===remote.id);
       if(idx<0){const profile=(await sync.getPublicProfiles([other]))[0]||u;const c=cloudChatFromDoc(remote,new Map([[other,profile]]));mesChats.unshift(c);idx=0;}
       ouvrirDiscussion(idx);
@@ -2597,7 +2624,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     if(c.bloque){cloudNotice('Ce contact est bloqué.');return;}
     const maxLen=window.IVOIRECHAT_CONFIG?.QUOTAS?.MAX_LONGUEUR_MESSAGE||2000;
     if(texte.length>maxLen){cloudNotice('Message trop long ('+maxLen+' caractères maximum).');return;}
-    try{await (await waitForSync()).sendMessage(c.id,{authorUid:cloudUid,type:'text',text:texte});inp.value='';surSaisieMessage();}
+    try{await (await waitForSync()).sendMessage(c.id,{authorUid:cloudUid,type:'text',text:texte,replyTo:window.ivoireReplyTargetId||null});inp.value='';inp.placeholder='Message';window.ivoireReplyTargetId=null;surSaisieMessage();}
     catch(e){cloudNotice('Message non envoyé : '+(e?.message||''));}
   };
 
@@ -2691,6 +2718,17 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     catch(e){cloudNotice('Création du groupe impossible : '+(e?.message||''));}
   };
 
+  const originalContextAction=executerActionContextuelle;
+  function ouvrirMediasLiensDiscussion(chat){
+    const anciens=document.getElementById('ivoireMediaDiscussionModal');anciens?.remove();
+    const items=(chat?.messages||[]).filter(m=>m&&(m.mediaUrl||m.mediaName||/https?:\/\//i.test(m.texte||'')));
+    const modal=document.createElement('div');modal.id='ivoireMediaDiscussionModal';modal.className='fond-menu-contextuel';
+    const carte=document.createElement('section');carte.className='carte-menu-contextuel';carte.style.maxHeight='82vh';carte.style.overflow='auto';
+    const head=document.createElement('div');head.className='entete-menu-contextuel';const title=document.createElement('b');title.textContent='Médias, liens et documents';const close=document.createElement('button');close.type='button';close.textContent='×';close.onclick=()=>modal.remove();head.append(title,close);carte.appendChild(head);
+    if(!items.length){const empty=document.createElement('p');empty.textContent='Aucun média, lien ou document dans cette discussion.';carte.appendChild(empty);}
+    items.slice().reverse().forEach(m=>{const row=document.createElement('div');row.className='ligne-archive';const label=document.createElement('span');label.textContent=m.mediaName||m.texte||'Média partagé';row.appendChild(label);const url=m.mediaUrl||(String(m.texte||'').match(/https?:\/\/[^\s]+/i)||[])[0];if(url){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Ouvrir';link.style.marginLeft='12px';row.appendChild(link);}carte.appendChild(row);});
+    modal.appendChild(carte);modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});document.body.appendChild(modal);
+  }
   const originalSaveProfile=sauverProfil;
   sauverProfil=async function(){originalSaveProfile();try{const sync=await waitForSync();await sync.saveProfile(cloudUid,{displayName:monNom,pseudo:lireValeurCompte('ivoirechat-pseudo',''),bio:lireValeurCompte('ivoirechat-bio',''),statut:monStatut||'enligne',tel:localStorage.getItem('ivoirechat-tel')||'',privacySettings:lirePreferences()});cloudNotice('Profil enregistré !','succes');}catch(e){cloudNotice('Profil non synchronisé : '+(e?.message||''));}};
   const originalSavePreferences=sauverPreferences;
@@ -2698,43 +2736,128 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   changerMotDePasseLocal=async function(){const actuel=document.getElementById('securiteMdpActuel')?.value||'',nouveau=document.getElementById('securiteMdpNouveau')?.value||'',confirmation=document.getElementById('securiteMdpConfirmation')?.value||'';if(!actuel||nouveau.length<6||nouveau!==confirmation){alert('Vérifie tes mots de passe (6 caractères minimum).');return;}try{await window.ivoireSupabase.changerMotDePasse(actuel,nouveau);['securiteMdpActuel','securiteMdpNouveau','securiteMdpConfirmation'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});cloudNotice('Mot de passe mis à jour !','succes');}catch(e){cloudNotice(e?.message||'Erreur.');}};
   executerActionContextuelle=async function(action){
     const ctx=contexteActuel;
-    if(ctx?.type==='message'&&action==='delete-all'){
-      const c=mesChats[discussionActive],idx=(c?.messages||[]).findIndex(x=>x.id===ctx.messageId),m=idx>=0?c.messages[idx]:null;
-      if(!m?.moi||!c?.id)return;
-      if(!confirm('Supprimer ce message pour tout le monde ?'))return;
-      c.messages.splice(idx,1);
-      if(typeof afficherMessages==='function')afficherMessages();
+    const c=ctx?.type==='chat'?mesChats[ctx.index]:mesChats[discussionActive];
+    if(!ctx||!c)return;
+    try{
+      const sync=await waitForSync();
+      if(ctx.type==='message'){
+        const idx=(c.messages||[]).findIndex(x=>String(x.id)===String(ctx.messageId));
+        const m=idx>=0?c.messages[idx]:null;
+        if(!m)return;
+        if(action==='delete-all'){
+          if(!m.moi||!c.id)return;
+          if(!confirm('Supprimer ce message pour tout le monde ?'))return;
+          await sync.deleteMessage(c.id,m.id);
+          c.messages.splice(idx,1);
+          const dernierRestant=c.messages[c.messages.length-1];c.dernier=dernierRestant?.texte||dernierRestant?.mediaName||'';
+          if(typeof afficherMessages==='function')afficherMessages();
+          if(typeof afficherChats==='function')afficherChats();
+          fermerMenuContextuel();
+          afficherMessageAuth('Message supprimé pour tout le monde.','succes');
+          return;
+        }
+        if(action==='delete-me'){
+          if(!confirm('Masquer ce message uniquement dans ton compte, sur tes appareils connectés ?'))return;
+          await sync.hideMessagesForUser(cloudUid,c.id,[m.id]);
+          const key='ivoirechat-hidden-msgs-cloud:'+cloudUid;
+          let ids=[];try{ids=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
+          if(!ids.includes(m.id))ids.push(m.id);
+          localStorage.setItem(key,JSON.stringify(ids));
+          c.messages.splice(idx,1);
+          if(typeof afficherMessages==='function')afficherMessages();
+          if(typeof afficherChats==='function')afficherChats();
+          fermerMenuContextuel();
+          afficherMessageAuth('Message masqué dans ton compte.','succes');
+          return;
+        }
+        if(action==='favorite'||action==='unfavorite'){
+          await sync.setMessageFavorite(c.id,m.id,cloudUid,action==='favorite');
+          m.favori=action==='favorite';
+          if(typeof afficherMessages==='function')afficherMessages();
+          fermerMenuContextuel();
+          afficherMessageAuth(m.favori?'Ajouté aux favoris.':'Retiré des favoris.','succes');
+          return;
+        }
+        if(action==='edit'){
+          if(!m.moi)return;
+          ouvrirEditeurMessage(m.id,m.texte||'');
+          fermerMenuContextuel();
+          return;
+        }
+        if(action==='reply'){
+          window.ivoireReplyTargetId=m.id;
+          const input=document.getElementById('inputMsg');
+          if(input){input.value='';input.placeholder='Réponse à : '+String(m.texte||'Message').slice(0,55);input.focus();surSaisieMessage();}
+          fermerMenuContextuel();
+          afficherMessageAuth('Réponse liée au message sélectionné.','info');
+          return;
+        }
+        if(action==='copy'){
+          const txt=String(m.texte||'');
+          try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(txt);else{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('Copie indisponible');}afficherMessageAuth('Message copié.','succes');}
+          catch(_){afficherMessageAuth('La copie n’est pas disponible dans ce navigateur.','erreur');}
+          fermerMenuContextuel();
+          return;
+        }
+      }
+      if(action==='pin'||action==='unpin')c.epingle=action==='pin';
+      else if(action==='silence'||action==='unsilence')c.silence=action==='silence';
+      else if(action==='archive'||action==='unarchive')c.archive=action==='archive';
+      else if(action==='block'||action==='unblock'){
+        if(!c.uid){afficherMessageAuth('Impossible d’identifier ce contact.','erreur');return;}
+        if(!confirm(action==='block'?'Bloquer ce contact ?':'Débloquer ce contact ?'))return;
+        await sync.setUserBlocked(cloudUid,c.uid,action==='block');
+        c.bloque=action==='block';
+        if(action==='block')blockedUsersCloudSet.add(c.uid);else blockedUsersCloudSet.delete(c.uid);
+        localStorage.setItem('ivoirechat-blocked-users-cloud:'+cloudUid,JSON.stringify([...blockedUsersCloudSet]));
+      }
+      else if(action==='remove'){
+        if(!c.id||!confirm('Retirer cette discussion de ta liste sur tous tes appareils ?'))return;
+        await sync.hideChatForUser(cloudUid,c.id,true);
+        const key='ivoirechat-hidden-chats-cloud:'+cloudUid;
+        let ids=[];try{ids=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
+        if(!ids.includes(c.id))ids.push(c.id);
+        localStorage.setItem(key,JSON.stringify(ids));
+        mesChats.splice(ctx.index,1);
+        discussionActive=-1;
+        sauvegarderChats();afficherChats();fermerMenuContextuel();
+        afficherMessageAuth('Discussion retirée de ta liste.','succes');
+        return;
+      }
+      else if(action==='clear'){
+        if(!c.id||!confirm('Effacer tous les messages de cette discussion uniquement pour ton compte ?'))return;
+        const ids=await sync.hideAllMessagesForUser(cloudUid,c.id);
+        const key='ivoirechat-hidden-msgs-cloud:'+cloudUid;
+        let hidden=[];try{hidden=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
+        localStorage.setItem(key,JSON.stringify([...new Set([...hidden,...ids])]));
+        c.messages=[];c.dernier='';
+        if(typeof afficherMessages==='function')afficherMessages();
+      }
+      else if(action==='report'){
+        const motif=prompt('Motif du signalement :');
+        if(motif===null||!motif.trim())return;
+        await sync.submitReport(cloudUid,c.id||'',c.uid||null,motif.trim());
+        afficherMessageAuth('Signalement envoyé. Merci pour votre vigilance.','succes');
+        fermerMenuContextuel();
+        return;
+      }
+      else if(action==='profile'){originalContextAction(action);return;}
+      else if(action==='search'||action==='media'){
+        if(c.id&&sync.loadAllMessages){const docs=await sync.loadAllMessages(c.id);c.messages=mapperMessagesCloud(c,docs);c._messagesLoaded=true;}
+        if(action==='search'){originalContextAction(action);return;}
+        fermerMenuContextuel();ouvrirMediasLiensDiscussion(c);return;
+      }
+      else if(action==='unread')c.nonLus=Math.max(1,Number(c.nonLus)||0);
+      else { originalContextAction(action); return; }
+      if(typeof sauverPreferencesChatsCloud==='function')sauverPreferencesChatsCloud(mesChats);
+      if(typeof sauvegarderChats==='function')sauvegarderChats();
       if(typeof afficherChats==='function')afficherChats();
       fermerMenuContextuel();
-      try{await (await waitForSync()).deleteMessage(c.id,m.id);}catch(e){cloudNotice(e?.message||'');}
-      return;
-    }
-    if(ctx?.type==='message'&&action==='delete-me'){
-      const c=mesChats[discussionActive],idx=(c?.messages||[]).findIndex(x=>x.id===ctx.messageId),m=idx>=0?c.messages[idx]:null;
-      if(!m)return;
-      if(!confirm('Supprimer ce message de cette discussion sur cet appareil ?'))return;
-      try{
-        const key='ivoirechat-deleted-msgs:'+String(uidCompteActif()||'local');
-        const del=new Set(JSON.parse(localStorage.getItem(key)||'[]'));
-        del.add(m.id);
-        localStorage.setItem(key,JSON.stringify([...del].slice(-500)));
-      }catch(_){}
-      c.messages.splice(idx,1);
-      if(typeof afficherMessages==='function')afficherMessages();
-      if(typeof afficherChats==='function')afficherChats();
-      fermerMenuContextuel();
-      return;
-    }
-    if(ctx?.type==='message'&&(action==='favorite'||action==='unfavorite')){
-      const c=mesChats[discussionActive],m=(c?.messages||[]).find(x=>x.id===ctx.messageId);
-      if(!c?.id||!m)return;
-      m.favori=(action==='favorite');
-      if(typeof afficherMessages==='function')afficherMessages();
-      fermerMenuContextuel();
-      try{await (await waitForSync()).setMessageFavorite(c.id,m.id,cloudUid,action==='favorite');afficherMessageAuth(m.favori?'Ajouté aux favoris':'Retiré des favoris','succes');}catch(e){cloudNotice(e?.message||'');}
-      return;
-    }
-    originalContextAction(action);
+      if(action==='block')afficherMessageAuth('Contact bloqué sur ce compte.','succes');
+      else if(action==='unblock')afficherMessageAuth('Contact débloqué.','succes');
+      else if(action==='pin'||action==='unpin')afficherMessageAuth(action==='pin'?'Discussion épinglée.':'Discussion désépinglée.','succes');
+      else if(action==='silence'||action==='unsilence')afficherMessageAuth(action==='silence'?'Notifications désactivées pour cette discussion.':'Notifications réactivées.','succes');
+    }catch(e){cloudNotice('Action impossible : '+(e?.message||'Erreur Supabase.'));}
   };
   enregistrerEditionMessage=async function(id){
     const c=mesChats[discussionActive],input=document.getElementById('texteEditionMessage');
@@ -2742,10 +2865,13 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     const value=input.value.trim();
     if(!value){afficherMessageAuth('Le message ne peut pas être vide.','info');return;}
     const m=(c.messages||[]).find(x=>x.id===id);
-    if(m){m.texte=value;m.modifie=true;}
-    if(typeof afficherMessages==='function')afficherMessages();
-    fermerEditeurMessage();
-    try{await (await waitForSync()).updateMessage(c.id,id,value);}catch(e){cloudNotice(e?.message||'');}
+    try{
+      await (await waitForSync()).updateMessage(c.id,id,value);
+      if(m){m.texte=value;m.modifie=true;}
+      if(typeof afficherMessages==='function')afficherMessages();
+      fermerEditeurMessage();
+      afficherMessageAuth('Message modifié pour tous les participants.','succes');
+    }catch(e){cloudNotice('Modification impossible : '+(e?.message||''));}
   };
 })();
 

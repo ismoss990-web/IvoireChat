@@ -21,3 +21,11 @@
 ## 5. Limite de 600 utilisateurs et quotas gratuits
 - La limite est verrouillée à **600 utilisateurs** côté serveur dans PostgreSQL (`app_settings` + trigger `trg_enforce_max_users`). Quand tu voudras passer à plus de 600 utilisateurs, il suffira de modifier la valeur `max_users` dans la table `app_settings` sur Supabase.
 - Les messages chargés sont limités aux 40 derniers par discussion, les photos sont compressées automatiquement avant envoi, et les fichiers sont plafonnés (2 Mo photo, 3 Mo audio, 5 Mo doc, 10 Mo vidéo) pour rester sous les quotas gratuits.
+
+
+## 6. Menus de discussion et de messages
+La version mise à jour relie les actions des menus à Supabase : modification et suppression globale des messages, masquage personnel synchronisé, favoris, réponses liées, épinglage, archivage, notifications silencieuses, blocage et signalement. Les médias/liens/documents sont affichés depuis la discussion ouverte.
+
+**Important :** après remplacement des fichiers, ouvre Supabase → SQL Editor et exécute le fichier `supabase-setup.sql` mis à jour. Il ajoute les colonnes `reactions` et `reply_to`, ainsi que les tables personnelles de masquage et de blocage et leurs règles RLS. Le script est prévu pour être relancé sans recréer les tables déjà présentes. Ne supprime pas les tables existantes.
+
+Les actions qui touchent le serveur nécessitent une session connectée et les nouvelles tables SQL. Si une politique RLS bloque une action, l'application affiche désormais l'erreur au lieu de faire croire que l'action a réussi.

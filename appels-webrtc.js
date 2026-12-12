@@ -6,6 +6,7 @@
   let activeCallId = null;
   let activeCallChannel = null;
   let incomingListenerChannel = null;
+  let incomingListenerUid = null;
   let isCaller = false;
   let currentCalleeId = null;
   let currentCallType = "vocal";
@@ -266,6 +267,37 @@
     if (placeholder) placeholder.style.display = "block";
   }
 
+  async function afficherAppelEntrant(row) {
+    if (!row || row.status !== "ringing" || activeCallId) return;
+    activeCallId = row.id;
+    isCaller = false;
+    currentCallType = row.call_type || "vocal";
+
+    let callerName = "Contact";
+    try {
+      const profiles = await window.ivoireDataSync?.getPublicProfiles?.([row.caller_id]);
+      if (profiles?.[0]) callerName = profiles[0].displayName || callerName;
+    } catch (_) {}
+
+    const ecr = document.getElementById("ecranAppel");
+    if (ecr) {
+      ecr.classList.remove("cache", "video-connectee");
+      ecr.classList.toggle("appel-video-actif", currentCallType === "video");
+    }
+    const nom = document.getElementById("nomAppel");
+    if (nom) nom.textContent = callerName;
+    uiSetStatus(currentCallType === "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…");
+    uiSetTimer(0);
+    document.getElementById("btnCameraAppel")?.classList.toggle("cache", currentCallType !== "video");
+    document.getElementById("zoneVideoAppel")?.classList.toggle("cache", currentCallType !== "video");
+    setButtonsState("incoming");
+    startRingtone("incoming", callerName);
+    if (typeof window.ajouterNotification === "function") {
+      window.ajouterNotification("appel", callerName, currentCallType === "video" ? "Appel vidéo entrant" : "Appel vocal entrant");
+      window.afficherNotifications?.();
+    }
+  }
+
   const callsApi = {
     get enabled() {
       return !!getSb() && !!getMyUid();
@@ -274,41 +306,37 @@
     startListeningIncoming() {
       const sb = getSb();
       const myUid = getMyUid();
-      if (!sb || !myUid) return;
-      if (incomingListenerChannel) sb.removeChannel(incomingListenerChannel);
+      if (!sb || !myUid) {
+        console.warn("[IvoireChat appels] Écoute entrante impossible : Supabase ou utilisateur absent.");
+        return;
+      }
+      // Ne pas recréer l'abonnement à chaque notification d'authentification.
+      if (incomingListenerChannel && incomingListenerUid === myUid) return;
+      if (incomingListenerChannel) {
+        try { sb.removeChannel(incomingListenerChannel); } catch (_) {}
+        incomingListenerChannel = null;
+      }
+      incomingListenerUid = myUid;
       incomingListenerChannel = sb
-        .channel("incoming-calls-" + myUid + "-" + Math.random().toString(36).slice(2, 6))
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `callee_id=eq.${myUid}` }, async (payload) => {
-          const row = payload.new;
-          if (!row || row.status !== "ringing" || activeCallId) return;
-          activeCallId = row.id;
-          isCaller = false;
-          currentCallType = row.call_type || "vocal";
-
-          let callerName = "Contact";
-          try {
-            const profiles = await window.ivoireDataSync.getPublicProfiles([row.caller_id]);
-            if (profiles[0]) callerName = profiles[0].displayName;
-          } catch (_) {}
-
-          const ecr = document.getElementById("ecranAppel");
-          if (ecr) {
-            ecr.classList.remove("cache", "video-connectee");
-            ecr.classList.toggle("appel-video-actif", currentCallType === "video");
-          }
-          document.getElementById("nomAppel").textContent = callerName;
-          uiSetStatus(currentCallType === "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…");
-          uiSetTimer(0);
-          document.getElementById("btnCameraAppel")?.classList.toggle("cache", currentCallType !== "video");
-          document.getElementById("zoneVideoAppel")?.classList.toggle("cache", currentCallType !== "video");
-          setButtonsState("incoming");
-          startRingtone("incoming", callerName);
-          if (typeof window.ajouterNotification === "function") {
-            window.ajouterNotification("appel", callerName, currentCallType === "video" ? "Appel vidéo entrant" : "Appel vocal entrant");
-            window.afficherNotifications?.();
-          }
+        .channel("incoming-calls-" + myUid)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `callee_id=eq.${myUid}` }, ({ new: row }) => {
+          afficherAppelEntrant(row);
         })
-        .subscribe();
+        .subscribe((status, err) => {
+          console.info("[IvoireChat appels] Abonnement appels entrants :", status, err || "");
+          if (status === "SUBSCRIBED") {
+            // Rattrape un appel créé juste avant la fin de l'abonnement.
+            sb.from("call_signals").select("*")
+              .eq("callee_id", myUid).eq("status", "ringing")
+              .order("created_at", { ascending: false }).limit(1)
+              .then(({ data, error }) => {
+                if (error) console.warn("[IvoireChat appels] Vérification des appels en attente :", error.message);
+                else if (data?.[0]) afficherAppelEntrant(data[0]);
+              });
+          } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+            console.error("[IvoireChat appels] L'écoute des appels entrants n'est pas active.", err || status);
+          }
+        });
     },
 
     async startCall(calleeUid, calleeName, type = "vocal", chatId = null) {
@@ -420,11 +448,24 @@
   callsApi._setButtonsState = setButtonsState;
   callsApi._uiSetTimer = uiSetTimer;
   window.ivoireCalls = callsApi;
-  document.addEventListener("ivoirechat-supabase-ready", () => {
-    window.ivoireSupabase?.onAuthStateChanged?.((user) => {
-      if (user) callsApi.startListeningIncoming();
+  let authListenerStarted = false;
+  function initialiserEcouteAppels() {
+    const authApi = window.ivoireSupabase;
+    if (authListenerStarted || !authApi?.ready || typeof authApi.onAuthStateChanged !== "function") return;
+    authListenerStarted = true;
+    authApi.onAuthStateChanged((user) => {
+      if (user?.uid) callsApi.startListeningIncoming();
+      else {
+        const sb = getSb();
+        if (incomingListenerChannel && sb) sb.removeChannel(incomingListenerChannel);
+        incomingListenerChannel = null;
+        incomingListenerUid = null;
+      }
     });
-  });
+  }
+  document.addEventListener("ivoirechat-supabase-ready", initialiserEcouteAppels);
+  // Important : l'événement peut avoir été émis avant le chargement de ce fichier.
+  initialiserEcouteAppels();
 })();
 
 // Journalisation automatique des appels dans Supabase call_logs
@@ -791,9 +832,19 @@
     return origCam();
   };
 
-  document.addEventListener("ivoirechat-supabase-ready", () => {
-    window.ivoireSupabase?.onAuthStateChanged?.((user) => {
-      if (user) listenGroupInvites();
+  let groupAuthListenerStarted = false;
+  function initialiserEcouteInvitationsGroupe() {
+    const authApi = window.ivoireSupabase;
+    if (groupAuthListenerStarted || !authApi?.ready || typeof authApi.onAuthStateChanged !== "function") return;
+    groupAuthListenerStarted = true;
+    authApi.onAuthStateChanged((user) => {
+      if (user?.uid) listenGroupInvites();
+      else if (inviteListener) {
+        try { getSb()?.removeChannel(inviteListener); } catch (_) {}
+        inviteListener = null;
+      }
     });
-  });
+  }
+  document.addEventListener("ivoirechat-supabase-ready", initialiserEcouteInvitationsGroupe);
+  initialiserEcouteInvitationsGroupe();
 })();

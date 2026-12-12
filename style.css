@@ -1699,3 +1699,7 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
 #menuContextuel .carte-menu-contextuel {
   z-index: 2;
 }
+
+
+/* Aperçu discret du message auquel on répond */
+.message-reponse-citee{display:block;margin:2px 0 7px;padding:7px 10px;border-left:3px solid #0b5d3b;border-radius:6px;background:rgba(11,93,59,.09);font-size:.88em;opacity:.9;max-width:100%;overflow-wrap:anywhere}

@@ -251,6 +251,22 @@
       return (data || []).reverse();
     },
 
+    async loadAllMessages(chatId) {
+      const sb = getClient();
+      if (!chatId) return [];
+      const all = [];
+      const pageSize = 1000;
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await sb.from("messages").select("*")
+          .eq("chat_id", chatId).order("created_at", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        all.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+      }
+      return all;
+    },
+
     listenToMessages(chatId, onMessages, onError) {
       const sb = getClient();
       let cache = [];
@@ -347,22 +363,31 @@
 
     async updateMessage(chatId, msgId, newText) {
       const sb = getClient();
-      const { error } = await sb
-        .from("messages")
+      const { data: authData } = await sb.auth.getUser();
+      const uid = authData?.user?.id;
+      if (!uid) throw new Error("Connecte-toi pour modifier ce message.");
+      const { data, error } = await sb.from("messages")
         .update({ text: String(newText || "").slice(0, 2000), edited: true })
-        .eq("id", msgId)
-        .eq("chat_id", chatId);
+        .eq("id", msgId).eq("chat_id", chatId).eq("author_id", uid)
+        .select("id").maybeSingle();
       if (error) throw error;
+      if (!data) throw new Error("Seul l’auteur peut modifier ce message.");
     },
 
     async deleteMessage(chatId, msgId) {
       const sb = getClient();
+      const { data: authData } = await sb.auth.getUser();
+      const uid = authData?.user?.id;
+      if (!uid) throw new Error("Connecte-toi pour supprimer ce message.");
+      const { data, error } = await sb.from("messages").delete()
+        .eq("id", msgId).eq("chat_id", chatId).eq("author_id", uid)
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("La suppression est réservée à l’auteur du message.");
       try {
         const fast = sb.channel("fast-chat-" + chatId);
         await fast.send({ type: "broadcast", event: "msg-delete", payload: { id: msgId } });
       } catch (_) {}
-      const { error } = await sb.from("messages").delete().eq("id", msgId).eq("chat_id", chatId);
-      if (error) throw error;
     },
 
     async markMessagesRead(chatId, msgIds, readerUid) {
@@ -385,6 +410,81 @@
       const next = isFav ? [...new Set([...list, uid])] : list.filter((x) => x !== uid);
       const { error: upErr } = await sb.from("messages").update({ favorited_by: next }).eq("id", msgId);
       if (upErr) throw upErr;
+    },
+
+    async hideMessagesForUser(uid, chatId, messageIds) {
+      const sb = getClient();
+      const ids = [...new Set((messageIds || []).filter(Boolean))];
+      if (!uid || !chatId || !ids.length) return;
+      const rows = ids.map(message_id => ({ user_id: uid, chat_id: chatId, message_id }));
+      const { error } = await sb.from("user_hidden_messages").upsert(rows, { onConflict: "user_id,message_id" });
+      if (error) throw error;
+    },
+
+    async listHiddenMessages(uid) {
+      const sb = getClient();
+      if (!uid) return [];
+      const { data, error } = await sb.from("user_hidden_messages").select("message_id").eq("user_id", uid);
+      if (error) throw error;
+      return (data || []).map(row => row.message_id);
+    },
+
+    async hideAllMessagesForUser(uid, chatId) {
+      const sb = getClient();
+      if (!uid || !chatId) return [];
+      const ids = [];
+      const pageSize = 1000;
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await sb.from("messages").select("id")
+          .eq("chat_id", chatId).range(from, from + pageSize - 1);
+        if (error) throw error;
+        ids.push(...(data || []).map(row => row.id));
+        if (!data || data.length < pageSize) break;
+      }
+      for (let i = 0; i < ids.length; i += 500) {
+        await this.hideMessagesForUser(uid, chatId, ids.slice(i, i + 500));
+      }
+      return ids;
+    },
+
+    async hideChatForUser(uid, chatId, hidden = true) {
+      const sb = getClient();
+      if (!uid || !chatId) return;
+      if (hidden) {
+        const { error } = await sb.from("user_hidden_chats").upsert({ user_id: uid, chat_id: chatId }, { onConflict: "user_id,chat_id" });
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from("user_hidden_chats").delete().eq("user_id", uid).eq("chat_id", chatId);
+        if (error) throw error;
+      }
+    },
+
+    async listHiddenChats(uid) {
+      const sb = getClient();
+      if (!uid) return [];
+      const { data, error } = await sb.from("user_hidden_chats").select("chat_id").eq("user_id", uid);
+      if (error) throw error;
+      return (data || []).map(row => row.chat_id);
+    },
+
+    async setUserBlocked(ownerUid, blockedUid, blocked = true) {
+      const sb = getClient();
+      if (!ownerUid || !blockedUid || ownerUid === blockedUid) throw new Error("Contact invalide.");
+      if (blocked) {
+        const { error } = await sb.from("user_blocked_users").upsert({ owner_id: ownerUid, blocked_user_id: blockedUid }, { onConflict: "owner_id,blocked_user_id" });
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from("user_blocked_users").delete().eq("owner_id", ownerUid).eq("blocked_user_id", blockedUid);
+        if (error) throw error;
+      }
+    },
+
+    async listBlockedUsers(ownerUid) {
+      const sb = getClient();
+      if (!ownerUid) return [];
+      const { data, error } = await sb.from("user_blocked_users").select("blocked_user_id").eq("owner_id", ownerUid);
+      if (error) throw error;
+      return (data || []).map(row => row.blocked_user_id);
     },
 
     // ===== STOCKAGE MÉDIAS SUPABASE (AVEC COMPRESSION ET QUOTAS) =====
@@ -781,12 +881,13 @@
   s.submitReport = async function (reporterId, chatId, targetUserId, reason) {
     const sb = client();
     if (!sb || !reporterId || !reason) return;
-    await sb.from("reports").insert({
+    const { error } = await sb.from("reports").insert({
       reporter_id: reporterId,
       chat_id: chatId || "",
       target_user_id: targetUserId || null,
       reason: String(reason).slice(0, 500)
     });
+    if (error) throw error;
   };
 
   // Notifications en ligne
