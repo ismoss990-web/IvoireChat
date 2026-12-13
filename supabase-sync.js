@@ -860,14 +860,15 @@
   s.logCall = async function (entry) {
     const sb = client();
     if (!sb || !entry?.callerId || !entry?.calleeId) return;
-    await sb.from("call_logs").insert({
+    const { error } = await sb.from("call_logs").insert({
       caller_id: entry.callerId,
       callee_id: entry.calleeId,
       chat_id: entry.chatId || "",
       call_type: entry.callType === "video" ? "video" : "audio",
-      status: entry.status || "completed",
+      status: ["completed", "missed", "rejected", "cancelled"].includes(entry.status) ? entry.status : "completed",
       duration_seconds: Math.max(0, Math.round(Number(entry.durationSeconds) || 0))
     });
+    if (error) throw error;
   };
   s.listCallLogs = async function (uid) {
     const sb = client();
@@ -939,14 +940,15 @@
   s.markNotificationRead = async function (uid, notificationId) {
     const sb = client();
     if (!sb || !uid || !notificationId) return false;
-    const { error } = await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("id", notificationId);
+    const { data, error } = await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("id", notificationId).select("id");
     if (error) throw error;
+    if (!Array.isArray(data) || data.length === 0) throw new Error("Notification introuvable ou accès refusé.");
     return true;
   };
   s.markNotificationsRead = async function (uid) {
     const sb = client();
     if (!sb || !uid) return false;
-    const { error } = await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false);
+    const { error } = await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false).select("id");
     if (error) throw error;
     return true;
   };

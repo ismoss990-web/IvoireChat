@@ -292,7 +292,7 @@ case 'appels-confidentialite':aller('profil');ouvrirRubriqueProfil('confidential
 case 'appels-effacer':if(confirm('Effacer tout l’historique des appels de ce compte sur cet appareil ?')){historiqueAppels=[];sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);afficherHistoriqueAppels();alert('Historique des appels effacé.');}break;
 case 'profil-deconnexion':deconnexion();break;
 }}
-function afficherAppelsManques(){const l=document.getElementById('listeHistoriqueAppels');if(!l)return;const manques=(historiqueAppels||[]).filter(a=>a.type==='Manqué');const barre='<div class="bandeau-appels-manques"><span>Filtre : <b>Appels manqués</b></span><button type="button" onclick="afficherHistoriqueAppels()">Tous les appels</button></div>';if(!manques.length){l.innerHTML=barre+'<p class="appel-vide">Aucun appel manqué pour le moment.</p>';return;}l.innerHTML=barre+manques.map(a=>{const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a);const contact=utilisateurs.find(u=>(u.nom||'').toLowerCase()===nom.toLowerCase());return `<div class="ligne-appel"><div class="wrap-avatar-appel">${avatarHTML(contact||{},nom)}<div class="icone-type-appel manque"><span class="material-icons">call_missed</span></div></div><div class="infos-appel"><b>${echapperHTML(nom)}</b><small>${a.kind==='video'?'Vidéo':'Vocal'} • Manqué • ${echapperHTML(a.heure||'')}</small></div><div class="actions-appel"><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'vocal')"><span class="material-icons">call</span></button><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'video')"><span class="material-icons">videocam</span></button></div></div>`;}).join('');const la=document.getElementById('listeAppels');if(la)la.innerHTML='';}
+function afficherAppelsManques(){const l=document.getElementById('listeHistoriqueAppels');if(!l)return;const manques=(historiqueAppels||[]).filter(a=>directionAppel(a)==='entrant'&&statutAppelManque(a));const barre='<div class="bandeau-appels-manques"><span>Filtre : <b>Appels manqués</b></span><button type="button" onclick="afficherHistoriqueAppels()">Tous les appels</button></div>';if(!manques.length){l.innerHTML=barre+'<p class="appel-vide">Aucun appel manqué pour le moment.</p>';return;}l.innerHTML=barre+manques.map(a=>{const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a);const contact=utilisateurs.find(u=>(u.nom||'').toLowerCase()===nom.toLowerCase());return `<div class="ligne-appel"><div class="wrap-avatar-appel">${avatarHTML(contact||{},nom)}<div class="icone-type-appel manque"><span class="material-icons">call_missed</span></div></div><div class="infos-appel"><b>${echapperHTML(nom)}</b><small>${a.kind==='video'?'Vidéo':'Vocal'} • Manqué • ${echapperHTML(a.heure||'')}</small></div><div class="actions-appel"><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'vocal')"><span class="material-icons">call</span></button><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'video')"><span class="material-icons">videocam</span></button></div></div>`;}).join('');const la=document.getElementById('listeAppels');if(la)la.innerHTML='';}
 
 function ouvrirMenuDiscussion(){ouvrirMenuContextuel('discussion');}
 function focusRecherche(){const inp=document.querySelector('.page.actif .barre-recherche input');if(inp)inp.focus();}
@@ -341,17 +341,20 @@ function mettreCompteurNotifications(){
  b.classList.toggle('cache',n===0);
 }
 async function synchroniserLectureNotification(n){
- if(!n)return;
+ if(!n)return true;
+ const id=String(n.id||'');
+ if(!id.startsWith('cloud-'))return true;
  const uid=uidCompteActif();
- if(uid&&String(n.id||'').startsWith('cloud-')&&window.ivoireDataSync?.markNotificationRead){
-  try{await window.ivoireDataSync.markNotificationRead(uid,String(n.id).slice(6));}
-  catch(e){console.error('Lecture notification non enregistrée dans Supabase',e);afficherMessageAuth?.('La lecture de cette notification n’a pas pu être enregistrée. Vérifie ta connexion.');}
+ if(!uid||!window.ivoireDataSync?.markNotificationRead){
+  afficherMessageAuth?.('Impossible d’enregistrer la lecture : connexion Supabase indisponible.');
+  return false;
  }
+ try{return await window.ivoireDataSync.markNotificationRead(uid,id.slice(6))!==false;}
+ catch(e){console.error('Lecture notification non enregistrée dans Supabase',e);afficherMessageAuth?.('La lecture de cette notification n’a pas pu être enregistrée. Vérifie ta connexion.');return false;}
 }
-function ouvrirDestinationNotification(n){
- if(!n)return;
- n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();mettreCompteurNotifications();
- synchroniserLectureNotification(n);
+async function ouvrirDestinationNotification(n){
+ if(!n||n._lectureEnCours)return;
+ if(!n.lue){n._lectureEnCours=true;const ok=await synchroniserLectureNotification(n);n._lectureEnCours=false;if(!ok)return;n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();mettreCompteurNotifications();afficherNotifications();}
  if((n.type==='message'||n.type==='groupe')&&(n.chatId||n.titre)){
   const idx=mesChats.findIndex(c=>(n.chatId&&c.id===n.chatId)||(c.nom===n.titre));
   if(idx>=0){ouvrirDiscussion(idx);return;}
@@ -398,7 +401,7 @@ function afficherNotifications(){
    contenu.style.cursor='pointer';
    contenu.onclick=()=>ouvrirDestinationNotification(n);
    const li=document.createElement('button');li.textContent=n.lue?'Lue':'Marquer comme lue';li.disabled=!!n.lue;
-   li.onclick=async(ev)=>{ev.stopPropagation();n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();afficherNotifications();await synchroniserLectureNotification(n);};
+   li.onclick=async(ev)=>{ev.stopPropagation();if(n.lue||n._lectureEnCours)return;n._lectureEnCours=true;li.disabled=true;const ok=await synchroniserLectureNotification(n);n._lectureEnCours=false;if(!ok){li.disabled=false;return;}n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();afficherNotifications();};
    const sup=document.createElement('button');sup.textContent='Supprimer';
    sup.onclick=(ev)=>{ev.stopPropagation();marquerIdsNotifsLues([n.id]);notificationsLocales=notificationsLocales.filter(x=>x.id!==n.id);sauverNotifications();afficherNotifications();};
    actions.append(li,sup);c.append(ic,contenu,actions);section.appendChild(c);
@@ -408,14 +411,23 @@ function afficherNotifications(){
  mettreCompteurNotifications();
 }
 async function toutMarquerNotificationsLues(){
- const ids=notificationsLocales.map(n=>n.id);
- marquerIdsNotifsLues(ids);
- notificationsLocales.forEach(n=>n.lue=true);sauverNotifications();afficherNotifications();
- const uid=uidCompteActif();
- if(uid&&window.ivoireDataSync?.markNotificationsRead){
-  try{await window.ivoireDataSync.markNotificationsRead(uid);}
-  catch(e){console.error('Marquage global des notifications impossible',e);afficherMessageAuth?.('Les notifications sont affichées comme lues, mais Supabase n’a pas confirmé leur enregistrement. Vérifie ta connexion.');}
- }
+ const bouton=document.querySelector('#page-notifications .lien-appels');
+ if(bouton?.disabled)return false;
+ if(bouton){bouton.disabled=true;bouton.textContent='Enregistrement…';}
+ try{
+  const uid=uidCompteActif();
+  const contientCloud=notificationsLocales.some(n=>String(n.id||'').startsWith('cloud-'));
+  if(contientCloud){
+   if(!uid||!window.ivoireDataSync?.markNotificationsRead){afficherMessageAuth?.('Impossible d’enregistrer la lecture : connexion Supabase indisponible.');return false;}
+   try{await window.ivoireDataSync.markNotificationsRead(uid);}
+   catch(e){console.error('Marquage global des notifications impossible',e);afficherMessageAuth?.('Supabase n’a pas confirmé la lecture de toutes les notifications. Rien n’a été marqué localement. Vérifie ta connexion.');return false;}
+  }
+  const ids=notificationsLocales.map(n=>n.id);
+  marquerIdsNotifsLues(ids);
+  notificationsLocales.forEach(n=>n.lue=true);
+  sauverNotifications();afficherNotifications();
+  return true;
+ }finally{if(bouton){bouton.disabled=false;bouton.textContent='Tout lire';}}
 }
 function supprimerToutesNotifications(){
  if(!notificationsLocales.length)return;
@@ -1709,7 +1721,7 @@ let rechercheHistoriqueAppels='';
 function filtrerHistoriqueAppels(f){filtreHistoriqueAppels=f||'tous';afficherHistoriqueAppels(rechercheHistoriqueAppels);}
 function statutAppelManque(a){
  const valeurs=[a?.statut,a?.status,a?.type].filter(Boolean).map(v=>String(v).toLowerCase());
- return valeurs.some(v=>['manque','manqué','missed','rejected','refuse','refusé','cancelled','canceled','sans réponse','sans reponse'].includes(v));
+ return valeurs.some(v=>['manque','manqué','missed','rejected','refuse','refusé','cancelled','canceled','sans réponse','sans reponse','no_answer','no-answer'].includes(v));
 }
 function directionAppel(a){
  const d=String(a?.direction||'').toLowerCase();
@@ -1748,7 +1760,7 @@ function afficherHistoriqueAppels(filtre=''){
   const direction=directionAppel(a),manque=statutAppelManque(a);
   return (a.nom||'').toLowerCase().includes(terme)&&
    (filtreHistoriqueAppels==='tous'||
-    (filtreHistoriqueAppels==='manques'&&manque)||
+    (filtreHistoriqueAppels==='manques'&&manque&&direction==='entrant')||
     (filtreHistoriqueAppels==='entrants'&&direction==='entrant')||
     (filtreHistoriqueAppels==='sortants'&&direction==='sortant'));
  });
@@ -1767,7 +1779,7 @@ function afficherHistoriqueAppels(filtre=''){
   contenu+='<h4 class="titre-groupe-appels">'+echapperHTML(g)+'</h4>';
   contenu+=groupes.get(g).map(a=>{
    const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a),direction=directionAppel(a);
-   const manque=statutAppelManque(a),entrant=direction==='entrant';
+   const manque=statutAppelManque(a)&&direction==='entrant',entrant=direction==='entrant';
    const couleur=manque?'manque':(entrant?'entrant':'sortant');
    const type=a.kind==='video'?'Vidéo':'Audio';
    const secondes=Number(a.dureeSeconds??a.duree??0);
@@ -1881,8 +1893,7 @@ async function accepterAppel(){if(window.ivoireCalls?.enabled)await window.ivoir
 async function raccrocher(){
  const duree=window.ivoireCalls?.enabled?await window.ivoireCalls.hangUp():0;
  appelEnCours=false;microCoupe=false;hautParleurOn=true;cameraOn=false;actualiserEtatCommandesAppel();
- historiqueAppels.unshift({nom:nomAppelEnCours||'Contact',kind:typeAppelEnCours,direction:'sortant',type:duree>0?'Reçu':'Manqué',duree:duree||0,heure:heureMaintenant(),timestamp:Date.now()});
- sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);
+ if(!window.ivoireCalls?.enabled){historiqueAppels.unshift({nom:nomAppelEnCours||'Contact',kind:typeAppelEnCours,direction:'sortant',statut:duree>0?'repondu':'sans réponse',type:'Sortant',duree:duree||0,heure:heureMaintenant(),timestamp:Date.now()});sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);}
  afficherHistoriqueAppels();
 }
 function actualiserEtatCommandesAppel(){const m=document.getElementById('btnMicroAppel'),h=document.getElementById('btnHautParleur');if(m){m.innerHTML=microCoupe?'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8M3 3l18 18"/></svg>':'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg>';m.classList.toggle('etat-coupe',microCoupe);m.setAttribute('aria-label',microCoupe?'Activer le micro':'Couper le micro');m.setAttribute('aria-pressed',String(microCoupe));}if(h){h.innerHTML=hautParleurOn?'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg>':'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9l5 6m0-6-5 6"/></svg>';h.classList.toggle('etat-coupe',!hautParleurOn);h.setAttribute('aria-label',hautParleurOn?'Désactiver le haut-parleur':'Activer le haut-parleur');h.setAttribute('aria-pressed',String(hautParleurOn));}}
@@ -2445,7 +2456,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           const cid='cloud-'+r.id;
           const idx=notificationsLocales.findIndex(x=>x.id===cid);
           const item={id:cid,type:r.type||'message',titre:r.title||'Notification',texte:r.body||'',date:r.created_at?new Date(r.created_at).getTime():Date.now(),lue:!!r.read};
-          if(idx>=0){if(notificationsLocales[idx].lue!==item.lue){notificationsLocales[idx].lue=item.lue;changed=true;}}
+          if(idx>=0){const old=notificationsLocales[idx];if(old.lue!==item.lue||old.titre!==item.titre||old.texte!==item.texte||old.date!==item.date){Object.assign(old,item);changed=true;}}
           else{notificationsLocales.unshift(item);changed=true;}
         });
         if(changed){
@@ -3262,7 +3273,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     const logs = await window.ivoireDataSync.listCallLogs(uid);
     if (!Array.isArray(logs)) return [];
     logs.forEach(l => {
-      if (l.callee_id === uid && (l.status === 'missed' || l.status === 'cancelled')) {
+      if (l.callee_id === uid && (l.status === 'missed' || l.status === 'cancelled' || l.status === 'rejected')) {
         const nid = 'missed-log-' + l.id;
         if (!notificationsLocales.some(n => n.id === nid) && !lireIdsNotifsLues().has(nid)) {
           const u = (utilisateurs || []).find(x => x.uid === l.caller_id);
@@ -3282,15 +3293,16 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       const u = (utilisateurs || []).find(x => String(x.uid || x.uidLocal || '') === String(otherId));
       const dt = new Date(l.created_at);
       const status = String(l.status || '').toLowerCase();
-      const manque = ['missed','rejected','cancelled','canceled'].includes(status);
+      const resultatSansReponse = ['missed','rejected','cancelled','canceled','no_answer','no-answer'].includes(status);
+      const manque = entrant && resultatSansReponse;
       return {
         id: l.id,
         nom: u?.nom || 'Contact',
         uid: otherId,
         kind: l.call_type === 'video' ? 'video' : 'audio',
         direction: entrant ? 'entrant' : 'sortant',
-        statut: manque ? 'manque' : 'repondu',
-        type: manque ? 'Manqué' : 'Reçu',
+        statut: status || (manque ? 'manque' : 'repondu'),
+        type: manque ? 'Manqué' : (entrant ? 'Reçu' : 'Sortant'),
         duree: Math.max(0, Number(l.duration_seconds) || 0),
         dureeSeconds: Math.max(0, Number(l.duration_seconds) || 0),
         timestamp: Number.isNaN(dt.getTime()) ? Date.now() : dt.getTime(),

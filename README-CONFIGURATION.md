@@ -29,3 +29,10 @@ La version mise à jour relie les actions des menus à Supabase : modification e
 **Important :** après remplacement des fichiers, ouvre Supabase → SQL Editor et exécute le fichier `supabase-setup.sql` mis à jour. Il ajoute les colonnes `reactions` et `reply_to`, ainsi que les tables personnelles de masquage et de blocage et leurs règles RLS. Le script est prévu pour être relancé sans recréer les tables déjà présentes. Ne supprime pas les tables existantes.
 
 Les actions qui touchent le serveur nécessitent une session connectée et les nouvelles tables SQL. Si une politique RLS bloque une action, l'application affiche désormais l'erreur au lieu de faire croire que l'action a réussi.
+
+## 7. Correctifs de l’historique des appels et des notifications
+Cette version corrige le classement des appels selon leur sens et leur résultat : un appel sortant reste dans **Sortants**, même sans réponse ou s'il est refusé ; un appel entrant refusé ou sans réponse apparaît dans **Manqués**. Les appels terminés avec réponse restent dans **Entrants** ou **Sortants** selon leur sens.
+
+La lecture individuelle et « Tout lire » des notifications est maintenant confirmée par Supabase avant de mettre à jour l'état local. Les identifiants des notifications distantes utilisent le même format dans le chargement initial et l'écoute en temps réel, afin que l'état « lu » reste cohérent après actualisation ou reconnexion.
+
+**Aucune modification de structure SQL n'est nécessaire pour ces correctifs.** Le fichier `supabase-setup.sql` est conservé à l'identique par rapport au ZIP précédent. Si tu l'as déjà exécuté dans ton projet Supabase, ne le réexécute pas pour cette mise à jour.

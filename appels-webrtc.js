@@ -9,6 +9,7 @@
   let incomingListenerUid = null;
   let isCaller = false;
   let currentCalleeId = null;
+  let currentChatId = "";
   let currentCallType = "vocal";
   let timerInterval = null;
   let callSeconds = 0;
@@ -16,6 +17,7 @@
   let muted = false;
   let camOff = false;
   let processedCandidatesCount = 0;
+  const loggedCallIds = new Set();
 
   let ringCtx = null;
   let ringTimer = null;
@@ -191,6 +193,30 @@
     return pc;
   }
 
+  function journaliserAppelTerminal(row) {
+    if (!row?.id || loggedCallIds.has(String(row.id)) || typeof window.ivoireDataSync?.logCall !== "function") return Promise.resolve(false);
+    loggedCallIds.add(String(row.id));
+    const seconds = Math.max(0, Number(row.duration_seconds) || 0);
+    const logStatus = row.status === "rejected" ? "rejected" : (seconds > 0 ? "completed" : "cancelled");
+    return Promise.resolve(window.ivoireDataSync?.logCall?.({
+      callerId: row.caller_id,
+      calleeId: row.callee_id,
+      chatId: row.chat_id || currentChatId || "",
+      callType: row.call_type === "video" ? "video" : "audio",
+      status: logStatus,
+      durationSeconds: seconds
+    })).then(() => {
+      if (typeof window.chargerHistoriqueAppelsCloud === "function") {
+        return window.chargerHistoriqueAppelsCloud();
+      }
+      return true;
+    }).catch((e) => {
+      loggedCallIds.delete(String(row.id));
+      console.warn("[IvoireChat appels] Historique non synchronisé :", e?.message || e);
+      throw e;
+    });
+  }
+
   function subscribeCallUpdates(callId, role) {
     const sb = getSb();
     if (!sb) return;
@@ -203,6 +229,9 @@
         const row = payload.new;
         if (!row) return;
         if (row.status === "ended" || row.status === "rejected") {
+          // Le côté appelant écrit une seule ligne commune aux deux comptes.
+          // Le sens (entrant/sortant) sera ensuite calculé pour chaque utilisateur.
+          if (role === "caller") journaliserAppelTerminal(row).catch(() => {});
           if (row.status === "ended" && role === "callee" && !callAccepted && typeof window.ajouterNotification === "function") {
             const nom = document.getElementById("nomAppel")?.textContent || "Contact";
             window.ajouterNotification("appel", nom, currentCallType === "video" ? "Appel vidéo manqué" : "Appel vocal manqué");
@@ -349,6 +378,7 @@
 
       isCaller = true;
       currentCalleeId = calleeUid;
+      currentChatId = chatId || "";
       currentCallType = type;
       callSeconds = 0;
       callAccepted = false;
@@ -420,9 +450,30 @@
       const sb = getSb();
       const id = activeCallId;
       const dur = callSeconds;
-      const status = !isCaller && !callAccepted ? "rejected" : "ended";
+      const callerSide = isCaller;
       if (sb && id) {
-        await sb.from("call_signals").update({ status, duration_seconds: dur, updated_at: new Date().toISOString() }).eq("id", id);
+        let row = null;
+        try {
+          const result = await sb.from("call_signals").select("*").eq("id", id).single();
+          if (!result.error) row = result.data;
+        } catch (_) {}
+        const finalStatus = !callerSide && !callAccepted ? "rejected" : "ended";
+        if (row?.status !== "rejected") {
+          const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, updated_at: new Date().toISOString() }).eq("id", id);
+          if (error) console.warn("[IvoireChat appels] Fin d’appel non synchronisée :", error.message);
+        }
+        if (callerSide) {
+          const terminalRow = Object.assign({}, row || {}, {
+            id,
+            caller_id: row?.caller_id || getMyUid(),
+            callee_id: row?.callee_id || currentCalleeId,
+            chat_id: row?.chat_id || currentChatId,
+            call_type: row?.call_type || currentCallType,
+            status: row?.status === "rejected" ? "rejected" : "ended",
+            duration_seconds: Number(row?.duration_seconds) > 0 ? row.duration_seconds : dur
+          });
+          try { await journaliserAppelTerminal(terminalRow); } catch (_) {}
+        }
       }
       await cleanupCall();
       return dur;
@@ -468,47 +519,8 @@
   initialiserEcouteAppels();
 })();
 
-// Journalisation automatique des appels dans Supabase call_logs
-(function hookCallLogs() {
-  const origRaccrocher = window.raccrocher;
-  let lastLoggedCallId = "";
-  function enregistrerJournalAppel(status) {
-    try {
-      const uid = typeof window.uidCompteActif === "function" ? window.uidCompteActif() : "";
-      const sync = window.ivoireDataSync;
-      const c = typeof window.mesChats !== "undefined" && typeof window.discussionActive !== "undefined" ? window.mesChats[window.discussionActive] : null;
-      const other = c?.uid || "";
-      if (!uid || !other || !sync?.logCall) return;
-      const key = uid + ":" + other + ":" + Math.floor(Date.now() / 5000);
-      if (key === lastLoggedCallId) return;
-      lastLoggedCallId = key;
-      const dureeEl = document.getElementById("dureeAppel");
-      const txt = dureeEl?.textContent || "00:00";
-      const parts = txt.split(":").map(Number);
-      const secs = parts.length === 2 && !parts.some(isNaN) ? parts[0] * 60 + parts[1] : 0;
-      const isVideo = document.getElementById("ecranAppel")?.classList.contains("appel-video-actif");
-      sync.logCall({ callerId: uid, calleeId: other, chatId: c?.id || "", callType: isVideo ? "video" : "audio", status, durationSeconds: secs }).then(() => {
-        if (typeof window.chargerHistoriqueAppelsCloud === "function") window.chargerHistoriqueAppelsCloud();
-      }).catch(() => {});
-    } catch (_) {}
-  }
-  if (typeof origRaccrocher === "function") {
-    window.raccrocher = function () {
-      const etat = (document.getElementById("texteAppel")?.textContent || "").toLowerCase();
-      const status = etat.includes("cours") || etat.includes("connect") ? "completed" : "cancelled";
-      enregistrerJournalAppel(status);
-      return origRaccrocher.apply(this, arguments);
-    };
-  }
-  const origRefuser = window.refuserAppel;
-  if (typeof origRefuser === "function") {
-    window.refuserAppel = function () {
-      enregistrerJournalAppel("rejected");
-      return origRefuser.apply(this, arguments);
-    };
-  }
-})();
-
+// Les appels individuels sont journalisés une seule fois par le côté appelant,
+// à partir de la ligne call_signals terminale (voir subscribeCallUpdates).
 
 // ===== EXTENSION APPELS DE GROUPE WEBRTC (2 A 4 PARTICIPANTS VIA REALTIME BROADCAST) =====
 (function extendGroupCalls() {
