@@ -23,7 +23,11 @@ async function chargerCreateClient() {
 const createClient = await chargerCreateClient();
 
 const cfg = window.IVOIRECHAT_CONFIG || {};
-const urlValide = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(cfg.SUPABASE_URL || "").trim()) && !String(cfg.SUPABASE_URL).includes("VOTRE-PROJET");
+const hostsAutorises = Array.isArray(cfg.ALLOWED_HOSTS) ? cfg.ALLOWED_HOSTS.map(h => String(h || "").toLowerCase()) : [];
+const hostActuel = String(window.location?.hostname || "").toLowerCase();
+const domaineAutorise = !hostsAutorises.length || !hostActuel || hostsAutorises.includes(hostActuel);
+if (!domaineAutorise) console.warn("[IvoireChat] Domaine non autorisé pour Supabase :", hostActuel);
+const urlValide = domaineAutorise && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(cfg.SUPABASE_URL || "").trim()) && !String(cfg.SUPABASE_URL).includes("VOTRE-PROJET");
 const cleValide = String(cfg.SUPABASE_ANON_KEY || "").length > 20 && !String(cfg.SUPABASE_ANON_KEY).includes("VOTRE_CLE");
 
 let storageOk = true;

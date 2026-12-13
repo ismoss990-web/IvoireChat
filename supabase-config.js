@@ -6,6 +6,9 @@ window.IVOIRECHAT_CONFIG = {
   SUPABASE_URL: "https://ytygsafphvowblfdghch.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_fPBOXd7FzyxkoYFa9CT1IQ_X8P9sY3F",
 
+  // Domaines autorisés à se connecter à ton projet Supabase
+  ALLOWED_HOSTS: ["ismoss990-web.github.io", "localhost", "127.0.0.1"],
+
   // Limite d'utilisateurs au démarrage pour protéger les quotas gratuits
   MAX_USERS: 600,
 

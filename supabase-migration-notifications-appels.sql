@@ -129,3 +129,9 @@ DO $$ BEGIN
   ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+
+-- Durcissement RLS Storage : chaque utilisateur ne peut déposer des fichiers que dans son propre dossier (uid/...)
+drop policy if exists "Upload medias authentifies" on storage.objects;
+create policy "Upload medias authentifies" on storage.objects for insert to authenticated
+  with check (bucket_id = 'ivoirechat-media' and auth.uid()::text = (storage.foldername(name))[1]);

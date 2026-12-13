@@ -565,7 +565,7 @@ on conflict (id) do nothing;
 drop policy if exists "Lecture medias authentifies" on storage.objects;
 create policy "Lecture medias authentifies" on storage.objects for select to authenticated using (bucket_id = 'ivoirechat-media');
 drop policy if exists "Upload medias authentifies" on storage.objects;
-create policy "Upload medias authentifies" on storage.objects for insert to authenticated with check (bucket_id = 'ivoirechat-media');
+create policy "Upload medias authentifies" on storage.objects for insert to authenticated with check (bucket_id = 'ivoirechat-media' and auth.uid()::text = (storage.foldername(name))[1]);
 drop policy if exists "Suppression propres medias" on storage.objects;
 create policy "Suppression propres medias" on storage.objects for delete to authenticated using (bucket_id = 'ivoirechat-media' and auth.uid()::text = (storage.foldername(name))[1]);
 
