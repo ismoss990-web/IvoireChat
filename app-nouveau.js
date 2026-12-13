@@ -340,9 +340,18 @@ function mettreCompteurNotifications(){
  b.textContent=n>99?'99+':String(n);
  b.classList.toggle('cache',n===0);
 }
+async function synchroniserLectureNotification(n){
+ if(!n)return;
+ const uid=uidCompteActif();
+ if(uid&&String(n.id||'').startsWith('cloud-')&&window.ivoireDataSync?.markNotificationRead){
+  try{await window.ivoireDataSync.markNotificationRead(uid,String(n.id).slice(6));}
+  catch(e){console.error('Lecture notification non enregistrée dans Supabase',e);afficherMessageAuth?.('La lecture de cette notification n’a pas pu être enregistrée. Vérifie ta connexion.');}
+ }
+}
 function ouvrirDestinationNotification(n){
  if(!n)return;
  n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();mettreCompteurNotifications();
+ synchroniserLectureNotification(n);
  if((n.type==='message'||n.type==='groupe')&&(n.chatId||n.titre)){
   const idx=mesChats.findIndex(c=>(n.chatId&&c.id===n.chatId)||(c.nom===n.titre));
   if(idx>=0){ouvrirDiscussion(idx);return;}
@@ -389,7 +398,7 @@ function afficherNotifications(){
    contenu.style.cursor='pointer';
    contenu.onclick=()=>ouvrirDestinationNotification(n);
    const li=document.createElement('button');li.textContent=n.lue?'Lue':'Marquer comme lue';li.disabled=!!n.lue;
-   li.onclick=(ev)=>{ev.stopPropagation();n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();afficherNotifications();};
+   li.onclick=async(ev)=>{ev.stopPropagation();n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();afficherNotifications();await synchroniserLectureNotification(n);};
    const sup=document.createElement('button');sup.textContent='Supprimer';
    sup.onclick=(ev)=>{ev.stopPropagation();marquerIdsNotifsLues([n.id]);notificationsLocales=notificationsLocales.filter(x=>x.id!==n.id);sauverNotifications();afficherNotifications();};
    actions.append(li,sup);c.append(ic,contenu,actions);section.appendChild(c);
@@ -398,10 +407,15 @@ function afficherNotifications(){
  });
  mettreCompteurNotifications();
 }
-function toutMarquerNotificationsLues(){
- marquerIdsNotifsLues(notificationsLocales.map(n=>n.id));
+async function toutMarquerNotificationsLues(){
+ const ids=notificationsLocales.map(n=>n.id);
+ marquerIdsNotifsLues(ids);
  notificationsLocales.forEach(n=>n.lue=true);sauverNotifications();afficherNotifications();
- const uid=uidCompteActif();if(uid)window.ivoireDataSync?.markNotificationsRead?.(uid).catch(()=>{});
+ const uid=uidCompteActif();
+ if(uid&&window.ivoireDataSync?.markNotificationsRead){
+  try{await window.ivoireDataSync.markNotificationsRead(uid);}
+  catch(e){console.error('Marquage global des notifications impossible',e);afficherMessageAuth?.('Les notifications sont affichées comme lues, mais Supabase n’a pas confirmé leur enregistrement. Vérifie ta connexion.');}
+ }
 }
 function supprimerToutesNotifications(){
  if(!notificationsLocales.length)return;
@@ -757,7 +771,51 @@ function executerRechercheLieu(val){
 
 // ===== CONTACTS =====
 let contactsTelephone=[];
-try{contactsTelephone=JSON.parse(localStorage.getItem('ivoirechat-contacts-tel')||'[]');if(!Array.isArray(contactsTelephone))contactsTelephone=[];}catch(_){contactsTelephone=[];}
+function cleContactsTelephone(){return 'ivoirechat-contacts-tel:'+(uidCompteActif()||'local');}
+function chargerContactsTelephoneCompte(){
+ try{
+  const key=cleContactsTelephone();
+  const saved=JSON.parse(localStorage.getItem(key)||'null');
+  if(Array.isArray(saved)){contactsTelephone=saved;return contactsTelephone;}
+  const legacy=JSON.parse(localStorage.getItem('ivoirechat-contacts-tel')||'[]');
+  contactsTelephone=Array.isArray(legacy)?legacy:[];
+  if(uidCompteActif()&&contactsTelephone.length)localStorage.setItem(key,JSON.stringify(contactsTelephone));
+ }catch(_){contactsTelephone=[];}
+ return contactsTelephone;
+}
+function sauvegarderContactsTelephone(){
+ try{const value=JSON.stringify(contactsTelephone);localStorage.setItem(cleContactsTelephone(),value);localStorage.setItem('ivoirechat-contacts-tel',value);return true;}catch(e){console.warn('Sauvegarde des contacts du téléphone impossible',e);return false;}
+}
+function cleUniqueContactTelephone(c){
+ const normaliser=v=>String(v||'').replace(/[^0-9+]/g,'');
+ const tels=(c.tel||[]).map(normaliser).filter(Boolean).sort();
+ const emails=(c.email||[]).map(v=>String(v||'').trim().toLowerCase()).filter(Boolean).sort();
+ if(tels.length)return 'tel:'+tels.join('|');
+ if(emails.length)return 'email:'+emails.join('|');
+ return 'name:'+String(c.name||'Contact').trim().toLowerCase();
+}
+function fusionnerContactsTelephone(nouveaux){
+ const normaliserTel=v=>String(v||'').replace(/[^0-9+]/g,'');
+ const normaliserEmail=v=>String(v||'').trim().toLowerCase();
+ const liste=[...(contactsTelephone||[])];
+ (nouveaux||[]).forEach(raw=>{
+  const c={name:String(raw.name||'Contact'),tel:Array.isArray(raw.tel)?raw.tel:[],email:Array.isArray(raw.email)?raw.email:[]};
+  const tels=new Set(c.tel.map(normaliserTel).filter(Boolean));
+  const emails=new Set(c.email.map(normaliserEmail).filter(Boolean));
+  const nom=String(c.name||'').trim().toLowerCase();
+  let previous=liste.find(existing=>{
+   const et=(existing.tel||[]).map(normaliserTel),ee=(existing.email||[]).map(normaliserEmail);
+   return et.some(v=>tels.has(v))||ee.some(v=>emails.has(v))||(!tels.size&&!emails.size&&nom&&String(existing.name||'').trim().toLowerCase()===nom);
+  });
+  if(previous){
+   previous.tel=[...new Set([...(previous.tel||[]),...c.tel])];
+   previous.email=[...new Set([...(previous.email||[]),...c.email])];
+   if(c.name&&c.name!=='Contact')previous.name=c.name;
+  }else liste.push(c);
+ });
+ contactsTelephone=liste;sauvegarderContactsTelephone();return contactsTelephone;
+}
+chargerContactsTelephoneCompte();
 function ouvrirMenuContactsPlus(){fermerMenuPrincipal();fermerMenuNouveauChat();const m=document.getElementById('menuContactsPlus');if(m)m.classList.toggle('cache');}
 function fermerMenuContactsPlus(){document.getElementById('menuContactsPlus')?.classList.add('cache');}
 function extraireCodeInvitation(raw){const txt=String(raw||'').trim();if(!txt)return '';try{if(/^(https?:|ivoirechat:)/i.test(txt)){const u=new URL(txt);const c=u.searchParams.get('invite')||u.searchParams.get('code');if(c)return c.trim().toUpperCase();}}catch(e){}const m=txt.match(/[?&](?:invite|code)=([^&#\s]+)/i);if(m)return decodeURIComponent(m[1]).trim().toUpperCase();const mCode=txt.match(/IVC-[A-Z0-9]{4,}/i);return mCode?mCode[0].toUpperCase():txt.toUpperCase();}
@@ -790,7 +848,7 @@ function fermerMessagesFavoris(){document.getElementById('popupMessagesFavoris')
 function retirerFavoriDepuisListe(ci,msgId){const c=mesChats[ci];const m=(c?.messages||[]).find(x=>x.id===msgId);if(m)m.favori=false;sauvegarderChats();if(discussionActive===ci)afficherMessages();ouvrirMessagesFavoris();}
 function copierIdentifiantProfil(){const val=document.getElementById('inputIdentifiant')?.value||'';if(!val)return;navigator.clipboard?.writeText(val).then(()=>alert('Identifiant copié : '+val)).catch(()=>alert('Ton identifiant : '+val));}
 function afficherListeContacts(){afficherContacts();}
-function afficherContacts(){const el=document.getElementById('listeContacts');if(!el)return;const monId=(localStorage.getItem('ivoirechat-identifiant')||'').toLowerCase(),monEmail=(localStorage.getItem('ivoirechat-email')||'').toLowerCase(),monTel=localStorage.getItem('ivoirechat-tel')||'';const liste=utilisateurs.filter(u=>{const ids=identifiantsPersonne(u);return !(ids.includes(monId)&&monId)&&!(u.email&&u.email.toLowerCase()===monEmail)&&!(u.tel&&u.tel===monTel);});const statut=document.getElementById('statutContacts');if(!liste.length){el.innerHTML='<div class="contacts-vide"><span class="material-icons">people_outline</span><b>Aucun contact pour le moment</b><small>Les contacts IvoireChat disponibles sur cet appareil apparaîtront ici.</small></div>';}else{el.innerHTML=liste.map(u=>{const nom=u.nom||'Contact',idx=utilisateurs.indexOf(u);return `<div class="chat ligne-contact"><button class="avatar-action" onclick="voirPhotoContact(${idx})" aria-label="Voir la photo">${avatarHTML(u,nom)}</button><button class="contact-identite" onclick="voirProfilContact(${idx})"><b>${echapperHTML(nom)}</b><small>${u.pseudo?echapperHTML(u.pseudo)+' • ':''}<span class="statut-${statutCompte(u)}">${echapperHTML(libelleStatut(statutCompte(u)))}</span></small></button><button class="contact-action" onclick="ouvrirDiscussionDepuisContact(${idx})" aria-label="Écrire"><span class="material-icons">chat_bubble_outline</span></button></div>`;}).join('');}const tel=document.getElementById('listeContactsTel');if(tel){tel.innerHTML=contactsTelephone.map((c,i)=>{const compte=trouverCompteParTelephone((c.tel||[])[0]||'');return `<div class="chat ligne-contact">${avatarHTML(compte||{couleur:couleurPour(c.name)},c.name)}<div class="contact-identite"><b>${echapperHTML(c.name)}</b><small>${compte?'Sur IvoireChat':echapperHTML((c.tel||[])[0]||'Non inscrit')}</small></div><button class="contact-action" onclick="agirContactTelephone(${i})"><span class="material-icons">${compte?'chat_bubble_outline':'person_add'}</span></button></div>`;}).join('');}if(statut&&contactsTelephone.length)statut.textContent=contactsTelephone.length+' contact(s) du téléphone sélectionné(s).';}
+function afficherContacts(){chargerContactsTelephoneCompte();const el=document.getElementById('listeContacts');if(!el)return;const monId=(localStorage.getItem('ivoirechat-identifiant')||'').toLowerCase(),monEmail=(localStorage.getItem('ivoirechat-email')||'').toLowerCase(),monTel=localStorage.getItem('ivoirechat-tel')||'';const liste=utilisateurs.filter(u=>{const ids=identifiantsPersonne(u);return !(ids.includes(monId)&&monId)&&!(u.email&&u.email.toLowerCase()===monEmail)&&!(u.tel&&u.tel===monTel);});const statut=document.getElementById('statutContacts');if(!liste.length){el.innerHTML='<div class="contacts-vide"><span class="material-icons">people_outline</span><b>Aucun contact pour le moment</b><small>Les contacts IvoireChat disponibles sur cet appareil apparaîtront ici.</small></div>';}else{el.innerHTML=liste.map(u=>{const nom=u.nom||'Contact',idx=utilisateurs.indexOf(u);return `<div class="chat ligne-contact"><button class="avatar-action" onclick="voirPhotoContact(${idx})" aria-label="Voir la photo">${avatarHTML(u,nom)}</button><button class="contact-identite" onclick="voirProfilContact(${idx})"><b>${echapperHTML(nom)}</b><small>${u.pseudo?echapperHTML(u.pseudo)+' • ':''}<span class="statut-${statutCompte(u)}">${echapperHTML(libelleStatut(statutCompte(u)))}</span></small></button><button class="contact-action" onclick="ouvrirDiscussionDepuisContact(${idx})" aria-label="Écrire"><span class="material-icons">chat_bubble_outline</span></button></div>`;}).join('');}const tel=document.getElementById('listeContactsTel');if(tel){tel.innerHTML=contactsTelephone.map((c,i)=>{const compte=trouverCompteParTelephone((c.tel||[])[0]||'');return `<div class="chat ligne-contact">${avatarHTML(compte||{couleur:couleurPour(c.name)},c.name)}<div class="contact-identite"><b>${echapperHTML(c.name)}</b><small>${compte?'Sur IvoireChat':echapperHTML((c.tel||[])[0]||'Non inscrit')}</small></div><button class="contact-action" onclick="agirContactTelephone(${i})"><span class="material-icons">${compte?'chat_bubble_outline':'person_add'}</span></button></div>`;}).join('');}if(statut&&contactsTelephone.length)statut.textContent=contactsTelephone.length+' contact(s) du téléphone sélectionné(s).';}
 function ouvrirDiscussionDepuisContact(i){const u=utilisateurs[i];if(u)ouvrirDiscussionParNom(u.nom||'Contact',true,u);}
 function voirPhotoContact(i){const u=utilisateurs[i];if(!u)return;const photo=u.photoURL||u.photo;if(photo){const w=window.open('','_blank');if(w){const im=w.document.createElement('img');im.src=photo;im.alt=u.nom||'Photo du contact';im.style.maxWidth='100%';im.style.maxHeight='90vh';w.document.body.appendChild(im);}}else alert('Ce contact n’a pas encore ajouté de photo.');}
 let contactProfilActifIndex=-1;
@@ -809,7 +867,7 @@ function rechercherContacts(txt){rechercherContactsUI(txt);}
 function rechercherContactsUI(txt){const t=(txt||'').toLowerCase(),el=document.getElementById('listeContacts');if(!el)return;const liste=utilisateurs.filter(u=>{const moi=(u.email&&u.email.toLowerCase()===(localStorage.getItem('ivoirechat-email')||'').toLowerCase())||(u.tel&&u.tel===(localStorage.getItem('ivoirechat-tel')||''));return !moi&&[u.nom,u.email,u.tel,u.uidLocal].some(v=>String(v||'').toLowerCase().includes(t));});if(!liste.length){el.innerHTML='<div class="contacts-vide"><b>Aucun contact correspondant</b><small>Essaie avec un autre nom, e-mail ou numéro.</small></div>';return;}el.innerHTML=liste.map(u=>{const nom=u.nom||'Contact',idx=utilisateurs.indexOf(u);return `<div class="chat ligne-contact">${avatarHTML(u,nom)}<button class="contact-identite" onclick="voirProfilContact(${idx})"><b>${echapperHTML(nom)}</b><small>Sur IvoireChat</small></button><button class="contact-action" onclick="ouvrirDiscussionDepuisContact(${idx})"><span class="material-icons">chat_bubble_outline</span></button></div>`;}).join('');}
 async function demanderContacts(){const statut=document.getElementById('statutContacts');if(!window.isSecureContext){if(statut)statut.textContent='Pour protéger tes données, l’accès aux contacts demande une page sécurisée (HTTPS) et un navigateur compatible.';alert('L’accès aux contacts du téléphone nécessite HTTPS et une fonction de sélection compatible.');return;}
  if(!navigator.contacts?.select){if(statut)statut.textContent='Ce navigateur ne propose pas encore le sélecteur de contacts. Les contacts IvoireChat restent consultables.';alert('La sélection des contacts n’est pas prise en charge dans ce navigateur. Cette fonction complète pourra être activée dans une application Android native.');return;}
- try{const result=await navigator.contacts.select(['name','tel'],{multiple:true});contactsTelephone=result.map(c=>({name:(c.name||[])[0]||'Contact',tel:c.tel||[]}));afficherContacts();if(statut)statut.textContent=contactsTelephone.length+' contact(s) sélectionné(s).';}catch(e){if(statut)statut.textContent='Sélection annulée ou accès refusé. Les autres fonctions restent disponibles.';}}
+ try{chargerContactsTelephoneCompte();const result=await navigator.contacts.select(['name','tel'],{multiple:true});fusionnerContactsTelephone((result||[]).map(c=>({name:(c.name||[])[0]||'Contact',tel:c.tel||[],email:c.email||[]})));afficherContacts();if(statut)statut.textContent=contactsTelephone.length+' contact(s) sélectionné(s).';}catch(e){if(statut)statut.textContent='Sélection annulée ou accès refusé. Les autres fonctions restent disponibles.';}}
 // ===== STORIES : EXPERIENCE LOCALE AMELIOREE =====
 let storiesLocales=[];
 let storiesArchiveLocales=[];
@@ -1647,7 +1705,33 @@ function ouvrirGroupe(i){const g=mesGroupes[i];if(!g)return;let idx=mesChats.fin
 function gererGroupe(i){const g=mesGroupes[i];if(!g)return;if(confirm('Supprimer le groupe '+g.nom+' de cet appareil ?')){mesGroupes.splice(i,1);sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);afficherGroupes();}}
 // ===== APPELS =====
 let filtreHistoriqueAppels='tous';
-function filtrerHistoriqueAppels(f){filtreHistoriqueAppels=f||'tous';afficherHistoriqueAppels();}
+let rechercheHistoriqueAppels='';
+function filtrerHistoriqueAppels(f){filtreHistoriqueAppels=f||'tous';afficherHistoriqueAppels(rechercheHistoriqueAppels);}
+function statutAppelManque(a){
+ const valeurs=[a?.statut,a?.status,a?.type].filter(Boolean).map(v=>String(v).toLowerCase());
+ return valeurs.some(v=>['manque','manqué','missed','rejected','refuse','refusé','cancelled','canceled','sans réponse','sans reponse'].includes(v));
+}
+function directionAppel(a){
+ const d=String(a?.direction||'').toLowerCase();
+ if(['entrant','incoming','in'].includes(d))return 'entrant';
+ if(['sortant','outgoing','out'].includes(d))return 'sortant';
+ const uid=typeof uidCompteActif==='function'?uidCompteActif():'';
+ if(uid&&a?.callee_id===uid)return 'entrant';
+ if(uid&&a?.caller_id===uid)return 'sortant';
+ return 'sortant';
+}
+async function actualiserHistoriqueAppels(){
+ const bouton=document.querySelector('.entete-appels .lien-appels');
+ if(bouton){bouton.disabled=true;bouton.textContent='Actualisation…';}
+ try{
+  if(typeof window.chargerHistoriqueAppelsCloud==='function') await window.chargerHistoriqueAppelsCloud({silencieux:true});
+  afficherHistoriqueAppels(rechercheHistoriqueAppels);
+ }catch(e){
+  console.error('[IvoireChat] Actualisation de l’historique impossible :',e);
+  afficherHistoriqueAppels(rechercheHistoriqueAppels);
+  if(typeof afficherMessageAuth==='function') afficherMessageAuth('Impossible d’actualiser les appels depuis Supabase. Vérifie ta connexion.','info');
+ }finally{if(bouton){bouton.disabled=false;bouton.textContent='Actualiser';}}
+}
 function libelleGroupeAppel(ts){
  if(!Number(ts))return 'Date non disponible';
  const d=new Date(Number(ts)),n=new Date();
@@ -1658,9 +1742,10 @@ function libelleGroupeAppel(ts){
 }
 function afficherHistoriqueAppels(filtre=''){
  const l=document.getElementById('listeHistoriqueAppels');if(!l)return;
- const terme=(filtre||'').toLowerCase();
+ rechercheHistoriqueAppels=String(filtre||'');
+ const terme=rechercheHistoriqueAppels.toLowerCase();
  const liste=(historiqueAppels||[]).filter(a=>{
-  const direction=a.direction||'sortant',manque=a.type==='Manqué'||a.type==='manque';
+  const direction=directionAppel(a),manque=statutAppelManque(a);
   return (a.nom||'').toLowerCase().includes(terme)&&
    (filtreHistoriqueAppels==='tous'||
     (filtreHistoriqueAppels==='manques'&&manque)||
@@ -1681,12 +1766,12 @@ function afficherHistoriqueAppels(filtre=''){
  keys.forEach(g=>{
   contenu+='<h4 class="titre-groupe-appels">'+echapperHTML(g)+'</h4>';
   contenu+=groupes.get(g).map(a=>{
-   const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a),direction=a.direction||'sortant';
-   const manque=a.type==='Manqué'||a.type==='manque',entrant=direction==='entrant';
-   const icone=manque?'phone-missed':(entrant?'phone-incoming':'phone-outgoing');
+   const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a),direction=directionAppel(a);
+   const manque=statutAppelManque(a),entrant=direction==='entrant';
    const couleur=manque?'manque':(entrant?'entrant':'sortant');
    const type=a.kind==='video'?'Vidéo':'Audio';
-   const duree=!manque&&Number(a.duree)>0?' · '+String(Math.floor(a.duree/60)).padStart(2,'0')+':'+String(a.duree%60).padStart(2,'0'):'';
+   const secondes=Number(a.dureeSeconds??a.duree??0);
+   const duree=!manque&&Number.isFinite(secondes)&&secondes>0?' · '+String(Math.floor(secondes/60)).padStart(2,'0')+':'+String(secondes%60).padStart(2,'0'):'';
    const sens=manque?(entrant?'Appel entrant manqué':'Appel sortant sans réponse'):(entrant?'Appel entrant reçu':'Appel sortant');
    const date=a.timestamp?new Date(Number(a.timestamp)):null;
    const heure=a.heure||(date?date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Heure non disponible');
@@ -2354,7 +2439,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     }
     if(typeof sync.listenToNotifications==='function'){
       window._ivoireNotifUnsub=sync.listenToNotifications(uid,rows=>{
-        if(!Array.isArray(rows)||!rows.length)return;
+        if(!Array.isArray(rows))return;
         let changed=false;
         rows.forEach(r=>{
           const cid='cloud-'+r.id;
@@ -3171,11 +3256,11 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   };
 
   // Charger notes personnelles, historique d'appels et notifications depuis Supabase
-  window.chargerHistoriqueAppelsCloud = async function () {
+  window.chargerHistoriqueAppelsCloud = async function (options = {}) {
     const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
-    if (!uid || !window.ivoireDataSync?.listCallLogs) return;
+    if (!uid || !window.ivoireDataSync?.listCallLogs) return [];
     const logs = await window.ivoireDataSync.listCallLogs(uid);
-    if (!logs.length) return;
+    if (!Array.isArray(logs)) return [];
     logs.forEach(l => {
       if (l.callee_id === uid && (l.status === 'missed' || l.status === 'cancelled')) {
         const nid = 'missed-log-' + l.id;
@@ -3191,24 +3276,33 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     });
     sauverNotifications();
     mettreCompteurNotifications();
-    window.historiqueAppels = logs.map(l => {
+    const cloudHistory = logs.map(l => {
       const entrant = l.callee_id === uid;
       const otherId = entrant ? l.caller_id : l.callee_id;
-      const u = (utilisateurs || []).find(x => x.uid === otherId);
+      const u = (utilisateurs || []).find(x => String(x.uid || x.uidLocal || '') === String(otherId));
       const dt = new Date(l.created_at);
+      const status = String(l.status || '').toLowerCase();
+      const manque = ['missed','rejected','cancelled','canceled'].includes(status);
       return {
         id: l.id,
         nom: u?.nom || 'Contact',
         uid: otherId,
-        type: l.call_type === 'video' ? 'video' : 'audio',
+        kind: l.call_type === 'video' ? 'video' : 'audio',
         direction: entrant ? 'entrant' : 'sortant',
-        statut: l.status === 'missed' ? 'manque' : (l.status === 'rejected' ? 'refuse' : 'repondu'),
-        duree: l.duration_seconds ? Math.floor(l.duration_seconds / 60) + 'm ' + (l.duration_seconds % 60) + 's' : '',
-        timestamp: dt.getTime(),
-        heure: dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+        statut: manque ? 'manque' : 'repondu',
+        type: manque ? 'Manqué' : 'Reçu',
+        duree: Math.max(0, Number(l.duration_seconds) || 0),
+        dureeSeconds: Math.max(0, Number(l.duration_seconds) || 0),
+        timestamp: Number.isNaN(dt.getTime()) ? Date.now() : dt.getTime(),
+        heure: Number.isNaN(dt.getTime()) ? '' : dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
       };
     });
-    if (typeof afficherHistoriqueAppels === 'function') afficherHistoriqueAppels();
+    // Les lignes cloud remplacent les copies locales du même appel, sans perdre les appels locaux non synchronisés.
+    const idsCloud = new Set(cloudHistory.map(a => String(a.id)));
+    const locaux = (window.historiqueAppels || []).filter(a => !a.id || !idsCloud.has(String(a.id)));
+    window.historiqueAppels = [...cloudHistory, ...locaux].sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+    if (typeof afficherHistoriqueAppels === 'function' && !options.silencieux) afficherHistoriqueAppels();
+    return cloudHistory;
   };
 
   window.synchroniserNotesCloud = async function () {
@@ -3583,20 +3677,21 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       return;
     }
     try {
+      chargerContactsTelephoneCompte();
       const props = ['name', 'tel', 'email'];
       let result;
       try { result = await navigator.contacts.select(props, { multiple: true }); }
       catch (_) { result = await navigator.contacts.select(['name', 'tel'], { multiple: true }); }
-      contactsTelephone = (result || []).map(c => ({
+      fusionnerContactsTelephone((result || []).map(c => ({
         name: (c.name || [])[0] || 'Contact',
         tel: c.tel || [],
         email: c.email || []
-      }));
+      })));
       if (statut) statut.textContent = 'Vérification des comptes IvoireChat en cours…';
       for (const ct of contactsTelephone.slice(0, 25)) {
         await trouverCompteCloudPourContactTel(ct);
       }
-      try{localStorage.setItem('ivoirechat-contacts-tel',JSON.stringify(contactsTelephone));}catch(_){}
+      sauvegarderContactsTelephone();
       if (typeof afficherContacts === 'function') afficherContacts();
       if (statut) statut.textContent = contactsTelephone.length + ' contact(s) importé(s) et vérifié(s) sur IvoireChat.';
     } catch (_) {
@@ -3663,11 +3758,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   // 3. Notifications en ligne (lecture, marquer comme lues, supprimer)
   const origToutMarquer = window.toutMarquerNotificationsLues;
   window.toutMarquerNotificationsLues = function () {
-    if (typeof origToutMarquer === 'function') origToutMarquer.apply(this, arguments);
-    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
-    if (uid && window.ivoireDataSync?.markNotificationsRead) {
-      window.ivoireDataSync.markNotificationsRead(uid).catch(() => {});
-    }
+    return typeof origToutMarquer === 'function' ? origToutMarquer.apply(this, arguments) : undefined;
   };
   const origSupprNotifs = window.supprimerToutesNotifications;
   window.supprimerToutesNotifications = function () {
@@ -3708,13 +3799,14 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       if (!uid || !window.ivoireDataSync?.enabled) return;
       try {
         const remoteNotifs = await window.ivoireDataSync.listNotifications(uid);
-        if (remoteNotifs.length) {
-          window.notificationsLocales = remoteNotifs.map(n => ({
-            id: n.id, type: n.type || 'info', titre: n.title || '', texte: n.body || '',
-            date: new Date(n.created_at).getTime(), lue: !!n.read
-          }));
-          if (typeof mettreCompteurNotifications === 'function') mettreCompteurNotifications();
-        }
+        const localOnlyNotifs = (notificationsLocales || []).filter(n => !String(n.id || '').startsWith('cloud-'));
+        const cloudNotifs = remoteNotifs.map(n => ({
+          id: 'cloud-' + n.id, type: n.type || 'info', titre: n.title || '', texte: n.body || '',
+          date: new Date(n.created_at).getTime(), lue: !!n.read
+        }));
+        notificationsLocales = [...cloudNotifs, ...localOnlyNotifs].sort((a,b)=>(b.date||0)-(a.date||0)).slice(0,100);
+        sauverNotifications();
+        if (typeof mettreCompteurNotifications === 'function') mettreCompteurNotifications();
         const profs = await window.ivoireDataSync.getPublicProfiles([uid]);
         const remotePrefs = profs?.[0]?.privacySettings?.chat_prefs;
         if (remotePrefs && typeof remotePrefs === 'object') {

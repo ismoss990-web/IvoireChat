@@ -873,7 +873,7 @@
     const sb = client();
     if (!sb || !uid) return [];
     const { data, error } = await sb.from("call_logs").select("*").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at", { ascending: false }).limit(50);
-    if (error) return [];
+    if (error) throw error;
     return data || [];
   };
 
@@ -894,8 +894,8 @@
   s.listNotifications = async function (uid) {
     const sb = client();
     if (!sb || !uid) return [];
-    const { data, error } = await sb.from("notifications").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(50);
-    if (error) return [];
+    const { data, error } = await sb.from("notifications").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
     return data || [];
   };
   s.getUnreadCounts = async function (uid, chatIds) {
@@ -936,10 +936,19 @@
       return [];
     }
   };
+  s.markNotificationRead = async function (uid, notificationId) {
+    const sb = client();
+    if (!sb || !uid || !notificationId) return false;
+    const { error } = await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("id", notificationId);
+    if (error) throw error;
+    return true;
+  };
   s.markNotificationsRead = async function (uid) {
     const sb = client();
-    if (!sb || !uid) return;
-    await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false);
+    if (!sb || !uid) return false;
+    const { error } = await sb.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false);
+    if (error) throw error;
+    return true;
   };
   s.createNotification = async function (userId, type, title, body) {
     const sb = client();
