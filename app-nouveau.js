@@ -267,7 +267,7 @@ function aller(page){
  document.body.classList.toggle('en-discussion',page==='discussion');
  document.body.classList.toggle('en-notifications',page==='notifications');
  fermerMenuPrincipal();fermerMenuPlus();showStories=true;showSearch=true;scrolled=false;showFab=true;appliquerScrollUI();
- if(page==='appels')afficherHistoriqueAppels();
+ if(page==='appels'){afficherHistoriqueAppels();if(typeof window.chargerHistoriqueAppelsCloud==='function')window.chargerHistoriqueAppelsCloud().catch(()=>{});}
  if(page==='notifications')afficherNotifications();
  if(page==='profil'){chargerProfil();fermerRubriqueProfil();}
 }
@@ -2478,6 +2478,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           sauverNotifications();
           mettreCompteurNotifications();
           if(document.getElementById('page-notifications')?.classList.contains('actif'))afficherNotifications();
+          if(rows.some(r=>r.type==='appel')&&typeof window.chargerHistoriqueAppelsCloud==='function')window.chargerHistoriqueAppelsCloud().catch(()=>{});
         }
       });
     }
