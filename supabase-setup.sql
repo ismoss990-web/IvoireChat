@@ -115,11 +115,102 @@ create table if not exists public.messages (
   duration_seconds integer default 0,
   read_by uuid[] not null default '{}',
   favorited_by uuid[] not null default '{}',
+  reactions jsonb not null default '{}'::jsonb,
+  reply_to uuid references public.messages(id) on delete set null,
   edited boolean not null default false,
   created_at timestamptz default now()
 );
 
 create index if not exists idx_messages_chat_created on public.messages(chat_id, created_at desc);
+
+-- 5 bis. Masquage personnel des messages et discussions (sans supprimer les données des autres membres).
+create table if not exists public.user_hidden_messages (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  message_id uuid not null references public.messages(id) on delete cascade,
+  chat_id uuid not null references public.chats(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, message_id)
+);
+create index if not exists idx_user_hidden_messages_user_chat on public.user_hidden_messages(user_id, chat_id);
+
+create table if not exists public.user_hidden_chats (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  chat_id uuid not null references public.chats(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, chat_id)
+);
+create index if not exists idx_user_hidden_chats_user on public.user_hidden_chats(user_id);
+
+create table if not exists public.user_blocked_users (
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  blocked_user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (owner_id, blocked_user_id),
+  check (owner_id <> blocked_user_id)
+);
+
+
+
+-- Colonnes utilisées par les réactions et les réponses aux messages (migration sûre).
+alter table public.messages add column if not exists reactions jsonb not null default '{}'::jsonb;
+alter table public.messages add column if not exists reply_to uuid references public.messages(id) on delete set null;
+
+
+
+-- Refuser côté serveur les messages envoyés à un membre qui a bloqué leur auteur.
+create or replace function public.ivoirechat_reject_blocked_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (
+    select 1 from public.chats c
+    join public.user_blocked_users b on b.owner_id = any(c.members)
+    where c.id = new.chat_id
+      and b.blocked_user_id = new.author_id
+      and b.owner_id <> new.author_id
+  ) then
+    raise exception 'Envoi impossible : un participant a bloqué cet expéditeur.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_ivoirechat_reject_blocked_message on public.messages;
+create trigger trg_ivoirechat_reject_blocked_message
+before insert on public.messages
+for each row execute function public.ivoirechat_reject_blocked_message();
+
+-- Seul l'auteur peut modifier le contenu d'un message; les membres gardent la possibilité
+-- de mettre à jour les marqueurs de lecture, favoris et réactions.
+create or replace function public.ivoirechat_guard_message_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  if auth.uid() is distinct from old.author_id and (
+    new.text is distinct from old.text or
+    new.type is distinct from old.type or
+    new.location is distinct from old.location or
+    new.media_url is distinct from old.media_url or
+    new.media_type is distinct from old.media_type or
+    new.media_name is distinct from old.media_name or
+    new.duration_seconds is distinct from old.duration_seconds or
+    new.reply_to is distinct from old.reply_to or
+    new.edited is distinct from old.edited
+  ) then
+    raise exception 'Seul l’auteur peut modifier le contenu de ce message.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_ivoirechat_guard_message_update on public.messages;
+create trigger trg_ivoirechat_guard_message_update
+before update on public.messages
+for each row execute function public.ivoirechat_guard_message_update();
 
 -- 6. Localisation en temps réel
 create table if not exists public.live_locations (
@@ -187,6 +278,9 @@ alter table public.profiles enable row level security;
 alter table public.contacts enable row level security;
 alter table public.chats enable row level security;
 alter table public.messages enable row level security;
+alter table public.user_hidden_messages enable row level security;
+alter table public.user_hidden_chats enable row level security;
+alter table public.user_blocked_users enable row level security;
 alter table public.live_locations enable row level security;
 alter table public.stories enable row level security;
 alter table public.story_comments enable row level security;
@@ -226,6 +320,26 @@ create policy "Mise a jour messages" on public.messages for update to authentica
 drop policy if exists "Suppression propre message" on public.messages;
 create policy "Suppression propre message" on public.messages for delete to authenticated
   using (auth.uid() = author_id);
+
+drop policy if exists "Gestion masquage personnel messages" on public.user_hidden_messages;
+create policy "Gestion masquage personnel messages" on public.user_hidden_messages
+  for all to authenticated using (auth.uid() = user_id) with check (
+    auth.uid() = user_id and exists (
+      select 1 from public.chats c where c.id = chat_id and auth.uid() = any(c.members)
+    )
+  );
+
+drop policy if exists "Gestion masquage personnel discussions" on public.user_hidden_chats;
+create policy "Gestion masquage personnel discussions" on public.user_hidden_chats
+  for all to authenticated using (auth.uid() = user_id) with check (
+    auth.uid() = user_id and exists (
+      select 1 from public.chats c where c.id = chat_id and auth.uid() = any(c.members)
+    )
+  );
+
+drop policy if exists "Gestion blocages personnels" on public.user_blocked_users;
+create policy "Gestion blocages personnels" on public.user_blocked_users
+  for all to authenticated using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 
 drop policy if exists "Acces localisation temps reel membres" on public.live_locations;
 create policy "Acces localisation temps reel membres" on public.live_locations for all to authenticated
@@ -323,6 +437,126 @@ DROP POLICY IF EXISTS "notifications_own" ON public.notifications;
 CREATE POLICY "notifications_own" ON public.notifications
   FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
+-- 13 bis. Notifications sécurisées d'ajout à un groupe et d'appel manqué
+-- Ces événements sont créés côté base pour fonctionner même si le destinataire est hors ligne.
+
+CREATE OR REPLACE FUNCTION public.ivoirechat_notify_group_members()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  member_uid uuid;
+  should_notify boolean;
+  group_label text;
+BEGIN
+  IF NEW.type <> 'group' THEN
+    RETURN NEW;
+  END IF;
+  group_label := COALESCE(NULLIF(BTRIM(NEW.title), ''), 'Groupe');
+
+  FOREACH member_uid IN ARRAY COALESCE(NEW.members, ARRAY[]::uuid[]) LOOP
+    IF TG_OP = 'INSERT' THEN
+      should_notify := TRUE;
+    ELSE
+      should_notify := NOT (member_uid = ANY(COALESCE(OLD.members, ARRAY[]::uuid[])));
+    END IF;
+    IF member_uid IS NOT NULL
+       AND member_uid IS DISTINCT FROM NEW.owner_id
+       AND should_notify THEN
+      INSERT INTO public.notifications (user_id, type, title, body, chat_id, read)
+      VALUES (
+        member_uid,
+        'groupe',
+        'Ajouté à un groupe',
+        'Tu as été ajouté au groupe « ' || LEFT(group_label, 100) || ' ».',
+        NEW.id::text,
+        FALSE
+      );
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ivoirechat_notify_group_insert ON public.chats;
+CREATE TRIGGER trg_ivoirechat_notify_group_insert
+AFTER INSERT ON public.chats
+FOR EACH ROW EXECUTE FUNCTION public.ivoirechat_notify_group_members();
+
+DROP TRIGGER IF EXISTS trg_ivoirechat_notify_group_members_update ON public.chats;
+CREATE TRIGGER trg_ivoirechat_notify_group_members_update
+AFTER UPDATE OF members ON public.chats
+FOR EACH ROW EXECUTE FUNCTION public.ivoirechat_notify_group_members();
+
+CREATE OR REPLACE FUNCTION public.ivoirechat_log_terminal_call()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  caller_label text;
+  call_label text;
+  log_status text;
+BEGIN
+  IF OLD.status IN ('ended', 'rejected') OR NEW.status NOT IN ('ended', 'rejected') THEN
+    RETURN NEW;
+  END IF;
+
+  log_status := CASE
+    WHEN NEW.status = 'rejected' THEN 'rejected'
+    WHEN COALESCE(NEW.duration_seconds, 0) > 0 THEN 'completed'
+    ELSE 'cancelled'
+  END;
+
+  INSERT INTO public.call_logs (
+    caller_id, callee_id, chat_id, call_type, status, duration_seconds, created_at
+  ) VALUES (
+    NEW.caller_id,
+    NEW.callee_id,
+    COALESCE(NEW.chat_id::text, ''),
+    CASE WHEN NEW.call_type = 'video' THEN 'video' ELSE 'audio' END,
+    log_status,
+    GREATEST(COALESCE(NEW.duration_seconds, 0), 0),
+    COALESCE(NEW.updated_at, NOW())
+  );
+
+  -- Notification uniquement pour le destinataire d'un appel entrant manqué ou refusé.
+  -- 'rejected' est posé par le destinataire qui refuse l'appel.
+  -- 'ended' sans réponse et sans durée correspond à un appel resté sans réponse.
+  IF NEW.status = 'rejected'
+     OR (NEW.status = 'ended'
+         AND COALESCE(NEW.duration_seconds, 0) = 0
+         AND NEW.answer IS NULL) THEN
+    SELECT COALESCE(NULLIF(BTRIM(display_name), ''), 'Un contact')
+      INTO caller_label
+      FROM public.profiles
+      WHERE id = NEW.caller_id;
+    caller_label := COALESCE(caller_label, 'Un contact');
+    call_label := CASE WHEN NEW.call_type = 'video' THEN 'Appel vidéo manqué' ELSE 'Appel vocal manqué' END;
+
+    INSERT INTO public.notifications (user_id, type, title, body, chat_id, read)
+    VALUES (
+      NEW.callee_id,
+      'appel',
+      'Appel manqué',
+      caller_label || ' — ' || call_label,
+      COALESCE(NEW.chat_id::text, ''),
+      FALSE
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ivoirechat_log_terminal_call ON public.call_signals;
+CREATE TRIGGER trg_ivoirechat_log_terminal_call
+AFTER UPDATE OF status ON public.call_signals
+FOR EACH ROW EXECUTE FUNCTION public.ivoirechat_log_terminal_call();
+
 -- 14. Bucket Storage pour photos, vocaux, documents et courtes vidéos
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('ivoirechat-media', 'ivoirechat-media', true, 10485760)
@@ -341,3 +575,4 @@ do $$ begin alter publication supabase_realtime add table public.messages; excep
 do $$ begin alter publication supabase_realtime add table public.live_locations; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.call_signals; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.stories; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.notifications; exception when duplicate_object then null; end $$;
