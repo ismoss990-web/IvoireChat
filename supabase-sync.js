@@ -896,6 +896,30 @@
     if (error) throw error;
     return data || [];
   };
+  s.getLastMessageStatuses = async function (uid, chatIds) {
+    const sb = client();
+    const map = {};
+    if (!sb || !uid || !Array.isArray(chatIds) || !chatIds.length) return map;
+    try {
+      const { data, error } = await sb
+        .from("messages")
+        .select("chat_id, author_id, read_by, created_at")
+        .in("chat_id", chatIds)
+        .order("created_at", { ascending: false })
+        .limit(Math.min(chatIds.length * 4, 200));
+      if (error || !Array.isArray(data)) return map;
+      data.forEach((m) => {
+        if (!map[m.chat_id]) {
+          const rb = Array.isArray(m.read_by) ? m.read_by : [];
+          map[m.chat_id] = {
+            authorId: m.author_id || "",
+            readByOthers: rb.some((id) => id && id !== m.author_id)
+          };
+        }
+      });
+    } catch (_) {}
+    return map;
+  };
   s.getUnreadCounts = async function (uid, chatIds) {
     const sb = client();
     const counts = {};
