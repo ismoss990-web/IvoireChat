@@ -2705,7 +2705,18 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           }
           afficherChats();
         });
-        ecouterListeChatsCloud(sync,uid,profileMap);prechargerMessagesRecentsCloud(sync,uid,version).catch(()=>{});
+        ecouterListeChatsCloud(sync,uid,profileMap);
+        if(window._ivoireStoriesUnsub){try{window._ivoireStoriesUnsub();}catch(_){}window._ivoireStoriesUnsub=null;}
+        if(typeof sync.listenToStories==='function'){
+          window._ivoireStoriesUnsub=sync.listenToStories(uid,async remoteStories=>{
+            if(version!==cloudSessionVersion||cloudUid!==uid)return;
+            const missing=[...new Set((remoteStories||[]).map(st=>st.author_id).filter(id=>id&&!profileMap.has(id)))];
+            if(missing.length){try{(await sync.getPublicProfiles(missing)).forEach(p=>profileMap.set(p.uid,p));}catch(_){}}
+            storiesLocales=(remoteStories||[]).map(st=>({id:st.id,auteurUid:st.author_id,auteur:profileMap.get(st.author_id)?.displayName||'Utilisateur',type:st.type||'texte',texte:st.text||'',style:st.style||null,question:st.question||'',options:st.options||null,votes:st.votes||{},mediaUrl:st.media_url||'',caption:st.caption||'',audience:st.audience,createdAt:new Date(st.created_at).getTime(),expireAt:new Date(st.expires_at).getTime(),vues:st.views||[],reactions:st.reactions||{},commentaires:[]}));
+            if(typeof afficherStories==='function')afficherStories();
+          });
+        }
+        prechargerMessagesRecentsCloud(sync,uid,version).catch(()=>{});
         demarrerPresenceCloud(sync,uid).catch(()=>{});
         document.getElementById('ivoireAuthNotice')?.classList.remove('visible');return true;
       }catch(e){cloudNotice('Erreur de chargement Supabase : '+(e?.message||''));return false;}

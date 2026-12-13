@@ -738,6 +738,32 @@
       if (error) throw error;
     },
 
+    listenToStories(viewerUid, onUpdate, onError) {
+      const sb = getClient();
+      if (!viewerUid) return () => {};
+      let timer = null;
+      const refresh = () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          try {
+            const list = await sync.listVisibleStories(viewerUid);
+            onUpdate(list);
+          } catch (e) {
+            onError?.(e);
+          }
+        }, 200);
+      };
+      const ch = sb
+        .channel("stories-live-" + viewerUid + "-" + Math.random().toString(36).slice(2, 7))
+        .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, refresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "story_comments" }, refresh)
+        .subscribe();
+      return () => {
+        clearTimeout(timer);
+        try { sb.removeChannel(ch); } catch (_) {}
+      };
+    },
+
     // ===== PRÉSENCE EN LIGNE (SUPABASE REALTIME PRESENCE - 0 OCTET EN BDD) =====
     async startPresence(uid, visibility = "contacts") {
       const sb = getClient();

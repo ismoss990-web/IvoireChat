@@ -90,11 +90,14 @@
     return window.ivoireSupabase?.auth?.currentUser?.uid || "";
   }
 
+  let iceBroadcastChannel = null;
+  let iceSendQueue = Promise.resolve();
+
   function getIceConfig() {
     const servers = window.IVOIRECHAT_CONFIG?.ICE_SERVERS || [
-      { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }
+      { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
     ];
-    return { iceServers: servers };
+    return { iceServers: servers, iceCandidatePoolSize: 4 };
   }
 
   function uiSetStatus(txt) {
@@ -125,15 +128,26 @@
 
   async function initMedia(type) {
     const constraints = {
-      audio: true,
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: type === "video"
-        ? { width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 24, max: 24 } }
+        ? { facingMode: "user", width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 24, max: 24 } }
         : false
     };
-    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      if (type === "video") {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } else {
+        throw err;
+      }
+    }
     const localVideo = document.getElementById("videoLocalAppel");
     if (localVideo && type === "video") {
+      localVideo.playsInline = true;
+      localVideo.muted = true;
       localVideo.srcObject = localStream;
+      localVideo.play().catch(() => {});
     }
     return localStream;
   }
@@ -161,19 +175,31 @@
       });
       const remoteAudio = document.getElementById("audioDistantAppel");
       if (remoteAudio) remoteAudio.play().catch(() => {});
+      const remoteVideoEl = document.getElementById("videoDistantAppel");
+      if (remoteVideoEl) {
+        remoteVideoEl.playsInline = true;
+        remoteVideoEl.play().catch(() => {});
+      }
       const placeholder = document.querySelector("#ecranAppel .video-placeholder");
       if (placeholder) placeholder.style.display = "none";
     };
 
-    pc.onicecandidate = async (event) => {
-      if (!event.candidate || !callId) return;
+    pc.onicecandidate = (event) => {
+      if (!event.candidate) return;
+      const candJson = event.candidate.toJSON();
+      if (iceBroadcastChannel) {
+        iceBroadcastChannel.send({ type: "broadcast", event: "ice", payload: { role, candidate: candJson } }).catch(() => {});
+      }
+      const targetCallId = callId || activeCallId;
       const sb = getSb();
-      if (!sb) return;
+      if (!sb || !targetCallId) return;
       const col = role === "caller" ? "caller_candidates" : "callee_candidates";
-      const { data } = await sb.from("call_signals").select(col).eq("id", callId).maybeSingle();
-      const arr = Array.isArray(data?.[col]) ? data[col] : [];
-      arr.push(event.candidate.toJSON());
-      await sb.from("call_signals").update({ [col]: arr, updated_at: new Date().toISOString() }).eq("id", callId);
+      iceSendQueue = iceSendQueue.then(async () => {
+        const { data } = await sb.from("call_signals").select(col).eq("id", targetCallId).maybeSingle();
+        const arr = Array.isArray(data?.[col]) ? data[col] : [];
+        arr.push(candJson);
+        await sb.from("call_signals").update({ [col]: arr, updated_at: new Date().toISOString() }).eq("id", targetCallId);
+      }).catch(() => {});
     };
 
     pc.onconnectionstatechange = () => {
@@ -244,7 +270,15 @@
     const sb = getSb();
     if (!sb) return;
     if (activeCallChannel) sb.removeChannel(activeCallChannel);
+    if (iceBroadcastChannel) { try { sb.removeChannel(iceBroadcastChannel); } catch (_) {} iceBroadcastChannel = null; }
     processedCandidatesCount = 0;
+    iceBroadcastChannel = sb
+      .channel("webrtc-ice-" + callId, { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "ice" }, async ({ payload }) => {
+        if (!payload || payload.role === role || !payload.candidate || !pc || !pc.remoteDescription) return;
+        try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (_) {}
+      })
+      .subscribe();
 
     activeCallChannel = sb
       .channel("call-" + callId + "-" + Math.random().toString(36).slice(2, 6))
@@ -290,6 +324,11 @@
       sb.removeChannel(activeCallChannel);
       activeCallChannel = null;
     }
+    if (iceBroadcastChannel && sb) {
+      sb.removeChannel(iceBroadcastChannel);
+      iceBroadcastChannel = null;
+    }
+    iceSendQueue = Promise.resolve();
     if (pc) {
       pc.close();
       pc = null;
@@ -424,6 +463,9 @@
       }, 50000);
 
       await initMedia(type);
+      createPeerConnection("", "caller");
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
       const { data: row, error } = await sb
         .from("call_signals")
         .insert({
@@ -431,7 +473,8 @@
           caller_id: myUid,
           callee_id: calleeUid,
           call_type: type,
-          status: "ringing"
+          status: "ringing",
+          offer: offer
         })
         .select()
         .single();
@@ -441,10 +484,6 @@
       }
 
       activeCallId = row.id;
-      createPeerConnection(activeCallId, "caller");
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await sb.from("call_signals").update({ offer: offer }).eq("id", activeCallId);
       subscribeCallUpdates(activeCallId, "caller");
     },
 
@@ -452,27 +491,43 @@
       stopRingtone();
       const sb = getSb();
       if (!sb || !activeCallId) return;
-      const { data: row } = await sb.from("call_signals").select("*").eq("id", activeCallId).single();
-      if (!row || !row.offer) return;
+      try {
+        let row = null;
+        for (let attempt = 0; attempt < 16; attempt++) {
+          const { data } = await sb.from("call_signals").select("*").eq("id", activeCallId).single();
+          row = data;
+          if (row?.offer) break;
+          if (row && (row.status === "ended" || row.status === "rejected")) return;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+        if (!row || !row.offer) {
+          uiSetStatus("Offre d’appel expirée ou introuvable.");
+          return;
+        }
 
-      callAccepted = true;
-      timerStarted = false;
-      callSeconds = 0;
-      setButtonsState("connected");
-      uiSetStatus("Connexion en cours…");
-      await initMedia(currentCallType);
-      createPeerConnection(activeCallId, "callee");
-      await pc.setRemoteDescription(new RTCSessionDescription(row.offer));
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      await sb.from("call_signals").update({ answer: answer, status: "accepted", updated_at: new Date().toISOString() }).eq("id", activeCallId);
+        callAccepted = true;
+        timerStarted = false;
+        callSeconds = 0;
+        setButtonsState("connected");
+        uiSetStatus("Connexion en cours…");
+        await initMedia(currentCallType);
+        createPeerConnection(activeCallId, "callee");
+        await pc.setRemoteDescription(new RTCSessionDescription(row.offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await sb.from("call_signals").update({ answer: answer, status: "accepted", updated_at: new Date().toISOString() }).eq("id", activeCallId);
 
-      const cands = Array.isArray(row.caller_candidates) ? row.caller_candidates : [];
-      for (const c of cands) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+        const cands = Array.isArray(row.caller_candidates) ? row.caller_candidates : [];
+        for (const c of cands) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+        }
+        processedCandidatesCount = cands.length;
+        subscribeCallUpdates(activeCallId, "callee");
+      } catch (err) {
+        console.error("[IvoireChat appels] Impossible de décrocher :", err);
+        uiSetStatus(err?.message || "Accès micro/caméra refusé.");
+        await cleanupCall(err?.message || "Connexion impossible");
       }
-      processedCandidatesCount = cands.length;
-      subscribeCallUpdates(activeCallId, "callee");
     },
 
     async hangUp() {
