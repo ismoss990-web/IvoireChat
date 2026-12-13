@@ -356,7 +356,15 @@ async function ouvrirDestinationNotification(n){
  if(!n||n._lectureEnCours)return;
  if(!n.lue){n._lectureEnCours=true;const ok=await synchroniserLectureNotification(n);n._lectureEnCours=false;if(!ok)return;n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();mettreCompteurNotifications();afficherNotifications();}
  if((n.type==='message'||n.type==='groupe'||n.type==='group_added')&&(n.chatId||n.titre)){
-  const idx=mesChats.findIndex(c=>(n.chatId&&c.id===n.chatId)||(c.nom===n.titre));
+  let idx=mesChats.findIndex(c=>(n.chatId&&c.id===n.chatId)||(c.nom===n.titre));
+  if(idx<0&&n.chatId&&window.ivoireDataSync?.listMyChats){
+   try{
+    const uid=uidCompteActif();
+    const remotes=uid?await window.ivoireDataSync.listMyChats(uid):[];
+    const match=(remotes||[]).find(r=>r.id===n.chatId);
+    if(match&&typeof chargerChatsCloud==='function'){await chargerChatsCloud();idx=mesChats.findIndex(c=>c.id===n.chatId);}
+   }catch(_){}
+  }
   if(idx>=0){ouvrirDiscussion(idx);return;}
   aller('chats');return;
  }
@@ -599,7 +607,7 @@ function afficherMessages(filtre=''){
     const d=document.createElement('div');
     d.className='msg '+(m.moi?'envoye':'recu');
     d.dataset.messageId=m.id;
-    if(m.replyTo){const original=(c.messages||[]).find(x=>String(x.id)===String(m.replyTo));const quote=document.createElement('div');quote.className='message-reponse-citee';quote.textContent='↪ '+String(original?.texte||'Message précédent').slice(0,100);d.appendChild(quote);}
+    if(m.replyTo){const original=(c.messages||[]).find(x=>String(x.id)===String(m.replyTo));const quote=document.createElement('div');quote.className='message-reponse-citee';quote.textContent='↪ '+String(original?.texte||original?.mediaName||(original?.type==='audio'?'Message vocal':'Message précédent')).slice(0,100);d.appendChild(quote);}
     if(m.storyCard)d.appendChild(creerElementStoryCard(m.storyCard));
     if((m.texte||'').trim()&&(!m.storyCard||!m.storyOnly)){
       const contenu=document.createElement('span');
@@ -1964,7 +1972,7 @@ function fermerRubriqueProfil(){
  const accueil=document.getElementById('profilAccueil');
  if(accueil)accueil.classList.remove('cache');
 }
-function changerMotDePasseLocal(){afficherMessageAuth('La modification du mot de passe nécessite la vérification Firebase sécurisée.');}
+function changerMotDePasseLocal(){afficherMessageAuth('La modification du mot de passe nécessite la vérification Supabase sécurisée.');}
 async function afficherInfosStockage(){try{const total=await actualiserResumeStockage();alert('Données IvoireChat sur cet appareil (stockage local + médias IndexedDB) : environ '+tailleLisible(total)+'.');}catch(e){console.warn('Mesure du stockage impossible',e);alert('Impossible de mesurer tout le stockage sur cet appareil.');}}
 async function viderCache(){
  if(!confirm('Supprimer uniquement les caches temporaires du navigateur ? Les discussions, comptes, réglages et médias enregistrés seront conservés.'))return;
@@ -1977,14 +1985,14 @@ async function exporterSauvegardeLocale(){
  try{const medias=[];for(const meta of mediasLocaux){const rec=await lireFichierLocal(meta.id);if(rec?.blob)medias.push({...meta,dataURL:await blobEnDataURL(rec.blob)});}
  const paquet={application:'IvoireChat',format:'ivoirechat-local-backup',version:2,createdAt:new Date().toISOString(),contenuInclus:['discussions et messages locaux','groupes locaux','notifications locales','métadonnées et fichiers médias présents dans IndexedDB'],limites:['Cette sauvegarde ne contient pas les données hébergées dans Firebase.','Les stories, réglages et données de compte ne sont pas inclus.'],chats:mesChats,groupes:mesGroupes,notifications:notificationsLocales,medias};
  const blob=new Blob([JSON.stringify(paquet)],{type:'application/json'});if(blob.size>150*1024*1024&&!confirm('La sauvegarde dépasse 150 Mo. Le navigateur peut manquer de mémoire. Continuer ?'))return;
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ivoirechat-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);alert(`Sauvegarde exportée (${tailleLisible(blob.size)}). Médias inclus : ${medias.length}/${mediasLocaux.length}. Les données Firebase et les stories ne sont pas incluses.`);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ivoirechat-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);alert(`Sauvegarde exportée (${tailleLisible(blob.size)}). Médias inclus : ${medias.length}/${mediasLocaux.length}. Les données Supabase et les stories ne sont pas incluses.`);
  }catch(e){console.error('Export sauvegarde impossible',e);alert('Impossible de créer la sauvegarde complète. Vérifie l’espace disponible sur ton appareil.');}
 }
 async function importerSauvegardeLocale(event){
  const f=event?.target?.files?.[0];if(!f)return;
  let db=null,localAvant=null;
  try{
-  if(window.ivoireSupabase?.auth?.currentUser)throw new Error('Tu es connecté à Firebase. Cette sauvegarde est locale et ne peut pas remplacer les discussions du cloud. Déconnecte-toi avant de restaurer une sauvegarde locale.');
+  if(window.ivoireSupabase?.auth?.currentUser)throw new Error('Tu es connecté à Supabase. Cette sauvegarde est locale et ne peut pas remplacer les discussions du cloud. Déconnecte-toi avant de restaurer une sauvegarde locale.');
   if(f.size>200*1024*1024)throw new Error('Fichier trop volumineux pour une restauration sûre dans le navigateur (limite : 200 Mo).');
   const contenu=JSON.parse(await f.text());
   if(!contenu||contenu.format!=='ivoirechat-local-backup'||!Array.isArray(contenu.chats)||![1,2].includes(Number(contenu.version)))throw new Error('Fichier non reconnu ou version incompatible.');
@@ -2002,7 +2010,7 @@ async function importerSauvegardeLocale(event){
   });
   const chatsRestaures=contenu.chats;
   const notificationsRestaures=notifications.slice(0,100);
-  if(!confirm(`Restaurer cette sauvegarde locale ?\n\n${chatsRestaures.length} discussion(s), ${groupes.length} groupe(s), ${notificationsRestaures.length} notification(s) et ${mediasRestaures.length} média(s) seront restaurés. Les données Firebase ne sont pas concernées.`))return;
+  if(!confirm(`Restaurer cette sauvegarde locale ?\n\n${chatsRestaures.length} discussion(s), ${groupes.length} groupe(s), ${notificationsRestaures.length} notification(s) et ${mediasRestaures.length} média(s) seront restaurés. Les données Supabase ne sont pas concernées.`))return;
 
   // Préparer les écritures locales avant de toucher à IndexedDB.
   const uid=uidCompteActif();if(!uid)throw new Error('Aucun compte local actif. Connecte-toi à ton compte local avant la restauration.');
@@ -2024,7 +2032,7 @@ async function importerSauvegardeLocale(event){
   db.close();db=null;localAvant=null;
   mesChats=chatsRestaures;mesGroupes=groupes;notificationsLocales=notificationsRestaures;mediasLocaux=mediasMeta;
   normaliserGroupes();afficherChats();afficherGroupes();afficherNotifications();await afficherMedias();await actualiserResumeStockage();
-  alert('Sauvegarde locale restaurée sur cet appareil. Les données Firebase, les stories et les réglages ne sont pas inclus.');
+  alert('Sauvegarde locale restaurée sur cet appareil. Les données Supabase, les stories et les réglages ne sont pas inclus.');
  }catch(e){if(db)try{db.close();}catch(_){}if(localAvant){for(const [k,v] of localAvant){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}}}console.error('Import sauvegarde impossible',e);alert(e.message||'Restauration impossible. Vérifie l’espace disponible sur ton appareil.');}
  finally{if(event?.target)event.target.value='';}
 }
@@ -2416,7 +2424,10 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   let blockedUsersCloudSet=new Set();
   async function chargerMasquagesCloud(sync,uid){
     try{
-      const [msgIds,chatIds,blockedIds]=await Promise.all([sync.listHiddenMessages(uid),sync.listHiddenChats(uid),sync.listBlockedUsers(uid)]);
+      const [rMsgs,rChats,rBlocked]=await Promise.allSettled([sync.listHiddenMessages?.(uid),sync.listHiddenChats?.(uid),sync.listBlockedUsers?.(uid)]);
+      const msgIds=rMsgs.status==='fulfilled'&&Array.isArray(rMsgs.value)?rMsgs.value:[];
+      const chatIds=rChats.status==='fulfilled'&&Array.isArray(rChats.value)?rChats.value:[];
+      const blockedIds=rBlocked.status==='fulfilled'&&Array.isArray(rBlocked.value)?rBlocked.value:[];
       localStorage.setItem('ivoirechat-hidden-msgs-cloud:'+uid,JSON.stringify(msgIds||[]));
       localStorage.setItem('ivoirechat-hidden-chats-cloud:'+uid,JSON.stringify(chatIds||[]));
       hiddenChatsCloudSet=new Set(chatIds||[]);
@@ -3477,12 +3488,6 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     box.querySelectorAll('.msg[data-message-id]').forEach(el => {
       const m = msgMap.get(el.dataset.messageId);
       if (!m) return;
-      if (m.replyTo && !el.querySelector('.citation-reply-msg')) {
-        const cite = document.createElement('div');
-        cite.className = 'citation-reply-msg';
-        cite.innerHTML = '<b>' + echapperHTML(m.replyTo.authorName || 'Message') + '</b><span>' + echapperHTML(m.replyTo.text || '') + '</span>';
-        el.prepend(cite);
-      }
       if (m.reactions && Object.keys(m.reactions).length && !el.querySelector('.barre-reactions-msg')) {
         const bar = document.createElement('div');
         bar.className = 'barre-reactions-msg';

@@ -17,6 +17,9 @@
   let muted = false;
   let camOff = false;
   let processedCandidatesCount = 0;
+  let ringTimeoutId = null;
+  function isUuid(v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || "")); }
+  function clearRingTimeout() { if (ringTimeoutId) { clearTimeout(ringTimeoutId); ringTimeoutId = null; } }
   const loggedCallIds = new Set();
 
   let ringCtx = null;
@@ -222,6 +225,7 @@
           return;
         }
         if (role === "caller" && row.answer && pc && !pc.currentRemoteDescription) {
+          clearRingTimeout();
           stopRingtone();
           await pc.setRemoteDescription(new RTCSessionDescription(row.answer));
         }
@@ -240,6 +244,7 @@
   }
 
   async function cleanupCall(reason = "") {
+    clearRingTimeout();
     stopRingtone();
     clearInterval(timerInterval);
     timerInterval = null;
@@ -372,12 +377,18 @@
       document.getElementById("zoneVideoAppel")?.classList.toggle("cache", type !== "video");
       setButtonsState("outgoing");
       startRingtone("outgoing");
+      clearRingTimeout();
+      ringTimeoutId = setTimeout(() => {
+        if (activeCallId && isCaller && !callAccepted) {
+          callsApi.hangUp().catch(() => {});
+        }
+      }, 50000);
 
       await initMedia(type);
       const { data: row, error } = await sb
         .from("call_signals")
         .insert({
-          chat_id: chatId || null,
+          chat_id: isUuid(chatId) ? chatId : null,
           caller_id: myUid,
           callee_id: calleeUid,
           call_type: type,

@@ -281,6 +281,15 @@
         if (!stopped) onMessages([...cache]);
       };
 
+      const removeMsg = (id) => {
+        if (!id) return;
+        const next = cache.filter((m) => m.id !== id);
+        if (next.length !== cache.length) {
+          cache = next;
+          if (!stopped) onMessages([...cache]);
+        }
+      };
+
       sync.loadMessages(chatId).then((msgs) => {
         if (stopped) return;
         cache = msgs || [];
@@ -335,6 +344,7 @@
         media_type: payload.mediaType || "",
         media_name: payload.mediaName || "",
         duration_seconds: Number(payload.durationSeconds) || 0,
+        reply_to: payload.replyTo || null,
         read_by: [payload.authorUid]
       }).select().single();
       if (error) throw error;
@@ -372,6 +382,12 @@
         .select("id").maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Seul l’auteur peut modifier ce message.");
+      try {
+        const { data: latest } = await sb.from("messages").select("id").eq("chat_id", chatId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (latest?.id === msgId) {
+          await sb.from("chats").update({ last_message: String(newText || "").slice(0, 120), updated_at: new Date().toISOString() }).eq("id", chatId);
+        }
+      } catch (_) {}
     },
 
     async deleteMessage(chatId, msgId) {
@@ -802,31 +818,7 @@
     return reactions;
   };
 
-  // Envoi de message avec reponse citee (reply_to)
-  const origSendMessage = s.sendMessage.bind(s);
-  s.sendMessage = async function (chatId, msg) {
-    if (!msg?.replyTo) return origSendMessage(chatId, msg);
-    const sb = client();
-    if (!sb) return origSendMessage(chatId, msg);
-    const payload = {
-      chat_id: chatId,
-      author_id: msg.authorUid,
-      type: msg.type || "text",
-      text: msg.text || "",
-      location: msg.location || null,
-      media_url: msg.mediaUrl || "",
-      media_type: msg.mediaType || "",
-      media_name: msg.mediaName || "",
-      duration_seconds: Number(msg.durationSeconds) || 0,
-      reply_to: msg.replyTo,
-      read_by: [msg.authorUid]
-    };
-    const { data, error } = await sb.from("messages").insert(payload).select().single();
-    if (error) throw error;
-    const preview = payload.type === "location" ? "📍 Position partagée" : (payload.text || payload.media_name || "Média");
-    await sb.from("chats").update({ last_message: preview, updated_at: new Date().toISOString() }).eq("id", chatId);
-    return data;
-  };
+
 
   // Notes personnelles en ligne
   s.listUserNotes = async function (uid) {

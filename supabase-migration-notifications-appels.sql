@@ -2,6 +2,8 @@
 -- À exécuter UNE SEULE FOIS dans Supabase > SQL Editor > New query.
 -- Migration additive et idempotente : ne supprime aucune donnée et ne recrée pas les tables.
 
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS chat_id TEXT DEFAULT '';
+
 -- 13 bis. Notifications sécurisées d'ajout à un groupe et d'appel manqué
 -- Ces événements sont créés côté base pour fonctionner même si le destinataire est hors ligne.
 

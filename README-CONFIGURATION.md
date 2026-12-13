@@ -36,3 +36,18 @@ Cette version corrige le classement des appels selon leur sens et leur résultat
 La lecture individuelle et « Tout lire » des notifications est maintenant confirmée par Supabase avant de mettre à jour l'état local. Les identifiants des notifications distantes utilisent le même format dans le chargement initial et l'écoute en temps réel, afin que l'état « lu » reste cohérent après actualisation ou reconnexion.
 
 **Aucune modification de structure SQL n'est nécessaire pour ces correctifs.** Le fichier `supabase-setup.sql` est conservé à l'identique par rapport au ZIP précédent. Si tu l'as déjà exécuté dans ton projet Supabase, ne le réexécute pas pour cette mise à jour.
+
+
+## 6. Mise à jour V3 — notifications et historique des appels
+
+Pour un projet Supabase déjà créé et utilisé, **ne relance pas tout `supabase-setup.sql` uniquement pour cette mise à jour**.
+
+1. Ouvre `supabase-migration-notifications-appels.sql`.
+2. Dans Supabase, ouvre **SQL Editor → New query**.
+3. Colle le contenu complet de ce fichier et exécute-le une seule fois.
+4. Cette migration ajoute les notifications d'ajout à un groupe, l'enregistrement serveur des appels terminés et les notifications d'appels entrants manqués. Elle active aussi le temps réel sur la table `notifications`.
+5. Elle est additive : elle ne supprime ni les conversations, ni les messages, ni les profils, ni les notifications existantes.
+
+La table `notifications` existait déjà dans le schéma V3 ; cette mise à jour ajoute les déclencheurs nécessaires. Les messages reçus restent uniquement dans **Discussions** et leurs compteurs de non-lus. Ils ne créent plus d'entrée dans la cloche.
+
+Pour une nouvelle installation, le fichier complet `supabase-setup.sql` contient également ces ajouts.
