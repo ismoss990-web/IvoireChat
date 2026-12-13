@@ -355,7 +355,7 @@ async function synchroniserLectureNotification(n){
 async function ouvrirDestinationNotification(n){
  if(!n||n._lectureEnCours)return;
  if(!n.lue){n._lectureEnCours=true;const ok=await synchroniserLectureNotification(n);n._lectureEnCours=false;if(!ok)return;n.lue=true;marquerIdsNotifsLues([n.id]);sauverNotifications();mettreCompteurNotifications();afficherNotifications();}
- if((n.type==='message'||n.type==='groupe')&&(n.chatId||n.titre)){
+ if((n.type==='message'||n.type==='groupe'||n.type==='group_added')&&(n.chatId||n.titre)){
   const idx=mesChats.findIndex(c=>(n.chatId&&c.id===n.chatId)||(c.nom===n.titre));
   if(idx>=0){ouvrirDiscussion(idx);return;}
   aller('chats');return;
@@ -492,7 +492,7 @@ function majMembreGroupe(input){basculerMembreGroupe(Number(input.value));}
 function actualiserAdminsGroupe(){const el=document.getElementById('listeAdminsGroupe');if(!el)return;const c=document.getElementById('compteurMembresGroupe');if(c)c.textContent=membresSelectionGroupe.length+' membre(s) sélectionné(s)';if(!membresSelectionGroupe.length){el.innerHTML='<small>Sélectionne d’abord les membres du groupe.</small>';return;}el.innerHTML=membresSelectionGroupe.map(i=>{const u=utilisateurs[i];if(!u)return '';return `<label class="admin-option"><input type="checkbox" value="${i}" ${adminsSelectionGroupe.includes(i)?'checked':''} onchange="majAdminGroupe(this)">${avatarHTML(u,u.nom||'Contact')}<span><b>${echapperHTML(u.nom||'Contact')}</b><small>Administrateur supplémentaire</small></span></label>`;}).join('');}
 function majAdminGroupe(input){const i=Number(input.value);if(input.checked){if(!adminsSelectionGroupe.includes(i))adminsSelectionGroupe.push(i);}else adminsSelectionGroupe=adminsSelectionGroupe.filter(x=>x!==i);}
 function fermerCreationGroupe(){document.getElementById('popupCreationGroupe')?.classList.add('cache');}
-function validerCreationGroupe(){const nom=(document.getElementById('nomNouveauGroupe')?.value||'').trim();const description=(document.getElementById('descriptionNouveauGroupe')?.value||'').trim();if(!nom){alert('Donne un nom au groupe.');return;}if(membresSelectionGroupe.length<2){alert('Sélectionne au moins deux membres pour créer ce groupe.');return;}const membres=membresSelectionGroupe.map(i=>utilisateurs[i]).filter(Boolean).map(u=>({uid:String(u.uidLocal||u.uid||''),nom:u.nom||'Contact',email:u.email||'',photoURL:photoUtilisateur(u),role:adminsSelectionGroupe.includes(utilisateurs.indexOf(u))?'admin':'membre'}));const createur={uid:uidCompteActif(),nom:monNom||'Moi',photoURL:lireValeurCompte('ivoirechat-photo',''),role:'owner'};const groupe={id:'grp-'+genererIdentifiantLocal(),ownerUid:uidCompteActif(),nom,description,membres:[createur,...membres],admins:[createur.uid,...adminsSelectionGroupe.map(i=>String(utilisateurs[i]?.uidLocal||utilisateurs[i]?.uid||''))],createurUid:createur.uid,createdAt:Date.now(),couleur:couleurPour(nom),messages:[]};mesGroupes.unshift(groupe);sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);synchroniserGroupesDansChats();sauvegarderChats();afficherChats();afficherGroupes();fermerCreationGroupe();ajouterNotification('groupe','Nouveau groupe','Le groupe '+nom+' a été créé sur cet appareil. Tu es administrateur principal.');}
+function validerCreationGroupe(){const nom=(document.getElementById('nomNouveauGroupe')?.value||'').trim();const description=(document.getElementById('descriptionNouveauGroupe')?.value||'').trim();if(!nom){alert('Donne un nom au groupe.');return;}if(membresSelectionGroupe.length<2){alert('Sélectionne au moins deux membres pour créer ce groupe.');return;}const membres=membresSelectionGroupe.map(i=>utilisateurs[i]).filter(Boolean).map(u=>({uid:String(u.uidLocal||u.uid||''),nom:u.nom||'Contact',email:u.email||'',photoURL:photoUtilisateur(u),role:adminsSelectionGroupe.includes(utilisateurs.indexOf(u))?'admin':'membre'}));const createur={uid:uidCompteActif(),nom:monNom||'Moi',photoURL:lireValeurCompte('ivoirechat-photo',''),role:'owner'};const groupe={id:'grp-'+genererIdentifiantLocal(),ownerUid:uidCompteActif(),nom,description,membres:[createur,...membres],admins:[createur.uid,...adminsSelectionGroupe.map(i=>String(utilisateurs[i]?.uidLocal||utilisateurs[i]?.uid||''))],createurUid:createur.uid,createdAt:Date.now(),couleur:couleurPour(nom),messages:[]};mesGroupes.unshift(groupe);sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);synchroniserGroupesDansChats();sauvegarderChats();afficherChats();afficherGroupes();fermerCreationGroupe();}
 function construireStoryCardData(x){
   return {
     id:x.id||'',
@@ -2433,7 +2433,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     const masquagesPromise=chargerMasquagesCloud(sync,uid).then(()=>{ if(cloudUid===uid) afficherChats(); }).catch(()=>{});
     if(chatListUnsub){try{chatListUnsub();}catch(_){}chatListUnsub=null;}
     if(window._ivoireNotifUnsub){try{window._ivoireNotifUnsub();}catch(_){}window._ivoireNotifUnsub=null;}
-    try{notificationsLocales=lireListeCompte(CLE_NOTIFICATIONS);mettreCompteurNotifications();}catch(_){}
+    try{notificationsLocales=lireListeCompte(CLE_NOTIFICATIONS).filter(n=>!['message','groupe','appel'].includes(String(n.type||'')));sauverNotifications();mettreCompteurNotifications();}catch(_){}
     if(typeof sync.listenAllPresence==='function'){
       if(window._ivoireAllPresenceUnsub){try{window._ivoireAllPresenceUnsub();}catch(_){}window._ivoireAllPresenceUnsub=null;}
       window._ivoireAllPresenceUnsub=sync.listenAllPresence(()=>{
@@ -2453,9 +2453,11 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         if(!Array.isArray(rows))return;
         let changed=false;
         rows.forEach(r=>{
+          const type=String(r.type||'info');
+          if(type==='message'||(type==='groupe'&&!r.chat_id))return;
           const cid='cloud-'+r.id;
           const idx=notificationsLocales.findIndex(x=>x.id===cid);
-          const item={id:cid,type:r.type||'message',titre:r.title||'Notification',texte:r.body||'',date:r.created_at?new Date(r.created_at).getTime():Date.now(),lue:!!r.read};
+          const item={id:cid,type,titre:r.title||'Notification',texte:r.body||'',chatId:r.chat_id||'',date:r.created_at?new Date(r.created_at).getTime():Date.now(),lue:!!r.read};
           if(idx>=0){const old=notificationsLocales[idx];if(old.lue!==item.lue||old.titre!==item.titre||old.texte!==item.texte||old.date!==item.date){Object.assign(old,item);changed=true;}}
           else{notificationsLocales.unshift(item);changed=true;}
         });
@@ -2498,19 +2500,10 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           if(initialChatsLoaded){
             if(converted&&curAt>prevAt&&raw.lastMessageSenderId&&raw.lastMessageSenderId!==uid&&raw.id!==openId&&!converted.silence&&!converted.bloque){
               if(converted){converted.nonLus=(Number(converted.nonLus)||0)+1;}
-              ajouterNotification(raw.isGroup?'groupe':'message',converted?.nom||'Nouveau message',raw.lastMessage||'Nouveau message reçu',{chatId:raw.id});
-              if(document.getElementById('page-notifications')?.classList.contains('actif'))afficherNotifications();
             }
           }else{
             if(converted&&curAt>lastOpened&&raw.lastMessageSenderId&&raw.lastMessageSenderId!==uid&&raw.id!==openId&&!converted.silence&&!converted.bloque){
               if(converted){converted.nonLus=Math.max(1,Number(converted.nonLus)||0);}
-              const nid='offline-msg-'+raw.id+'-'+curAt;
-              if(!notificationsLocales.some(n=>n.id===nid)&&!lireIdsNotifsLues().has(nid)){
-                ajouterNotification(raw.isGroup?'groupe':'message',converted?.nom||'Nouveau message',raw.lastMessage||'Message non lu');
-                if(notificationsLocales[0])notificationsLocales[0].id=nid;
-                sauverNotifications();
-                mettreCompteurNotifications();
-              }
             }
           }
           if(converted&&raw.id===openId){converted.nonLus=0;}
@@ -2635,32 +2628,8 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         if(typeof sync.getUnreadCounts==='function'&&mesChats.length){
           const counts=await sync.getUnreadCounts(uid,mesChats.map(x=>x.id).filter(Boolean));
           mesChats.forEach(c=>{
-            if(counts[c.id]>0){
-              c.nonLus=counts[c.id];
-              const nid='unread-chat-'+c.id+'-'+c.updatedAt;
-              if(!notificationsLocales.some(n=>n.id===nid)){
-                ajouterNotification(c.estGroupe?'groupe':'message',c.nom||'Nouveau message',counts[c.id]+' nouveau(x) message(s)',{id:nid,chatId:c.id,count:counts[c.id]});
-                if(notificationsLocales[0])notificationsLocales[0].id=nid;
-              }
-            }
+            c.nonLus = Number(counts[c.id]) || 0;
           });
-          sauverNotifications();mettreCompteurNotifications();
-        }
-        if(typeof sync.listMissedCallSignals==='function'){
-          const missed=await sync.listMissedCallSignals(uid);
-          missed.forEach(mc=>{
-            const nid='missed-sig-'+mc.id;
-            if(!notificationsLocales.some(n=>n.id===nid)){
-              const caller=profileMap.get(mc.caller_id)?.displayName||'Contact';
-              ajouterNotification('appel',caller,mc.call_type==='video'?'Appel vidéo manqué':'Appel vocal manqué');
-              if(notificationsLocales[0]){
-                notificationsLocales[0].id=nid;
-                notificationsLocales[0].date=mc.created_at?new Date(mc.created_at).getTime():Date.now();
-              }
-            }
-          });
-          notificationsLocales.sort((a,b)=>(b.date||0)-(a.date||0));
-          sauverNotifications();mettreCompteurNotifications();
         }
         mesGroupes=mesChats.filter(c=>c.estGroupe).map(c=>({id:c.id,nom:c.nom,membres:(c.members||[]).map(memberUid=>({uid:memberUid,nom:profileMap.get(memberUid)?.displayName||'Utilisateur'})),admins:c.admins||[],createurUid:c.groupOwnerUid||'',ownerUid:c.groupOwnerUid||'',messages:[]}));
         try{
@@ -3272,21 +3241,6 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     if (!uid || !window.ivoireDataSync?.listCallLogs) return [];
     const logs = await window.ivoireDataSync.listCallLogs(uid);
     if (!Array.isArray(logs)) return [];
-    logs.forEach(l => {
-      if (l.callee_id === uid && (l.status === 'missed' || l.status === 'cancelled' || l.status === 'rejected')) {
-        const nid = 'missed-log-' + l.id;
-        if (!notificationsLocales.some(n => n.id === nid) && !lireIdsNotifsLues().has(nid)) {
-          const u = (utilisateurs || []).find(x => x.uid === l.caller_id);
-          ajouterNotification('appel', u?.nom || 'Contact', l.call_type === 'video' ? 'Appel vidéo manqué' : 'Appel vocal manqué');
-          if (notificationsLocales[0]) {
-            notificationsLocales[0].id = nid;
-            notificationsLocales[0].date = new Date(l.created_at).getTime();
-          }
-        }
-      }
-    });
-    sauverNotifications();
-    mettreCompteurNotifications();
     const cloudHistory = logs.map(l => {
       const entrant = l.callee_id === uid;
       const otherId = entrant ? l.caller_id : l.callee_id;
@@ -3811,9 +3765,9 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       if (!uid || !window.ivoireDataSync?.enabled) return;
       try {
         const remoteNotifs = await window.ivoireDataSync.listNotifications(uid);
-        const localOnlyNotifs = (notificationsLocales || []).filter(n => !String(n.id || '').startsWith('cloud-'));
-        const cloudNotifs = remoteNotifs.map(n => ({
-          id: 'cloud-' + n.id, type: n.type || 'info', titre: n.title || '', texte: n.body || '',
+        const localOnlyNotifs = (notificationsLocales || []).filter(n => !String(n.id || '').startsWith('cloud-') && !['message','groupe','appel'].includes(String(n.type||'')) && !/^(missed-log-|missed-sig-)/.test(String(n.id||'')));
+        const cloudNotifs = remoteNotifs.filter(n => n.type !== 'message' && !(n.type === 'groupe' && !n.chat_id)).map(n => ({
+          id: 'cloud-' + n.id, type: n.type || 'info', titre: n.title || '', texte: n.body || '', chatId: n.chat_id || '',
           date: new Date(n.created_at).getTime(), lue: !!n.read
         }));
         notificationsLocales = [...cloudNotifs, ...localOnlyNotifs].sort((a,b)=>(b.date||0)-(a.date||0)).slice(0,100);

@@ -193,27 +193,13 @@
     return pc;
   }
 
+  // L'historique et la notification d'appel manqué sont créés une seule fois
+  // par le trigger PostgreSQL lors du passage de call_signals à un état terminal.
   function journaliserAppelTerminal(row) {
-    if (!row?.id || loggedCallIds.has(String(row.id)) || typeof window.ivoireDataSync?.logCall !== "function") return Promise.resolve(false);
-    loggedCallIds.add(String(row.id));
-    const seconds = Math.max(0, Number(row.duration_seconds) || 0);
-    const logStatus = row.status === "rejected" ? "rejected" : (seconds > 0 ? "completed" : "cancelled");
-    return Promise.resolve(window.ivoireDataSync?.logCall?.({
-      callerId: row.caller_id,
-      calleeId: row.callee_id,
-      chatId: row.chat_id || currentChatId || "",
-      callType: row.call_type === "video" ? "video" : "audio",
-      status: logStatus,
-      durationSeconds: seconds
-    })).then(() => {
-      if (typeof window.chargerHistoriqueAppelsCloud === "function") {
-        return window.chargerHistoriqueAppelsCloud();
-      }
-      return true;
-    }).catch((e) => {
-      loggedCallIds.delete(String(row.id));
-      console.warn("[IvoireChat appels] Historique non synchronisé :", e?.message || e);
-      throw e;
+    if (!row?.id || typeof window.chargerHistoriqueAppelsCloud !== "function") return Promise.resolve(false);
+    return Promise.resolve(window.chargerHistoriqueAppelsCloud({ silencieux: true })).catch((e) => {
+      console.warn("[IvoireChat appels] Actualisation de l’historique impossible :", e?.message || e);
+      return false;
     });
   }
 
@@ -232,11 +218,6 @@
           // Le côté appelant écrit une seule ligne commune aux deux comptes.
           // Le sens (entrant/sortant) sera ensuite calculé pour chaque utilisateur.
           if (role === "caller") journaliserAppelTerminal(row).catch(() => {});
-          if (row.status === "ended" && role === "callee" && !callAccepted && typeof window.ajouterNotification === "function") {
-            const nom = document.getElementById("nomAppel")?.textContent || "Contact";
-            window.ajouterNotification("appel", nom, currentCallType === "video" ? "Appel vidéo manqué" : "Appel vocal manqué");
-            window.afficherNotifications?.();
-          }
           cleanupCall(row.status === "rejected" ? "Appel refusé" : "Appel terminé");
           return;
         }
@@ -321,10 +302,6 @@
     document.getElementById("zoneVideoAppel")?.classList.toggle("cache", currentCallType !== "video");
     setButtonsState("incoming");
     startRingtone("incoming", callerName);
-    if (typeof window.ajouterNotification === "function") {
-      window.ajouterNotification("appel", callerName, currentCallType === "video" ? "Appel vidéo entrant" : "Appel vocal entrant");
-      window.afficherNotifications?.();
-    }
   }
 
   const callsApi = {
@@ -462,18 +439,9 @@
           const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, updated_at: new Date().toISOString() }).eq("id", id);
           if (error) console.warn("[IvoireChat appels] Fin d’appel non synchronisée :", error.message);
         }
-        if (callerSide) {
-          const terminalRow = Object.assign({}, row || {}, {
-            id,
-            caller_id: row?.caller_id || getMyUid(),
-            callee_id: row?.callee_id || currentCalleeId,
-            chat_id: row?.chat_id || currentChatId,
-            call_type: row?.call_type || currentCallType,
-            status: row?.status === "rejected" ? "rejected" : "ended",
-            duration_seconds: Number(row?.duration_seconds) > 0 ? row.duration_seconds : dur
-          });
-          try { await journaliserAppelTerminal(terminalRow); } catch (_) {}
-        }
+        if (id && typeof window.chargerHistoriqueAppelsCloud === "function") {
+        try { await window.chargerHistoriqueAppelsCloud({ silencieux: true }); } catch (_) {}
+      }
       }
       await cleanupCall();
       return dur;
@@ -789,10 +757,6 @@
         if (st) st.textContent = payload.callType === "video" ? "Appel vidéo de groupe entrant…" : "Appel vocal de groupe entrant…";
         api._setButtonsState?.("incoming");
         api._startRing?.("incoming", payload.hostName || "Groupe");
-        if (typeof window.ajouterNotification === "function") {
-          window.ajouterNotification("appel", `${payload.hostName || "Contact"} (Groupe)`, payload.callType === "video" ? "Appel vidéo de groupe entrant" : "Appel vocal de groupe entrant");
-          window.afficherNotifications?.();
-        }
         document.getElementById("btnCameraAppel")?.classList.toggle("cache", payload.callType !== "video");
         document.getElementById("zoneVideoAppel")?.classList.toggle("cache", payload.callType !== "video");
       })
