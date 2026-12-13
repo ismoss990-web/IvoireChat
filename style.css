@@ -1706,8 +1706,8 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
 
 
 /* États des coches de message : envoyé (✓), reçu (✓✓ gris), lu (✓✓ bleu) */
-.etat-message{display:inline-block;font-weight:700;letter-spacing:-1px;margin-right:3px;transition:color .2s ease}
-.chat .etat-message.etat-envoye,.chat .etat-message.etat-recu{color:#8696a0}
-.chat .etat-message.etat-lu{color:#0ea5e9}
-.msg.envoye .etat-message.etat-envoye,.msg.envoye .etat-message.etat-recu{color:rgba(255,255,255,.86)}
-.msg.envoye .etat-message.etat-lu{color:#53bdeb;text-shadow:0 0 1px rgba(0,0,0,.25)}
+#app .etat-message{display:inline-block;font-weight:700;letter-spacing:-1px;margin-right:3px;transition:color .2s ease}
+#app .chat .etat-message.etat-envoye,#app .chat .etat-message.etat-recu{color:#8696a0}
+#app .chat .etat-message.etat-lu{color:#0ea5e9}
+#app .msg.envoye .etat-message.etat-envoye,#app .msg.envoye .etat-message.etat-recu{color:rgba(255,255,255,.86)}
+#app .msg.envoye .etat-message.etat-lu{color:#53bdeb;text-shadow:0 0 1px rgba(0,0,0,.25)}
