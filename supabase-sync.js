@@ -161,18 +161,24 @@
 
     listenToUserChats(uid, onUpdate, onError) {
       const sb = getClient();
-      const channel = sb
-        .channel("user-chats-" + uid + "-" + Math.random().toString(36).slice(2, 7))
-        .on("postgres_changes", { event: "*", schema: "public", table: "chats" }, async () => {
+      let timer = null;
+      const trigger = () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
           try {
             const list = await sync.listMyChats(uid);
             onUpdate(list);
           } catch (e) {
             onError?.(e);
           }
-        })
+        }, 180);
+      };
+      const channel = sb
+        .channel("user-chats-" + uid + "-" + Math.random().toString(36).slice(2, 7))
+        .on("postgres_changes", { event: "*", schema: "public", table: "chats" }, trigger)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, trigger)
         .subscribe();
-      return () => sb.removeChannel(channel);
+      return () => { clearTimeout(timer); sb.removeChannel(channel); };
     },
 
     async createOrGetPrivateChat(uid, otherUid) {
@@ -321,6 +327,21 @@
         .on("broadcast", { event: "msg-delete" }, ({ payload }) => {
           if (payload?.id) removeMsg(payload.id);
         })
+        .on("broadcast", { event: "read-receipt" }, ({ payload }) => {
+          if (!payload?.readerUid || !Array.isArray(payload?.msgIds)) return;
+          let changed = false;
+          payload.msgIds.forEach((id) => {
+            const m = cache.find((x) => x.id === id);
+            if (m) {
+              const rb = Array.isArray(m.read_by) ? m.read_by : [];
+              if (!rb.includes(payload.readerUid)) {
+                m.read_by = [...rb, payload.readerUid];
+                changed = true;
+              }
+            }
+          });
+          if (changed && !stopped) onMessages([...cache]);
+        })
         .subscribe();
 
       return () => {
@@ -415,11 +436,21 @@
       if (!msgIds?.length || !readerUid) return;
       const sb = getClient();
       const { data } = await sb.from("messages").select("id,read_by").in("id", msgIds);
+      const updatedIds = [];
       for (const m of data || []) {
         const current = Array.isArray(m.read_by) ? m.read_by : [];
         if (!current.includes(readerUid)) {
           await sb.from("messages").update({ read_by: [...current, readerUid] }).eq("id", m.id);
+          updatedIds.push(m.id);
         }
+      }
+      if (updatedIds.length && chatId) {
+        try {
+          const ch = sb.channel("fast-chat-" + chatId);
+          await ch.subscribe();
+          await ch.send({ type: "broadcast", event: "read-receipt", payload: { chatId, msgIds: updatedIds, readerUid } });
+          setTimeout(() => { try { sb.removeChannel(ch); } catch (_) {} }, 1000);
+        } catch (_) {}
       }
     },
 

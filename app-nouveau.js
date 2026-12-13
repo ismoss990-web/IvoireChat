@@ -267,6 +267,7 @@ function aller(page){
  document.body.classList.toggle('en-discussion',page==='discussion');
  document.body.classList.toggle('en-notifications',page==='notifications');
  fermerMenuPrincipal();fermerMenuPlus();showStories=true;showSearch=true;scrolled=false;showFab=true;appliquerScrollUI();
+ if(page==='chats'&&typeof window.rafraichirStatutsChatsCloud==='function'){window.rafraichirStatutsChatsCloud();}
  if(page==='appels'){afficherHistoriqueAppels();if(typeof window.chargerHistoriqueAppelsCloud==='function')window.chargerHistoriqueAppelsCloud().catch(()=>{});}
  if(page==='notifications')afficherNotifications();
  if(page==='profil'){chargerProfil();fermerRubriqueProfil();}
@@ -2408,6 +2409,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       sauverCacheMessagesCloud(chat.id,chat.messages);
       const last=chat.messages[chat.messages.length-1];
       if(last){chat.dernier=last.type==='location'?'📍 Position partagée':(last.texte||last.mediaName||'Média');chat.dernierType=last.type;chat.dernierMoi=last.moi;chat.dernierLu=!!last.lu;chat.updatedAt=last.timestamp;}
+      if(typeof afficherChats==='function')afficherChats();
       mesChats.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       const activeIndex=mesChats.findIndex(c=>c.id===chat.id);
       if(activeIndex>=0)discussionActive=activeIndex;
@@ -2524,7 +2526,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         const next=(docs||[]).filter(raw=>!hiddenSet.has(raw.id)).map(raw=>{
           const old=mesChats.find(c=>c.id===raw.id),converted=cloudChatFromDoc(raw,profileMap);
           if(converted.uid)converted.bloque=blockedUsersCloudSet.has(converted.uid);
-          if(old){const messages=old.messages||[];Object.assign(old,converted,{messages});return old;}
+          if(old){const messages=old.messages||[],dernierMoi=!!old.dernierMoi,dernierLu=!!old.dernierLu;Object.assign(old,converted,{messages,dernierMoi,dernierLu});return old;}
           return converted;
         });
         next.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -2560,6 +2562,14 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         discussionActive=activeId?mesChats.findIndex(c=>c.id===activeId):-1;
         mesGroupes=mesChats.filter(c=>c.estGroupe).map(c=>({id:c.id,nom:c.nom,membres:(c.members||[]).map(memberUid=>({uid:memberUid,nom:profileMap.get(memberUid)?.displayName||'Utilisateur'})),admins:c.admins||[],createurUid:c.groupOwnerUid||'',ownerUid:c.groupOwnerUid||'',messages:[]}));
         afficherChats();afficherGroupes();
+        if(typeof sync.getLastMessageStatuses==='function'&&mesChats.length){
+          sync.getLastMessageStatuses(uid,mesChats.map(x=>x.id).filter(Boolean)).then(statuses=>{
+            if(version!==chatListVersion)return;
+            let changedStatus=false;
+            mesChats.forEach(c=>{const st=statuses[c.id];if(st){const dm=(st.authorId===uid),dl=!!st.readByOthers;if(c.dernierMoi!==dm||c.dernierLu!==dl){c.dernierMoi=dm;c.dernierLu=dl;changedStatus=true;}}});
+            if(changedStatus)afficherChats();
+          }).catch(()=>{});
+        }
       })().catch(()=>{});
     },err=>cloudNotice('Mise à jour des discussions impossible : '+(err?.message||'erreur Supabase')));
   }
@@ -2646,6 +2656,15 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     });
   });
 
+  window.rafraichirStatutsChatsCloud=async function(){
+    if(!cloudUid||!window.ivoireDataSync?.getLastMessageStatuses||!mesChats.length)return;
+    try{
+      const statuses=await window.ivoireDataSync.getLastMessageStatuses(cloudUid,mesChats.map(x=>x.id).filter(Boolean));
+      let changed=false;
+      mesChats.forEach(c=>{const st=statuses[c.id];if(st){const dm=(st.authorId===cloudUid),dl=!!st.readByOthers;if(c.dernierMoi!==dm||c.dernierLu!==dl){c.dernierMoi=dm;c.dernierLu=dl;changed=true;}}});
+      if(changed&&typeof afficherChats==='function')afficherChats();
+    }catch(_){}
+  };
   function chargerDonneesCloud(uid){
     uid=String(uid||'').trim();if(!uid)return Promise.resolve(false);
     if(cloudLoadPromise&&cloudLoadUid===uid)return cloudLoadPromise;
