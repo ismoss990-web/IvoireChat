@@ -1769,7 +1769,7 @@ function afficherHistoriqueAppels(filtre=''){
   return (a.nom||'').toLowerCase().includes(terme)&&
    (filtreHistoriqueAppels==='tous'||
     (filtreHistoriqueAppels==='manques'&&manque&&direction==='entrant')||
-    (filtreHistoriqueAppels==='entrants'&&direction==='entrant')||
+    (filtreHistoriqueAppels==='entrants'&&direction==='entrant'&&!manque)||
     (filtreHistoriqueAppels==='sortants'&&direction==='sortant'));
  });
  const filtres='<div class="filtres-historique-appels">'+

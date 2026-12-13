@@ -14,6 +14,7 @@
   let timerInterval = null;
   let callSeconds = 0;
   let callAccepted = false;
+  let timerStarted = false;
   let muted = false;
   let camOff = false;
   let processedCandidatesCount = 0;
@@ -180,8 +181,9 @@
       if (pc.connectionState === "connected") {
         stopRingtone();
         uiSetStatus("En communication");
-        if (!callAccepted) {
-          callAccepted = true;
+        callAccepted = true;
+        if (!timerStarted) {
+          timerStarted = true;
           clearInterval(timerInterval);
           timerInterval = setInterval(() => {
             callSeconds++;
@@ -303,6 +305,7 @@
     remoteStream = null;
     activeCallId = null;
     callAccepted = false;
+    timerStarted = false;
     muted = false;
     camOff = false;
     setButtonsState("idle");
@@ -399,6 +402,7 @@
       currentCallType = type;
       callSeconds = 0;
       callAccepted = false;
+      timerStarted = false;
 
       const ecr = document.getElementById("ecranAppel");
       if (ecr) {
@@ -451,6 +455,8 @@
       const { data: row } = await sb.from("call_signals").select("*").eq("id", activeCallId).single();
       if (!row || !row.offer) return;
 
+      callAccepted = true;
+      timerStarted = false;
       callSeconds = 0;
       setButtonsState("connected");
       uiSetStatus("Connexion en cours…");
