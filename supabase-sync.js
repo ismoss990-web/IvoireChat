@@ -334,7 +334,7 @@
       const sb = getClient();
       const maxLen = cfgQuotas().MAX_LONGUEUR_MESSAGE || 2000;
       const text = String(payload.text || "").slice(0, maxLen);
-      const { data: inserted, error } = await sb.from("messages").insert({
+      const rowToInsert = {
         chat_id: chatId,
         author_id: payload.authorUid,
         type: payload.type || "text",
@@ -344,9 +344,14 @@
         media_type: payload.mediaType || "",
         media_name: payload.mediaName || "",
         duration_seconds: Number(payload.durationSeconds) || 0,
-        reply_to: payload.replyTo || null,
         read_by: [payload.authorUid]
-      }).select().single();
+      };
+      if (payload.replyTo) rowToInsert.reply_to = payload.replyTo;
+      let { data: inserted, error } = await sb.from("messages").insert(rowToInsert).select().single();
+      if (error && rowToInsert.reply_to && /reply_to/i.test(error.message || "")) {
+        delete rowToInsert.reply_to;
+        ({ data: inserted, error } = await sb.from("messages").insert(rowToInsert).select().single());
+      }
       if (error) throw error;
 
       // Diffusion instantanée (<100 ms) sans attendre le délai Postgres WAL

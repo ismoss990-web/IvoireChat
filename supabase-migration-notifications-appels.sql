@@ -3,6 +3,7 @@
 -- Migration additive et idempotente : ne supprime aucune donnée et ne recrée pas les tables.
 
 ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS chat_id TEXT DEFAULT '';
+ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS reply_to uuid REFERENCES public.messages(id) ON DELETE SET NULL;
 
 -- 13 bis. Notifications sécurisées d'ajout à un groupe et d'appel manqué
 -- Ces événements sont créés côté base pour fonctionner même si le destinataire est hors ligne.

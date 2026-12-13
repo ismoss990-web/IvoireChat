@@ -198,12 +198,44 @@
 
   // L'historique et la notification d'appel manqué sont créés une seule fois
   // par le trigger PostgreSQL lors du passage de call_signals à un état terminal.
-  function journaliserAppelTerminal(row) {
-    if (!row?.id || typeof window.chargerHistoriqueAppelsCloud !== "function") return Promise.resolve(false);
-    return Promise.resolve(window.chargerHistoriqueAppelsCloud({ silencieux: true })).catch((e) => {
-      console.warn("[IvoireChat appels] Actualisation de l’historique impossible :", e?.message || e);
-      return false;
-    });
+  async function journaliserAppelTerminal(row) {
+    if (!row?.id || loggedCallIds.has(row.id)) return false;
+    loggedCallIds.add(row.id);
+    const otherId = row.caller_id === getMyUid() ? row.callee_id : row.caller_id;
+    const beforeRecent = (Array.isArray(window.historiqueAppels) ? window.historiqueAppels : [])
+      .filter((a) => a.uid === otherId && Math.abs(Date.now() - (Number(a.timestamp) || 0)) < 15000).length;
+    if (typeof window.chargerHistoriqueAppelsCloud === "function") {
+      try {
+        await new Promise((r) => setTimeout(r, 300));
+        const list = await window.chargerHistoriqueAppelsCloud({ silencieux: false });
+        const afterRecent = (Array.isArray(list) ? list : [])
+          .filter((a) => a.uid === otherId && Math.abs(Date.now() - (Number(a.timestamp) || 0)) < 15000).length;
+        if (afterRecent > beforeRecent) return true;
+      } catch (e) {
+        console.warn("[IvoireChat appels] Actualisation de l’historique impossible :", e?.message || e);
+      }
+    }
+    if (window.ivoireDataSync?.logCall && row.caller_id && row.callee_id) {
+      const dur = Math.max(0, Number(row.duration_seconds) || 0);
+      const st = row.status === "rejected" ? "rejected" : (dur > 0 ? "completed" : "cancelled");
+      try {
+        await window.ivoireDataSync.logCall({
+          callerId: row.caller_id,
+          calleeId: row.callee_id,
+          chatId: row.chat_id || currentChatId || "",
+          callType: row.call_type === "video" ? "video" : "audio",
+          status: st,
+          durationSeconds: dur
+        });
+        if (typeof window.chargerHistoriqueAppelsCloud === "function") {
+          await window.chargerHistoriqueAppelsCloud({ silencieux: false });
+        }
+        return true;
+      } catch (e) {
+        console.warn("[IvoireChat appels] Secours journal d’appel impossible :", e?.message || e);
+      }
+    }
+    return false;
   }
 
   function subscribeCallUpdates(callId, role) {
@@ -450,9 +482,19 @@
           const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, updated_at: new Date().toISOString() }).eq("id", id);
           if (error) console.warn("[IvoireChat appels] Fin d’appel non synchronisée :", error.message);
         }
-        if (id && typeof window.chargerHistoriqueAppelsCloud === "function") {
-        try { await window.chargerHistoriqueAppelsCloud({ silencieux: true }); } catch (_) {}
-      }
+        if (id) {
+          const updatedRow = {
+            ...(row || {}),
+            id,
+            caller_id: row?.caller_id || (callerSide ? getMyUid() : currentCalleeId),
+            callee_id: row?.callee_id || (callerSide ? currentCalleeId : getMyUid()),
+            chat_id: row?.chat_id || currentChatId || "",
+            call_type: row?.call_type || currentCallType || "vocal",
+            status: row?.status === "rejected" ? "rejected" : finalStatus,
+            duration_seconds: dur
+          };
+          await journaliserAppelTerminal(updatedRow);
+        }
       }
       await cleanupCall();
       return dur;
