@@ -253,6 +253,9 @@
           // Le côté appelant écrit une seule ligne commune aux deux comptes.
           // Le sens (entrant/sortant) sera ensuite calculé pour chaque utilisateur.
           if (role === "caller") journaliserAppelTerminal(row).catch(() => {});
+          else if (typeof window.chargerHistoriqueAppelsCloud === "function") {
+            setTimeout(() => { window.chargerHistoriqueAppelsCloud({ silencieux: false }).catch(() => {}); }, 350);
+          }
           cleanupCall(row.status === "rejected" ? "Appel refusé" : "Appel terminé");
           return;
         }

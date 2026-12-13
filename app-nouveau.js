@@ -18,7 +18,7 @@ let membresSelectionGroupe = [];
 let adminsSelectionGroupe = [];
 let contactsDisponiblesCache = [];
 let mediasLocaux = [];
-let historiqueAppels = [];
+var historiqueAppels = [];
 let showStories = true, showSearch = true, scrolled = false, showFab = true, dernierScroll = 0;
 let sectionMenuActive = 'chats';
 const CLE_NOTIFICATIONS = 'ivoirechat-notifications-v1';
@@ -1796,7 +1796,7 @@ function afficherHistoriqueAppels(filtre=''){
    const date=a.timestamp?new Date(Number(a.timestamp)):null;
    const heure=a.heure||(date?date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Heure non disponible');
    const contact=utilisateurs.find(u=>(u.nom||'').toLowerCase()===nom.toLowerCase());
-   const svgPath=manque?'M6 6l12 12M18 6L6 18':(entrant?'M7 17l10-10M9 7h8v8':'M17 7L7 17M15 17H7V9');
+   const svgPath=manque?'M6 6l12 12M18 6L6 18':(entrant?'M17 7L7 17M15 17H7V9':'M7 17l10-10M9 7h8v8');
    return '<div class="ligne-appel"><div class="wrap-avatar-appel">'+avatarHTML(contact||{},nom)+
     '<span class="icone-type-appel '+couleur+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+svgPath+'"/></svg></span></div>'+
     '<div class="infos-appel"><b>'+echapperHTML(nom)+'</b><small>'+type+' · '+sens+duree+' · '+echapperHTML(heure)+'</small></div>'+
@@ -3276,8 +3276,10 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     });
     // Les lignes cloud remplacent les copies locales du même appel, sans perdre les appels locaux non synchronisés.
     const idsCloud = new Set(cloudHistory.map(a => String(a.id)));
-    const locaux = (window.historiqueAppels || []).filter(a => !a.id || !idsCloud.has(String(a.id)));
-    window.historiqueAppels = [...cloudHistory, ...locaux].sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+    const locaux = (historiqueAppels || []).filter(a => !a.id || !idsCloud.has(String(a.id)));
+    historiqueAppels = [...cloudHistory, ...locaux].sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+    window.historiqueAppels = historiqueAppels;
+    try { if (typeof sauvegarderListeCompte === 'function') sauvegarderListeCompte('ivoirechat-historique-appels', historiqueAppels); } catch (_) {}
     if (typeof afficherHistoriqueAppels === 'function' && !options.silencieux) afficherHistoriqueAppels();
     return cloudHistory;
   };
