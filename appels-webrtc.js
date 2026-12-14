@@ -214,6 +214,7 @@
           timerInterval = setInterval(() => {
             callSeconds++;
             uiSetTimer(callSeconds);
+            if (callSeconds > 0 && callSeconds % 5 === 0 && pc) recordPeerCallData(pc, activeCallKind);
           }, 1000);
         }
       } else if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
@@ -314,6 +315,53 @@
       .subscribe();
   }
 
+
+  const _recordedStatsDelta = new WeakMap();
+  async function recordPeerCallData(peerConn, kindHint) {
+    if (!peerConn || typeof peerConn.getStats !== "function") return;
+    try {
+      const report = await peerConn.getStats();
+      let audioBytes = 0;
+      let videoBytes = 0;
+      let transportBytes = 0;
+      report.forEach((stat) => {
+        if (stat.type === "inbound-rtp" || stat.type === "outbound-rtp") {
+          const b = Number(stat.bytesReceived || 0) + Number(stat.bytesSent || 0);
+          const mk = String(stat.kind || stat.mediaType || "").toLowerCase();
+          if (mk === "video") videoBytes += b;
+          else if (mk === "audio") audioBytes += b;
+        } else if (stat.type === "transport") {
+          transportBytes += Number(stat.bytesReceived || 0) + Number(stat.bytesSent || 0);
+        }
+      });
+      if (audioBytes === 0 && videoBytes === 0 && transportBytes > 0) {
+        if (kindHint === "video") videoBytes = transportBytes;
+        else audioBytes = transportBytes;
+      }
+      const prev = _recordedStatsDelta.get(peerConn) || { audioBytes: 0, videoBytes: 0, counted: false };
+      const deltaAudio = Math.max(0, audioBytes - prev.audioBytes);
+      const deltaVideo = Math.max(0, videoBytes - prev.videoBytes);
+      const isNewCount = !prev.counted && (audioBytes > 0 || videoBytes > 0);
+      _recordedStatsDelta.set(peerConn, {
+        audioBytes: Math.max(prev.audioBytes, audioBytes),
+        videoBytes: Math.max(prev.videoBytes, videoBytes),
+        counted: prev.counted || isNewCount
+      });
+      if (deltaAudio > 0 || deltaVideo > 0 || isNewCount) {
+        const uid = getMyUid() || "local";
+        const key = "ivoirechat-call-data:" + uid;
+        let cur = { audioBytes: 0, videoBytes: 0, totalBytes: 0, callsCount: 0 };
+        try { cur = { ...cur, ...JSON.parse(localStorage.getItem(key) || "{}") }; } catch (_) {}
+        cur.audioBytes = Number(cur.audioBytes || 0) + deltaAudio;
+        cur.videoBytes = Number(cur.videoBytes || 0) + deltaVideo;
+        cur.totalBytes = cur.audioBytes + cur.videoBytes;
+        if (isNewCount) cur.callsCount = Number(cur.callsCount || 0) + 1;
+        cur.updatedAt = Date.now();
+        localStorage.setItem(key, JSON.stringify(cur));
+      }
+    } catch (_) {}
+  }
+
   async function cleanupCall(reason = "") {
     clearRingTimeout();
     stopRingtone();
@@ -330,8 +378,10 @@
     }
     iceSendQueue = Promise.resolve();
     if (pc) {
-      pc.close();
+      const closingPc = pc;
       pc = null;
+      await recordPeerCallData(closingPc, activeCallKind);
+      try { closingPc.close(); } catch (_) {}
     }
     if (localStream) {
       localStream.getTracks().forEach((t) => t.stop());
@@ -798,7 +848,7 @@
       try { getSb()?.removeChannel(groupChannel); } catch (_) {}
       groupChannel = null;
     }
-    groupPeers.forEach(entry => { try { entry.pc.close(); } catch (_) {} });
+    groupPeers.forEach(entry => { recordPeerCallData(entry.pc, "video").finally(() => { try { entry.pc.close(); } catch (_) {} }); });
     groupPeers.clear();
     if (groupStream) { groupStream.getTracks().forEach(t => t.stop()); groupStream = null; }
     const grid = document.getElementById("grilleVideoGroupe");

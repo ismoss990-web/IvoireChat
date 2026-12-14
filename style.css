@@ -702,7 +702,7 @@ body.sombre #app .profil-groupe-titre{color:#a8b0c2}
 
 /* ===== Rubriques Paramètres Pro & Switches ===== */
 #app .profil-scroll{padding-bottom:135px}
-#app .profil-rubrique-detail{padding:4px 0 36px}
+#app .profil-rubrique-detail{padding:4px 0 calc(114px + env(safe-area-inset-bottom))}
 .reglage-header{display:flex;align-items:center;gap:10px;padding:6px 0 14px;border-bottom:1px solid #ececec;margin-bottom:14px}
 .reglage-header h4{margin:0;font-size:18px;font-weight:700;color:#171d2b}
 .reglage-retour-btn{width:38px;height:38px;border:0;border-radius:50%;background:#f3f4f6;color:#222;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -1711,3 +1711,86 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
 #app .chat .etat-message.etat-lu{color:#0ea5e9}
 #app .msg.envoye .etat-message.etat-envoye,#app .msg.envoye .etat-message.etat-recu{color:rgba(255,255,255,.86)}
 #app .msg.envoye .etat-message.etat-lu{color:#53bdeb;text-shadow:0 0 1px rgba(0,0,0,.25)}
+
+
+/* === STOCKAGE ET DONNEES (DIAGRAMME & REPARTITION) === */
+#app .stockage-diagramme-wrap{display:flex;flex-direction:column;gap:14px;padding:6px 0 12px}
+#app .stockage-donut-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
+#app .stockage-donut-svg-box{position:relative;width:136px;height:136px;flex-shrink:0}
+#app .stockage-donut-svg{width:100%;height:100%;transform:rotate(-90deg)}
+#app .stockage-donut-centre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:10px}
+#app .stockage-donut-centre b{font-size:15px;line-height:1.15;color:inherit}
+#app .stockage-donut-centre small{font-size:11px;color:#757575;margin-top:2px}
+#app .stockage-barre-multi{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#ececec;gap:2px}
+#app .stockage-barre-seg{height:100%;min-width:4px;border-radius:999px;transition:width .35s ease}
+#app .stockage-legende{flex:1;min-width:190px;display:flex;flex-direction:column;gap:8px}
+#app .stockage-legende-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+#app .stockage-legende-gauche{display:flex;align-items:center;gap:8px;min-width:0}
+#app .stockage-puce{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+#app .stockage-legende-nom{font-weight:600;white-space:nowrap}
+#app .stockage-legende-count{font-size:11px;color:#777}
+#app .stockage-legende-droite{font-size:12px;font-weight:700;white-space:nowrap;text-align:right}
+#app .stockage-ligne-total{border-top:1px solid rgba(120,120,120,.14);padding-top:12px;margin-top:4px}
+#app .stockage-top-chat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(120,120,120,.12);cursor:pointer}
+#app .stockage-top-chat:last-child{border-bottom:none}
+#app .stockage-top-chat-info{display:flex;flex-direction:column;min-width:0}
+#app .stockage-top-chat-info b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .stockage-top-chat-info small{font-size:12px;color:#777}
+#app .stockage-top-chat-taille{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#FF6B00;white-space:nowrap}
+body.sombre #app .stockage-barre-multi{background:#2e3430}
+body.sombre #app .stockage-donut-centre small,body.sombre #app .stockage-legende-count,body.sombre #app .stockage-top-chat-info small{color:#a8b0ab}
+
+/* === MODALE MEDIAS, LIENS ET DOCUMENTS (STYLE EPURE) === */
+.fond-menu-contextuel.ivoire-media-modal{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,18,16,.52);backdrop-filter:blur(3px)}
+.ivoire-media-modal .ivoire-media-carte{position:static;transform:none;width:min(460px,100%);max-height:84vh;display:flex;flex-direction:column;background:#f7f8fa;color:#202325;border-radius:22px;padding:14px;box-shadow:0 18px 46px rgba(0,0,0,.28)}
+.ivoire-media-modal .entete-menu-contextuel{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px;border-bottom:1px solid rgba(0,0,0,.07)}
+.ivoire-media-modal .entete-menu-contextuel b{font-size:16px}
+.ivoire-media-modal .entete-menu-contextuel button{width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.ivoire-media-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 2px 8px;scrollbar-width:none}
+.ivoire-media-tabs::-webkit-scrollbar{display:none}
+.ivoire-media-tabs button{padding:7px 13px;border:1px solid #e2e4e8;border-radius:999px;background:#fff;color:#2d3135;font-size:13px;font-weight:600;cursor:pointer;transition:transform .12s ease}
+.ivoire-media-tabs button.actif{border-color:transparent;background:linear-gradient(90deg,#FF7A00,#7B2FF7);color:#fff;box-shadow:0 4px 12px rgba(123,47,247,.25)}
+.ivoire-media-body{overflow-y:auto;padding:4px 2px 6px;display:flex;flex-direction:column;gap:12px}
+.ivoire-media-cats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ivoire-media-cat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:15px 8px;border:0;border-radius:16px;background:#fff;color:#1e2226;box-shadow:0 4px 14px rgba(18,24,33,.06);cursor:pointer;text-align:center;transition:transform .12s ease}
+.ivoire-media-cat-card:active{transform:scale(.97)}
+.ivoire-media-cat-card .material-icons{font-size:28px}
+.ivoire-media-cat-card b{font-size:14px;font-weight:700}
+.ivoire-media-cat-card small{font-size:11px;color:#6f7780}
+.ivoire-media-cat-photo .material-icons{color:#FF7A00}
+.ivoire-media-cat-video .material-icons{color:#7B2FF7}
+.ivoire-media-cat-audio .material-icons{color:#16A34A}
+.ivoire-media-cat-doc .material-icons{color:#2563EB}
+.ivoire-media-cat-lien .material-icons{color:#EF4444}
+.ivoire-media-section-titre{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#6e7680;margin:2px 2px 0}
+.ivoire-media-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ivoire-media-photo-item{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#e9ecef;border:0;padding:0;cursor:pointer}
+.ivoire-media-photo-item img{width:100%;height:100%;object-fit:cover;display:block}
+.ivoire-media-photo-item span{position:absolute;left:4px;right:4px;bottom:4px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivoire-media-list{display:flex;flex-direction:column;gap:8px}
+.ivoire-media-item-card{display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(18,24,33,.05)}
+.ivoire-media-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ivoire-media-item-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.ivoire-media-badge{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ivoire-media-badge.photo{background:rgba(255,122,0,.12);color:#FF7A00}
+.ivoire-media-badge.video{background:rgba(123,47,247,.12);color:#7B2FF7}
+.ivoire-media-badge.audio{background:rgba(22,163,74,.12);color:#16A34A}
+.ivoire-media-badge.doc{background:rgba(37,99,235,.12);color:#2563EB}
+.ivoire-media-badge.lien{background:rgba(239,68,68,.12);color:#EF4444}
+.ivoire-media-item-meta{display:flex;flex-direction:column;min-width:0}
+.ivoire-media-item-meta b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivoire-media-item-meta small{font-size:11px;color:#707882;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivoire-media-open-btn{padding:6px 12px;border-radius:999px;background:rgba(123,47,247,.1);color:#6522d6;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;border:0;cursor:pointer}
+.ivoire-media-audio-player{width:100%;height:34px}
+.ivoire-media-video-player{width:100%;max-height:190px;border-radius:10px;background:#000}
+.ivoire-media-empty{padding:24px 12px;text-align:center;color:#707882;font-size:13px}
+.ivoire-media-lightbox{position:fixed;inset:0;z-index:9700;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.ivoire-media-lightbox img{max-width:100%;max-height:80vh;border-radius:12px;object-fit:contain}
+.ivoire-media-lightbox-close{position:absolute;top:16px;right:16px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:22px;cursor:pointer}
+body.sombre .ivoire-media-modal .ivoire-media-carte{background:#1b1f1d;color:#f3f4f6}
+body.sombre .ivoire-media-modal .entete-menu-contextuel{border-color:#2e3531}
+body.sombre .ivoire-media-modal .entete-menu-contextuel button{background:rgba(255,255,255,.1)}
+body.sombre .ivoire-media-tabs button{background:#252a27;border-color:#353c38;color:#e4e7e5}
+body.sombre .ivoire-media-cat-card,body.sombre .ivoire-media-item-card{background:#252a27;color:#f3f4f6}
+body.sombre .ivoire-media-cat-card small,body.sombre .ivoire-media-item-meta small,body.sombre .ivoire-media-section-titre,body.sombre .ivoire-media-empty{color:#9ca3af}
+body.sombre .ivoire-media-open-btn{background:rgba(123,47,247,.25);color:#c4a7ff}

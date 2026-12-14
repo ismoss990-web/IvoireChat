@@ -49,8 +49,8 @@
     };
   }
 
-  async function compresserImage(file, maxDim = 1280) {
-    if (!file || !file.type.startsWith("image/") || file.size < 200 * 1024) return file;
+  async function compresserImage(file, maxDim = 1280, quality = 0.8) {
+    if (!file || !file.type.startsWith("image/") || file.size < (maxDim < 1000 ? 100 * 1024 : 200 * 1024)) return file;
     try {
       const url = URL.createObjectURL(file);
       const img = new Image();
@@ -67,7 +67,7 @@
       canvas.height = h;
       canvas.getContext("2d").drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.8));
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
       if (blob && blob.size < file.size) {
         return new File([blob], (file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
       }
@@ -547,7 +547,8 @@
       const isVid = file.type.startsWith("video/");
       const isAud = file.type.startsWith("audio/");
 
-      let finalFile = isImg ? await compresserImage(file) : file;
+      const dataSaver = typeof window.ivoireDataSaverEnabled === "function" && window.ivoireDataSaverEnabled();
+      let finalFile = isImg ? await compresserImage(file, dataSaver ? 900 : 1280, dataSaver ? 0.65 : 0.8) : file;
       const maxBytes = isImg
         ? q.MAX_PHOTO_MO * 1024 * 1024
         : isVid
