@@ -36,8 +36,10 @@
       proHours: p.pro_hours || "",
       proDescription: p.pro_description || "",
       proCurrency: p.pro_currency || "XOF",
+      proShopName: p.pro_shop_name || "",
       proPaymentMethods: Array.isArray(p.pro_payment_methods) ? p.pro_payment_methods : [],
-      proPaymentLink: p.pro_payment_link || ""
+      proPaymentLink: p.pro_payment_link || "",
+      proSalesTerms: p.pro_sales_terms || ""
     };
   }
 
@@ -137,7 +139,9 @@
         ...(payload.proDescription !== undefined ? { pro_description: String(payload.proDescription || "").slice(0, 400) } : {}),
         ...(payload.proCurrency !== undefined ? { pro_currency: String(payload.proCurrency || "XOF").slice(0, 12) } : {}),
         ...(payload.proPaymentMethods !== undefined ? { pro_payment_methods: Array.isArray(payload.proPaymentMethods) ? payload.proPaymentMethods : [] } : {}),
+        ...(payload.proShopName !== undefined ? { pro_shop_name: String(payload.proShopName || "").slice(0, 80) } : {}),
         ...(payload.proPaymentLink !== undefined ? { pro_payment_link: String(payload.proPaymentLink || "").slice(0, 300) } : {}),
+        ...(payload.proSalesTerms !== undefined ? { pro_sales_terms: String(payload.proSalesTerms || "").slice(0, 400) } : {}),
         last_seen: new Date().toISOString()
       };
       const { error } = await sb.from("profiles").upsert(row, { onConflict: "id" });
@@ -1239,6 +1243,7 @@
     if (patch.price !== undefined) row.price = Math.max(0, Math.round(Number(patch.price) || 0));
     if (patch.description !== undefined) row.description = String(patch.description || "").trim().slice(0, 300);
     if (patch.inStock !== undefined) row.in_stock = !!patch.inStock;
+    if (patch.imageUrl !== undefined) row.image_url = String(patch.imageUrl || "").trim();
     const { error } = await sb.from("shop_products").update(row).eq("id", productId).eq("owner_id", ownerUid);
     if (error) throw error;
   };
@@ -1247,6 +1252,103 @@
     if (!productId || !ownerUid) return;
     const sb = getClient();
     const { error } = await sb.from("shop_products").delete().eq("id", productId).eq("owner_id", ownerUid);
+    if (error) throw error;
+  };
+
+  s.listRecentShopProducts = async function (limit = 24) {
+    const sb = getClient();
+    const { data, error } = await sb
+      .from("shop_products")
+      .select("*")
+      .eq("in_stock", true)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data || []).map(adapterProduitBoutique);
+  };
+
+  function adapterCommandeBoutique(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      shopOwnerId: r.shop_owner_id,
+      buyerId: r.buyer_id,
+      buyerName: r.buyer_name || "Client",
+      items: Array.isArray(r.items) ? r.items : [],
+      totalAmount: Number(r.total_amount) || 0,
+      currency: r.currency || "XOF",
+      paymentMethod: r.payment_method || "",
+      buyerNote: r.buyer_note || "",
+      status: r.status || "pending",
+      sellerNote: r.seller_note || "",
+      createdAt: r.created_at || "",
+      updatedAt: r.updated_at || ""
+    };
+  }
+
+  s.createShopOrder = async function (order) {
+    const sb = getClient();
+    const row = {
+      shop_owner_id: order.shopOwnerId,
+      buyer_id: order.buyerId,
+      buyer_name: String(order.buyerName || "Client").slice(0, 80),
+      items: Array.isArray(order.items) ? order.items : [],
+      total_amount: Math.max(0, Math.round(Number(order.totalAmount) || 0)),
+      currency: String(order.currency || "XOF").slice(0, 12),
+      payment_method: String(order.paymentMethod || "").slice(0, 80),
+      buyer_note: String(order.buyerNote || "").slice(0, 300),
+      status: "pending"
+    };
+    const { data, error } = await sb.from("shop_orders").insert(row).select("*").single();
+    if (error) throw error;
+    try {
+      const nb = (row.items || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0);
+      await sb.from("notifications").insert({
+        user_id: row.shop_owner_id,
+        type: "commande",
+        title: "Nouvelle commande (" + row.buyer_name + ")",
+        body: nb + " article(s) • Total : " + row.total_amount + " " + row.currency,
+        chat_id: ""
+      });
+    } catch (_) {}
+    return adapterCommandeBoutique(data);
+  };
+
+  s.listShopOrdersForSeller = async function (ownerUid) {
+    if (!ownerUid) return [];
+    const sb = getClient();
+    const { data, error } = await sb
+      .from("shop_orders")
+      .select("*")
+      .eq("shop_owner_id", ownerUid)
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (error) throw error;
+    return (data || []).map(adapterCommandeBoutique);
+  };
+
+  s.listShopOrdersForBuyer = async function (buyerUid) {
+    if (!buyerUid) return [];
+    const sb = getClient();
+    const { data, error } = await sb
+      .from("shop_orders")
+      .select("*")
+      .eq("buyer_id", buyerUid)
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (error) throw error;
+    return (data || []).map(adapterCommandeBoutique);
+  };
+
+  s.updateShopOrderStatus = async function (orderId, status, sellerNote = "") {
+    if (!orderId) return;
+    const sb = getClient();
+    const patch = {
+      status: String(status || "pending"),
+      updated_at: new Date().toISOString()
+    };
+    if (sellerNote !== undefined) patch.seller_note = String(sellerNote || "").slice(0, 300);
+    const { error } = await sb.from("shop_orders").update(patch).eq("id", orderId);
     if (error) throw error;
   };
 })();

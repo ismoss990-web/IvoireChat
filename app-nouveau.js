@@ -273,7 +273,7 @@ function aller(page){
  if(page==='notifications')afficherNotifications();
  if(page==='profil'){chargerProfil();fermerRubriqueProfil();}
 }
-function ouvrirMenu3Points(){fermerMenuNouveauChat();fermerMenuContactsPlus();const m=document.getElementById('menuPrincipal');if(!m)return;const dejaOuvert=!m.classList.contains('cache');m.classList.toggle('cache');if(dejaOuvert)return;m.querySelectorAll('[data-menu-section]').forEach(el=>el.classList.toggle('cache',el.dataset.menuSection!==sectionMenuActive));}
+function ouvrirMenu3Points(){fermerMenuNouveauChat();fermerMenuContactsPlus();const m=document.getElementById('menuPrincipal');if(!m)return;const dejaOuvert=!m.classList.contains('cache');m.classList.toggle('cache');if(dejaOuvert)return;const sec=(sectionMenuActive==='chats'&&typeof ongletChatsActif!=='undefined'&&ongletChatsActif!=='chats')?ongletChatsActif:sectionMenuActive;m.querySelectorAll('[data-menu-section]').forEach(el=>el.classList.toggle('cache',el.dataset.menuSection!==sec));}
 function fermerMenuPrincipal(){document.getElementById('menuPrincipal')?.classList.add('cache');}
 let filtreChatsActif='tous';
 function reinitialiserFiltreChats(){filtreChatsActif='tous';afficherChats();}
@@ -282,6 +282,10 @@ function actionMenuPrincipal(action){fermerMenuPrincipal();switch(action){
 case 'chats-archives':afficherArchives();break;
 case 'chats-favoris':ouvrirMessagesFavoris();break;
 case 'chats-nonlus':filtreChatsActif=(filtreChatsActif==='nonlus'?'tous':'nonlus');afficherChats();break;
+case 'boutiques-gerer':allerMaBoutiquePro();break;
+case 'boutiques-actualiser':chargerBoutiquesPro();break;
+case 'boutiques-rechercher':basculerRechercheTop(true);break;
+case 'vip-info':alert('Les Canaux & Groupes VIP arrivent à l’étape B !');break;
 case 'chats-tout-lus':toutMarquerChatsLus();break;
 case 'contacts-actualiser':demanderContacts();break;
 case 'contacts-qrcode':ouvrirMonQRCode();break;
@@ -2857,7 +2861,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         if(me.photoURL){sauverValeurCompte('ivoirechat-photo',me.photoURL);}
         if(me.tel){localStorage.setItem('ivoirechat-tel',me.tel);}
         const otherUids=[...new Set([...contactRefs.map(c=>c.uid),...chatDocs.flatMap(c=>c.members||[])])].filter(id=>id&&id!==uid);
-        utilisateurs=[{uid,uidLocal:uid,nom:me.displayName||monNom,email:me.email||'',tel:me.tel||'',pseudo:me.pseudo||'',photoURL:me.photoURL||'',bio:me.bio||'',codeInvitation:me.codeInvitation||'',privacySettings:me.privacySettings||lirePreferences(),statut:me.statut||'enligne',isPro:!!me.isPro,proCategory:me.proCategory||'',proLocation:me.proLocation||'',proHours:me.proHours||'',proDescription:me.proDescription||'',proCurrency:me.proCurrency||'XOF',proPaymentMethods:Array.isArray(me.proPaymentMethods)?me.proPaymentMethods:[],proPaymentLink:me.proPaymentLink||''},...otherUids.map(cid=>{const pr=profileMap.get(cid)||{};return {uid:cid,uidLocal:cid,nom:pr.displayName||'Utilisateur',email:pr.email||'',tel:pr.tel||'',pseudo:pr.pseudo||'',photoURL:pr.photoURL||'',bio:pr.bio||'',codeInvitation:pr.codeInvitation||'',privacySettings:pr.privacySettings||{},statut:pr.statut||'horsligne',isPro:!!pr.isPro,proCategory:pr.proCategory||'',proLocation:pr.proLocation||'',proHours:pr.proHours||'',proDescription:pr.proDescription||'',proCurrency:pr.proCurrency||'XOF',proPaymentMethods:Array.isArray(pr.proPaymentMethods)?pr.proPaymentMethods:[],proPaymentLink:pr.proPaymentLink||''};})];
+        utilisateurs=[{uid,uidLocal:uid,nom:me.displayName||monNom,email:me.email||'',tel:me.tel||'',pseudo:me.pseudo||'',photoURL:me.photoURL||'',bio:me.bio||'',codeInvitation:me.codeInvitation||'',privacySettings:me.privacySettings||lirePreferences(),statut:me.statut||'enligne',isPro:!!me.isPro,proCategory:me.proCategory||'',proLocation:me.proLocation||'',proHours:me.proHours||'',proDescription:me.proDescription||'',proCurrency:me.proCurrency||'XOF',proPaymentMethods:Array.isArray(me.proPaymentMethods)?me.proPaymentMethods:[],proPaymentLink:me.proPaymentLink||'',proShopName:me.proShopName||'',proSalesTerms:me.proSalesTerms||''},...otherUids.map(cid=>{const pr=profileMap.get(cid)||{};return {uid:cid,uidLocal:cid,nom:pr.displayName||'Utilisateur',email:pr.email||'',tel:pr.tel||'',pseudo:pr.pseudo||'',photoURL:pr.photoURL||'',bio:pr.bio||'',codeInvitation:pr.codeInvitation||'',privacySettings:pr.privacySettings||{},statut:pr.statut||'horsligne',isPro:!!pr.isPro,proCategory:pr.proCategory||'',proLocation:pr.proLocation||'',proHours:pr.proHours||'',proDescription:pr.proDescription||'',proCurrency:pr.proCurrency||'XOF',proPaymentMethods:Array.isArray(pr.proPaymentMethods)?pr.proPaymentMethods:[],proPaymentLink:pr.proPaymentLink||'',proShopName:pr.proShopName||'',proSalesTerms:pr.proSalesTerms||''};})];
         mesChats=chatDocs.map(d=>cloudChatFromDoc(d,profileMap));
         mesGroupes=mesChats.filter(c=>c.estGroupe).map(c=>({id:c.id,nom:c.nom,membres:(c.members||[]).map(memberUid=>({uid:memberUid,nom:profileMap.get(memberUid)?.displayName||'Utilisateur'})),admins:c.admins||[],createurUid:c.groupOwnerUid||'',ownerUid:c.groupOwnerUid||'',messages:[]}));
         chargerProfil();afficherContacts();afficherGroupes();afficherChats();
@@ -4537,12 +4541,17 @@ function ouvrirMentionsLegales(onglet='cgu'){
 window.ouvrirMentionsLegales=ouvrirMentionsLegales;
 
 
-// ===== ETAPE A : COMPTE PRO & BOUTIQUE (MULTI-DEVISES & PAIEMENTS) =====
+// ===== ETAPE A : COMPTE PRO, BOUTIQUE, PANIER & COMMANDES =====
 let ongletChatsActif = 'chats';
 let boutiquesProCache = [];
+let categorieBoutiqueFiltre = '';
+let articlesRecentsCache = [];
 let boutiqueActiveData = null;
 let boutiqueActiveProduits = [];
 let proProduitPhotoFile = null;
+let mesProduitsProCache = [];
+let commandesRecuesCache = [];
+let panierBoutiqueMap = {}; // { shopUid: { productId: qty } }
 
 const DEVISES_BOUTIQUE_PRO = {
   XOF: { sym: 'FCFA', apres: true },
@@ -4559,6 +4568,10 @@ const DEVISES_BOUTIQUE_PRO = {
   CDF: { sym: 'FC', apres: true },
   HTG: { sym: 'HTG', apres: true }
 };
+
+function nomBoutiqueAffiche(u) {
+  return String(u?.proShopName || u?.nom || u?.displayName || 'Boutique Pro').trim();
+}
 
 function libelleDevisePro(code) {
   return (DEVISES_BOUTIQUE_PRO[String(code || 'XOF').toUpperCase()] || DEVISES_BOUTIQUE_PRO.XOF).sym;
@@ -4662,6 +4675,10 @@ function basculerOngletChats(onglet) {
   if (vueBoutiques) vueBoutiques.classList.toggle('cache', ongletChatsActif !== 'boutiques');
   const inp = document.getElementById('rechChats');
   if (inp) inp.placeholder = ongletChatsActif === 'boutiques' ? 'Rechercher une boutique, catégorie, ville...' : 'Rechercher dans Chats';
+  const fabChats = document.querySelector('#page-chats .fab');
+  if (fabChats) fabChats.classList.toggle('cache', ongletChatsActif !== 'chats');
+  fermerMenuNouveauChat();
+  fermerMenuPrincipal();
   if (ongletChatsActif === 'boutiques') chargerBoutiquesPro();
 }
 window.basculerOngletChats = basculerOngletChats;
@@ -4674,6 +4691,15 @@ rechercherChats = function (txt) {
   }
   return origRechercherChatsBoutique(txt);
 };
+
+function filtrerBoutiquesCategorie(cat) {
+  categorieBoutiqueFiltre = String(cat || '');
+  document.querySelectorAll('#boutiquesFiltresCat .cat-pill').forEach(b => {
+    b.classList.toggle('actif', b.dataset.cat === categorieBoutiqueFiltre);
+  });
+  afficherListeBoutiquesPro(document.getElementById('rechChats')?.value || '');
+}
+window.filtrerBoutiquesCategorie = filtrerBoutiquesCategorie;
 
 async function chargerBoutiquesPro() {
   const box = document.getElementById('listeBoutiquesPro');
@@ -4689,12 +4715,16 @@ async function chargerBoutiquesPro() {
   });
   if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.listProShops === 'function') {
     try {
-      const remoteShops = await window.ivoireDataSync.listProShops(60);
+      const [remoteShops, recentProds] = await Promise.all([
+        window.ivoireDataSync.listProShops(60),
+        typeof window.ivoireDataSync.listRecentShopProducts === 'function' ? window.ivoireDataSync.listRecentShopProducts(18) : Promise.resolve([])
+      ]);
       remoteShops.forEach(p => {
         map.set(p.uid, {
           uid: p.uid,
           uidLocal: p.uid,
           nom: p.displayName || 'Boutique Pro',
+          proShopName: p.proShopName || '',
           pseudo: p.pseudo || '',
           photoURL: p.photoURL || '',
           bio: p.bio || '',
@@ -4707,32 +4737,62 @@ async function chargerBoutiquesPro() {
           proDescription: p.proDescription || '',
           proCurrency: p.proCurrency || 'XOF',
           proPaymentMethods: Array.isArray(p.proPaymentMethods) ? p.proPaymentMethods : [],
-          proPaymentLink: p.proPaymentLink || ''
+          proPaymentLink: p.proPaymentLink || '',
+          proSalesTerms: p.proSalesTerms || ''
         });
       });
+      articlesRecentsCache = Array.isArray(recentProds) ? recentProds : [];
     } catch (_) {}
   }
   boutiquesProCache = Array.from(map.values());
+  afficherApercuArticlesRecents();
   afficherListeBoutiquesPro(document.getElementById('rechChats')?.value || '');
 }
 window.chargerBoutiquesPro = chargerBoutiquesPro;
+
+function afficherApercuArticlesRecents() {
+  const wrap = document.getElementById('apercuArticlesRecents');
+  if (!wrap) return;
+  const shopMap = new Map((boutiquesProCache || []).map(b => [b.uid || b.uidLocal, b]));
+  const items = (articlesRecentsCache || []).filter(p => shopMap.has(p.ownerUid)).slice(0, 10);
+  if (!items.length) {
+    wrap.innerHTML = '';
+    wrap.classList.add('cache');
+    return;
+  }
+  wrap.classList.remove('cache');
+  wrap.innerHTML = `<div class="apercu-titre"><b>Articles récents</b></div><div class="apercu-strip">${items.map(p => {
+    const sh = shopMap.get(p.ownerUid);
+    const devise = deviseBoutiqueUtilisateur(sh);
+    return `<article class="carte-article-recent" onclick="ouvrirBoutiquePro('${echapperHTML(p.ownerUid)}')">
+      ${p.imageUrl ? `<img src="${echapperHTML(p.imageUrl)}" alt="${echapperHTML(p.title)}"/>` : '<div class="recent-img-vide"><span class="material-icons">shopping_bag</span></div>'}
+      <div class="recent-infos">
+        <b>${echapperHTML(p.title)}</b>
+        <span>${echapperHTML(formaterPrixDevise(p.price, devise))}</span>
+        <small>${echapperHTML(nomBoutiqueAffiche(sh))}</small>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+}
 
 function afficherListeBoutiquesPro(filtre = '') {
   const box = document.getElementById('listeBoutiquesPro');
   if (!box) return;
   const q = String(filtre || '').trim().toLowerCase();
+  const catF = String(categorieBoutiqueFiltre || '').toLowerCase();
   const liste = (boutiquesProCache || []).filter(b => {
+    if (catF && !String(b.proCategory || '').toLowerCase().includes(catF)) return false;
     if (!q) return true;
-    return [b.nom, b.proCategory, b.proLocation, b.proDescription, b.pseudo, b.proCurrency]
+    return [nomBoutiqueAffiche(b), b.nom, b.proCategory, b.proLocation, b.proDescription, b.pseudo, b.proCurrency]
       .some(v => String(v || '').toLowerCase().includes(q));
   });
   if (!liste.length) {
-    box.innerHTML = `<div class="boutiques-vide"><span class="material-icons">storefront</span><b>Aucune Boutique Pro trouvée</b><small>Active ton Compte Pro dans Profil → Compte Pro &amp; Boutique pour apparaître ici.</small></div>`;
+    box.innerHTML = `<div class="boutiques-vide"><span class="material-icons">storefront</span><b>Aucune Boutique Pro disponible</b><small>${catF ? 'Aucun commerce dans cette catégorie pour le moment.' : 'Les Boutiques Pro vérifiées apparaîtront ici dès qu’elles seront publiées.'}</small></div>`;
     return;
   }
   box.innerHTML = liste.map(b => {
     const uid = b.uid || b.uidLocal || '';
-    const nom = b.nom || 'Boutique Pro';
+    const nom = nomBoutiqueAffiche(b);
     const cat = b.proCategory || 'Commerce vérifié';
     const lieu = b.proLocation || 'International';
     const horaires = b.proHours || 'Ouvert';
@@ -4755,6 +4815,19 @@ function allerMaBoutiquePro() {
 }
 window.allerMaBoutiquePro = allerMaBoutiquePro;
 
+function basculerSousOngletPro(onglet) {
+  const mode = ['catalogue', 'commandes'].includes(onglet) ? onglet : 'infos';
+  document.getElementById('tabProInfos')?.classList.toggle('actif', mode === 'infos');
+  document.getElementById('tabProCatalogue')?.classList.toggle('actif', mode === 'catalogue');
+  document.getElementById('tabProCommandes')?.classList.toggle('actif', mode === 'commandes');
+  document.getElementById('proPanneauInfos')?.classList.toggle('cache', mode !== 'infos');
+  document.getElementById('proPanneauCatalogue')?.classList.toggle('cache', mode !== 'catalogue');
+  document.getElementById('proPanneauCommandes')?.classList.toggle('cache', mode !== 'commandes');
+  if (mode === 'catalogue') chargerMesProduitsPro();
+  if (mode === 'commandes') chargerCommandesRecuesPro();
+}
+window.basculerSousOngletPro = basculerSousOngletPro;
+
 async function chargerRubriqueBoutiquePro() {
   const uid = uidCompteActif();
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
@@ -4763,10 +4836,12 @@ async function chargerRubriqueBoutiquePro() {
   const sw = document.getElementById('proActifSwitch');
   if (sw) sw.checked = isPro;
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  setVal('proNomBoutiqueInput', moi.proShopName || local.proShopName || '');
   setVal('proCategorieInput', moi.proCategory || local.proCategory || '');
   setVal('proLocalisationInput', moi.proLocation || local.proLocation || '');
   setVal('proHorairesInput', moi.proHours || local.proHours || '');
   setVal('proDescriptionInput', moi.proDescription || local.proDescription || '');
+  setVal('proConditionsVenteInput', moi.proSalesTerms || local.proSalesTerms || '');
   setVal('proDeviseInput', moi.proCurrency || local.proCurrency || 'XOF');
   setVal('proLienPaiementInput', moi.proPaymentLink || local.proPaymentLink || '');
   appliquerPaiementsCochesPro(
@@ -4779,7 +4854,8 @@ async function chargerRubriqueBoutiquePro() {
   if (etat) etat.textContent = '';
   const etatProd = document.getElementById('etatProduitPro');
   if (etatProd) etatProd.textContent = '';
-  await chargerMesProduitsPro();
+  basculerSousOngletPro('infos');
+  await Promise.allSettled([chargerMesProduitsPro(), chargerCommandesRecuesPro()]);
 }
 window.chargerRubriqueBoutiquePro = chargerRubriqueBoutiquePro;
 
@@ -4791,10 +4867,12 @@ window.basculerEtatBoutiquePro = basculerEtatBoutiquePro;
 async function sauverBoutiquePro(silent = false) {
   const uid = uidCompteActif();
   const isPro = !!document.getElementById('proActifSwitch')?.checked;
+  const proShopName = String(document.getElementById('proNomBoutiqueInput')?.value || '').trim();
   const proCategory = String(document.getElementById('proCategorieInput')?.value || '').trim();
   const proLocation = String(document.getElementById('proLocalisationInput')?.value || '').trim();
   const proHours = String(document.getElementById('proHorairesInput')?.value || '').trim();
   const proDescription = String(document.getElementById('proDescriptionInput')?.value || '').trim();
+  const proSalesTerms = String(document.getElementById('proConditionsVenteInput')?.value || '').trim();
   const proCurrency = String(document.getElementById('proDeviseInput')?.value || 'XOF').trim() || 'XOF';
   const proPaymentMethods = lirePaiementsCochesPro();
   let proPaymentLink = String(document.getElementById('proLienPaiementInput')?.value || '').trim();
@@ -4807,16 +4885,18 @@ async function sauverBoutiquePro(silent = false) {
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u));
   if (moi) {
     moi.isPro = isPro;
+    moi.proShopName = proShopName;
     moi.proCategory = proCategory;
     moi.proLocation = proLocation;
     moi.proHours = proHours;
     moi.proDescription = proDescription;
+    moi.proSalesTerms = proSalesTerms;
     moi.proCurrency = proCurrency;
     moi.proPaymentMethods = proPaymentMethods;
     moi.proPaymentLink = proPaymentLink;
     localStorage.setItem('ivoirechat-users', JSON.stringify(utilisateurs));
   }
-  sauverBoutiqueLocale(uid, { isPro, proCategory, proLocation, proHours, proDescription, proCurrency, proPaymentMethods, proPaymentLink });
+  sauverBoutiqueLocale(uid, { isPro, proShopName, proCategory, proLocation, proHours, proDescription, proSalesTerms, proCurrency, proPaymentMethods, proPaymentLink });
   majLibelleDevisePro();
 
   if (window.ivoireDataSync?.enabled && uid) {
@@ -4824,10 +4904,12 @@ async function sauverBoutiquePro(silent = false) {
       await window.ivoireDataSync.saveProfile(uid, {
         displayName: monNom || moi?.nom || 'Utilisateur',
         isPro,
+        proShopName,
         proCategory,
         proLocation,
         proHours,
         proDescription,
+        proSalesTerms,
         proCurrency,
         proPaymentMethods,
         proPaymentLink
@@ -4879,6 +4961,7 @@ async function chargerMesProduitsPro() {
   } else {
     try { items = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + uid) || '[]') || []; } catch (_) { items = []; }
   }
+  mesProduitsProCache = items;
   if (!items.length) {
     box.innerHTML = '<p class="reglage-sous-texte">Aucun article publié pour le moment. Ajoute ton premier produit ci-dessus.</p>';
     return;
@@ -4892,6 +4975,7 @@ async function chargerMesProduitsPro() {
         <small>${p.inStock ? 'En stock' : 'Épuisé'}${p.description ? ' · ' + echapperHTML(p.description) : ''}</small>
       </div>
       <div class="mes-produits-actions">
+        <button type="button" class="btn-mini-action" onclick="editerProduitBoutiquePro('${echapperHTML(p.id)}')" aria-label="Modifier"><span class="material-icons">edit</span></button>
         <button type="button" class="btn-mini-action" onclick="basculerStockProduitPro('${echapperHTML(p.id)}', ${p.inStock ? 'false' : 'true'})">${p.inStock ? 'Épuisé' : 'En stock'}</button>
         <button type="button" class="btn-mini-action danger" onclick="supprimerProduitBoutiquePro('${echapperHTML(p.id)}')" aria-label="Supprimer"><span class="material-icons">delete_outline</span></button>
       </div>
@@ -4900,8 +4984,36 @@ async function chargerMesProduitsPro() {
 }
 window.chargerMesProduitsPro = chargerMesProduitsPro;
 
+function editerProduitBoutiquePro(productId) {
+  const p = (mesProduitsProCache || []).find(x => String(x.id) === String(productId));
+  if (!p) return;
+  document.getElementById('proProduitEditId').value = p.id;
+  document.getElementById('proProduitTitre').value = p.title || '';
+  document.getElementById('proProduitPrix').value = p.price || 0;
+  document.getElementById('proProduitDesc').value = p.description || '';
+  document.getElementById('lblBtnProduitPro').textContent = 'Enregistrer la modification';
+  document.getElementById('btnAnnulerEditProduitPro')?.classList.remove('cache');
+  document.getElementById('proProduitTitre')?.focus();
+}
+window.editerProduitBoutiquePro = editerProduitBoutiquePro;
+
+function annulerEditionProduitPro() {
+  ['proProduitEditId', 'proProduitTitre', 'proProduitPrix', 'proProduitDesc', 'proProduitPhotoInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  proProduitPhotoFile = null;
+  const ap = document.getElementById('proProduitPhotoApercu');
+  if (ap) { ap.classList.add('cache'); ap.innerHTML = ''; }
+  const lbl = document.getElementById('lblBtnProduitPro');
+  if (lbl) lbl.textContent = 'Ajouter au catalogue';
+  document.getElementById('btnAnnulerEditProduitPro')?.classList.add('cache');
+}
+window.annulerEditionProduitPro = annulerEditionProduitPro;
+
 async function ajouterProduitBoutiquePro() {
   const uid = uidCompteActif();
+  const editId = String(document.getElementById('proProduitEditId')?.value || '').trim();
   const title = String(document.getElementById('proProduitTitre')?.value || '').trim();
   const price = Number(document.getElementById('proProduitPrix')?.value || 0);
   const description = String(document.getElementById('proProduitDesc')?.value || '').trim();
@@ -4913,31 +5025,40 @@ async function ajouterProduitBoutiquePro() {
     return;
   }
   if (btn) btn.disabled = true;
-  if (etat) etat.textContent = 'Publication en cours…';
+  if (etat) etat.textContent = editId ? 'Modification en cours…' : 'Publication en cours…';
   try {
-    let imageUrl = '';
+    let imageUrl = undefined;
     if (proProduitPhotoFile && window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.uploadMedia === 'function') {
       const up = await window.ivoireDataSync.uploadMedia(uid, proProduitPhotoFile, 'shop');
       imageUrl = up?.url || '';
     }
-    if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createShopProduct === 'function') {
-      await window.ivoireDataSync.createShopProduct(uid, { title, price, description, imageUrl, inStock: true });
+    if (editId) {
+      if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.updateShopProduct === 'function') {
+        const patch = { title, price, description };
+        if (imageUrl !== undefined) patch.imageUrl = imageUrl;
+        await window.ivoireDataSync.updateShopProduct(editId, uid, patch);
+      } else {
+        const list = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + uid) || '[]') || [];
+        const target = list.find(x => String(x.id) === editId);
+        if (target) { target.title = title; target.price = price; target.description = description; }
+        localStorage.setItem('ivoirechat-mes-produits:' + uid, JSON.stringify(list));
+      }
+      annulerEditionProduitPro();
+      if (etat) etat.textContent = 'Article modifié !';
     } else {
-      const list = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + uid) || '[]') || [];
-      list.unshift({ id: 'prod-' + Date.now(), ownerUid: uid, title, price, description, imageUrl, inStock: true });
-      localStorage.setItem('ivoirechat-mes-produits:' + uid, JSON.stringify(list));
+      if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createShopProduct === 'function') {
+        await window.ivoireDataSync.createShopProduct(uid, { title, price, description, imageUrl: imageUrl || '', inStock: true });
+      } else {
+        const list = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + uid) || '[]') || [];
+        list.unshift({ id: 'prod-' + Date.now(), ownerUid: uid, title, price, description, imageUrl: imageUrl || '', inStock: true });
+        localStorage.setItem('ivoirechat-mes-produits:' + uid, JSON.stringify(list));
+      }
+      annulerEditionProduitPro();
+      if (etat) etat.textContent = 'Article ajouté au catalogue !';
     }
-    ['proProduitTitre', 'proProduitPrix', 'proProduitDesc', 'proProduitPhotoInput'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
-    });
-    proProduitPhotoFile = null;
-    const ap = document.getElementById('proProduitPhotoApercu');
-    if (ap) { ap.classList.add('cache'); ap.innerHTML = ''; }
-    if (etat) etat.textContent = 'Article ajouté au catalogue !';
     await chargerMesProduitsPro();
   } catch (e) {
-    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'impossible d’ajouter l’article.');
+    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'opération impossible.');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -4988,6 +5109,7 @@ async function ouvrirBoutiquePro(uid) {
           uid: p.uid,
           uidLocal: p.uid,
           nom: p.displayName || 'Boutique Pro',
+          proShopName: p.proShopName || '',
           photoURL: p.photoURL || '',
           tel: p.tel || '',
           email: p.email || '',
@@ -4998,7 +5120,8 @@ async function ouvrirBoutiquePro(uid) {
           proDescription: p.proDescription || p.bio || '',
           proCurrency: p.proCurrency || 'XOF',
           proPaymentMethods: Array.isArray(p.proPaymentMethods) ? p.proPaymentMethods : [],
-          proPaymentLink: p.proPaymentLink || ''
+          proPaymentLink: p.proPaymentLink || '',
+          proSalesTerms: p.proSalesTerms || ''
         };
       }
     } catch (_) {}
@@ -5008,7 +5131,7 @@ async function ouvrirBoutiquePro(uid) {
   shop.proCurrency = devise;
   boutiqueActiveData = shop;
 
-  const nom = shop.nom || 'Boutique Pro';
+  const nom = nomBoutiqueAffiche(shop);
   const av = document.getElementById('boutiqueProAvatar');
   if (av) appliquerAvatar(av, photoUtilisateur(shop), nom, shop.couleur || couleurPour(nom));
   const nomEl = document.getElementById('boutiqueProNom');
@@ -5044,14 +5167,14 @@ async function ouvrirBoutiquePro(uid) {
     btnDisc.disabled = estMoi;
     btnDisc.onclick = () => {
       fermerBoutiquePro();
-      ouvrirDiscussionParNom(nom, true, shop);
+      ouvrirDiscussionParNom(shop.nom || nom, true, shop);
     };
   }
   if (btnApp) {
     btnApp.disabled = estMoi;
     btnApp.onclick = () => {
       fermerBoutiquePro();
-      ouvrirDiscussionParNom(nom, true, shop);
+      ouvrirDiscussionParNom(shop.nom || nom, true, shop);
       setTimeout(() => { if (typeof lancerAppel === 'function') lancerAppel('vocal'); }, 220);
     };
   }
@@ -5069,13 +5192,41 @@ async function ouvrirBoutiquePro(uid) {
   }
   boutiqueActiveProduits = produits;
   if (compteur) compteur.textContent = produits.length + ' article' + (produits.length > 1 ? 's' : '');
-  if (!grille) return;
-  if (!produits.length) {
+  renderGrilleProduitsBoutique();
+  majBarrePanierBoutique();
+}
+window.ouvrirBoutiquePro = ouvrirBoutiquePro;
+
+function renderGrilleProduitsBoutique() {
+  const grille = document.getElementById('grilleProduitsBoutique');
+  const shop = boutiqueActiveData;
+  if (!grille || !shop) return;
+  const uid = shop.uid || shop.uidLocal || '';
+  const estMoi = uid === uidCompteActif();
+  const devise = deviseBoutiqueUtilisateur(shop);
+  const panier = panierBoutiqueMap[uid] || {};
+
+  if (!boutiqueActiveProduits.length) {
     grille.innerHTML = '<div class="boutiques-vide"><span class="material-icons">inventory_2</span><b>Catalogue vide</b><small>Cette boutique n’a pas encore publié d’articles.</small></div>';
     return;
   }
-  grille.innerHTML = produits.map(p => `
-    <article class="carte-produit-boutique">
+  grille.innerHTML = boutiqueActiveProduits.map(p => {
+    const qte = Number(panier[p.id]) || 0;
+    let actionHtml = '';
+    if (estMoi) {
+      actionHtml = `<button type="button" class="btn-commander-pro" disabled>Mon article</button>`;
+    } else if (!p.inStock) {
+      actionHtml = `<button type="button" class="btn-commander-pro" disabled>Indisponible</button>`;
+    } else if (qte > 0) {
+      actionHtml = `<div class="stepper-panier-pro">
+        <button type="button" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(p.id)}',-1)" aria-label="Retirer">−</button>
+        <b>${qte}</b>
+        <button type="button" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(p.id)}',1)" aria-label="Ajouter">+</button>
+      </div>`;
+    } else {
+      actionHtml = `<button type="button" class="btn-commander-pro" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(p.id)}',1)"><span class="material-icons">add_shopping_cart</span> Ajouter</button>`;
+    }
+    return `<article class="carte-produit-boutique">
       <div class="produit-media-wrap">
         ${p.imageUrl ? `<img src="${echapperHTML(p.imageUrl)}" alt="${echapperHTML(p.title)}" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.imageUrl)}','${echapperHTML(p.title)}')"/>` : '<div class="produit-img-placeholder"><span class="material-icons">shopping_bag</span></div>'}
         ${!p.inStock ? '<span class="badge-epuise">Épuisé</span>' : ''}
@@ -5084,14 +5235,320 @@ async function ouvrirBoutiquePro(uid) {
         <b>${echapperHTML(p.title)}</b>
         <span class="produit-prix">${echapperHTML(formaterPrixDevise(p.price, devise))}</span>
         ${p.description ? `<small>${echapperHTML(p.description)}</small>` : ''}
-        <button type="button" class="btn-commander-pro" ${(!p.inStock || estMoi) ? 'disabled' : ''} onclick="commanderProduitBoutique('${echapperHTML(uid)}','${echapperHTML(p.id)}')">
-          ${estMoi ? 'Mon article' : (p.inStock ? '<span class="material-icons">shopping_cart</span> Commander' : 'Indisponible')}
-        </button>
+        ${actionHtml}
       </div>
-    </article>
-  `).join('');
+    </article>`;
+  }).join('');
 }
-window.ouvrirBoutiquePro = ouvrirBoutiquePro;
+
+function ajouterAuPanierBoutique(shopUid, productId, delta) {
+  if (!shopUid || !productId) return;
+  if (!panierBoutiqueMap[shopUid]) panierBoutiqueMap[shopUid] = {};
+  const next = Math.max(0, (Number(panierBoutiqueMap[shopUid][productId]) || 0) + Number(delta || 0));
+  if (next <= 0) delete panierBoutiqueMap[shopUid][productId];
+  else panierBoutiqueMap[shopUid][productId] = next;
+  renderGrilleProduitsBoutique();
+  majBarrePanierBoutique();
+  if (!document.getElementById('popupPanierBoutique')?.classList.contains('cache')) {
+    renderModalPanierBoutique();
+  }
+}
+window.ajouterAuPanierBoutique = ajouterAuPanierBoutique;
+
+function calculerResumePanier(shopUid) {
+  const panier = panierBoutiqueMap[shopUid] || {};
+  const lignes = [];
+  let total = 0;
+  let count = 0;
+  Object.entries(panier).forEach(([pid, qty]) => {
+    const prod = (boutiqueActiveProduits || []).find(x => String(x.id) === String(pid));
+    if (!prod || !(Number(qty) > 0)) return;
+    const q = Number(qty);
+    const subtotal = q * (Number(prod.price) || 0);
+    total += subtotal;
+    count += q;
+    lignes.push({ productId: prod.id, title: prod.title, price: Number(prod.price) || 0, qty: q, subtotal });
+  });
+  return { lignes, total, count };
+}
+
+function majBarrePanierBoutique() {
+  const barre = document.getElementById('barrePanierBoutique');
+  const shop = boutiqueActiveData;
+  if (!barre || !shop) return;
+  const uid = shop.uid || shop.uidLocal || '';
+  const devise = deviseBoutiqueUtilisateur(shop);
+  const { count, total } = calculerResumePanier(uid);
+  if (count <= 0) {
+    barre.classList.add('cache');
+    return;
+  }
+  document.getElementById('panierNbArticles').textContent = count + ' article' + (count > 1 ? 's' : '');
+  document.getElementById('panierTotalAffiche').textContent = 'Total : ' + formaterPrixDevise(total, devise);
+  barre.classList.remove('cache');
+}
+
+function ouvrirPanierBoutique() {
+  if (!boutiqueActiveData) return;
+  renderModalPanierBoutique();
+  document.getElementById('popupPanierBoutique')?.classList.remove('cache');
+}
+window.ouvrirPanierBoutique = ouvrirPanierBoutique;
+
+function fermerPanierBoutique() {
+  document.getElementById('popupPanierBoutique')?.classList.add('cache');
+}
+window.fermerPanierBoutique = fermerPanierBoutique;
+
+function viderPanierBoutique() {
+  const uid = boutiqueActiveData?.uid || boutiqueActiveData?.uidLocal || '';
+  if (uid) delete panierBoutiqueMap[uid];
+  renderGrilleProduitsBoutique();
+  majBarrePanierBoutique();
+  fermerPanierBoutique();
+}
+window.viderPanierBoutique = viderPanierBoutique;
+
+function renderModalPanierBoutique() {
+  const shop = boutiqueActiveData;
+  if (!shop) return;
+  const uid = shop.uid || shop.uidLocal || '';
+  const devise = deviseBoutiqueUtilisateur(shop);
+  const { lignes, total } = calculerResumePanier(uid);
+
+  const sub = document.getElementById('panierBoutiqueNom');
+  if (sub) sub.textContent = 'Boutique : ' + nomBoutiqueAffiche(shop);
+
+  const box = document.getElementById('listeArticlesPanier');
+  if (box) {
+    if (!lignes.length) {
+      box.innerHTML = '<p class="reglage-sous-texte">Ton panier est vide.</p>';
+    } else {
+      box.innerHTML = lignes.map(l => `
+        <div class="panier-ligne-item">
+          <div class="panier-ligne-infos">
+            <b>${echapperHTML(l.title)}</b>
+            <small>${l.qty} × ${echapperHTML(formaterPrixDevise(l.price, devise))} = <b>${echapperHTML(formaterPrixDevise(l.subtotal, devise))}</b></small>
+          </div>
+          <div class="stepper-panier-mini">
+            <button type="button" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(l.productId)}',-1)">−</button>
+            <span>${l.qty}</span>
+            <button type="button" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(l.productId)}',1)">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+  const totEl = document.getElementById('panierTotalModal');
+  if (totEl) totEl.textContent = formaterPrixDevise(total, devise);
+
+  const sel = document.getElementById('panierMethodePaiement');
+  const blocPay = document.getElementById('blocPanierPaiement');
+  const methods = Array.isArray(shop.proPaymentMethods) ? shop.proPaymentMethods : [];
+  if (sel && blocPay) {
+    if (methods.length) {
+      sel.innerHTML = methods.map(m => `<option value="${echapperHTML(m)}">${echapperHTML(m)}</option>`).join('');
+      blocPay.classList.remove('cache');
+    } else {
+      sel.innerHTML = '<option value="À convenir avec le vendeur">À convenir avec le vendeur</option>';
+      blocPay.classList.remove('cache');
+    }
+  }
+  const etat = document.getElementById('etatPanierBoutique');
+  if (etat) etat.textContent = '';
+}
+
+async function validerCommandePanier() {
+  const shop = boutiqueActiveData;
+  if (!shop) return;
+  const shopUid = shop.uid || shop.uidLocal || '';
+  const buyerUid = uidCompteActif();
+  const devise = deviseBoutiqueUtilisateur(shop);
+  const { lignes, total, count } = calculerResumePanier(shopUid);
+  const etat = document.getElementById('etatPanierBoutique');
+  const btn = document.getElementById('btnValiderCommandePanier');
+
+  if (!lignes.length) {
+    if (etat) etat.textContent = 'Ajoute au moins un article au panier.';
+    return;
+  }
+  const paymentMethod = String(document.getElementById('panierMethodePaiement')?.value || '').trim();
+  const buyerNote = String(document.getElementById('panierNoteClient')?.value || '').trim();
+
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = 'Envoi de la commande…';
+  try {
+    if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createShopOrder === 'function') {
+      await window.ivoireDataSync.createShopOrder({
+        shopOwnerId: shopUid,
+        buyerId: buyerUid,
+        buyerName: monNom || 'Client',
+        items: lignes,
+        totalAmount: total,
+        currency: devise,
+        paymentMethod,
+        buyerNote
+      });
+    }
+    delete panierBoutiqueMap[shopUid];
+    const noteEl = document.getElementById('panierNoteClient');
+    if (noteEl) noteEl.value = '';
+    fermerPanierBoutique();
+    fermerBoutiquePro();
+
+    await ouvrirDiscussionParNom(shop.nom || nomBoutiqueAffiche(shop), true, shop);
+    const inp = document.getElementById('inputMsg');
+    if (inp) {
+      const detailsLignes = lignes.map(l => `• ${l.qty}× ${l.title} (${formaterPrixDevise(l.subtotal, devise)})`);
+      const msg = [
+        `🛒 Commande Boutique Pro (${count} article${count > 1 ? 's' : ''})`,
+        ...detailsLignes,
+        `💰 Total : ${formaterPrixDevise(total, devise)}`,
+        paymentMethod ? `💳 Paiement : ${paymentMethod}` : '',
+        buyerNote ? `📝 Précision : ${buyerNote}` : '',
+        (shop.proPaymentLink && /^https?:\/\//i.test(shop.proPaymentLink)) ? `🔗 Lien de paiement : ${shop.proPaymentLink}` : '',
+        'Merci de me confirmer la disponibilité et les conditions de livraison.'
+      ].filter(Boolean);
+      inp.value = msg.join('\n');
+      envoyerMsg();
+    }
+  } catch (e) {
+    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'impossible d’envoyer la commande.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.validerCommandePanier = validerCommandePanier;
+
+function libelleStatutCommande(st) {
+  const s = String(st || 'pending').toLowerCase();
+  if (s === 'confirmed') return { txt: 'Confirmée', cls: 'st-confirmed' };
+  if (s === 'delivered') return { txt: 'Livrée', cls: 'st-delivered' };
+  if (s === 'cancelled') return { txt: 'Annulée', cls: 'st-cancelled' };
+  return { txt: 'En attente', cls: 'st-pending' };
+}
+
+async function chargerCommandesRecuesPro() {
+  const uid = uidCompteActif();
+  const box = document.getElementById('listeCommandesRecuesPro');
+  const badge = document.getElementById('badgeCommandesRecues');
+  if (!uid) return;
+  let orders = [];
+  if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.listShopOrdersForSeller === 'function') {
+    try { orders = await window.ivoireDataSync.listShopOrdersForSeller(uid); } catch (_) {}
+  }
+  commandesRecuesCache = orders;
+  const enAttente = orders.filter(o => o.status === 'pending').length;
+  if (badge) {
+    badge.textContent = String(enAttente);
+    badge.classList.toggle('cache', enAttente <= 0);
+  }
+  if (!box) return;
+  if (!orders.length) {
+    box.innerHTML = '<p class="reglage-sous-texte">Aucune commande reçue pour le moment.</p>';
+    return;
+  }
+  box.innerHTML = orders.map(o => {
+    const st = libelleStatutCommande(o.status);
+    const itemsHtml = (o.items || []).map(i => `<li>${i.qty}× ${echapperHTML(i.title)} — <b>${echapperHTML(formaterPrixDevise(i.subtotal, o.currency))}</b></li>`).join('');
+    const dateTxt = o.createdAt ? new Date(o.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    return `<article class="carte-commande-pro">
+      <div class="cmd-entete">
+        <div><b>${echapperHTML(o.buyerName || 'Client')}</b><small>${echapperHTML(dateTxt)}</small></div>
+        <span class="cmd-badge ${st.cls}">${st.txt}</span>
+      </div>
+      <ul class="cmd-items-liste">${itemsHtml}</ul>
+      <div class="cmd-meta">
+        <span>Total : <b>${echapperHTML(formaterPrixDevise(o.totalAmount, o.currency))}</b></span>
+        ${o.paymentMethod ? `<span>Paiement : ${echapperHTML(o.paymentMethod)}</span>` : ''}
+      </div>
+      ${o.buyerNote ? `<p class="cmd-note">Note client : ${echapperHTML(o.buyerNote)}</p>` : ''}
+      <div class="cmd-actions">
+        <button type="button" class="btn-cmd-repondre" onclick="repondreCommandeClient('${echapperHTML(o.id)}')"><span class="material-icons">reply</span> Répondre</button>
+        ${o.status === 'pending' ? `<button type="button" class="btn-mini-action" onclick="changerStatutCommandePro('${echapperHTML(o.id)}','confirmed')">Confirmer</button>` : ''}
+        ${o.status === 'confirmed' ? `<button type="button" class="btn-mini-action" onclick="changerStatutCommandePro('${echapperHTML(o.id)}','delivered')">Livrée</button>` : ''}
+        ${['pending','confirmed'].includes(o.status) ? `<button type="button" class="btn-mini-action danger" onclick="changerStatutCommandePro('${echapperHTML(o.id)}','cancelled')">Annuler</button>` : ''}
+      </div>
+    </article>`;
+  }).join('');
+}
+window.chargerCommandesRecuesPro = chargerCommandesRecuesPro;
+
+async function changerStatutCommandePro(orderId, status) {
+  try {
+    if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.updateShopOrderStatus === 'function') {
+      await window.ivoireDataSync.updateShopOrderStatus(orderId, status);
+    }
+    await chargerCommandesRecuesPro();
+  } catch (_) {}
+}
+window.changerStatutCommandePro = changerStatutCommandePro;
+
+async function repondreCommandeClient(orderId) {
+  const ord = (commandesRecuesCache || []).find(o => String(o.id) === String(orderId));
+  if (!ord) return;
+  let client = (utilisateurs || []).find(u => (u.uid || u.uidLocal) === ord.buyerId);
+  if (!client && window.ivoireDataSync?.enabled) {
+    try {
+      const profs = await window.ivoireDataSync.getPublicProfiles([ord.buyerId]);
+      if (profs?.[0]) client = { uid: profs[0].uid, uidLocal: profs[0].uid, nom: profs[0].displayName, photoURL: profs[0].photoURL };
+    } catch (_) {}
+  }
+  const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+  const terms = String(document.getElementById('proConditionsVenteInput')?.value || moi.proSalesTerms || '').trim();
+  await ouvrirDiscussionParNom(client?.nom || ord.buyerName || 'Client', true, client || { uid: ord.buyerId, nom: ord.buyerName });
+  const inp = document.getElementById('inputMsg');
+  if (inp) {
+    const base = `Bonjour ${ord.buyerName || ''}, concernant votre commande (${formaterPrixDevise(ord.totalAmount, ord.currency)}) : `;
+    inp.value = terms ? `${base}\n${terms}` : base;
+    inp.focus();
+  }
+}
+window.repondreCommandeClient = repondreCommandeClient;
+
+async function ouvrirMesCommandesClient() {
+  const modal = document.getElementById('popupMesCommandesClient');
+  const box = document.getElementById('listeMesCommandesClient');
+  const uid = uidCompteActif();
+  if (!modal || !box) return;
+  modal.classList.remove('cache');
+  box.innerHTML = '<p class="reglage-sous-texte">Chargement de tes commandes…</p>';
+  let orders = [];
+  if (window.ivoireDataSync?.enabled && uid && typeof window.ivoireDataSync.listShopOrdersForBuyer === 'function') {
+    try { orders = await window.ivoireDataSync.listShopOrdersForBuyer(uid); } catch (_) {}
+  }
+  if (!orders.length) {
+    box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">receipt_long</span><b>Aucune commande passée</b><small>Tes commandes validées dans les Boutiques Pro apparaîtront ici avec leur statut.</small></div>';
+    return;
+  }
+  const shopMap = new Map((boutiquesProCache || []).map(b => [b.uid || b.uidLocal, b]));
+  box.innerHTML = orders.map(o => {
+    const st = libelleStatutCommande(o.status);
+    const sh = shopMap.get(o.shopOwnerId);
+    const shopName = sh ? nomBoutiqueAffiche(sh) : 'Boutique Pro';
+    const itemsHtml = (o.items || []).map(i => `<li>${i.qty}× ${echapperHTML(i.title)} — <b>${echapperHTML(formaterPrixDevise(i.subtotal, o.currency))}</b></li>`).join('');
+    return `<article class="carte-commande-pro">
+      <div class="cmd-entete">
+        <div><b>${echapperHTML(shopName)}</b><small>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('fr-FR') : ''}</small></div>
+        <span class="cmd-badge ${st.cls}">${st.txt}</span>
+      </div>
+      <ul class="cmd-items-liste">${itemsHtml}</ul>
+      <div class="cmd-meta">
+        <span>Total : <b>${echapperHTML(formaterPrixDevise(o.totalAmount, o.currency))}</b></span>
+        ${o.paymentMethod ? `<span>Paiement : ${echapperHTML(o.paymentMethod)}</span>` : ''}
+      </div>
+      <div class="cmd-actions">
+        <button type="button" class="btn-cmd-repondre" onclick="fermerMesCommandesClient();ouvrirBoutiquePro('${echapperHTML(o.shopOwnerId)}')"><span class="material-icons">storefront</span> Voir la boutique</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+window.ouvrirMesCommandesClient = ouvrirMesCommandesClient;
+
+function fermerMesCommandesClient() {
+  document.getElementById('popupMesCommandesClient')?.classList.add('cache');
+}
+window.fermerMesCommandesClient = fermerMesCommandesClient;
 
 function fermerBoutiquePro() {
   document.getElementById('popupBoutiquePro')?.classList.add('cache');
@@ -5106,77 +5563,13 @@ function ouvrirBoutiqueDepuisProfilContact() {
 }
 window.ouvrirBoutiqueDepuisProfilContact = ouvrirBoutiqueDepuisProfilContact;
 
-async function envoyerCommandeDansChat(shop, prod, moyenPaiement = '') {
-  const devise = deviseBoutiqueUtilisateur(shop);
-  fermerBoutiquePro();
-  await ouvrirDiscussionParNom(shop.nom || 'Boutique Pro', true, shop);
-  const inp = document.getElementById('inputMsg');
-  if (inp) {
-    const lignes = [
-      '🛒 Commande Boutique Pro',
-      `• Article : ${prod.title}`,
-      `• Prix : ${formaterPrixDevise(prod.price, devise)}`
-    ];
-    if (moyenPaiement) lignes.push(`• Paiement souhaité : ${moyenPaiement}`);
-    if (shop.proPaymentLink && /^https?:\/\//i.test(shop.proPaymentLink)) {
-      lignes.push(`• Lien de paiement : ${shop.proPaymentLink}`);
-    }
-    lignes.push('Bonjour, cet article est-il disponible ?');
-    inp.value = lignes.join('\n');
-    envoyerMsg();
-  }
-}
-
-async function commanderProduitBoutique(ownerUid, productId) {
-  const prod = (boutiqueActiveProduits || []).find(p => String(p.id) === String(productId));
-  const shop = boutiqueActiveData;
-  if (!prod || !shop) return;
-  const methods = Array.isArray(shop.proPaymentMethods) ? shop.proPaymentMethods : [];
-  if (!methods.length) {
-    await envoyerCommandeDansChat(shop, prod, '');
-    return;
-  }
-  const devise = deviseBoutiqueUtilisateur(shop);
-  const modal = document.createElement('div');
-  modal.className = 'popup';
-  modal.id = 'popupChoixPaiementCommande';
-  const carte = document.createElement('div');
-  carte.className = 'popup-carte';
-  carte.style.maxWidth = '380px';
-  carte.style.textAlign = 'left';
-  carte.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <h3 style="margin:0;font-size:16px">Choisir le paiement</h3>
-      <button type="button" class="fermer-profil-contact" style="position:static" aria-label="Fermer">×</button>
-    </div>
-    <p style="margin:0 0 12px;font-size:13px;opacity:.85"><b>${echapperHTML(prod.title)}</b> • <span style="color:#FF7A00;font-weight:800">${echapperHTML(formaterPrixDevise(prod.price, devise))}</span></p>
-    <div class="liste-choix-paiement"></div>
-  `;
-  carte.querySelector('.fermer-profil-contact').onclick = () => modal.remove();
-  const listEl = carte.querySelector('.liste-choix-paiement');
-  methods.forEach(m => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn-choix-paiement-item';
-    b.innerHTML = `<span>${echapperHTML(m)}</span><span class="material-icons">chevron_right</span>`;
-    b.onclick = async () => {
-      modal.remove();
-      await envoyerCommandeDansChat(shop, prod, m);
-    };
-    listEl.appendChild(b);
-  });
-  modal.appendChild(carte);
-  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
-  document.body.appendChild(modal);
-}
-window.commanderProduitBoutique = commanderProduitBoutique;
-
 function partagerBoutiqueActive() {
   const shop = boutiqueActiveData;
   if (!shop) return;
-  const texte = `Découvre la Boutique Pro "${shop.nom}" sur IvoireChat (${shop.proCategory || 'Commerce'} • ${shop.proLocation || 'International'}) : https://ismoss990-web.github.io/IvoireChat/`;
+  const nom = nomBoutiqueAffiche(shop);
+  const texte = `Découvre la Boutique Pro "${nom}" sur IvoireChat (${shop.proCategory || 'Commerce'} • ${shop.proLocation || 'International'}) : https://ismoss990-web.github.io/IvoireChat/`;
   if (navigator.share) {
-    navigator.share({ title: shop.nom, text: texte }).catch(() => {});
+    navigator.share({ title: nom, text: texte }).catch(() => {});
   } else if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(texte).then(() => alert('Lien de la boutique copié !')).catch(() => alert(texte));
   } else {

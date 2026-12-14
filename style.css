@@ -1913,15 +1913,15 @@ body.sombre .ivoire-legal-body{color:#e5e7eb}
 .btn-commander-pro:disabled{background:#cbd5e1;color:#475569;cursor:not-allowed}
 
 /* Mode sombre */
-body.theme-sombre .chats-segment-btn{background:#1b201e;border-color:#2b332f;color:#b8c2bd}
-body.theme-sombre .chats-segment-btn.actif{background:linear-gradient(135deg,#FF7A00,#FF5500);color:#fff;border-color:transparent}
-body.theme-sombre .boutiques-entete-bandeau b,body.theme-sombre .carte-boutique-titre,body.theme-sombre .boutiques-vide b{color:#f1f5f3}
-body.theme-sombre .boutiques-entete-bandeau small,body.theme-sombre .carte-boutique-infos small,body.theme-sombre .boutique-pro-meta,body.theme-sombre .boutique-pro-desc,body.theme-sombre .produit-body small{color:#a8b3ad}
-body.theme-sombre .carte-boutique-pro,body.theme-sombre .mes-produits-carte,body.theme-sombre .carte-produit-boutique{background:#1c211f;border-color:#2b332f}
-body.theme-sombre .carte-boutique-cta,body.theme-sombre .boutique-action-pill{background:#252c29;border-color:#343e3a;color:#e6ece9}
-body.theme-sombre .boutique-action-pill.primary{background:linear-gradient(135deg,#FF7A00,#FF5500);color:#fff;border-color:transparent}
-body.theme-sombre .produit-media-wrap,body.theme-sombre .produit-thumb-vide,body.theme-sombre .pro-produit-apercu{background:#242b28}
-body.theme-sombre .btn-boutique-profil-contact{color:#ff9b42;border-color:rgba(255,122,0,.45)}
+body.sombre .chats-segment-btn{background:#1b201e;border-color:#2b332f;color:#b8c2bd}
+body.sombre .chats-segment-btn.actif{background:linear-gradient(135deg,#FF7A00,#FF5500);color:#fff;border-color:transparent}
+body.sombre .boutiques-entete-bandeau b,body.sombre .carte-boutique-titre,body.sombre .boutiques-vide b{color:#f1f5f3}
+body.sombre .boutiques-entete-bandeau small,body.sombre .carte-boutique-infos small,body.sombre .boutique-pro-meta,body.sombre .boutique-pro-desc,body.sombre .produit-body small{color:#a8b3ad}
+body.sombre .carte-boutique-pro,body.sombre .mes-produits-carte,body.sombre .carte-produit-boutique{background:#1c211f;border-color:#2b332f}
+body.sombre .carte-boutique-cta,body.sombre .boutique-action-pill{background:#252c29;border-color:#343e3a;color:#e6ece9}
+body.sombre .boutique-action-pill.primary{background:linear-gradient(135deg,#FF7A00,#FF5500);color:#fff;border-color:transparent}
+body.sombre .produit-media-wrap,body.sombre .produit-thumb-vide,body.sombre .pro-produit-apercu{background:#242b28}
+body.sombre .btn-boutique-profil-contact{color:#ff9b42;border-color:rgba(255,122,0,.45)}
 
 /* Multi-devises & Moyens de paiement Boutique Pro */
 .pro-paiements-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
@@ -1940,20 +1940,20 @@ body.theme-sombre .btn-boutique-profil-contact{color:#ff9b42;border-color:rgba(2
 .btn-choix-paiement-item{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 13px;border-radius:12px;border:1px solid #e2e8e5;background:#f8faf9;color:#18201c;font-weight:700;font-size:13.5px;cursor:pointer}
 .btn-choix-paiement-item:hover{border-color:#FF7A00;background:rgba(255,122,0,.08)}
 
-body.theme-sombre .pro-paiement-chip{background:#232a27;border-color:#343e3a;color:#dce4e0}
-body.theme-sombre .pro-paiement-chip:has(input:checked){background:rgba(255,122,0,.18);border-color:#FF7A00;color:#ff9b42}
-body.theme-sombre .boutique-pro-paiements{background:#1b211f;border-color:#2b332f}
-body.theme-sombre .boutique-paiements-titre{color:#a8b3ad}
-body.theme-sombre .boutique-paiement-pill{background:#242b28;border-color:#343e3a;color:#e6ece9}
-body.theme-sombre .btn-choix-paiement-item{background:#232a27;border-color:#343e3a;color:#f1f5f3}
+body.sombre .pro-paiement-chip{background:#232a27;border-color:#343e3a;color:#dce4e0}
+body.sombre .pro-paiement-chip:has(input:checked){background:rgba(255,122,0,.18);border-color:#FF7A00;color:#ff9b42}
+body.sombre .boutique-pro-paiements{background:#1b211f;border-color:#2b332f}
+body.sombre .boutique-paiements-titre{color:#a8b3ad}
+body.sombre .boutique-paiement-pill{background:#242b28;border-color:#343e3a;color:#e6ece9}
+body.sombre .btn-choix-paiement-item{background:#232a27;border-color:#343e3a;color:#f1f5f3}
 
 /* Alignement visuel exact maquette Boutique Pro */
 .boutique-pro-avatar{box-shadow:0 0 0 2px rgba(255,122,0,.5),0 0 18px rgba(255,122,0,.32)}
 .boutique-action-pill.primary{background:rgba(123,47,247,.12);border:1.5px solid #7B2FF7;color:#6d28d9}
 .btn-commander-pro{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:999px;background:linear-gradient(90deg,#FF7A00 0%,#8B3DFF 100%);padding:8px 12px}
 .btn-commander-pro .material-icons{font-size:15px;line-height:1}
-body.theme-sombre .boutique-action-pill.primary{background:rgba(123,47,247,.22);border-color:#8b5cf6;color:#e9d5ff}
-body.theme-sombre .boutique-pro-modale{background:#141716;border-color:#262c29}
+body.sombre .boutique-action-pill.primary{background:rgba(123,47,247,.22);border-color:#8b5cf6;color:#e9d5ff}
+body.sombre .boutique-pro-modale{background:#141716;border-color:#262c29}
 
 /* ===== REFONTE VISUELLE MAQUETTE + CORRECTIFS MODE SOMBRE BOUTIQUE PRO ===== */
 #topBar .header-gauche{gap:8px}
@@ -1966,84 +1966,177 @@ body.theme-sombre .boutique-pro-modale{background:#141716;border-color:#262c29}
 .chats-onglet-tab.actif{color:#111827}
 .chats-onglet-tab.actif::after{content:"";position:absolute;left:14%;right:14%;bottom:0;height:2.5px;border-radius:999px;background:linear-gradient(90deg,#FF7A00 0%,#8B3DFF 100%)}
 
-body.theme-sombre .chats-onglets-ligne{border-bottom-color:rgba(255,255,255,.1)}
-body.theme-sombre .chats-onglet-tab{color:#9ca3af}
-body.theme-sombre .chats-onglet-tab.actif{color:#ffffff}
+body.sombre .chats-onglets-ligne{border-bottom-color:rgba(255,255,255,.1)}
+body.sombre .chats-onglet-tab{color:#9ca3af}
+body.sombre .chats-onglet-tab.actif{color:#ffffff}
 
 /* Lignes de chats plus épurées (style maquette) */
-body.theme-sombre #listeChats .chat{background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.06);border-radius:0;box-shadow:none;margin-bottom:0;padding:11px 14px}
-body.theme-sombre #listeChats .chat:active{background:rgba(255,255,255,.04)}
+body.sombre #listeChats .chat{background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.06);border-radius:0;box-shadow:none;margin-bottom:0;padding:11px 14px}
+body.sombre #listeChats .chat:active{background:rgba(255,255,255,.04)}
 
 /* Espace bas pour ne pas passer sous la barre de navigation */
 #reglage-boutique{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 
 /* Correctifs complets mode sombre : formulaire Compte Pro & Boutique */
-body.theme-sombre #reglage-boutique select,
-body.theme-sombre #reglage-boutique textarea,
-body.theme-sombre #reglage-boutique input[type="text"],
-body.theme-sombre #reglage-boutique input[type="url"],
-body.theme-sombre #reglage-boutique input[type="number"]{
+body.sombre #reglage-boutique select,
+body.sombre #reglage-boutique textarea,
+body.sombre #reglage-boutique input[type="text"],
+body.sombre #reglage-boutique input[type="url"],
+body.sombre #reglage-boutique input[type="number"]{
   background:#1f2523 !important;
   color:#f1f5f3 !important;
   border:1px solid #323b37 !important;
 }
-body.theme-sombre #reglage-boutique select option{background:#1f2523;color:#f1f5f3}
-body.theme-sombre #reglage-boutique .reglage-champ > span{color:#cbd5d0}
-body.theme-sombre #reglage-boutique .pro-paiement-chip{
+body.sombre #reglage-boutique select option{background:#1f2523;color:#f1f5f3}
+body.sombre #reglage-boutique .reglage-champ > span{color:#cbd5d0}
+body.sombre #reglage-boutique .pro-paiement-chip{
   background:#1f2523 !important;
   color:#e5ece8 !important;
   border:1px solid #333d39 !important;
   white-space:nowrap;
 }
-body.theme-sombre #reglage-boutique .pro-paiement-chip:has(input:checked){
+body.sombre #reglage-boutique .pro-paiement-chip:has(input:checked){
   background:rgba(255,122,0,.18) !important;
   border-color:#FF7A00 !important;
   color:#ffb36b !important;
 }
 
 /* Correctifs mode sombre : onglet Boutiques & vitrine Boutique Pro */
-body.theme-sombre #vueBoutiquesPro .boutiques-entete-bandeau{
+body.sombre #vueBoutiquesPro .boutiques-entete-bandeau{
   background:linear-gradient(135deg,rgba(255,122,0,.16),rgba(123,47,247,.14));
   border-color:rgba(255,122,0,.28);
 }
-body.theme-sombre #vueBoutiquesPro .boutiques-entete-bandeau b,
-body.theme-sombre #vueBoutiquesPro .boutiques-vide b,
-body.theme-sombre #vueCanauxVipApercu .boutiques-vide b,
-body.theme-sombre #popupBoutiquePro .boutiques-vide b,
-body.theme-sombre #popupBoutiquePro .boutique-pro-topbar b,
-body.theme-sombre #popupBoutiquePro .boutique-pro-identite h3,
-body.theme-sombre #popupBoutiquePro .boutique-catalogue-titre b,
-body.theme-sombre .carte-boutique-titre b{
+body.sombre #vueBoutiquesPro .boutiques-entete-bandeau b,
+body.sombre #vueBoutiquesPro .boutiques-vide b,
+body.sombre #vueCanauxVipApercu .boutiques-vide b,
+body.sombre #popupBoutiquePro .boutiques-vide b,
+body.sombre #popupBoutiquePro .boutique-pro-topbar b,
+body.sombre #popupBoutiquePro .boutique-pro-identite h3,
+body.sombre #popupBoutiquePro .boutique-catalogue-titre b,
+body.sombre .carte-boutique-titre b{
   color:#f3f7f5 !important;
 }
-body.theme-sombre #vueBoutiquesPro .boutiques-entete-bandeau small,
-body.theme-sombre #vueBoutiquesPro .boutiques-vide small,
-body.theme-sombre #vueCanauxVipApercu .boutiques-vide small,
-body.theme-sombre #popupBoutiquePro .boutiques-vide small,
-body.theme-sombre #popupBoutiquePro .boutique-catalogue-titre small,
-body.theme-sombre #popupBoutiquePro .boutique-pro-desc{
+body.sombre #vueBoutiquesPro .boutiques-entete-bandeau small,
+body.sombre #vueBoutiquesPro .boutiques-vide small,
+body.sombre #vueCanauxVipApercu .boutiques-vide small,
+body.sombre #popupBoutiquePro .boutiques-vide small,
+body.sombre #popupBoutiquePro .boutique-catalogue-titre small,
+body.sombre #popupBoutiquePro .boutique-pro-desc{
   color:#aeb9b3 !important;
 }
-body.theme-sombre #popupBoutiquePro .boutique-pro-modale{
+body.sombre #popupBoutiquePro .boutique-pro-modale{
   background:#151918 !important;
   color:#f1f5f3 !important;
   border:1px solid #28302c;
 }
-body.theme-sombre #popupBoutiquePro .boutique-action-pill{
+body.sombre #popupBoutiquePro .boutique-action-pill{
   background:#232927 !important;
   border-color:#343e3a !important;
   color:#f1f5f3 !important;
 }
-body.theme-sombre #popupBoutiquePro .boutique-action-pill.primary{
+body.sombre #popupBoutiquePro .boutique-action-pill.primary{
   background:rgba(123,47,247,.25) !important;
   border:1.5px solid #8b5cf6 !important;
   color:#f3e8ff !important;
   opacity:1 !important;
 }
-body.theme-sombre #popupBoutiquePro .boutique-action-pill.primary:disabled{
+body.sombre #popupBoutiquePro .boutique-action-pill.primary:disabled{
   opacity:.78 !important;
 }
-body.theme-sombre .carte-boutique-pro .carte-boutique-cta{
+body.sombre .carte-boutique-pro .carte-boutique-cta{
   background:#262d2a !important;
   color:#f1f5f3 !important;
 }
+
+/* ===== VITRINE CLIENT, PANIER & COMMANDES PRO ===== */
+.boutiques-client-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.boutiques-filtres-cat{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0;flex:1}
+.boutiques-filtres-cat::-webkit-scrollbar{display:none}
+.cat-pill{padding:6px 12px;border-radius:999px;border:1px solid #dfe5e2;background:#f4f6f5;color:#414c47;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.cat-pill.actif{background:linear-gradient(135deg,#FF7A00,#FF5500);color:#fff;border-color:transparent}
+.btn-mes-commandes-client{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,122,0,.35);background:rgba(255,122,0,.1);color:#d95e00;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.btn-mes-commandes-client .material-icons{font-size:15px}
+
+.apercu-articles-recents{margin-bottom:12px}
+.apercu-titre{margin-bottom:6px;font-size:13px;color:#374151}
+.apercu-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.apercu-strip::-webkit-scrollbar{display:none}
+.carte-article-recent{min-width:128px;max-width:128px;border-radius:12px;overflow:hidden;border:1px solid #e6ebe8;background:#fff;cursor:pointer;flex-shrink:0}
+.carte-article-recent img,.recent-img-vide{width:100%;height:82px;object-fit:cover;display:block}
+.recent-img-vide{display:flex;align-items:center;justify-content:center;background:#f3f5f4;color:#FF7A00}
+.recent-infos{padding:7px}
+.recent-infos b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-infos span{display:block;font-size:12px;font-weight:800;color:#FF7A00;margin-top:1px}
+.recent-infos small{display:block;font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Sous-onglets commerçant */
+.pro-sous-onglets{display:flex;gap:6px;margin:4px 0 14px;padding:4px;border-radius:12px;background:#f1f4f2}
+.pro-sous-tab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 6px;border:none;border-radius:9px;background:transparent;color:#525d58;font-size:12.5px;font-weight:700;cursor:pointer}
+.pro-sous-tab.actif{background:#fff;color:#111827;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.badge-cmd-pro{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#FF7A00;color:#fff;font-size:11px;font-weight:800}
+
+/* Stepper & Barre Panier */
+.stepper-panier-pro{margin-top:auto;display:flex;align-items:center;justify-content:space-between;border-radius:999px;background:linear-gradient(90deg,#FF7A00 0%,#8B3DFF 100%);padding:3px 6px;color:#fff}
+.stepper-panier-pro button{width:26px;height:26px;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;font-size:16px;font-weight:800;cursor:pointer;line-height:1}
+.stepper-panier-pro b{font-size:13px}
+
+.barre-panier-boutique{position:sticky;bottom:0;margin-top:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#181d1b,#222926);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.barre-panier-info b{display:block;font-size:13px}
+.barre-panier-info small{display:block;font-size:12px;color:#ffb36b;font-weight:700}
+.btn-voir-panier{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#FF7A00,#8B3DFF);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.btn-voir-panier .material-icons{font-size:16px}
+
+/* Modale Panier */
+.panier-boutique-sous-titre{font-size:13px;font-weight:700;color:#FF7A00;margin-bottom:10px}
+.liste-articles-panier{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.panier-ligne-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:12px;background:#f6f8f7;border:1px solid #e6ebe8}
+.panier-ligne-infos{flex:1;min-width:0}
+.panier-ligne-infos b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panier-ligne-infos small{display:block;font-size:12px;color:#5a6560;margin-top:2px}
+.stepper-panier-mini{display:inline-flex;align-items:center;gap:8px}
+.stepper-panier-mini button{width:26px;height:26px;border-radius:50%;border:1px solid #d1d8d4;background:#fff;color:#111827;font-weight:800;cursor:pointer}
+.stepper-panier-mini span{font-size:13px;font-weight:800;min-width:16px;text-align:center}
+.panier-total-ligne{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:rgba(255,122,0,.1);border:1px solid rgba(255,122,0,.25);margin-bottom:12px;font-size:14px}
+.panier-total-ligne b{font-size:16px;color:#FF7A00}
+
+/* Commandes reçues & Mes commandes */
+.liste-commandes-pro{display:flex;flex-direction:column;gap:10px}
+.carte-commande-pro{padding:12px;border-radius:14px;background:#fff;border:1px solid #e5eae7}
+.cmd-entete{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cmd-entete b{display:block;font-size:14px}
+.cmd-entete small{display:block;font-size:11.5px;color:#6b7280}
+.cmd-badge{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.cmd-badge.st-pending{background:rgba(255,122,0,.15);color:#d95e00}
+.cmd-badge.st-confirmed{background:rgba(37,99,235,.15);color:#2563eb}
+.cmd-badge.st-delivered{background:rgba(22,163,74,.15);color:#16a34a}
+.cmd-badge.st-cancelled{background:rgba(220,38,38,.14);color:#dc2626}
+.cmd-items-liste{margin:0 0 8px;padding-left:16px;font-size:12.5px;line-height:1.45}
+.cmd-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:6px}
+.cmd-note{margin:0 0 8px;font-size:12px;padding:7px 9px;border-radius:8px;background:#f4f6f5;color:#374151}
+.cmd-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.btn-cmd-repondre{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;border:none;background:linear-gradient(135deg,#FF7A00,#8B3DFF);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.btn-cmd-repondre .material-icons{font-size:15px}
+
+/* Mode sombre (body.sombre) */
+body.sombre .cat-pill{background:#1f2523;border-color:#313a36;color:#d1dad5}
+body.sombre .cat-pill.actif{background:linear-gradient(135deg,#FF7A00,#FF5500);color:#fff;border-color:transparent}
+body.sombre .btn-mes-commandes-client{background:rgba(255,122,0,.16);color:#ffb36b;border-color:rgba(255,122,0,.35)}
+body.sombre .apercu-titre{color:#cbd5d0}
+body.sombre .carte-article-recent{background:#1a1f1d;border-color:#2a312e}
+body.sombre .carte-article-recent b{color:#f1f5f3}
+body.sombre .recent-img-vide{background:#232a27}
+body.sombre .pro-sous-onglets{background:#1b201e}
+body.sombre .pro-sous-tab{color:#a8b3ad}
+body.sombre .pro-sous-tab.actif{background:#29312e;color:#fff}
+body.sombre #popupPanierBoutique .boutique-pro-modale,
+body.sombre #popupMesCommandesClient .boutique-pro-modale{background:#151918;color:#f1f5f3;border:1px solid #28302c}
+body.sombre .panier-ligne-item,
+body.sombre .carte-commande-pro{background:#1d2321;border-color:#2e3633;color:#f1f5f3}
+body.sombre .panier-ligne-infos small,
+body.sombre .cmd-entete small{color:#a8b3ad}
+body.sombre .stepper-panier-mini button{background:#29312e;border-color:#3a4440;color:#fff}
+body.sombre #popupPanierBoutique select,
+body.sombre #popupPanierBoutique textarea{background:#1f2523;color:#f1f5f3;border:1px solid #323b37}
+body.sombre .cmd-note{background:#252c29;color:#dce4e0}
+body.sombre #popupMesCommandesClient .boutiques-vide b{color:#f3f7f5}
+body.sombre #popupMesCommandesClient .boutiques-vide small{color:#aeb9b3}

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#FF6B00"/>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FF9820'/%3E%3Cstop offset='100%25' stop-color='%23FF5100'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cpath d='M22 46c0-13 11.5-23.5 26.5-23.5S75 33 75 46 63.5 69.5 48.5 69.5c-4.2 0-8.2-.8-11.8-2.2L23 73l4.1-11.6C23.8 57.1 22 51.8 22 46z' fill='%23fff'/%3E%3Ccircle cx='37' cy='46' r='3.8' fill='%23FF6A00'/%3E%3Ccircle cx='49' cy='46' r='3.8' fill='%23FF6A00'/%3E%3Ccircle cx='61' cy='46' r='3.8' fill='%23FF6A00'/%3E%3C/svg%3E"/>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
-<link href="style.css?v=20261214j" rel="stylesheet"/>
+<link href="style.css?v=20261214m" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -102,6 +102,14 @@
 <button onclick="actionMenuPrincipal('chats-nonlus')"><span class="material-icons">mark_email_unread</span> Messages non lus</button>
 <button onclick="actionMenuPrincipal('chats-tout-lus')"><span class="material-icons">done_all</span> Tout marquer comme lu</button>
 </div>
+<div class="menu-contextuel cache" data-menu-section="boutiques">
+<button onclick="actionMenuPrincipal('boutiques-gerer')"><span class="material-icons">storefront</span> Gérer ma Boutique Pro</button>
+<button onclick="actionMenuPrincipal('boutiques-actualiser')"><span class="material-icons">sync</span> Actualiser les boutiques</button>
+<button onclick="actionMenuPrincipal('boutiques-rechercher')"><span class="material-icons">search</span> Rechercher une boutique</button>
+</div>
+<div class="menu-contextuel cache" data-menu-section="vip">
+<button onclick="actionMenuPrincipal('vip-info')"><span class="material-icons">campaign</span> Canaux VIP (Étape B)</button>
+</div>
 <div class="menu-contextuel cache" data-menu-section="contacts">
 <button onclick="actionMenuPrincipal('contacts-actualiser')"><span class="material-icons">sync</span> Actualiser les contacts</button>
 <button onclick="actionMenuPrincipal('contacts-qrcode')"><span class="material-icons">qr_code_2</span> Mon QR code</button>
@@ -120,7 +128,7 @@
 
 <div class="page" id="page-notifications"><div class="entete-notifications"><button class="retour-reglages" onclick="retourNotifications()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h3>Notifications</h3><button class="lien-appels" onclick="toutMarquerNotificationsLues()">Tout lire</button></div><p class="note-reglage">Activités et alertes de ton compte IvoireChat.</p><div class="liste-notifications" id="listeNotifications"></div><button class="btn-blanc" onclick="supprimerToutesNotifications()">Effacer les notifications</button></div>
 
-<div class="page actif" id="page-chats"><div class="zone-scroll" onscroll="gererScroll(this)"><div class="wrap-recherche wrap-recherche-depliable cache" id="wrapRechercheChats"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechChats" oninput="rechercherChats(this.value)" placeholder="Rechercher dans Chats"/><button type="button" class="btn-fermer-rech" onclick="basculerRechercheTop(false)" aria-label="Fermer la recherche"><span class="material-icons">close</span></button></div></div><div class="chats-onglets-ligne" role="tablist" aria-label="Navigation principale Chats"><button type="button" id="tabSegmentChats" class="chats-onglet-tab actif" role="tab" aria-selected="true" onclick="basculerOngletChats('chats')">Chats</button><button type="button" id="tabSegmentVip" class="chats-onglet-tab" role="tab" aria-selected="false" onclick="basculerOngletChats('vip')">Canaux VIP</button><button type="button" id="tabSegmentBoutiques" class="chats-onglet-tab" role="tab" aria-selected="false" onclick="basculerOngletChats('boutiques')">Boutiques</button></div><div id="vueCanauxVipApercu" class="vue-boutiques-pro cache"><div class="boutiques-vide"><span class="material-icons">campaign</span><b>Canaux &amp; Groupes VIP</b><small>Cet espace arrive à l’étape B pour tes canaux thématiques et abonnements VIP.</small></div></div><div id="vueBoutiquesPro" class="vue-boutiques-pro cache"><div class="boutiques-entete-bandeau"><div><b>Boutiques Pro vérifiées</b><small>Découvre les commerces et commande directement dans le chat</small></div><button type="button" class="btn-ma-boutique-mini" onclick="allerMaBoutiquePro()"><span class="material-icons">add_business</span> Ma boutique</button></div><div id="listeBoutiquesPro" class="liste-boutiques-pro"></div></div><div id="vueChatsNormaux"><div class="stories" id="storiesRow"><div class="story" onclick="ouvrirCreationStory()"><div class="cercle-story moi"><span class="material-icons">add</span></div><small>Ma story</small></div></div><input type="file" id="inputStoryPhoto" accept="image/*" hidden onchange="traiterFichierStory(event,'photo')"><input type="file" id="inputStoryVideo" accept="video/*" hidden onchange="traiterFichierStory(event,'video')"><div class="vide" id="chatsVide"><span class="material-icons grand-vide">chat_bubble_outline</span><p>Aucune discussion pour le moment</p><small>Tes conversations apparaîtront ici.</small></div><div id="bandeauFiltreChats" class="bandeau-filtre-chats cache"><span>Affichage : <b>Messages non lus</b></span><button type="button" onclick="reinitialiserFiltreChats()">Tout afficher</button></div><div id="listeChats"></div></div></div><div class="menu-nouveau-chat cache" id="menuNouveauChat" role="menu" aria-label="Actions de discussion">
+<div class="page actif" id="page-chats"><div class="zone-scroll" onscroll="gererScroll(this)"><div class="wrap-recherche wrap-recherche-depliable cache" id="wrapRechercheChats"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechChats" oninput="rechercherChats(this.value)" placeholder="Rechercher dans Chats"/><button type="button" class="btn-fermer-rech" onclick="basculerRechercheTop(false)" aria-label="Fermer la recherche"><span class="material-icons">close</span></button></div></div><div class="chats-onglets-ligne" role="tablist" aria-label="Navigation principale Chats"><button type="button" id="tabSegmentChats" class="chats-onglet-tab actif" role="tab" aria-selected="true" onclick="basculerOngletChats('chats')">Chats</button><button type="button" id="tabSegmentVip" class="chats-onglet-tab" role="tab" aria-selected="false" onclick="basculerOngletChats('vip')">Canaux VIP</button><button type="button" id="tabSegmentBoutiques" class="chats-onglet-tab" role="tab" aria-selected="false" onclick="basculerOngletChats('boutiques')">Boutiques</button></div><div id="vueCanauxVipApercu" class="vue-boutiques-pro cache"><div class="boutiques-vide"><span class="material-icons">campaign</span><b>Canaux &amp; Groupes VIP</b><small>Cet espace arrive à l’étape B pour tes canaux thématiques et abonnements VIP.</small></div></div><div id="vueBoutiquesPro" class="vue-boutiques-pro cache"><div class="boutiques-client-toolbar"><div class="boutiques-filtres-cat" id="boutiquesFiltresCat"><button type="button" class="cat-pill actif" data-cat="" onclick="filtrerBoutiquesCategorie('')">Tout</button><button type="button" class="cat-pill" data-cat="Restauration" onclick="filtrerBoutiquesCategorie('Restauration')">Restauration</button><button type="button" class="cat-pill" data-cat="Mode" onclick="filtrerBoutiquesCategorie('Mode')">Mode</button><button type="button" class="cat-pill" data-cat="Électronique" onclick="filtrerBoutiquesCategorie('Électronique')">Électronique</button><button type="button" class="cat-pill" data-cat="Alimentation" onclick="filtrerBoutiquesCategorie('Alimentation')">Alimentation</button><button type="button" class="cat-pill" data-cat="Services" onclick="filtrerBoutiquesCategorie('Services')">Services</button></div><button type="button" class="btn-mes-commandes-client" onclick="ouvrirMesCommandesClient()"><span class="material-icons">receipt_long</span><span>Mes commandes</span></button></div><div id="apercuArticlesRecents" class="apercu-articles-recents cache"></div><div id="listeBoutiquesPro" class="liste-boutiques-pro"></div></div><div id="vueChatsNormaux"><div class="stories" id="storiesRow"><div class="story" onclick="ouvrirCreationStory()"><div class="cercle-story moi"><span class="material-icons">add</span></div><small>Ma story</small></div></div><input type="file" id="inputStoryPhoto" accept="image/*" hidden onchange="traiterFichierStory(event,'photo')"><input type="file" id="inputStoryVideo" accept="video/*" hidden onchange="traiterFichierStory(event,'video')"><div class="vide" id="chatsVide"><span class="material-icons grand-vide">chat_bubble_outline</span><p>Aucune discussion pour le moment</p><small>Tes conversations apparaîtront ici.</small></div><div id="bandeauFiltreChats" class="bandeau-filtre-chats cache"><span>Affichage : <b>Messages non lus</b></span><button type="button" onclick="reinitialiserFiltreChats()">Tout afficher</button></div><div id="listeChats"></div></div></div><div class="menu-nouveau-chat cache" id="menuNouveauChat" role="menu" aria-label="Actions de discussion">
 <button type="button" onclick="actionMenuNouveauChat('discussion')"><span class="menu-action-icone"><span class="material-icons">chat</span></span><span class="menu-action-texte"><b>Nouvelle discussion</b><small>Écrire à un ou plusieurs contacts</small></span><span class="material-icons fleche-menu">chevron_right</span></button>
 <button type="button" onclick="actionMenuNouveauChat('groupe')"><span class="menu-action-icone"><span class="material-icons">groups</span></span><span class="menu-action-texte"><b>Créer un groupe</b><small>Réunir plusieurs personnes</small></span><span class="material-icons fleche-menu">chevron_right</span></button>
 <button type="button" onclick="actionMenuNouveauChat('notes')"><span class="menu-action-icone"><span class="material-icons">edit_note</span></span><span class="menu-action-texte"><b>Mes notes</b><small>Mon espace personnel</small></span><span class="material-icons fleche-menu">chevron_right</span></button>
@@ -159,6 +167,38 @@
     </div>
     <div class="boutique-catalogue-titre"><b>Catalogue</b><small id="boutiqueProCompteur">0 article</small></div>
     <div id="grilleProduitsBoutique" class="grille-produits-boutique"></div>
+    <div id="barrePanierBoutique" class="barre-panier-boutique cache">
+      <div class="barre-panier-info"><b id="panierNbArticles">0 article</b><small id="panierTotalAffiche">Total : 0 FCFA</small></div>
+      <button type="button" class="btn-voir-panier" onclick="ouvrirPanierBoutique()"><span class="material-icons">shopping_cart</span> Voir le panier</button>
+    </div>
+  </div>
+</div>
+
+<div class="popup cache" id="popupPanierBoutique" onclick="if(event.target===this)fermerPanierBoutique()">
+  <div class="popup-carte boutique-pro-modale">
+    <div class="boutique-pro-topbar">
+      <button type="button" class="reglage-retour-btn" onclick="fermerPanierBoutique()" aria-label="Fermer"><span class="material-icons">arrow_back</span></button>
+      <b>Mon panier</b>
+      <button type="button" class="boutique-share-icon" onclick="viderPanierBoutique()" title="Vider le panier" aria-label="Vider le panier"><span class="material-icons">delete_outline</span></button>
+    </div>
+    <div id="panierBoutiqueNom" class="panier-boutique-sous-titre"></div>
+    <div id="listeArticlesPanier" class="liste-articles-panier"></div>
+    <div class="panier-total-ligne"><span>Total à payer</span><b id="panierTotalModal">0 FCFA</b></div>
+    <label class="reglage-champ" id="blocPanierPaiement"><span>Moyen de paiement</span><select id="panierMethodePaiement"></select></label>
+    <label class="reglage-champ"><span>Précision pour le vendeur (quartier, taille, heure...)</span><textarea id="panierNoteClient" rows="2" placeholder="Ex : Livraison à Cocody Angré, taille M..." maxlength="300"></textarea></label>
+    <button type="button" class="btn-gradient" id="btnValiderCommandePanier" onclick="validerCommandePanier()"><span class="material-icons">check_circle</span> Valider la commande</button>
+    <p id="etatPanierBoutique" class="etat-formulaire" role="status"></p>
+  </div>
+</div>
+
+<div class="popup cache" id="popupMesCommandesClient" onclick="if(event.target===this)fermerMesCommandesClient()">
+  <div class="popup-carte boutique-pro-modale">
+    <div class="boutique-pro-topbar">
+      <button type="button" class="reglage-retour-btn" onclick="fermerMesCommandesClient()" aria-label="Fermer"><span class="material-icons">arrow_back</span></button>
+      <b>Mes commandes</b>
+      <span style="width:32px"></span>
+    </div>
+    <div id="listeMesCommandesClient" class="liste-commandes-pro"></div>
   </div>
 </div>
 
@@ -346,83 +386,105 @@
 
 <section class="profil-rubrique-detail cache" id="reglage-boutique">
   <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Compte Pro &amp; Boutique</h4></div>
-  <div class="reglage-groupe-label">Statut professionnel</div>
-  <div class="reglage-carte">
-    <label class="reglage-ligne-switch">
-      <span class="reglage-ligne-info"><span class="material-icons">verified</span><span><b>Activer mon Compte Pro</b><small>Affiche le badge orange vérifié et ta vitrine Boutique</small></span></span>
-      <span class="switch-toggle"><input id="proActifSwitch" type="checkbox" onchange="basculerEtatBoutiquePro(this.checked)"/><i></i></span>
-    </label>
+  <div class="pro-sous-onglets" role="tablist">
+    <button type="button" id="tabProInfos" class="pro-sous-tab actif" onclick="basculerSousOngletPro('infos')">Ma boutique</button>
+    <button type="button" id="tabProCatalogue" class="pro-sous-tab" onclick="basculerSousOngletPro('catalogue')">Catalogue</button>
+    <button type="button" id="tabProCommandes" class="pro-sous-tab" onclick="basculerSousOngletPro('commandes')">Commandes <span id="badgeCommandesRecues" class="badge-cmd-pro cache">0</span></button>
   </div>
-  <div class="reglage-groupe-label">Informations de la boutique</div>
-  <div class="reglage-carte reglage-carte-pad">
-    <label class="reglage-champ"><span>Catégorie</span>
-      <select id="proCategorieInput">
-        <option value="">Choisir une catégorie</option>
-        <option value="Restauration &amp; Traiteur">Restauration &amp; Traiteur</option>
-        <option value="Mode &amp; Beauté">Mode &amp; Beauté</option>
-        <option value="Électronique &amp; High-Tech">Électronique &amp; High-Tech</option>
-        <option value="Alimentation &amp; Marché">Alimentation &amp; Marché</option>
-        <option value="Services &amp; Artisans">Services &amp; Artisans</option>
-        <option value="Santé &amp; Bien-être">Santé &amp; Bien-être</option>
-        <option value="Immobilier &amp; Auto">Immobilier &amp; Auto</option>
-        <option value="Autre commerce">Autre commerce</option>
-      </select>
-    </label>
-    <label class="reglage-champ"><span>Quartier &amp; Ville</span><input id="proLocalisationInput" placeholder="Ex : Plateau, Abidjan" maxlength="100"/></label>
-    <label class="reglage-champ"><span>Horaires d’ouverture</span><input id="proHorairesInput" placeholder="Ex : Lun–Sam · 08h30–19h30" maxlength="100"/></label>
-    <label class="reglage-champ"><span>Description de l’activité</span><textarea id="proDescriptionInput" rows="3" placeholder="Présente tes produits, délais de livraison..." maxlength="400"></textarea></label>
-    <label class="reglage-champ"><span>Devise de la boutique</span>
-      <select id="proDeviseInput" onchange="majLibelleDevisePro()">
-        <option value="XOF">FCFA — Afrique de l’Ouest (XOF)</option>
-        <option value="XAF">FCFA — Afrique Centrale (XAF)</option>
-        <option value="EUR">Euro (€)</option>
-        <option value="USD">Dollar américain ($ USD)</option>
-        <option value="GBP">Livre sterling (£)</option>
-        <option value="CAD">Dollar canadien ($ CAD)</option>
-        <option value="CHF">Franc suisse (CHF)</option>
-        <option value="GNF">Franc guinéen (GNF)</option>
-        <option value="GHS">Cedi ghanéen (GH₵)</option>
-        <option value="NGN">Naira nigérian (₦)</option>
-        <option value="MAD">Dirham marocain (DH)</option>
-        <option value="CDF">Franc congolais (FC)</option>
-        <option value="HTG">Gourde haïtienne (HTG)</option>
-      </select>
-    </label>
-    <div class="reglage-champ">
-      <span>Moyens de paiement acceptés (locaux &amp; internationaux)</span>
-      <div class="pro-paiements-grid" id="proPaiementsGrid">
-        <label class="pro-paiement-chip"><input type="checkbox" value="Wave"/><span>Wave</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="Orange Money"/><span>Orange Money</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="MTN MoMo"/><span>MTN MoMo</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="Moov Money"/><span>Moov Money</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="Carte bancaire (Visa/Mastercard)"/><span>Carte bancaire</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="PayPal"/><span>PayPal</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="Apple Pay / Google Pay"/><span>Apple / Google Pay</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="Virement bancaire"/><span>Virement bancaire</span></label>
-        <label class="pro-paiement-chip"><input type="checkbox" value="Paiement à la livraison"/><span>À la livraison</span></label>
+
+  <div id="proPanneauInfos">
+    <div class="reglage-groupe-label">Statut professionnel</div>
+    <div class="reglage-carte">
+      <label class="reglage-ligne-switch">
+        <span class="reglage-ligne-info"><span class="material-icons">verified</span><span><b>Activer mon Compte Pro</b><small>Affiche le badge orange vérifié et ta vitrine Boutique</small></span></span>
+        <span class="switch-toggle"><input id="proActifSwitch" type="checkbox" onchange="basculerEtatBoutiquePro(this.checked)"/><i></i></span>
+      </label>
+    </div>
+    <div class="reglage-groupe-label">Informations de la boutique</div>
+    <div class="reglage-carte reglage-carte-pad">
+      <label class="reglage-champ"><span>Nom commercial de la boutique (optionnel)</span><input id="proNomBoutiqueInput" placeholder="Ex : Babi Mode &amp; Style (sinon ton nom)" maxlength="80"/></label>
+      <label class="reglage-champ"><span>Catégorie</span>
+        <select id="proCategorieInput">
+          <option value="">Choisir une catégorie</option>
+          <option value="Restauration &amp; Traiteur">Restauration &amp; Traiteur</option>
+          <option value="Mode &amp; Beauté">Mode &amp; Beauté</option>
+          <option value="Électronique &amp; High-Tech">Électronique &amp; High-Tech</option>
+          <option value="Alimentation &amp; Marché">Alimentation &amp; Marché</option>
+          <option value="Services &amp; Artisans">Services &amp; Artisans</option>
+          <option value="Santé &amp; Bien-être">Santé &amp; Bien-être</option>
+          <option value="Immobilier &amp; Auto">Immobilier &amp; Auto</option>
+          <option value="Autre commerce">Autre commerce</option>
+        </select>
+      </label>
+      <label class="reglage-champ"><span>Quartier &amp; Ville</span><input id="proLocalisationInput" placeholder="Ex : Plateau, Abidjan" maxlength="100"/></label>
+      <label class="reglage-champ"><span>Horaires d’ouverture</span><input id="proHorairesInput" placeholder="Ex : Lun–Sam · 08h30–19h30" maxlength="100"/></label>
+      <label class="reglage-champ"><span>Description de l’activité</span><textarea id="proDescriptionInput" rows="3" placeholder="Présente tes produits, délais de livraison..." maxlength="400"></textarea></label>
+      <label class="reglage-champ"><span>Conditions de vente par défaut (pour répondre aux commandes)</span><textarea id="proConditionsVenteInput" rows="2" placeholder="Ex : Livraison 1 500 FCFA sous 24h • Paiement Wave ou à la réception." maxlength="400"></textarea></label>
+      <label class="reglage-champ"><span>Devise de la boutique</span>
+        <select id="proDeviseInput" onchange="majLibelleDevisePro()">
+          <option value="XOF">FCFA — Afrique de l’Ouest (XOF)</option>
+          <option value="XAF">FCFA — Afrique Centrale (XAF)</option>
+          <option value="EUR">Euro (€)</option>
+          <option value="USD">Dollar américain ($ USD)</option>
+          <option value="GBP">Livre sterling (£)</option>
+          <option value="CAD">Dollar canadien ($ CAD)</option>
+          <option value="CHF">Franc suisse (CHF)</option>
+          <option value="GNF">Franc guinéen (GNF)</option>
+          <option value="GHS">Cedi ghanéen (GH₵)</option>
+          <option value="NGN">Naira nigérian (₦)</option>
+          <option value="MAD">Dirham marocain (DH)</option>
+          <option value="CDF">Franc congolais (FC)</option>
+          <option value="HTG">Gourde haïtienne (HTG)</option>
+        </select>
+      </label>
+      <div class="reglage-champ">
+        <span>Moyens de paiement acceptés (locaux &amp; internationaux)</span>
+        <div class="pro-paiements-grid" id="proPaiementsGrid">
+          <label class="pro-paiement-chip"><input type="checkbox" value="Wave"/><span>Wave</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Orange Money"/><span>Orange Money</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="MTN MoMo"/><span>MTN MoMo</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Moov Money"/><span>Moov Money</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Carte bancaire (Visa/Mastercard)"/><span>Carte bancaire</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="PayPal"/><span>PayPal</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Apple Pay / Google Pay"/><span>Apple / Google Pay</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Virement bancaire"/><span>Virement bancaire</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Paiement à la livraison"/><span>À la livraison</span></label>
+        </div>
       </div>
+      <label class="reglage-champ"><span>Lien de paiement en ligne (optionnel)</span><input id="proLienPaiementInput" type="url" placeholder="https://pay.wave.com/... ou paypal.me/... ou stripe.com/..." maxlength="300"/></label>
+      <div class="boutique-actions-edition">
+        <button type="button" class="btn-gradient" onclick="sauverBoutiquePro()"><span class="material-icons">save</span> Enregistrer la boutique</button>
+        <button type="button" class="btn-blanc" onclick="previsualiserMaBoutique()"><span class="material-icons">visibility</span> Voir ma boutique</button>
+      </div>
+      <p id="etatBoutiquePro" class="etat-formulaire" role="status"></p>
     </div>
-    <label class="reglage-champ"><span>Lien de paiement en ligne (optionnel)</span><input id="proLienPaiementInput" type="url" placeholder="https://pay.wave.com/... ou paypal.me/... ou stripe.com/..." maxlength="300"/></label>
-    <div class="boutique-actions-edition">
-      <button type="button" class="btn-gradient" onclick="sauverBoutiquePro()"><span class="material-icons">save</span> Enregistrer la boutique</button>
-      <button type="button" class="btn-blanc" onclick="previsualiserMaBoutique()"><span class="material-icons">visibility</span> Voir ma boutique</button>
+  </div>
+
+  <div id="proPanneauCatalogue" class="cache">
+    <div class="reglage-groupe-label">Ajouter ou modifier un article</div>
+    <div class="reglage-carte reglage-carte-pad">
+      <input type="hidden" id="proProduitEditId" value=""/>
+      <label class="reglage-champ"><span>Nom du produit ou service</span><input id="proProduitTitre" placeholder="Ex : Attiéké Poisson Braisé / Robe Wax" maxlength="100"/></label>
+      <label class="reglage-champ"><span>Prix (<span id="proProduitDeviseLbl">FCFA</span>)</span><input id="proProduitPrix" type="number" min="0" step="50" placeholder="Ex : 15000"/></label>
+      <label class="reglage-champ"><span>Description courte (optionnel)</span><input id="proProduitDesc" placeholder="Taille, couleur, livraison incluse..." maxlength="200"/></label>
+      <label class="reglage-champ"><span>Photo du produit (optionnel)</span>
+        <input id="proProduitPhotoInput" type="file" accept="image/*" onchange="previsualiserPhotoProduitPro(event)"/>
+      </label>
+      <div id="proProduitPhotoApercu" class="pro-produit-apercu cache"></div>
+      <div class="boutique-actions-edition">
+        <button type="button" class="btn-gradient" id="btnAjouterProduitPro" onclick="ajouterProduitBoutiquePro()"><span class="material-icons">add_shopping_cart</span> <span id="lblBtnProduitPro">Ajouter au catalogue</span></button>
+        <button type="button" class="btn-blanc cache" id="btnAnnulerEditProduitPro" onclick="annulerEditionProduitPro()">Annuler</button>
+      </div>
+      <p id="etatProduitPro" class="etat-formulaire" role="status"></p>
     </div>
-    <p id="etatBoutiquePro" class="etat-formulaire" role="status"></p>
+    <div class="reglage-groupe-label">Mes articles publiés</div>
+    <div id="listeMesProduitsPro" class="liste-mes-produits-pro"></div>
   </div>
-  <div class="reglage-groupe-label">Catalogue produits &amp; services</div>
-  <div class="reglage-carte reglage-carte-pad">
-    <label class="reglage-champ"><span>Nom du produit ou service</span><input id="proProduitTitre" placeholder="Ex : Attiéké Poisson Braisé / Robe Wax" maxlength="100"/></label>
-    <label class="reglage-champ"><span>Prix (<span id="proProduitDeviseLbl">FCFA</span>)</span><input id="proProduitPrix" type="number" min="0" step="50" placeholder="Ex : 15000"/></label>
-    <label class="reglage-champ"><span>Description courte (optionnel)</span><input id="proProduitDesc" placeholder="Taille, couleur, livraison incluse..." maxlength="200"/></label>
-    <label class="reglage-champ"><span>Photo du produit (optionnel)</span>
-      <input id="proProduitPhotoInput" type="file" accept="image/*" onchange="previsualiserPhotoProduitPro(event)"/>
-    </label>
-    <div id="proProduitPhotoApercu" class="pro-produit-apercu cache"></div>
-    <button type="button" class="btn-gradient" id="btnAjouterProduitPro" onclick="ajouterProduitBoutiquePro()"><span class="material-icons">add_shopping_cart</span> Ajouter au catalogue</button>
-    <p id="etatProduitPro" class="etat-formulaire" role="status"></p>
+
+  <div id="proPanneauCommandes" class="cache">
+    <div class="reglage-groupe-label">Commandes reçues des clients</div>
+    <div id="listeCommandesRecuesPro" class="liste-commandes-pro"></div>
   </div>
-  <div class="reglage-groupe-label">Mes articles publiés</div>
-  <div id="listeMesProduitsPro" class="liste-mes-produits-pro"></div>
 </section>
 <section class="profil-rubrique-detail cache" id="reglage-aide">
   <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Aide et assistance</h4></div>
@@ -556,12 +618,12 @@
 <div class="popup cache" id="popupDeconnexion" role="dialog" aria-modal="true" aria-labelledby="titrePopupDeconnexion" onclick="if(event.target===this)fermerPopupDeconnexion()"><div class="popup-carte popup-deconnexion-carte"><div class="popup-deconnexion-icone"><span class="material-icons">logout</span></div><h3 id="titrePopupDeconnexion">Se déconnecter ?</h3><p>Tu veux te déconnecter ? Tes données locales seront conservées sur cet appareil.</p><div class="actions-popup-deconnexion"><button type="button" class="btn-blanc" onclick="fermerPopupDeconnexion()">Non</button><button type="button" class="btn-gradient" onclick="confirmerDeconnexion()">Oui</button></div></div></div>
 <div class="popup cache" id="popupAjouterContact" role="dialog" aria-modal="true" aria-labelledby="titreAjouterContact" onclick="if(event.target===this)fermerAjouterContact()"><div class="popup-carte ajouter-contact-carte"><button class="invitation-fermer" onclick="fermerAjouterContact()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">person_add</span><h3 id="titreAjouterContact">Ajouter un contact</h3><p>Recherche par nom, @pseudo, e-mail, téléphone ou identifiant IvoireChat.</p></div><div class="recherche-ajout-contact"><span class="material-icons">search</span><input id="inputAjoutContact" type="search" placeholder="Ex. @sako.ismael, +225..., ivc-..." oninput="rechercherContactAjout(this.value)"></div><div id="resultatAjoutContact" class="resultat-ajout-contact"></div><div class="actions-ajout-contact"><button type="button" class="btn-blanc" onclick="fermerAjouterContact();scannerQRInvitation()"><span class="material-icons">qr_code_scanner</span> Scanner un QR code</button><button type="button" class="btn-blanc" onclick="fermerAjouterContact();inviterAmi()"><span class="material-icons">share</span> Inviter un ami</button></div></div></div>
 <div class="popup cache" id="popupMessagesFavoris" role="dialog" aria-modal="true" aria-labelledby="titreMessagesFavoris" onclick="if(event.target===this)fermerMessagesFavoris()"><div class="popup-carte favoris-carte"><button class="invitation-fermer" onclick="fermerMessagesFavoris()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">star</span><h3 id="titreMessagesFavoris">Messages favoris</h3><p>Retrouve ici tous tes messages enregistrés avec une étoile.</p></div><div id="listeMessagesFavoris" class="liste-messages-favoris"></div></div></div>
-<script src="supabase-config.js?v=20261214j"></script>
+<script src="supabase-config.js?v=20261214m"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261214j"></script>
-<script src="supabase-sync.js?v=20261214j"></script>
-<script src="appels-webrtc.js?v=20261214j"></script>
-<script src="app-nouveau.js?v=20261214j"></script>
+<script src="supabase-client.js?v=20261214m"></script>
+<script src="supabase-sync.js?v=20261214m"></script>
+<script src="appels-webrtc.js?v=20261214m"></script>
+<script src="app-nouveau.js?v=20261214m"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
