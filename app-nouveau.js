@@ -298,7 +298,7 @@ function afficherAppelsManques(){const l=document.getElementById('listeHistoriqu
 
 function ouvrirMenuDiscussion(){ouvrirMenuContextuel('discussion');}
 function focusRecherche(){const inp=document.querySelector('.page.actif .barre-recherche input');if(inp)inp.focus();}
-function appliquerScrollUI(){document.querySelectorAll('.wrap-recherche').forEach(w=>w.classList.toggle('cache-recherche',!showSearch));document.getElementById('storiesRow')?.classList.toggle('cache-stories',!showStories);document.getElementById('btnLoupe')?.classList.toggle('cache',!scrolled);document.querySelectorAll('.fab').forEach(f=>f.classList.toggle('cache-fab',!showFab));}
+function appliquerScrollUI(){document.querySelectorAll('.wrap-recherche:not(.wrap-recherche-depliable)').forEach(w=>w.classList.toggle('cache-recherche',!showSearch));document.getElementById('storiesRow')?.classList.toggle('cache-stories',!showStories);document.querySelectorAll('.fab').forEach(f=>f.classList.toggle('cache-fab',!showFab));}
 function gererScroll(el){const offset=el.scrollTop;const delta=offset-dernierScroll;if(Math.abs(delta)<8)return;if(delta>0&&offset>80){showFab=false;showStories=false;}else if(delta<0){showFab=true;showStories=true;}showSearch=offset<=5;scrolled=offset>80;appliquerScrollUI();dernierScroll=offset;}
 // ===== NOTIFICATIONS =====
 function cleNotifsLues(){return 'ivoirechat-notifs-lues:'+(uidCompteActif()||'local');}
@@ -497,7 +497,7 @@ function afficherNotesPerso(terme=''){const el=document.getElementById('listeNot
 function modifierNotePerso(id){const n=lireNotesPerso().find(x=>x.id===id);if(!n)return;notePersoEnEdition=id;document.getElementById('titreNotePerso').value=n.titre||'';document.getElementById('texteNotePerso').value=n.texte||'';document.getElementById('categorieNotePerso').value=n.categorie||'Personnel';document.getElementById('etatNotePerso').textContent='Modification en cours.';ouvrirEditeurNote();document.getElementById('titreNotePerso').scrollIntoView({behavior:'smooth',block:'center'});}
 function supprimerNotePerso(id){const notes=lireNotesPerso(),n=notes.find(x=>x.id===id);if(n){n.supprime=true;n.deletedAt=Date.now();sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(notes));}afficherNotesPerso(document.getElementById('rechercheNotesPerso')?.value||'');}
 
-function ouvrirMenuNouveauChat(){fermerMenuPrincipal();fermerMenuContactsPlus();const menu=document.getElementById('menuNouveauChat');if(!menu)return;menu.classList.toggle('cache');}
+function ouvrirMenuNouveauChat(){if(ongletChatsActif==='boutiques'){allerMaBoutiquePro();return;}fermerMenuPrincipal();fermerMenuContactsPlus();const menu=document.getElementById('menuNouveauChat');if(!menu)return;menu.classList.toggle('cache');}
 function fermerMenuNouveauChat(){document.getElementById('menuNouveauChat')?.classList.add('cache');}
 function actionMenuNouveauChat(action){fermerMenuNouveauChat();if(action==='discussion')ouvrirSelectionDestinataires();else if(action==='notes')ouvrirMessageMoiMeme();else if(action==='groupe')ouvrirCreationGroupe();}
 function ouvrirSelectionDestinataires(){const el=document.getElementById('listeDestinataires');if(!el)return;contactsSelectionMulti=[];const moi=uidCompteActif();contactsDisponiblesCache=contactsSelectionnables();const recherche=document.getElementById('rechercheDestinataires');if(recherche)recherche.value='';rendreListeDestinataires('');const msg=document.getElementById('messageMulti');if(msg)msg.value='';majCompteurDestinataires();const etat=document.getElementById('etatNouvelleDiscussion');if(etat)etat.textContent='';document.getElementById('popupNouvelleDiscussion')?.classList.remove('cache');}
@@ -4617,21 +4617,48 @@ function sauverBoutiqueLocale(uid, data) {
   } catch (_) {}
 }
 
+function basculerRechercheTop(force) {
+  const pageAct = document.querySelector('.page.actif')?.id || '';
+  if (pageAct !== 'page-chats') {
+    focusRecherche();
+    return;
+  }
+  const wrap = document.getElementById('wrapRechercheChats');
+  const inp = document.getElementById('rechChats');
+  if (!wrap) return;
+  const ouvrir = typeof force === 'boolean' ? force : wrap.classList.contains('cache');
+  wrap.classList.toggle('cache', !ouvrir);
+  if (ouvrir) {
+    setTimeout(() => inp?.focus(), 40);
+  } else if (inp && inp.value) {
+    inp.value = '';
+    rechercherChats('');
+  }
+}
+window.basculerRechercheTop = basculerRechercheTop;
+
 function basculerOngletChats(onglet) {
-  ongletChatsActif = onglet === 'boutiques' ? 'boutiques' : 'chats';
+  ongletChatsActif = (onglet === 'boutiques' || onglet === 'vip') ? onglet : 'chats';
   const btnChats = document.getElementById('tabSegmentChats');
+  const btnVip = document.getElementById('tabSegmentVip');
   const btnBoutiques = document.getElementById('tabSegmentBoutiques');
   const vueChats = document.getElementById('vueChatsNormaux');
+  const vueVip = document.getElementById('vueCanauxVipApercu');
   const vueBoutiques = document.getElementById('vueBoutiquesPro');
   if (btnChats) {
     btnChats.classList.toggle('actif', ongletChatsActif === 'chats');
     btnChats.setAttribute('aria-selected', ongletChatsActif === 'chats' ? 'true' : 'false');
+  }
+  if (btnVip) {
+    btnVip.classList.toggle('actif', ongletChatsActif === 'vip');
+    btnVip.setAttribute('aria-selected', ongletChatsActif === 'vip' ? 'true' : 'false');
   }
   if (btnBoutiques) {
     btnBoutiques.classList.toggle('actif', ongletChatsActif === 'boutiques');
     btnBoutiques.setAttribute('aria-selected', ongletChatsActif === 'boutiques' ? 'true' : 'false');
   }
   if (vueChats) vueChats.classList.toggle('cache', ongletChatsActif !== 'chats');
+  if (vueVip) vueVip.classList.toggle('cache', ongletChatsActif !== 'vip');
   if (vueBoutiques) vueBoutiques.classList.toggle('cache', ongletChatsActif !== 'boutiques');
   const inp = document.getElementById('rechChats');
   if (inp) inp.placeholder = ongletChatsActif === 'boutiques' ? 'Rechercher une boutique, catégorie, ville...' : 'Rechercher dans Chats';
