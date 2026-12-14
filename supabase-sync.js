@@ -29,7 +29,15 @@
       photoURL: p.photo_url || "",
       statut: p.status || "enligne",
       codeInvitation: p.invite_code || "",
-      privacySettings: p.privacy_settings || {}
+      privacySettings: p.privacy_settings || {},
+      isPro: !!p.is_pro,
+      proCategory: p.pro_category || "",
+      proLocation: p.pro_location || "",
+      proHours: p.pro_hours || "",
+      proDescription: p.pro_description || "",
+      proCurrency: p.pro_currency || "XOF",
+      proPaymentMethods: Array.isArray(p.pro_payment_methods) ? p.pro_payment_methods : [],
+      proPaymentLink: p.pro_payment_link || ""
     };
   }
 
@@ -122,6 +130,14 @@
         ...(payload.tel !== undefined ? { phone: payload.tel } : {}),
         ...(payload.codeInvitation ? { invite_code: payload.codeInvitation } : {}),
         ...(payload.privacySettings ? { privacy_settings: payload.privacySettings } : {}),
+        ...(payload.isPro !== undefined ? { is_pro: !!payload.isPro } : {}),
+        ...(payload.proCategory !== undefined ? { pro_category: String(payload.proCategory || "").slice(0, 80) } : {}),
+        ...(payload.proLocation !== undefined ? { pro_location: String(payload.proLocation || "").slice(0, 120) } : {}),
+        ...(payload.proHours !== undefined ? { pro_hours: String(payload.proHours || "").slice(0, 120) } : {}),
+        ...(payload.proDescription !== undefined ? { pro_description: String(payload.proDescription || "").slice(0, 400) } : {}),
+        ...(payload.proCurrency !== undefined ? { pro_currency: String(payload.proCurrency || "XOF").slice(0, 12) } : {}),
+        ...(payload.proPaymentMethods !== undefined ? { pro_payment_methods: Array.isArray(payload.proPaymentMethods) ? payload.proPaymentMethods : [] } : {}),
+        ...(payload.proPaymentLink !== undefined ? { pro_payment_link: String(payload.proPaymentLink || "").slice(0, 300) } : {}),
         last_seen: new Date().toISOString()
       };
       const { error } = await sb.from("profiles").upsert(row, { onConflict: "id" });
@@ -1158,5 +1174,79 @@
     const sb = client();
     if (!sb || !uid) return;
     await sb.from("notifications").delete().eq("user_id", uid);
+  };
+
+  // ===== COMPTE PRO & BOUTIQUE =====
+  function adapterProduitBoutique(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      ownerUid: r.owner_id,
+      title: r.title || "",
+      price: Number(r.price) || 0,
+      description: r.description || "",
+      imageUrl: r.image_url || "",
+      inStock: r.in_stock !== false,
+      createdAt: r.created_at || ""
+    };
+  }
+
+  s.listProShops = async function (limit = 60) {
+    const sb = getClient();
+    const { data, error } = await sb
+      .from("profiles")
+      .select("*")
+      .eq("is_pro", true)
+      .order("display_name", { ascending: true })
+      .limit(limit);
+    if (error) throw error;
+    return (data || []).map(adapterProfil);
+  };
+
+  s.listShopProducts = async function (ownerUid) {
+    if (!ownerUid) return [];
+    const sb = getClient();
+    const { data, error } = await sb
+      .from("shop_products")
+      .select("*")
+      .eq("owner_id", ownerUid)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data || []).map(adapterProduitBoutique);
+  };
+
+  s.createShopProduct = async function (ownerUid, product) {
+    if (!ownerUid || !product?.title) throw new Error("Informations produit incomplètes.");
+    const sb = getClient();
+    const row = {
+      owner_id: ownerUid,
+      title: String(product.title).trim().slice(0, 100),
+      price: Math.max(0, Math.round(Number(product.price) || 0)),
+      description: String(product.description || "").trim().slice(0, 300),
+      image_url: String(product.imageUrl || "").trim(),
+      in_stock: product.inStock !== false
+    };
+    const { data, error } = await sb.from("shop_products").insert(row).select("*").single();
+    if (error) throw error;
+    return adapterProduitBoutique(data);
+  };
+
+  s.updateShopProduct = async function (productId, ownerUid, patch) {
+    if (!productId || !ownerUid) return;
+    const sb = getClient();
+    const row = {};
+    if (patch.title !== undefined) row.title = String(patch.title).trim().slice(0, 100);
+    if (patch.price !== undefined) row.price = Math.max(0, Math.round(Number(patch.price) || 0));
+    if (patch.description !== undefined) row.description = String(patch.description || "").trim().slice(0, 300);
+    if (patch.inStock !== undefined) row.in_stock = !!patch.inStock;
+    const { error } = await sb.from("shop_products").update(row).eq("id", productId).eq("owner_id", ownerUid);
+    if (error) throw error;
+  };
+
+  s.deleteShopProduct = async function (productId, ownerUid) {
+    if (!productId || !ownerUid) return;
+    const sb = getClient();
+    const { error } = await sb.from("shop_products").delete().eq("id", productId).eq("owner_id", ownerUid);
+    if (error) throw error;
   };
 })();
