@@ -1150,7 +1150,7 @@
 
   // Abonnements Web Push (notifications navigateur fermé)
   s.savePushSubscription = async function (uid, sub) {
-    const sb = getClient();
+    const sb = client();
     if (!sb || !uid || !sub) return;
     const json = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
     const endpoint = String(json?.endpoint || "");
@@ -1169,7 +1169,7 @@
   };
 
   s.removePushSubscription = async function (uid, endpoint) {
-    const sb = getClient();
+    const sb = client();
     if (!sb || !uid || !endpoint) return;
     await sb.from("push_subscriptions").delete().eq("user_id", uid).eq("endpoint", endpoint);
   };
@@ -1196,7 +1196,7 @@
   }
 
   s.listProShops = async function (limit = 60) {
-    const sb = getClient();
+    const sb = client();
     const { data, error } = await sb
       .from("profiles")
       .select("*")
@@ -1209,7 +1209,7 @@
 
   s.listShopProducts = async function (ownerUid) {
     if (!ownerUid) return [];
-    const sb = getClient();
+    const sb = client();
     const { data, error } = await sb
       .from("shop_products")
       .select("*")
@@ -1221,7 +1221,7 @@
 
   s.createShopProduct = async function (ownerUid, product) {
     if (!ownerUid || !product?.title) throw new Error("Informations produit incomplètes.");
-    const sb = getClient();
+    const sb = client();
     const row = {
       owner_id: ownerUid,
       title: String(product.title).trim().slice(0, 100),
@@ -1237,7 +1237,7 @@
 
   s.updateShopProduct = async function (productId, ownerUid, patch) {
     if (!productId || !ownerUid) return;
-    const sb = getClient();
+    const sb = client();
     const row = {};
     if (patch.title !== undefined) row.title = String(patch.title).trim().slice(0, 100);
     if (patch.price !== undefined) row.price = Math.max(0, Math.round(Number(patch.price) || 0));
@@ -1250,13 +1250,13 @@
 
   s.deleteShopProduct = async function (productId, ownerUid) {
     if (!productId || !ownerUid) return;
-    const sb = getClient();
+    const sb = client();
     const { error } = await sb.from("shop_products").delete().eq("id", productId).eq("owner_id", ownerUid);
     if (error) throw error;
   };
 
   s.listRecentShopProducts = async function (limit = 24) {
-    const sb = getClient();
+    const sb = client();
     const { data, error } = await sb
       .from("shop_products")
       .select("*")
@@ -1287,7 +1287,7 @@
   }
 
   s.createShopOrder = async function (order) {
-    const sb = getClient();
+    const sb = client();
     const row = {
       shop_owner_id: order.shopOwnerId,
       buyer_id: order.buyerId,
@@ -1316,7 +1316,7 @@
 
   s.listShopOrdersForSeller = async function (ownerUid) {
     if (!ownerUid) return [];
-    const sb = getClient();
+    const sb = client();
     const { data, error } = await sb
       .from("shop_orders")
       .select("*")
@@ -1329,7 +1329,7 @@
 
   s.listShopOrdersForBuyer = async function (buyerUid) {
     if (!buyerUid) return [];
-    const sb = getClient();
+    const sb = client();
     const { data, error } = await sb
       .from("shop_orders")
       .select("*")
@@ -1342,7 +1342,7 @@
 
   s.updateShopOrderStatus = async function (orderId, status, sellerNote = "") {
     if (!orderId) return;
-    const sb = getClient();
+    const sb = client();
     const patch = {
       status: String(status || "pending"),
       updated_at: new Date().toISOString()

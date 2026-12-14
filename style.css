@@ -2140,3 +2140,26 @@ body.sombre #popupPanierBoutique textarea{background:#1f2523;color:#f1f5f3;borde
 body.sombre .cmd-note{background:#252c29;color:#dce4e0}
 body.sombre #popupMesCommandesClient .boutiques-vide b{color:#f3f7f5}
 body.sombre #popupMesCommandesClient .boutiques-vide small{color:#aeb9b3}
+
+/* ===== POLISH MAQUETTES + LOGOS PAIEMENTS ORDONNÉS ===== */
+.boutique-pro-identite h3{display:block;line-height:1.25}
+.boutique-pro-identite h3 .badge-pro-verifie{display:inline-flex;vertical-align:text-bottom;margin-left:5px}
+
+.pay-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0}
+.pay-ico svg{width:18px;height:18px;display:block}
+.boutique-paiement-pill{display:inline-flex;align-items:center;gap:6px}
+
+#proPaiementsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#proPaiementsGrid .pro-paiement-chip{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:12px;justify-content:flex-start}
+#proPaiementsGrid .pro-paiement-chip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.panier-ligne-thumb,.panier-ligne-thumb-vide{width:48px;height:48px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#f2f4f3}
+.panier-ligne-thumb-vide{display:flex;align-items:center;justify-content:center;color:#FF7A00}
+.panier-sous-total{color:#FF7A00;font-weight:800}
+.panier-total-ligne{box-shadow:0 0 14px rgba(255,122,0,.16)}
+#btnValiderCommandePanier{width:100%;border-radius:999px;padding:12px 16px}
+.barre-panier-boutique{border:1px solid rgba(255,122,0,.45)}
+
+body.sombre #popupBoutiquePro .btn-commander-pro{background:#232927;border:1px solid #37413d;color:#f1f5f3}
+body.sombre #popupBoutiquePro .btn-commander-pro:disabled{opacity:.55}
+body.sombre .panier-ligne-thumb-vide{background:#262d2a}

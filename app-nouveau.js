@@ -4588,6 +4588,56 @@ function formaterPrixFCFA(n) {
   return formaterPrixDevise(n, 'XOF');
 }
 
+function parserPrixSaisi(val) {
+  let s = String(val || '').trim().replace(/[\s\u00A0]/g, '');
+  if (!s) return 0;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) {
+    s = s.replace(/[.,]/g, '');
+  } else {
+    s = s.replace(',', '.').replace(/[^\d.]/g, '');
+  }
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
+}
+
+function iconePaiementSVG(nom) {
+  const k = String(nom || '').toLowerCase();
+  if (k.includes('wave')) {
+    return '<span class="pay-ico pay-wave" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1DC4FF"/><path d="M4 13c2.2-3 4.5-3 6.5 0s4.3 3 6.5 0c1-1.3 2-1.8 3-1.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>';
+  }
+  if (k.includes('orange')) {
+    return '<span class="pay-ico pay-om" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#FF7900"/><text x="12" y="15.5" text-anchor="middle" font-size="9.5" font-weight="900" font-family="sans-serif" fill="#fff">OM</text></svg></span>';
+  }
+  if (k.includes('mtn')) {
+    return '<span class="pay-ico pay-mtn" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#FFCC00"/><text x="12" y="15" text-anchor="middle" font-size="8" font-weight="900" font-family="sans-serif" fill="#111">MTN</text></svg></span>';
+  }
+  if (k.includes('moov')) {
+    return '<span class="pay-ico pay-moov" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0066CC"/><text x="12" y="15.5" text-anchor="middle" font-size="11" font-weight="900" font-family="sans-serif" fill="#FF7900">M</text></svg></span>';
+  }
+  if (k.includes('carte') || k.includes('visa') || k.includes('mastercard')) {
+    return '<span class="pay-ico pay-card" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1E293B"/><circle cx="9.5" cy="12" r="5" fill="#EB001B"/><circle cx="14.5" cy="12" r="5" fill="#F79E1B" fill-opacity=".88"/></svg></span>';
+  }
+  if (k.includes('paypal')) {
+    return '<span class="pay-ico pay-pp" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#003087"/><text x="12" y="16" text-anchor="middle" font-size="13" font-weight="900" font-style="italic" font-family="sans-serif" fill="#009CDE">P</text></svg></span>';
+  }
+  if (k.includes('apple') || k.includes('google')) {
+    return '<span class="pay-ico pay-wallet" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#111827"/><path d="M7 9h10a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm8 3.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="#fff"/></svg></span>';
+  }
+  if (k.includes('virement')) {
+    return '<span class="pay-ico pay-bank" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#334155"/><path d="M12 4 4 8v2h16V8l-8-4zm-6 8v5h2v-5H6zm5 0v5h2v-5h-2zm5 0v5h2v-5h-2zM4 19h16v2H4v-2z" fill="#fff"/></svg></span>';
+  }
+  return '<span class="pay-ico pay-cod" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#16A34A"/><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3zm0 2.2 5.6 3.1L12 11.4 6.4 8.3 12 5.2zm-6 4.7 5 2.8v5.8l-5-2.8V9.9zm12 0v5.8l-5 2.8v-5.8l5-2.8z" fill="#fff"/></svg></span>';
+}
+
+function decorerChipsPaiementsPro() {
+  document.querySelectorAll('#proPaiementsGrid .pro-paiement-chip').forEach(chip => {
+    if (chip.querySelector('.pay-ico')) return;
+    const val = chip.querySelector('input')?.value || '';
+    const span = chip.querySelector('span');
+    if (span) span.insertAdjacentHTML('beforebegin', iconePaiementSVG(val));
+  });
+}
+
 function majLibelleDevisePro() {
   const code = document.getElementById('proDeviseInput')?.value || 'XOF';
   const lbl = document.getElementById('proProduitDeviseLbl');
@@ -4850,6 +4900,7 @@ async function chargerRubriqueBoutiquePro() {
       : (local.proPaymentMethods || [])
   );
   majLibelleDevisePro();
+  decorerChipsPaiementsPro();
   const etat = document.getElementById('etatBoutiquePro');
   if (etat) etat.textContent = '';
   const etatProd = document.getElementById('etatProduitPro');
@@ -5015,7 +5066,7 @@ async function ajouterProduitBoutiquePro() {
   const uid = uidCompteActif();
   const editId = String(document.getElementById('proProduitEditId')?.value || '').trim();
   const title = String(document.getElementById('proProduitTitre')?.value || '').trim();
-  const price = Number(document.getElementById('proProduitPrix')?.value || 0);
+  const price = parserPrixSaisi(document.getElementById('proProduitPrix')?.value || 0);
   const description = String(document.getElementById('proProduitDesc')?.value || '').trim();
   const etat = document.getElementById('etatProduitPro');
   const btn = document.getElementById('btnAjouterProduitPro');
@@ -5150,7 +5201,7 @@ async function ouvrirBoutiquePro(uid) {
     const methods = Array.isArray(shop.proPaymentMethods) ? shop.proPaymentMethods : [];
     const hasLink = !!shop.proPaymentLink && /^https?:\/\//i.test(shop.proPaymentLink);
     if (methods.length || hasLink) {
-      const pills = methods.map(m => `<span class="boutique-paiement-pill">${echapperHTML(m)}</span>`).join('');
+      const pills = methods.map(m => `<span class="boutique-paiement-pill">${iconePaiementSVG(m)}<span>${echapperHTML(m)}</span></span>`).join('');
       const linkBtn = hasLink ? `<a class="boutique-lien-paiement-btn" href="${echapperHTML(shop.proPaymentLink)}" target="_blank" rel="noopener noreferrer"><span class="material-icons">payments</span> Payer en ligne</a>` : '';
       paiementsWrap.innerHTML = `<div class="boutique-paiements-titre">Moyens de paiement acceptés :</div><div class="boutique-paiements-liste">${pills}${linkBtn}</div>`;
       paiementsWrap.classList.remove('cache');
@@ -5324,11 +5375,17 @@ function renderModalPanierBoutique() {
     if (!lignes.length) {
       box.innerHTML = '<p class="reglage-sous-texte">Ton panier est vide.</p>';
     } else {
-      box.innerHTML = lignes.map(l => `
+      box.innerHTML = lignes.map(l => {
+        const pObj = (boutiqueActiveProduits || []).find(x => String(x.id) === String(l.productId));
+        const thumb = pObj?.imageUrl
+          ? `<img class="panier-ligne-thumb" src="${echapperHTML(pObj.imageUrl)}" alt="${echapperHTML(l.title)}"/>`
+          : `<div class="panier-ligne-thumb-vide"><span class="material-icons">shopping_bag</span></div>`;
+        return `
         <div class="panier-ligne-item">
+          ${thumb}
           <div class="panier-ligne-infos">
             <b>${echapperHTML(l.title)}</b>
-            <small>${l.qty} × ${echapperHTML(formaterPrixDevise(l.price, devise))} = <b>${echapperHTML(formaterPrixDevise(l.subtotal, devise))}</b></small>
+            <small>${l.qty} × ${echapperHTML(formaterPrixDevise(l.price, devise))} = <b class="panier-sous-total">${echapperHTML(formaterPrixDevise(l.subtotal, devise))}</b></small>
           </div>
           <div class="stepper-panier-mini">
             <button type="button" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(l.productId)}',-1)">−</button>
@@ -5336,7 +5393,7 @@ function renderModalPanierBoutique() {
             <button type="button" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(l.productId)}',1)">+</button>
           </div>
         </div>
-      `).join('');
+      `; }).join('');
     }
   }
   const totEl = document.getElementById('panierTotalModal');
