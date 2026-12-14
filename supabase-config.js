@@ -10,6 +10,8 @@ window.IVOIRECHAT_CONFIG = {
   ALLOWED_HOSTS: ["ismoss990-web.github.io", "localhost", "127.0.0.1"],
 
   // Limite d'utilisateurs au démarrage pour protéger les quotas gratuits
+  VAPID_PUBLIC_KEY: "BO55KgTtg3bfJagTGK7wiHOPyl5m1HPC--lTzhKsOnKIbAdm6Q7chLDpeD0rDdAT1G02nr-DoNpX32mpBTRJIn0",
+
   MAX_USERS: 600,
 
   // Garde-fous pour rester sous le quota gratuit Supabase (500 Mo BDD, 1 Go Storage, 5 Go bande passante/mois)
@@ -28,16 +30,31 @@ window.IVOIRECHAT_CONFIG = {
   ICE_SERVERS: [
     {
       urls: [
+        "stun:stun.relay.metered.ca:80",
         "stun:stun.cloudflare.com:3478",
         "stun:stun.l.google.com:19302",
         "stun:stun1.l.google.com:19302"
       ]
+    },
+    {
+      urls: "turn:global.relay.metered.ca:80",
+      username: "56b75a3e966dd51ff76b3216",
+      credential: "2Io6D32judqmbiby"
+    },
+    {
+      urls: "turn:global.relay.metered.ca:80?transport=tcp",
+      username: "56b75a3e966dd51ff76b3216",
+      credential: "2Io6D32judqmbiby"
+    },
+    {
+      urls: "turn:global.relay.metered.ca:443",
+      username: "56b75a3e966dd51ff76b3216",
+      credential: "2Io6D32judqmbiby"
+    },
+    {
+      urls: "turns:global.relay.metered.ca:443?transport=tcp",
+      username: "56b75a3e966dd51ff76b3216",
+      credential: "2Io6D32judqmbiby"
     }
-    // Décommente et remplis si tu ajoutes un serveur TURN gratuit (Cloudflare Realtime ou Metered Open Relay) :
-    // ,{
-    //   urls: "turn:a.relay.metered.ca:80",
-    //   username: "VOTRE_USERNAME_TURN",
-    //   credential: "VOTRE_PASSWORD_TURN"
-    // }
   ]
 };

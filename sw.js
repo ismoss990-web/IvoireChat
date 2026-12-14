@@ -1,0 +1,45 @@
+// Service Worker IvoireChat — Notifications Web Push (navigateur fermé)
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    payload = { title: "IvoireChat", body: event.data ? event.data.text() : "Nouvelle activité" };
+  }
+
+  const title = payload.title || "IvoireChat";
+  const body = payload.body || "Tu as reçu un nouveau message.";
+  const tag = payload.tag || ("ivoirechat-" + (payload.type || "notif"));
+  const targetUrl = payload.url || "./";
+
+  const options = {
+    body,
+    tag,
+    renotify: true,
+    vibrate: [180, 90, 180],
+    data: { url: targetUrl, type: payload.type || "message", chatId: payload.chatId || "" }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || "./";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsArr) => {
+      for (const client of clientsArr) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
+});

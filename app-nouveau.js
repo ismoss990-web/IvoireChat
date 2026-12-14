@@ -1969,7 +1969,7 @@ function ouvrirRubriqueProfil(nom){
  document.querySelectorAll('#page-profil .profil-rubrique-detail').forEach(el=>el.classList.add('cache'));
  const panneau=document.getElementById('reglage-'+nom);
  if(panneau)panneau.classList.remove('cache');
- if(nom==='confidentialite'||nom==='notifications')chargerPreferences();
+ if(nom==='confidentialite'||nom==='notifications'){chargerPreferences();if(nom==='notifications'&&typeof actualiserStatutPush==='function')actualiserStatutPush();}
  if(nom==='securite'){
   ['securiteMdpActuel','securiteMdpNouveau','securiteMdpConfirmation'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
  }
@@ -4337,3 +4337,91 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
 
   window.changerLangue(localStorage.getItem("ivoirechat-lang") || "fr");
 })();
+
+
+// ===== SERVICE WORKER & NOTIFICATIONS WEB PUSH (NAVIGATEUR FERMÉ) =====
+function urlBase64EnUint8Array(base64String){
+ const padding='='.repeat((4-base64String.length%4)%4);
+ const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+ const rawData=atob(base64);
+ const outputArray=new Uint8Array(rawData.length);
+ for(let i=0;i<rawData.length;++i)outputArray[i]=rawData.charCodeAt(i);
+ return outputArray;
+}
+let _ivoireSwRegPromise=null;
+function obtenirServiceWorker(){
+ if(!('serviceWorker' in navigator))return Promise.resolve(null);
+ if(!_ivoireSwRegPromise){
+  _ivoireSwRegPromise=navigator.serviceWorker.register('./sw.js').catch(e=>{console.warn('SW non enregistré',e);return null;});
+ }
+ return _ivoireSwRegPromise;
+}
+async function actualiserStatutPush(){
+ const txt=document.getElementById('statutPushTxt');
+ const btn=document.getElementById('btnActiverPush');
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+  if(txt)txt.textContent='Non pris en charge par ce navigateur.';
+  if(btn){btn.disabled=true;btn.textContent='Indisponible';}
+  return;
+ }
+ if(Notification.permission==='denied'){
+  if(txt)txt.textContent='Bloqué dans les paramètres du navigateur.';
+  if(btn)btn.textContent='Bloqué';
+  return;
+ }
+ try{
+  const reg=await obtenirServiceWorker();
+  const sub=reg?await reg.pushManager.getSubscription():null;
+  if(sub){
+   if(txt)txt.textContent='Activé : tu recevras les alertes même navigateur fermé.';
+   if(btn)btn.textContent='Désactiver';
+  }else{
+   if(txt)txt.textContent='Reçois tes messages et appels même quand le navigateur est fermé.';
+   if(btn)btn.textContent='Activer';
+  }
+ }catch(_){}
+}
+async function synchroniserAbonnementPush(demanderPermission=false){
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return false;
+ const vapid=String(window.IVOIRECHAT_CONFIG?.VAPID_PUBLIC_KEY||'').trim();
+ if(!vapid)return false;
+ if(demanderPermission&&Notification.permission==='default'){
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted')return false;
+ }
+ if(Notification.permission!=='granted')return false;
+ const reg=await obtenirServiceWorker();
+ if(!reg)return false;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub){
+  sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64EnUint8Array(vapid)});
+ }
+ const uid=window.ivoireSupabase?.auth?.currentUser?.uid||uidCompteActif();
+ if(sub&&uid&&window.ivoireDataSync?.savePushSubscription){
+  try{await window.ivoireDataSync.savePushSubscription(uid,sub);}catch(e){console.warn('Sauvegarde abonnement push impossible',e);}
+ }
+ return !!sub;
+}
+async function basculerNotificationsPush(){
+ try{
+  const reg=await obtenirServiceWorker();
+  if(!reg){alert('Service Worker indisponible sur ce navigateur.');return;}
+  const sub=await reg.pushManager.getSubscription();
+  if(sub){
+   const endpoint=sub.endpoint;
+   await sub.unsubscribe();
+   const uid=window.ivoireSupabase?.auth?.currentUser?.uid||uidCompteActif();
+   if(uid&&window.ivoireDataSync?.removePushSubscription)await window.ivoireDataSync.removePushSubscription(uid,endpoint);
+   await actualiserStatutPush();
+   return;
+  }
+  const ok=await synchroniserAbonnementPush(true);
+  await actualiserStatutPush();
+  if(!ok)alert('Autorise les notifications dans ton navigateur pour recevoir les alertes quand il est fermé.');
+ }catch(e){
+  alert('Activation Push impossible : '+(e?.message||'vérifie la configuration Supabase.'));
+ }
+}
+if('serviceWorker' in navigator){
+ obtenirServiceWorker().then(()=>{if(Notification?.permission==='granted')synchroniserAbonnementPush(false);});
+}

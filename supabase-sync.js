@@ -1127,6 +1127,33 @@
     if (error) throw error;
   };
 
+
+  // Abonnements Web Push (notifications navigateur fermé)
+  s.savePushSubscription = async function (uid, sub) {
+    const sb = getClient();
+    if (!sb || !uid || !sub) return;
+    const json = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
+    const endpoint = String(json?.endpoint || "");
+    const p256dh = String(json?.keys?.p256dh || "");
+    const auth = String(json?.keys?.auth || "");
+    if (!endpoint || !p256dh || !auth) return;
+    const { error } = await sb.from("push_subscriptions").upsert({
+      user_id: uid,
+      endpoint,
+      p256dh,
+      auth,
+      user_agent: (navigator.userAgent || "").slice(0, 240),
+      updated_at: new Date().toISOString()
+    }, { onConflict: "endpoint" });
+    if (error) throw error;
+  };
+
+  s.removePushSubscription = async function (uid, endpoint) {
+    const sb = getClient();
+    if (!sb || !uid || !endpoint) return;
+    await sb.from("push_subscriptions").delete().eq("user_id", uid).eq("endpoint", endpoint);
+  };
+
   s.deleteNotifications = async function (uid) {
     const sb = client();
     if (!sb || !uid) return;
