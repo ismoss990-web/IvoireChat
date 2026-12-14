@@ -7,6 +7,16 @@ let modeAuth = 'connexion', methodeAuth = 'email', methodeOublie = 'email';
 let codeReset = '', compteReset = null;
 let utilisateurs = JSON.parse(localStorage.getItem('ivoirechat-users') || '[]');
 let mesChats = [];
+var boutiqueActiveData = null;
+var boutiquesProCache = [];
+var articlesRecentsCache = [];
+var categorieBoutiqueFiltre = '';
+var boutiqueActiveProduits = [];
+var proProduitPhotoFile = null;
+var mesProduitsProCache = [];
+var commandesRecuesCache = [];
+var panierBoutiqueMap = {};
+var apercuClientBoutique = false;
 let mesGroupes = [];
 let monStatut = localStorage.getItem('ivoirechat-statut') || 'enligne';
 let monNom = localStorage.getItem('ivoirechat-nom') || '';
@@ -4543,16 +4553,6 @@ window.ouvrirMentionsLegales=ouvrirMentionsLegales;
 
 // ===== ETAPE A : COMPTE PRO, BOUTIQUE, PANIER & COMMANDES =====
 let ongletChatsActif = 'chats';
-let boutiquesProCache = [];
-let categorieBoutiqueFiltre = '';
-let articlesRecentsCache = [];
-let boutiqueActiveData = null;
-let boutiqueActiveProduits = [];
-let proProduitPhotoFile = null;
-let mesProduitsProCache = [];
-let commandesRecuesCache = [];
-let panierBoutiqueMap = {}; // { shopUid: { productId: qty } }
-let apercuClientBoutique = false;
 
 const DEVISES_BOUTIQUE_PRO = {
   XOF: { sym: 'FCFA', apres: true },
@@ -5723,7 +5723,7 @@ function listerChatsBoutiquePro() {
 }
 
 function actualiserCompteurBoutiquePro() {
-  const pendingOrders = (commandesRecuesCache || []).filter(o => o.status === 'pending').length;
+  const pendingOrders = (typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : []).filter(o => o.status === 'pending').length;
   const boutiqueChats = listerChatsBoutiquePro();
   const unreadMsgs = boutiqueChats.reduce((acc, item) => acc + (Number(item.c?.nonLus) || 0), 0);
   const total = pendingOrders + unreadMsgs;
