@@ -271,7 +271,7 @@ function aller(page){
  if(page==='chats'&&typeof window.rafraichirStatutsChatsCloud==='function'){window.rafraichirStatutsChatsCloud();}
  if(page==='appels'){afficherHistoriqueAppels();if(typeof window.chargerHistoriqueAppelsCloud==='function')window.chargerHistoriqueAppelsCloud().catch(()=>{});}
  if(page==='notifications')afficherNotifications();
- if(page==='profil'){chargerProfil();fermerRubriqueProfil();}
+ if(page==='profil'){chargerProfil();fermerRubriqueProfil();if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();}
 }
 function ouvrirMenu3Points(){fermerMenuNouveauChat();fermerMenuContactsPlus();const m=document.getElementById('menuPrincipal');if(!m)return;const dejaOuvert=!m.classList.contains('cache');m.classList.toggle('cache');if(dejaOuvert)return;const sec=(sectionMenuActive==='chats'&&typeof ongletChatsActif!=='undefined'&&ongletChatsActif!=='chats')?ongletChatsActif:sectionMenuActive;m.querySelectorAll('[data-menu-section]').forEach(el=>el.classList.toggle('cache',el.dataset.menuSection!==sec));}
 function fermerMenuPrincipal(){document.getElementById('menuPrincipal')?.classList.add('cache');}
@@ -478,7 +478,7 @@ function afficherChats(){
  const stCoche=c.dernierMoi?etatLectureCoche(c,{lu:!!c.dernierLu}):null;const statut=stCoche?`<span class="etat-message ${stCoche.cls}" title="${stCoche.title}">${stCoche.text}</span>`:'';
  return `<div class="chat ${nonLus?'chat-non-lu':''} ${c.epingle&&!c.estDiscussionPersonnelle?'chat-epingle':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,nom)}<div class="chat-infos"><b>${echapperHTML(nom)}${badgePro}${c.epingle&&!c.estDiscussionPersonnelle?'<svg class="chat-pin-svg" viewBox="0 0 24 24" role="img" aria-label="Discussion épinglée"><path d="m16 3 5 5-4 1-3 4v4l-2 2-2-6-6-6 2-2 6 6h4l4-3z"/></svg>':''}</b><small>${c.dernierType==='photo'?'<span class="material-icons mini-media">photo</span>':c.dernierType==='video'?'<span class="material-icons mini-media">videocam</span>':''}${echapperHTML(contenu)}</small></div><div class="chat-droite"><div class="heure ${nonLus?'orange':''}">${echapperHTML(heure)}</div>${nonLus?`<span class="badge-nb">${nonLus}</span>`:statut}</div></div>`;
  }).join('');
-}
+ if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();}
 function rechercherChats(txt){const t=(txt||'').toLowerCase();const liste=document.getElementById('listeChats');if(!liste)return;const f=mesChats.map((c,i)=>({c,i})).filter(x=>(x.c.nom||'').toLowerCase().includes(t)||(x.c.dernier||'').toLowerCase().includes(t));liste.innerHTML=f.filter(x=>!x.c.archive).map(({c,i})=>`<div class="chat ${c.nonLus?'chat-non-lu':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,c.nom||'Contact')}<div class="chat-infos"><b>${echapperHTML(c.nom||'Contact')}</b><small>${echapperHTML(c.dernier||'')}</small></div><div class="chat-droite"><div class="heure">${echapperHTML(c.heure||'')}</div>${c.nonLus?`<span class="badge-nb">${c.nonLus}</span>`:''}</div></div>`).join('');}
 function trouverDiscussionPourUtilisateur(u){return mesChats.findIndex(c=>!c.estGroupe&&identitesEnCommun(c,u));}
 function ouvrirDiscussionParNom(nom,creer=true,utilisateur=null){let idx=utilisateur?trouverDiscussionPourUtilisateur(utilisateur):-1;if(idx<0&&!utilisateur)idx=mesChats.findIndex(c=>!c.estGroupe&&(c.nom||'').toLocaleLowerCase()===String(nom||'').toLocaleLowerCase());if(idx<0&&creer){const compte=utilisateur||{};const uid=identiteUtilisateur(compte);const existant=uid?mesChats.findIndex(c=>!c.estGroupe&&identiteChat(c)===uid):-1;if(existant>=0)idx=existant;else{const nouveau={id:'chat-'+genererIdentifiantLocal(),nom:nom||compte.nom||'Contact',ownerUid:uidCompteActif(),uid:compte.uidLocal||compte.uid||'',uidLocal:compte.uidLocal||'',email:String(compte.email||'').toLowerCase(),tel:compte.tel||'',dernier:'',heure:'',updatedAt:Date.now(),nonLus:0,couleur:compte.couleur||couleurPour(nom),photoURL:compte.photoURL||'',messages:[]};mesChats.unshift(nouveau);sauvegarderChats();idx=0;}}if(idx>=0)ouvrirDiscussion(idx);}
@@ -4552,6 +4552,7 @@ let proProduitPhotoFile = null;
 let mesProduitsProCache = [];
 let commandesRecuesCache = [];
 let panierBoutiqueMap = {}; // { shopUid: { productId: qty } }
+let apercuClientBoutique = false;
 
 const DEVISES_BOUTIQUE_PRO = {
   XOF: { sym: 'FCFA', apres: true },
@@ -4627,6 +4628,15 @@ function iconePaiementSVG(nom) {
     return '<span class="pay-ico pay-bank" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#334155"/><path d="M12 4 4 8v2h16V8l-8-4zm-6 8v5h2v-5H6zm5 0v5h2v-5h-2zm5 0v5h2v-5h-2zM4 19h16v2H4v-2z" fill="#fff"/></svg></span>';
   }
   return '<span class="pay-ico pay-cod" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#16A34A"/><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3zm0 2.2 5.6 3.1L12 11.4 6.4 8.3 12 5.2zm-6 4.7 5 2.8v5.8l-5-2.8V9.9zm12 0v5.8l-5 2.8v-5.8l5-2.8z" fill="#fff"/></svg></span>';
+}
+
+function libelleCourtPaiement(nom) {
+  const s = String(nom || '').trim();
+  const k = s.toLowerCase();
+  if (k.includes('carte')) return 'Carte bancaire';
+  if (k.includes('livraison')) return 'À la livraison';
+  if (k.includes('apple') || k.includes('google')) return 'Apple/Google Pay';
+  return s;
 }
 
 function decorerChipsPaiementsPro() {
@@ -4866,15 +4876,18 @@ function allerMaBoutiquePro() {
 window.allerMaBoutiquePro = allerMaBoutiquePro;
 
 function basculerSousOngletPro(onglet) {
-  const mode = ['catalogue', 'commandes'].includes(onglet) ? onglet : 'infos';
+  const mode = ['catalogue', 'commandes', 'messages'].includes(onglet) ? onglet : 'infos';
   document.getElementById('tabProInfos')?.classList.toggle('actif', mode === 'infos');
   document.getElementById('tabProCatalogue')?.classList.toggle('actif', mode === 'catalogue');
   document.getElementById('tabProCommandes')?.classList.toggle('actif', mode === 'commandes');
+  document.getElementById('tabProMessages')?.classList.toggle('actif', mode === 'messages');
   document.getElementById('proPanneauInfos')?.classList.toggle('cache', mode !== 'infos');
   document.getElementById('proPanneauCatalogue')?.classList.toggle('cache', mode !== 'catalogue');
   document.getElementById('proPanneauCommandes')?.classList.toggle('cache', mode !== 'commandes');
+  document.getElementById('proPanneauMessages')?.classList.toggle('cache', mode !== 'messages');
   if (mode === 'catalogue') chargerMesProduitsPro();
   if (mode === 'commandes') chargerCommandesRecuesPro();
+  if (mode === 'messages') chargerMessagesClientsPro();
 }
 window.basculerSousOngletPro = basculerSousOngletPro;
 
@@ -4907,6 +4920,8 @@ async function chargerRubriqueBoutiquePro() {
   if (etatProd) etatProd.textContent = '';
   basculerSousOngletPro('infos');
   await Promise.allSettled([chargerMesProduitsPro(), chargerCommandesRecuesPro()]);
+  chargerMessagesClientsPro();
+  actualiserCompteurBoutiquePro();
 }
 window.chargerRubriqueBoutiquePro = chargerRubriqueBoutiquePro;
 
@@ -5201,9 +5216,9 @@ async function ouvrirBoutiquePro(uid) {
     const methods = Array.isArray(shop.proPaymentMethods) ? shop.proPaymentMethods : [];
     const hasLink = !!shop.proPaymentLink && /^https?:\/\//i.test(shop.proPaymentLink);
     if (methods.length || hasLink) {
-      const pills = methods.map(m => `<span class="boutique-paiement-pill">${iconePaiementSVG(m)}<span>${echapperHTML(m)}</span></span>`).join('');
+      const pills = methods.map(m => `<span class="boutique-paiement-pill">${iconePaiementSVG(m)}<span>${echapperHTML(libelleCourtPaiement(m))}</span></span>`).join('');
       const linkBtn = hasLink ? `<a class="boutique-lien-paiement-btn" href="${echapperHTML(shop.proPaymentLink)}" target="_blank" rel="noopener noreferrer"><span class="material-icons">payments</span> Payer en ligne</a>` : '';
-      paiementsWrap.innerHTML = `<div class="boutique-paiements-titre">Moyens de paiement acceptés :</div><div class="boutique-paiements-liste">${pills}${linkBtn}</div>`;
+      paiementsWrap.innerHTML = `<div class="boutique-paiements-liste">${pills}${linkBtn}</div>`;
       paiementsWrap.classList.remove('cache');
     } else {
       paiementsWrap.innerHTML = '';
@@ -5212,11 +5227,19 @@ async function ouvrirBoutiquePro(uid) {
   }
 
   const estMoi = uid === uidCompteActif();
+  if (!estMoi) apercuClientBoutique = false;
+  const btnApercu = document.getElementById('btnApercuClientBoutique');
+  if (btnApercu) {
+    btnApercu.classList.toggle('cache', !estMoi);
+    btnApercu.classList.toggle('actif', estMoi && apercuClientBoutique);
+    btnApercu.textContent = (estMoi && apercuClientBoutique) ? 'Quitter aperçu' : 'Tester panier';
+  }
   const btnDisc = document.getElementById('btnDiscuterBoutique');
   const btnApp = document.getElementById('btnAppelerBoutique');
   if (btnDisc) {
     btnDisc.disabled = estMoi;
     btnDisc.onclick = () => {
+      marquerChatBoutiquePro(uid);
       fermerBoutiquePro();
       ouvrirDiscussionParNom(shop.nom || nom, true, shop);
     };
@@ -5253,7 +5276,7 @@ function renderGrilleProduitsBoutique() {
   const shop = boutiqueActiveData;
   if (!grille || !shop) return;
   const uid = shop.uid || shop.uidLocal || '';
-  const estMoi = uid === uidCompteActif();
+  const estMoi = uid === uidCompteActif() && !apercuClientBoutique;
   const devise = deviseBoutiqueUtilisateur(shop);
   const panier = panierBoutiqueMap[uid] || {};
 
@@ -5447,6 +5470,7 @@ async function validerCommandePanier() {
         buyerNote
       });
     }
+    marquerChatBoutiquePro(shopUid);
     delete panierBoutiqueMap[shopUid];
     const noteEl = document.getElementById('panierNoteClient');
     if (noteEl) noteEl.value = '';
@@ -5500,6 +5524,7 @@ async function chargerCommandesRecuesPro() {
     badge.textContent = String(enAttente);
     badge.classList.toggle('cache', enAttente <= 0);
   }
+  actualiserCompteurBoutiquePro();
   if (!box) return;
   if (!orders.length) {
     box.innerHTML = '<p class="reglage-sous-texte">Aucune commande reçue pour le moment.</p>';
@@ -5608,8 +5633,21 @@ function fermerMesCommandesClient() {
 window.fermerMesCommandesClient = fermerMesCommandesClient;
 
 function fermerBoutiquePro() {
+  apercuClientBoutique = false;
   document.getElementById('popupBoutiquePro')?.classList.add('cache');
 }
+
+function basculerApercuClientBoutique() {
+  apercuClientBoutique = !apercuClientBoutique;
+  const btn = document.getElementById('btnApercuClientBoutique');
+  if (btn) {
+    btn.classList.toggle('actif', apercuClientBoutique);
+    btn.textContent = apercuClientBoutique ? 'Quitter aperçu' : 'Tester panier';
+  }
+  renderGrilleProduitsBoutique();
+  majBarrePanierBoutique();
+}
+window.basculerApercuClientBoutique = basculerApercuClientBoutique;
 window.fermerBoutiquePro = fermerBoutiquePro;
 
 function ouvrirBoutiqueDepuisProfilContact() {
@@ -5634,3 +5672,108 @@ function partagerBoutiqueActive() {
   }
 }
 window.partagerBoutiqueActive = partagerBoutiqueActive;
+
+function cleChatsBoutiquePro(uid) {
+  return 'ivoirechat-boutique-chats-v1:' + String(uid || uidCompteActif() || 'local');
+}
+
+function lireIdsChatsBoutiquePro() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(cleChatsBoutiquePro()) || '[]');
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function marquerChatBoutiquePro(destUid) {
+  const id = String(destUid || '').trim();
+  if (!id) return;
+  const set = lireIdsChatsBoutiquePro();
+  set.add(id);
+  try {
+    localStorage.setItem(cleChatsBoutiquePro(), JSON.stringify(Array.from(set)));
+  } catch (_) {}
+}
+window.marquerChatBoutiquePro = marquerChatBoutiquePro;
+
+function estChatBoutiquePro(chat, idsSet) {
+  if (!chat || chat.estGroupe || chat.estDiscussionPersonnelle) return false;
+  const uids = [chat.uid, chat.uidLocal, typeof identiteChat === 'function' ? identiteChat(chat) : '']
+    .map(v => String(v || '').trim())
+    .filter(Boolean);
+  if (uids.some(u => idsSet.has(u))) return true;
+  const dernier = String(chat.dernier || '');
+  if (dernier.includes('🛒') || dernier.includes('Boutique Pro')) return true;
+  if (Array.isArray(chat.messages)) {
+    return chat.messages.some(m => {
+      const t = String(m?.texte || '');
+      return t.includes('🛒 Commande Boutique Pro') || t.includes('Boutique Pro');
+    });
+  }
+  return false;
+}
+
+function listerChatsBoutiquePro() {
+  const idsSet = lireIdsChatsBoutiquePro();
+  return (mesChats || [])
+    .map((c, index) => ({ c, index }))
+    .filter(({ c }) => estChatBoutiquePro(c, idsSet))
+    .sort((a, b) => (Number(b.c.updatedAt) || 0) - (Number(a.c.updatedAt) || 0));
+}
+
+function actualiserCompteurBoutiquePro() {
+  const pendingOrders = (commandesRecuesCache || []).filter(o => o.status === 'pending').length;
+  const boutiqueChats = listerChatsBoutiquePro();
+  const unreadMsgs = boutiqueChats.reduce((acc, item) => acc + (Number(item.c?.nonLus) || 0), 0);
+  const total = pendingOrders + unreadMsgs;
+
+  const badgeMsgs = document.getElementById('badgeMessagesPro');
+  if (badgeMsgs) {
+    badgeMsgs.textContent = String(unreadMsgs);
+    badgeMsgs.classList.toggle('cache', unreadMsgs <= 0);
+  }
+  const badgeTotal = document.getElementById('badgeProfilBoutiqueTotal');
+  if (badgeTotal) {
+    badgeTotal.textContent = String(total);
+    badgeTotal.classList.toggle('cache', total <= 0);
+  }
+}
+window.actualiserCompteurBoutiquePro = actualiserCompteurBoutiquePro;
+
+function chargerMessagesClientsPro() {
+  const box = document.getElementById('listeMessagesClientsPro');
+  actualiserCompteurBoutiquePro();
+  if (!box) return;
+  const items = listerChatsBoutiquePro();
+  if (!items.length) {
+    box.innerHTML = '<p class="reglage-sous-texte">Aucun message client Boutique Pro pour le moment. Les clients qui appuient sur <b>Discuter</b> ou valident une commande apparaîtront ici.</p>';
+    return;
+  }
+  box.innerHTML = items.map(({ c, index }) => {
+    const nom = c.nom || 'Client';
+    const nonLus = Number(c.nonLus) || 0;
+    const extrait = c.dernier || 'Nouvelle discussion';
+    const heure = c.heure || '';
+    return `<article class="carte-commande-pro carte-msg-pro ${nonLus > 0 ? 'non-lu' : ''}" onclick="ouvrirChatClientDepuisPro(${index})">
+      <div class="msg-pro-ligne">
+        ${avatarHTML(c, nom, 'avatar-msg-pro')}
+        <div class="msg-pro-infos">
+          <div class="msg-pro-entete">
+            <b>${echapperHTML(nom)}</b>
+            <small>${echapperHTML(heure)}</small>
+          </div>
+          <p class="msg-pro-extrait">${echapperHTML(extrait)}</p>
+        </div>
+        ${nonLus > 0 ? `<span class="badge-cmd-pro">${nonLus}</span>` : '<span class="material-icons msg-pro-chevron">chevron_right</span>'}
+      </div>
+    </article>`;
+  }).join('');
+}
+window.chargerMessagesClientsPro = chargerMessagesClientsPro;
+
+function ouvrirChatClientDepuisPro(chatIndex) {
+  if (typeof chatIndex !== 'number' || chatIndex < 0 || !mesChats[chatIndex]) return;
+  ouvrirDiscussion(chatIndex);
+}
+window.ouvrirChatClientDepuisPro = ouvrirChatClientDepuisPro;

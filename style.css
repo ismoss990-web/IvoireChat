@@ -2163,3 +2163,128 @@ body.sombre #popupMesCommandesClient .boutiques-vide small{color:#aeb9b3}
 body.sombre #popupBoutiquePro .btn-commander-pro{background:#232927;border:1px solid #37413d;color:#f1f5f3}
 body.sombre #popupBoutiquePro .btn-commander-pro:disabled{opacity:.55}
 body.sombre .panier-ligne-thumb-vide{background:#262d2a}
+
+/* ===== ALIGNEMENT FINAL PLEIN ÉCRAN MAQUETTES + MESSAGERIE BOUTIQUE PRO (v20261214o) ===== */
+#popupBoutiquePro,
+#popupPanierBoutique,
+#popupMesCommandesClient{
+  padding:0 !important;
+  align-items:stretch !important;
+  justify-content:stretch !important;
+}
+#popupBoutiquePro .boutique-pro-modale,
+#popupPanierBoutique .boutique-pro-modale,
+#popupMesCommandesClient .boutique-pro-modale{
+  width:100% !important;
+  max-width:100% !important;
+  height:100dvh !important;
+  max-height:100dvh !important;
+  border-radius:0 !important;
+  border:none !important;
+  padding:14px 14px calc(22px + env(safe-area-inset-bottom)) !important;
+  box-sizing:border-box;
+}
+
+.boutique-pro-fiche-carte{
+  padding:14px;
+  border-radius:16px;
+  background:#f7f9f8;
+  border:1px solid #e5eae7;
+  margin-bottom:16px;
+}
+body.sombre .boutique-pro-fiche-carte{
+  background:#1b201e;
+  border-color:#2b332f;
+}
+
+#popupBoutiquePro .boutique-pro-paiements{
+  background:transparent !important;
+  border:none !important;
+  padding:0 !important;
+  margin:0 0 12px !important;
+}
+.boutique-paiements-liste{
+  flex-wrap:nowrap !important;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding-bottom:2px;
+}
+.boutique-paiements-liste::-webkit-scrollbar{display:none}
+.boutique-paiement-pill{
+  white-space:nowrap;
+  flex-shrink:0;
+  padding:4px 8px;
+  font-size:11px;
+}
+
+.boutique-pro-actions-rapides{
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin-bottom:0 !important;
+}
+.boutique-action-pill{
+  min-width:0;
+  padding:9px 6px;
+  font-size:12.5px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+
+.boutique-catalogue-droite{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.btn-apercu-client{
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid rgba(255,122,0,.45);
+  background:rgba(255,122,0,.12);
+  color:#d95e00;
+  font-size:11.5px;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-apercu-client.actif{
+  background:linear-gradient(90deg,#FF7A00,#8B3DFF);
+  color:#fff;
+  border-color:transparent;
+}
+body.sombre .btn-apercu-client{
+  color:#ffb36b;
+  background:rgba(255,122,0,.18);
+}
+body.sombre .btn-apercu-client.actif{
+  color:#fff;
+}
+
+.produit-media-wrap{
+  padding:8px 8px 0;
+  height:130px;
+  background:transparent !important;
+  box-sizing:border-box;
+}
+.produit-media-wrap img,
+.produit-img-placeholder{
+  border-radius:10px;
+}
+.badge-epuise{
+  top:14px;
+  right:14px;
+}
+
+/* Messagerie clients dans Compte Pro */
+.carte-msg-pro{cursor:pointer;transition:transform .12s ease}
+.carte-msg-pro:active{transform:scale(.99)}
+.carte-msg-pro.non-lu{border-color:rgba(255,122,0,.45)}
+.msg-pro-ligne{display:flex;align-items:center;gap:10px}
+.avatar-msg-pro{width:42px;height:42px;flex-shrink:0}
+.msg-pro-infos{flex:1;min-width:0}
+.msg-pro-entete{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.msg-pro-entete b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-pro-entete small{font-size:11px;color:#6b7280;flex-shrink:0}
+.msg-pro-extrait{margin:0;font-size:12.5px;color:#5a6560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-pro-chevron{font-size:18px;color:#9ca3af;flex-shrink:0}
+body.sombre .msg-pro-entete small,
+body.sombre .msg-pro-extrait{color:#a8b3ad}
