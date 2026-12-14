@@ -2288,3 +2288,30 @@ body.sombre .btn-apercu-client.actif{
 .msg-pro-chevron{font-size:18px;color:#9ca3af;flex-shrink:0}
 body.sombre .msg-pro-entete small,
 body.sombre .msg-pro-extrait{color:#a8b3ad}
+
+/* ===== CORRECTIFS VISUELS EN-TÊTE DISCUSSION + VITRINE (v20261214q) ===== */
+body.sombre #app .tete-discussion .material-icons,
+body.sombre #app .btn-disc-icone .material-icons,
+body.sombre #app .btn-appel-icone .material-icons{
+  color:#f3f4f6 !important;
+}
+#app .tete-discussion .badge-pro-verifie .material-icons,
+.badge-pro-verifie .material-icons{
+  color:#FF7A00 !important;
+}
+
+.boutique-pro-identite,
+.boutique-pro-identite h3{
+  text-align:left !important;
+}
+
+#popupBoutiquePro .boutique-paiement-pill{
+  padding:3px 7px;
+  font-size:10.5px;
+  gap:4px;
+}
+#popupBoutiquePro .boutique-paiement-pill .pay-ico,
+#popupBoutiquePro .boutique-paiement-pill .pay-ico svg{
+  width:15px;
+  height:15px;
+}

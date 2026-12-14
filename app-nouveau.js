@@ -5239,7 +5239,7 @@ async function ouvrirBoutiquePro(uid) {
   if (btnDisc) {
     btnDisc.disabled = estMoi;
     btnDisc.onclick = () => {
-      marquerChatBoutiquePro(uid);
+      if (uid !== uidCompteActif()) marquerAchatBoutiquePro(uid);
       fermerBoutiquePro();
       ouvrirDiscussionParNom(shop.nom || nom, true, shop);
     };
@@ -5470,7 +5470,7 @@ async function validerCommandePanier() {
         buyerNote
       });
     }
-    marquerChatBoutiquePro(shopUid);
+    if (shopUid !== uidCompteActif()) marquerAchatBoutiquePro(shopUid);
     delete panierBoutiqueMap[shopUid];
     const noteEl = document.getElementById('panierNoteClient');
     if (noteEl) noteEl.value = '';
@@ -5673,8 +5673,20 @@ function partagerBoutiqueActive() {
 }
 window.partagerBoutiqueActive = partagerBoutiqueActive;
 
+function estMonCompteProActif() {
+  const uid = uidCompteActif();
+  const moi = (utilisateurs || []).find(u => estMonCompteUtilisateur(u)) || {};
+  if (moi.isPro !== undefined) return !!moi.isPro;
+  const local = lireBoutiqueLocale(uid) || {};
+  return !!local.isPro;
+}
+
 function cleChatsBoutiquePro(uid) {
   return 'ivoirechat-boutique-chats-v1:' + String(uid || uidCompteActif() || 'local');
+}
+
+function cleAchatsBoutiquePro(uid) {
+  return 'ivoirechat-boutique-achats-v1:' + String(uid || uidCompteActif() || 'local');
 }
 
 function lireIdsChatsBoutiquePro() {
@@ -5686,9 +5698,18 @@ function lireIdsChatsBoutiquePro() {
   }
 }
 
+function lireIdsAchatsBoutiquePro() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(cleAchatsBoutiquePro()) || '[]');
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
 function marquerChatBoutiquePro(destUid) {
   const id = String(destUid || '').trim();
-  if (!id) return;
+  if (!id || id === uidCompteActif()) return;
   const set = lireIdsChatsBoutiquePro();
   set.add(id);
   try {
@@ -5697,28 +5718,42 @@ function marquerChatBoutiquePro(destUid) {
 }
 window.marquerChatBoutiquePro = marquerChatBoutiquePro;
 
-function estChatBoutiquePro(chat, idsSet) {
+function marquerAchatBoutiquePro(shopUid) {
+  const id = String(shopUid || '').trim();
+  if (!id || id === uidCompteActif()) return;
+  const set = lireIdsAchatsBoutiquePro();
+  set.add(id);
+  try {
+    localStorage.setItem(cleAchatsBoutiquePro(), JSON.stringify(Array.from(set)));
+  } catch (_) {}
+}
+window.marquerAchatBoutiquePro = marquerAchatBoutiquePro;
+
+function estChatBoutiquePro(chat, idsSet, achatsSet, buyersSet) {
   if (!chat || chat.estGroupe || chat.estDiscussionPersonnelle) return false;
+  if (!estMonCompteProActif()) return false;
   const uids = [chat.uid, chat.uidLocal, typeof identiteChat === 'function' ? identiteChat(chat) : '']
     .map(v => String(v || '').trim())
     .filter(Boolean);
+  const aCommandeRecue = Array.isArray(chat.messages) && chat.messages.some(m => {
+    const t = String(m?.texte || '');
+    return !m.moi && (t.includes('🛒 Commande Boutique Pro') || t.includes('Boutique Pro'));
+  });
+  if (aCommandeRecue) return true;
+  if (uids.some(u => buyersSet.has(u))) return true;
+  if (uids.some(u => achatsSet.has(u))) return false;
   if (uids.some(u => idsSet.has(u))) return true;
-  const dernier = String(chat.dernier || '');
-  if (dernier.includes('🛒') || dernier.includes('Boutique Pro')) return true;
-  if (Array.isArray(chat.messages)) {
-    return chat.messages.some(m => {
-      const t = String(m?.texte || '');
-      return t.includes('🛒 Commande Boutique Pro') || t.includes('Boutique Pro');
-    });
-  }
   return false;
 }
 
 function listerChatsBoutiquePro() {
+  if (!estMonCompteProActif()) return [];
   const idsSet = lireIdsChatsBoutiquePro();
+  const achatsSet = lireIdsAchatsBoutiquePro();
+  const buyersSet = new Set((typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : []).map(o => String(o?.buyerId || '').trim()).filter(Boolean));
   return (mesChats || [])
     .map((c, index) => ({ c, index }))
-    .filter(({ c }) => estChatBoutiquePro(c, idsSet))
+    .filter(({ c }) => estChatBoutiquePro(c, idsSet, achatsSet, buyersSet))
     .sort((a, b) => (Number(b.c.updatedAt) || 0) - (Number(a.c.updatedAt) || 0));
 }
 
@@ -5745,9 +5780,13 @@ function chargerMessagesClientsPro() {
   const box = document.getElementById('listeMessagesClientsPro');
   actualiserCompteurBoutiquePro();
   if (!box) return;
+  if (!estMonCompteProActif()) {
+    box.innerHTML = '<p class="reglage-sous-texte">Active ton Compte Pro dans l’onglet <b>Ma boutique</b> pour recevoir ici les messages de tes clients.</p>';
+    return;
+  }
   const items = listerChatsBoutiquePro();
   if (!items.length) {
-    box.innerHTML = '<p class="reglage-sous-texte">Aucun message client Boutique Pro pour le moment. Les clients qui appuient sur <b>Discuter</b> ou valident une commande apparaîtront ici.</p>';
+    box.innerHTML = '<p class="reglage-sous-texte">Aucun message client reçu pour ta boutique pour le moment.</p>';
     return;
   }
   box.innerHTML = items.map(({ c, index }) => {
