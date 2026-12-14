@@ -637,11 +637,17 @@ function afficherMessages(filtre=''){
     const meta=document.createElement('span');
     meta.className='meta-message';
     if(m.moi){
-      const st=etatLectureCoche(c,m);
       const sp=document.createElement('span');
-      sp.className='etat-message '+st.cls;
-      sp.title=st.title;
-      sp.textContent=st.text+(c.estGroupe&&m.lecteursTotal>1?' '+m.lecteursLus+'/'+m.lecteursTotal:'')+' ';
+      if(m.enCours){
+        sp.className='etat-message';
+        sp.title='Envoi en cours';
+        sp.textContent='Envoi… ';
+      }else{
+        const st=etatLectureCoche(c,m);
+        sp.className='etat-message '+st.cls;
+        sp.title=st.title;
+        sp.textContent=st.text+(c.estGroupe&&m.lecteursTotal>1?' '+m.lecteursLus+'/'+m.lecteursTotal:'')+' ';
+      }
       meta.appendChild(sp);
     }
     meta.appendChild(document.createTextNode((m.favori?'★ ':'')+(m.modifie?'Modifié · ':'')+(m.heure||heureMaintenant())));
@@ -2264,7 +2270,7 @@ async function enregistrerVocal(){
   catch(_){fluxMicroVocal=await navigator.mediaDevices.getUserMedia({audio:true});}
   morceauxVocal=[];vocalSecondesLive=0;vocalEnPause=false;vocalActionApresStop='send';
   const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported?.(t));
-  const recOpts={...(mime?{mimeType:mime}:{}),audioBitsPerSecond:48000};
+  const recOpts={...(mime?{mimeType:mime}:{}),audioBitsPerSecond:24000};
   try{enregistrementVocalActif=new MediaRecorder(fluxMicroVocal,recOpts);}
   catch(_){enregistrementVocalActif=new MediaRecorder(fluxMicroVocal,mime?{mimeType:mime}:undefined);}
   const recorder=enregistrementVocalActif;
@@ -2284,6 +2290,40 @@ async function enregistrerVocal(){
    const file=new File([blob],'message-vocal-'+Date.now()+'.'+ext,{type:mimeOut});
    file.ivoireDurationSeconds=sec;
    await envoyerFichier({target:{files:[file],value:''}},'audio');
+  };
+  let _vocalAudioCtx=null,_vocalAnimId=0;
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   const ondesEl=document.getElementById('ondesEnregLive');
+   if(AC&&ondesEl){
+    _vocalAudioCtx=new AC();
+    const src=_vocalAudioCtx.createMediaStreamSource(fluxMicroVocal);
+    const analyser=_vocalAudioCtx.createAnalyser();analyser.fftSize=32;
+    src.connect(analyser);
+    const data=new Uint8Array(analyser.frequencyBinCount);
+    const spans=Array.from(ondesEl.querySelectorAll('span'));
+    const tick=()=>{
+     if(!enregistrementVocalActif)return;
+     analyser.getByteFrequencyData(data);
+     if(!vocalEnPause){
+      spans.forEach((sp,idx)=>{
+       const val=data[(idx*2)%data.length]||0;
+       const h=Math.max(4,Math.min(24,Math.round(4+(val/255)*20)));
+       sp.style.height=h+'px';
+      });
+     }
+     _vocalAnimId=requestAnimationFrame(tick);
+    };
+    _vocalAnimId=requestAnimationFrame(tick);
+   }
+  }catch(_){}
+  const _origOnStop=recorder.onstop;
+  recorder.onstop=async(ev)=>{
+   if(_vocalAnimId)cancelAnimationFrame(_vocalAnimId);
+   if(_vocalAudioCtx)try{_vocalAudioCtx.close();}catch(_){}
+   const ondesEl=document.getElementById('ondesEnregLive');
+   if(ondesEl)ondesEl.querySelectorAll('span').forEach(sp=>{sp.style.height='';});
+   if(typeof _origOnStop==='function')await _origOnStop(ev);
   };
   recorder.start(250);
   majAffichageBarreVocale(true);
@@ -2384,7 +2424,7 @@ function ouvrirEditeurMessage(id,texte){const zone=document.getElementById('popu
 function fermerEditeurMessage(){document.getElementById('popupEditionMessage')?.classList.add('cache');}
 function enregistrerEditionMessage(id){const c=mesChats[discussionActive],m=(c?.messages||[]).find(x=>x.id===id),input=document.getElementById('texteEditionMessage');if(!m||!m.moi||!input)return;const texte=input.value.trim();if(!texte){alert('Le message ne peut pas être vide.');return;}m.texte=texte;m.modifie=true;m.updatedAt=Date.now();c.dernier=texte;c.updatedAt=Date.now();sauvegarderChats();afficherMessages();afficherChats();fermerEditeurMessage();}
 
-async function chargerApercuMediaMessage(element,message){try{const rec=await lireFichierLocal(message.mediaId);if(!rec?.blob||!element.isConnected)return;const url=URL.createObjectURL(rec.blob);let media;if(message.mediaType==='photo')media=document.createElement('img');else if(message.mediaType==='video'){media=document.createElement('video');media.controls=true;}else if(message.mediaType==='audio'){const bloc=document.createElement('div');bloc.className='lecteur-vocal-message';media=document.createElement('audio');media.controls=true;media.preload='metadata';const duree=document.createElement('small');duree.className='duree-vocal-message';duree.textContent=formaterDureeAudio(message.durationSeconds||0);media.addEventListener('loadedmetadata',()=>{if(Number.isFinite(media.duration))duree.textContent=formaterDureeAudio(media.duration);},{once:true});bloc.append(media,duree);media.src=url;bloc.className='lecteur-vocal-message';bloc.querySelector('audio').className='apercu-media-message';element.insertBefore(bloc,element.querySelector('.meta-message'));return;}else return;media.src=url;media.className='apercu-media-message';element.insertBefore(media,element.querySelector('.meta-message'));}catch(e){console.warn('Aperçu média indisponible',e);}}
+async function chargerApercuMediaMessage(element,message){try{const rec=await lireFichierLocal(message.mediaId);if(!rec?.blob||!element.isConnected)return;const url=URL.createObjectURL(rec.blob);let media;if(message.mediaType==='photo'){element.classList.add('msg-avec-media');media=document.createElement('img');media.onclick=(ev)=>{ev.stopPropagation();if(typeof ouvrirApercuPhotoModal==='function')ouvrirApercuPhotoModal(url,message.mediaName||'Photo');};}else if(message.mediaType==='video'){media=document.createElement('video');media.controls=true;}else if(message.mediaType==='audio'){const bloc=document.createElement('div');bloc.className='lecteur-vocal-message';media=document.createElement('audio');media.controls=true;media.preload='metadata';const duree=document.createElement('small');duree.className='duree-vocal-message';duree.textContent=formaterDureeAudio(message.durationSeconds||0);media.addEventListener('loadedmetadata',()=>{if(Number.isFinite(media.duration))duree.textContent=formaterDureeAudio(media.duration);},{once:true});bloc.append(media,duree);media.src=url;bloc.className='lecteur-vocal-message';bloc.querySelector('audio').className='apercu-media-message';element.insertBefore(bloc,element.querySelector('.meta-message'));return;}else return;media.src=url;media.className='apercu-media-message';element.insertBefore(media,element.querySelector('.meta-message'));}catch(e){console.warn('Aperçu média indisponible',e);}}
 
 async function rafraichirProfilContactCloud(u,fallbackChat=null){
   const targetUid=String(u?.uid||fallbackChat?.uid||'').trim();
@@ -2696,7 +2736,11 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   chargerApercuMediaMessage=async function(element,message){
     if(message.mediaUrl){
       let media;
-      if(message.mediaType==='photo'){media=document.createElement('img');media.src=message.mediaUrl;media.alt='Photo';}
+      if(message.mediaType==='photo'){
+       element.classList.add('msg-avec-media');
+       media=document.createElement('img');media.src=message.mediaUrl;media.alt='Photo';media.loading='lazy';
+       media.onclick=(ev)=>{ev.stopPropagation();if(typeof ouvrirApercuPhotoModal==='function')ouvrirApercuPhotoModal(message.mediaUrl,message.mediaName||'Photo');};
+      }
       else if(message.mediaType==='video'){media=document.createElement('video');media.src=message.mediaUrl;media.controls=true;}
       else if(message.mediaType==='audio'){
         const bloc=document.createElement('div');bloc.className='wa-vocal-player';
@@ -2705,16 +2749,29 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         btn.innerHTML='<span class="material-icons">play_arrow</span>';
         const centre=document.createElement('div');centre.className='wa-vocal-centre';
         const wave=document.createElement('div');wave.className='wa-waveform';
-        const heights=[28,52,80,44,68,95,60,36,74,88,50,32,66,92,70,42,84,56,38,76,90,48,64,82,40,58,72,34];
+        const svgNS='http://www.w3.org/2000/svg';
+        const svg=document.createElementNS(svgNS,'svg');
+        svg.setAttribute('class','wa-waveform-svg');
+        svg.setAttribute('viewBox','0 0 224 34');
+        svg.setAttribute('preserveAspectRatio','none');
+        const heights=[28,52,80,44,68,95,60,36,74,88,50,32,66,92,70,42,84,56,38,76,90,48,64,82,40,58,72,34,78,46,62,38];
         const seed=(String(message.id||'').split('').reduce((a,ch)=>a+ch.charCodeAt(0),0))%heights.length;
         const bars=[];
-        for(let bi=0;bi<28;bi++){
-          const bar=document.createElement('span');
-          bar.className='wa-bar';
-          bar.style.height=heights[(bi+seed)%heights.length]+'%';
-          wave.appendChild(bar);
-          bars.push(bar);
+        for(let bi=0;bi<32;bi++){
+          const pct=heights[(bi+seed)%heights.length];
+          const bh=Math.max(4,Math.round((pct/100)*28));
+          const by=Math.round((34-bh)/2);
+          const rect=document.createElementNS(svgNS,'rect');
+          rect.setAttribute('x',String(bi*7+1));
+          rect.setAttribute('y',String(by));
+          rect.setAttribute('width','4');
+          rect.setAttribute('height',String(bh));
+          rect.setAttribute('rx','2');
+          rect.setAttribute('class','wa-svg-bar');
+          svg.appendChild(rect);
+          bars.push(rect);
         }
+        wave.appendChild(svg);
         const footer=document.createElement('div');footer.className='wa-vocal-footer';
         const duree=document.createElement('small');duree.className='wa-vocal-duree';
         let totalSec=Number(message.durationSeconds)||0;
@@ -4425,3 +4482,54 @@ async function basculerNotificationsPush(){
 if('serviceWorker' in navigator){
  obtenirServiceWorker().then(()=>{if(Notification?.permission==='granted')synchroniserAbonnementPush(false);});
 }
+
+
+// ===== CONDITIONS D'UTILISATION & POLITIQUE DE CONFIDENTIALITE =====
+function ouvrirMentionsLegales(onglet='cgu'){
+ document.getElementById('ivoireLegalModal')?.remove();
+ const modal=document.createElement('div');modal.id='ivoireLegalModal';modal.className='fond-menu-contextuel ivoire-media-modal';
+ const carte=document.createElement('section');carte.className='carte-menu-contextuel ivoire-media-carte';
+ const head=document.createElement('div');head.className='entete-menu-contextuel';
+ const title=document.createElement('b');title.textContent='Règles & Confidentialité';
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.onclick=()=>modal.remove();
+ head.append(title,close);
+ const tabs=document.createElement('div');tabs.className='ivoire-media-tabs';
+ const body=document.createElement('div');body.className='ivoire-legal-body';
+ let actif=onglet==='confidentialite'?'confidentialite':'cgu';
+ const render=()=>{
+  tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('actif',b.dataset.tab===actif));
+  if(actif==='cgu'){
+   body.innerHTML=`
+    <h5>Conditions d’utilisation d’IvoireChat</h5>
+    <p>En créant un compte ou en utilisant IvoireChat, tu t’engages à respecter les règles suivantes :</p>
+    <ul>
+     <li><b>Usage respectueux :</b> il est interdit d’utiliser l’application pour du harcèlement, des menaces, des arnaques, du spam, de l’usurpation d’identité ou le partage de contenus illégaux.</li>
+     <li><b>Responsabilité des contenus :</b> chaque utilisateur est seul responsable des messages, notes vocales, photos, vidéos, documents et stories qu’il publie ou partage.</li>
+     <li><b>Modération &amp; suspension :</b> l’éditeur d’IvoireChat se réserve le droit de suspendre ou supprimer tout compte en cas d’abus, de fraude ou de signalements répétés, sans préavis si nécessaire.</li>
+     <li><b>Disponibilité du service :</b> IvoireChat est fourni « en l’état ». L’éditeur ne peut être tenu responsable des interruptions réseau, pannes d’hébergement ou pertes de données liées à l’appareil de l’utilisateur.</li>
+     <li><b>Âge minimum :</b> l’utilisation de la plateforme est réservée aux personnes âgées d’au moins 15 ans (ou selon l’autorisation parentale légale).</li>
+    </ul>`;
+  }else{
+   body.innerHTML=`
+    <h5>Politique de confidentialité</h5>
+    <p>IvoireChat collecte uniquement les informations nécessaires au bon fonctionnement de la messagerie :</p>
+    <ul>
+     <li><b>Données de compte :</b> nom affiché, pseudo, e-mail, téléphone (facultatif), photo de profil et préférences de confidentialité.</li>
+     <li><b>Échanges &amp; médias :</b> messages, vocaux, photos, vidéos, documents, stories et journaux d’appels stockés sur l’infrastructure sécurisée Supabase (avec règles d’accès RLS).</li>
+     <li><b>Notifications &amp; localisation :</b> l’abonnement Web Push et le partage de position sont activés uniquement avec ton autorisation explicite et peuvent être coupés à tout moment.</li>
+     <li><b>Tes droits :</b> tu peux modifier tes informations, bloquer des contacts ou demander la suppression de tes données depuis les réglages de ton compte.</li>
+    </ul>`;
+  }
+ };
+ [['cgu','Conditions d’utilisation'],['confidentialite','Confidentialité']].forEach(([k,lbl])=>{
+  const b=document.createElement('button');b.type='button';b.dataset.tab=k;b.textContent=lbl;
+  b.onclick=()=>{actif=k;render();};
+  tabs.appendChild(b);
+ });
+ carte.append(head,tabs,body);
+ render();
+ modal.appendChild(carte);
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+ document.body.appendChild(modal);
+}
+window.ouvrirMentionsLegales=ouvrirMentionsLegales;
