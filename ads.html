@@ -79,7 +79,12 @@
         <label><span>Titre de l’annonce</span><input type="text" id="adTitle" maxlength="80" placeholder="Ex : Boutique Mode Abidjan • -20 %"/></label>
         <label><span>Message / Accroche</span><textarea id="adSubtitle" rows="2" maxlength="180" placeholder="Livraison rapide partout à Abidjan..."></textarea></label>
         <label><span>Bouton d’action (CTA)</span><input type="text" id="adCta" maxlength="24" value="Découvrir"/></label>
-        <label><span>Lien de destination (boutique, canal ou site web)</span><input type="url" id="adUrl" placeholder="https://..."/></label>
+        <label><span>Lier directement une Boutique Pro IvoireChat (optionnel)</span>
+          <select id="adShopOwner">
+            <option value="">Aucune (utiliser le lien ci-dessous)</option>
+          </select>
+        </label>
+        <label><span>Lien externe (site web, WhatsApp, etc. — si pas de boutique liée)</span><input type="url" id="adUrl" placeholder="https://..."/></label>
         <label><span>Image / Visuel (optionnel)</span><input type="file" id="adImg" accept="image/*"/></label>
         <label><span>Contact WhatsApp / Téléphone</span><input type="tel" id="adContact" placeholder="Ex : +225 07 07 07 07 07"/></label>
         <label><span>Référence de paiement (Wave / Orange Money / MTN — mode pré-branchement)</span><input type="text" id="adPayRef" placeholder="Ex : WAVE-12345 ou TEST"/></label>
@@ -124,7 +129,7 @@
       document.getElementById('adsLoginBox').classList.toggle('cache', !!currentUser);
       document.getElementById('adsApp').classList.toggle('cache', !currentUser);
       document.getElementById('btnLogoutAds').classList.toggle('cache', !currentUser);
-      if (currentUser) chargerMesCampagnes();
+      if (currentUser) { chargerBoutiquesPourPub(); chargerMesCampagnes(); }
     }
 
     async function connexionAds() {
@@ -162,6 +167,7 @@
       const title = document.getElementById('adTitle').value.trim();
       const subtitle = document.getElementById('adSubtitle').value.trim();
       const ctaLabel = document.getElementById('adCta').value.trim() || 'Découvrir';
+      const shopOwnerId = document.getElementById('adShopOwner')?.value || '';
       let targetUrl = document.getElementById('adUrl').value.trim();
       const advertiserContact = document.getElementById('adContact').value.trim();
       const paymentRef = document.getElementById('adPayRef').value.trim() || ('PRE-' + Date.now().toString(36).toUpperCase());
@@ -175,7 +181,7 @@
         imageUrl = up?.url || '';
       }
       await window.ivoireDataSync.createSponsoredAd(currentUser.id, {
-        title, subtitle, ctaLabel, targetUrl, imageUrl,
+        title, subtitle, ctaLabel, targetUrl, shopOwnerId, imageUrl,
         placement: packPlacement, budgetFcfa: packBudget,
         paymentRef, advertiserContact, status: 'pending'
       });
@@ -186,6 +192,17 @@
       st.style.color = '#4ade80';
       st.textContent = 'Campagne soumise ! Elle est en attente de validation par le propriétaire.';
       chargerMesCampagnes();
+    }
+
+    async function chargerBoutiquesPourPub() {
+      const sel = document.getElementById('adShopOwner');
+      if (!sel) return;
+      try {
+        const sb = await attendreSupabaseAds();
+        const { data } = await sb.from('profiles').select('id, display_name, pro_shop_name').eq('is_pro', true).limit(100);
+        const opts = (data || []).map(p => `<option value="${esc(p.id)}">${esc(p.pro_shop_name || p.display_name || 'Boutique Pro')}</option>`).join('');
+        sel.innerHTML = '<option value="">Aucune (utiliser le lien ci-dessous)</option>' + opts;
+      } catch (_) {}
     }
 
     async function chargerMesCampagnes() {

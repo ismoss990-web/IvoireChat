@@ -140,6 +140,7 @@
             </select>
           </label>
           <label><span>Bouton (CTA)</span><input type="text" id="newAdCta" value="Découvrir" maxlength="24"/></label>
+          <label><span>Lier une Boutique Pro (optionnel)</span><select id="newAdShopOwner"><option value="">Aucune (utiliser le lien URL)</option></select></label>
           <label><span>Lien URL</span><input type="url" id="newAdUrl" placeholder="https://..."/></label>
           <label><span>Image / Visuel (optionnel)</span><input type="file" id="newAdImg" accept="image/*"/></label>
           <button type="button" class="btn btn-grad" onclick="creerPubDirecte()">Publier l’annonce</button>
@@ -319,6 +320,11 @@
         }));
         revenueEvents.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
+        try {
+          const { data: pros } = await sb.from('profiles').select('id, display_name, pro_shop_name').eq('is_pro', true).limit(100);
+          const sel = document.getElementById('newAdShopOwner');
+          if (sel) sel.innerHTML = '<option value="">Aucune (utiliser le lien URL)</option>' + (pros || []).map(p => `<option value="${esc(p.id)}">${esc(p.pro_shop_name || p.display_name || 'Boutique Pro')}</option>`).join('');
+        } catch (_) {}
         renderRevenueDetails();
         renderPending(pendingAds);
         renderAllAds(allAds);
@@ -423,6 +429,7 @@
       const subtitle = document.getElementById('newAdSub').value.trim();
       const placement = document.getElementById('newAdPlacement').value;
       const ctaLabel = document.getElementById('newAdCta').value.trim() || 'Découvrir';
+      const shopOwnerId = document.getElementById('newAdShopOwner')?.value || '';
       let targetUrl = document.getElementById('newAdUrl').value.trim();
       const file = document.getElementById('newAdImg').files[0];
       const st = document.getElementById('newAdStatus');
@@ -433,7 +440,7 @@
         const up = await window.ivoireDataSync.uploadMedia(currentUser.id, file, 'ads');
         imageUrl = up?.url || '';
       }
-      await window.ivoireDataSync.createSponsoredAd(currentUser.id, { title, subtitle, placement, ctaLabel, targetUrl, imageUrl, status: 'active' });
+      await window.ivoireDataSync.createSponsoredAd(currentUser.id, { title, subtitle, placement, ctaLabel, targetUrl, shopOwnerId, imageUrl, status: 'active' });
       document.getElementById('newAdTitle').value = '';
       document.getElementById('newAdSub').value = '';
       document.getElementById('newAdUrl').value = '';

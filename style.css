@@ -2647,3 +2647,9 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
 .story-ad-fullscreen h3{margin:0;font-size:20px;font-weight:800}
 .story-ad-fullscreen p{margin:0;font-size:14px;color:rgba(255,255,255,.85);max-width:340px;line-height:1.45}
 .story-ad-cta{min-width:200px;margin-top:6px}
+
+/* Anneaux Sponsorisés dans la barre horizontale des Stories */
+.cercle-story.story-pub-anneau{border:2.5px solid #FF7A00;box-shadow:0 0 0 2px rgba(123,47,247,.35);position:relative;overflow:visible}
+.cercle-story.story-pub-anneau img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.story-pub-pill{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#FF7A00,#7B2FF7);color:#fff;font-size:9px;font-weight:800;padding:1px 6px;border-radius:999px;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.story-pub-label{color:#FF7A00!important;font-weight:700}

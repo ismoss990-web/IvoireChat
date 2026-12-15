@@ -1334,6 +1334,14 @@ async function afficherStories(){
   const groupes=[];
   if(parAuteur.has(monUid)){groupes.push({uid:monUid,moi:true,liste:parAuteur.get(monUid)});parAuteur.delete(monUid);}
   parAuteur.forEach((liste,uid)=>groupes.push({uid,moi:false,liste}));
+  const storyAds = await chargerPubsStoriesActives();
+  let adRingIdx = 0;
+  const ringAdHtml = (ad) => {
+    const img = ad.imageUrl
+      ? `<img src="${echapperHTML(ad.imageUrl)}" alt="Sponsorisé"/>`
+      : `<span class="material-icons" style="color:#FF7A00">campaign</span>`;
+    return `<div class="story story-pub-ring" onclick="ouvrirStoryPubDirecte('${echapperHTML(ad.id)}')"><div class="cercle-story story-pub-anneau">${img}<span class="story-pub-pill">Pub</span></div><small class="story-pub-label">Sponsorisé</small></div>`;
+  };
   groupes.forEach((g,idx)=>{
     const liste=g.liste.sort((a,b)=>a.createdAt-b.createdAt);
     const derniere=liste[liste.length-1];
@@ -1342,7 +1350,14 @@ async function afficherStories(){
     html+=`<div class="story" onclick="voirStory('${derniere.id}','${echapperHTML(g.uid)}')"><div class="cercle-story story-publiee ${toutesVues?'story-vue':''}" id="storyAvatarPreview_${idx}"><span class="material-icons">${derniere.type==='texte'?'text_fields':derniere.type==='sondage'?'poll':derniere.type==='video'?'videocam':'photo'}</span></div><small>${echapperHTML(nomAffiche)}</small></div>`;
     g.derniere=derniere;
     g.elId='storyAvatarPreview_'+idx;
+    if (storyAds.length && (idx + 1) % 3 === 0) {
+      html += ringAdHtml(storyAds[adRingIdx % storyAds.length]);
+      adRingIdx++;
+    }
   });
+  if (storyAds.length && adRingIdx === 0) {
+    html += ringAdHtml(storyAds[0]);
+  }
   row.innerHTML=html;
   for(const g of groupes){
     const av=document.getElementById(g.elId);
@@ -1380,6 +1395,28 @@ async function afficherStories(){
     }
   }
 }
+
+function ouvrirStoryPubDirecte(adId){
+  const ad=(storiesAdsCache||[]).find(a=>String(a.id)===String(adId));
+  if(!ad)return;
+  window._ivoireStoriesActives=[{
+    id:'ad-story-'+ad.id,
+    adId:ad.id,
+    isSponsoredAd:true,
+    auteur:ad.title||'Sponsorisé',
+    subtitle:ad.subtitle||'',
+    ctaLabel:ad.ctaLabel||'Découvrir',
+    targetUrl:ad.targetUrl||'',
+    shopOwnerId:ad.shopOwnerId||'',
+    imageUrl:ad.imageUrl||'',
+    type:'ad',
+    expireAt:Date.now()+86400000
+  }];
+  storyActiveIndex=0;
+  creerConteneurStory();
+  afficherStoryActive();
+}
+window.ouvrirStoryPubDirecte=ouvrirStoryPubDirecte;
 
 async function chargerPubsStoriesActives(){
   if(!window.ivoireDataSync?.listSponsoredAds)return [];
@@ -1431,6 +1468,10 @@ async function afficherStoryActive(){
   const viewer=document.getElementById('storyViewer'),contenu=document.getElementById('storyContenu'),auteur=document.getElementById('storyAuteur'),temps=document.getElementById('storyTemps'),progress=document.getElementById('storyProgress'),del=document.getElementById('storySupprimer'),avAuteur=document.getElementById('storyAvatarAuteur'),capEl=document.getElementById('storyCaptionAffiche');
   if(!viewer||!contenu)return;
   viewer.classList.remove('cache');
+  const rxBar=document.getElementById('storyReactions');
+  const outilsBar=document.querySelector('#storyViewer .story-outils');
+  if(rxBar) rxBar.style.display=x.isSponsoredAd?'none':'';
+  if(outilsBar) outilsBar.style.display=x.isSponsoredAd?'none':'';
   if(x.isSponsoredAd){
     auteur.textContent=x.auteur||'Sponsorisé';
     if(avAuteur) appliquerAvatar(avAuteur,x.imageUrl||'','S','#FF7A00');
@@ -4091,6 +4132,14 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
           window.history.replaceState({}, '', cleanUrl);
         }
+        const pendingBoutique = params.get('boutique');
+        if (pendingBoutique && !window.__ivoireBoutiqueHandled && typeof window.ouvrirBoutiquePro === 'function') {
+          window.__ivoireBoutiqueHandled = true;
+          setTimeout(() => window.ouvrirBoutiquePro(pendingBoutique), 450);
+          params.delete('boutique');
+          const cleanUrl2 = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+          window.history.replaceState({}, '', cleanUrl2);
+        }
       } catch (_) {}
     }, 1800);
   });
@@ -4967,7 +5016,28 @@ function basculerSousOngletPro(onglet) {
 }
 window.basculerSousOngletPro = basculerSousOngletPro;
 
+
+function majLienBoutiqueProInput() {
+  const inp = document.getElementById('proLienBoutiqueInput');
+  const uid = uidCompteActif();
+  if (inp && uid) {
+    inp.value = `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(uid)}`;
+  }
+}
+function copierLienBoutiquePro() {
+  majLienBoutiqueProInput();
+  const val = document.getElementById('proLienBoutiqueInput')?.value || '';
+  if (!val) return;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(val).then(() => alert('Lien de ta Boutique Pro copié !')).catch(() => alert(val));
+  } else {
+    alert(val);
+  }
+}
+window.copierLienBoutiquePro = copierLienBoutiquePro;
+
 async function chargerRubriqueBoutiquePro() {
+  majLienBoutiqueProInput();
   const uid = uidCompteActif();
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
   const local = lireBoutiqueLocale(uid) || {};
@@ -5728,7 +5798,8 @@ function partagerBoutiqueActive() {
   const shop = boutiqueActiveData;
   if (!shop) return;
   const nom = nomBoutiqueAffiche(shop);
-  const texte = `Découvre la Boutique Pro "${nom}" sur IvoireChat (${shop.proCategory || 'Commerce'} • ${shop.proLocation || 'International'}) : https://ismoss990-web.github.io/IvoireChat/`;
+  const lienBoutique = `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(shop.uid)}`;
+  const texte = `Découvre la Boutique Pro "${nom}" sur IvoireChat (${shop.proCategory || 'Commerce'} • ${shop.proLocation || 'International'}) : ${lienBoutique}`;
   if (navigator.share) {
     navigator.share({ title: nom, text: texte }).catch(() => {});
   } else if (navigator.clipboard?.writeText) {
