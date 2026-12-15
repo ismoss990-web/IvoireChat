@@ -16,7 +16,6 @@ var proProduitPhotoFile = null;
 var mesProduitsProCache = [];
 var commandesRecuesCache = [];
 var panierBoutiqueMap = {};
-var apercuClientBoutique = false;
 var canauxListeCache = [];
 var mesAdhesionsCanauxMap = {};
 var pubsSponsoriseesCache = [];
@@ -5248,13 +5247,6 @@ async function ouvrirBoutiquePro(uid) {
   }
 
   const estMoi = uid === uidCompteActif();
-  if (!estMoi) apercuClientBoutique = false;
-  const btnApercu = document.getElementById('btnApercuClientBoutique');
-  if (btnApercu) {
-    btnApercu.classList.toggle('cache', !estMoi);
-    btnApercu.classList.toggle('actif', estMoi && apercuClientBoutique);
-    btnApercu.textContent = (estMoi && apercuClientBoutique) ? 'Quitter aperçu' : 'Tester panier';
-  }
   const btnDisc = document.getElementById('btnDiscuterBoutique');
   const btnApp = document.getElementById('btnAppelerBoutique');
   if (btnDisc) {
@@ -5297,7 +5289,7 @@ function renderGrilleProduitsBoutique() {
   const shop = boutiqueActiveData;
   if (!grille || !shop) return;
   const uid = shop.uid || shop.uidLocal || '';
-  const estMoi = uid === uidCompteActif() && !apercuClientBoutique;
+  const estMoi = uid === uidCompteActif();
   const devise = deviseBoutiqueUtilisateur(shop);
   const panier = panierBoutiqueMap[uid] || {};
 
@@ -5473,7 +5465,7 @@ async function validerCommandePanier() {
     if (etat) etat.textContent = 'Ajoute au moins un article au panier.';
     return;
   }
-  if (apercuClientBoutique || (shopUid && buyerUid && shopUid === buyerUid)) {
+  if (shopUid && buyerUid && shopUid === buyerUid) {
     delete panierBoutiqueMap[shopUid];
     renderGrilleProduitsBoutique();
     majBarrePanierBoutique();
@@ -5664,21 +5656,8 @@ function fermerMesCommandesClient() {
 window.fermerMesCommandesClient = fermerMesCommandesClient;
 
 function fermerBoutiquePro() {
-  apercuClientBoutique = false;
   document.getElementById('popupBoutiquePro')?.classList.add('cache');
 }
-
-function basculerApercuClientBoutique() {
-  apercuClientBoutique = !apercuClientBoutique;
-  const btn = document.getElementById('btnApercuClientBoutique');
-  if (btn) {
-    btn.classList.toggle('actif', apercuClientBoutique);
-    btn.textContent = apercuClientBoutique ? 'Quitter aperçu' : 'Tester panier';
-  }
-  renderGrilleProduitsBoutique();
-  majBarrePanierBoutique();
-}
-window.basculerApercuClientBoutique = basculerApercuClientBoutique;
 window.fermerBoutiquePro = fermerBoutiquePro;
 
 function ouvrirBoutiqueDepuisProfilContact() {

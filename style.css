@@ -2317,7 +2317,7 @@ body.sombre #app .btn-appel-icone .material-icons{
 }
 
 /* ===== ALIGNEMENT EN-TÊTE DISCUSSION + EN-TÊTE BOUTIQUE PRO (v20261214r) ===== */
-#app .tete-discussion > div[onclick*="ouvrirProfilContact"]{
+#app .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar){
   display:flex !important;
   flex-direction:column;
   justify-content:center;
@@ -2325,7 +2325,7 @@ body.sombre #app .btn-appel-icone .material-icons{
   gap:2px;
   min-width:0;
 }
-#app .tete-discussion > div[onclick*="ouvrirProfilContact"] br{
+#app .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar) br{
   display:none;
 }
 #app .tete-discussion #nomDisc{
