@@ -321,9 +321,23 @@
         revenueEvents.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
         try {
-          const { data: pros } = await sb.from('profiles').select('id, display_name, pro_shop_name').eq('is_pro', true).limit(100);
+          const [{ data: pros }, { data: chans }] = await Promise.all([
+            sb.from('profiles').select('id, display_name, pro_shop_name, pro_shop_id').eq('is_pro', true).limit(100),
+            sb.from('channels').select('id, title, access_type').order('created_at', { ascending: false }).limit(60)
+          ]);
           const sel = document.getElementById('newAdShopOwner');
-          if (sel) sel.innerHTML = '<option value="">Aucune (utiliser le lien URL)</option>' + (pros || []).map(p => `<option value="${esc(p.id)}">${esc(p.pro_shop_name || p.display_name || 'Boutique Pro')}</option>`).join('');
+          if (sel) {
+            const sOpts = (pros || []).map(p => `<option value="${esc(p.pro_shop_id || p.id)}">🛍️ ${esc(p.pro_shop_name || p.display_name || 'Boutique Pro')}</option>`).join('');
+            const cOpts = (chans || []).map(c => `<option value="canal:${esc(c.id)}">📣 Canal : ${esc(c.title)}</option>`).join('');
+            sel.innerHTML = '<option value="">Aucune (utiliser le lien URL)</option>' + sOpts + cOpts;
+            sel.onchange = () => {
+              const u = document.getElementById('newAdUrl');
+              if (!u || !sel.value) return;
+              u.value = sel.value.startsWith('canal:')
+                ? `https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(sel.value.slice(6))}`
+                : `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(sel.value)}`;
+            };
+          }
         } catch (_) {}
         renderRevenueDetails();
         renderPending(pendingAds);
@@ -429,7 +443,8 @@
       const subtitle = document.getElementById('newAdSub').value.trim();
       const placement = document.getElementById('newAdPlacement').value;
       const ctaLabel = document.getElementById('newAdCta').value.trim() || 'Découvrir';
-      const shopOwnerId = document.getElementById('newAdShopOwner')?.value || '';
+      const rawTargetSel = document.getElementById('newAdShopOwner')?.value || '';
+      const shopOwnerId = rawTargetSel.startsWith('canal:') ? '' : rawTargetSel;
       let targetUrl = document.getElementById('newAdUrl').value.trim();
       const file = document.getElementById('newAdImg').files[0];
       const st = document.getElementById('newAdStatus');

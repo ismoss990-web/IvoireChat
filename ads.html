@@ -167,7 +167,8 @@
       const title = document.getElementById('adTitle').value.trim();
       const subtitle = document.getElementById('adSubtitle').value.trim();
       const ctaLabel = document.getElementById('adCta').value.trim() || 'Découvrir';
-      const shopOwnerId = document.getElementById('adShopOwner')?.value || '';
+      const rawTargetSel = document.getElementById('adShopOwner')?.value || '';
+      const shopOwnerId = rawTargetSel.startsWith('canal:') ? '' : rawTargetSel;
       let targetUrl = document.getElementById('adUrl').value.trim();
       const advertiserContact = document.getElementById('adContact').value.trim();
       const paymentRef = document.getElementById('adPayRef').value.trim() || ('PRE-' + Date.now().toString(36).toUpperCase());
@@ -194,14 +195,42 @@
       chargerMesCampagnes();
     }
 
+    function majLienDestinationDepuisSelect(val) {
+      const urlInp = document.getElementById('adUrl');
+      if (!urlInp) return;
+      if (!val) return;
+      if (val.startsWith('canal:')) {
+        const cid = val.slice(6);
+        urlInp.value = `https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(cid)}`;
+      } else {
+        urlInp.value = `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(val)}`;
+      }
+    }
+
     async function chargerBoutiquesPourPub() {
       const sel = document.getElementById('adShopOwner');
       if (!sel) return;
       try {
         const sb = await attendreSupabaseAds();
-        const { data } = await sb.from('profiles').select('id, display_name, pro_shop_name').eq('is_pro', true).limit(100);
-        const opts = (data || []).map(p => `<option value="${esc(p.id)}">${esc(p.pro_shop_name || p.display_name || 'Boutique Pro')}</option>`).join('');
-        sel.innerHTML = '<option value="">Aucune (utiliser le lien ci-dessous)</option>' + opts;
+        const [{ data: pros }, { data: chans }] = await Promise.all([
+          sb.from('profiles').select('id, display_name, pro_shop_name, pro_shop_id').eq('is_pro', true).limit(100),
+          sb.from('channels').select('id, title, owner_id, access_type').order('created_at', { ascending: false }).limit(60)
+        ]);
+        const shopOpts = (pros || []).map(p => {
+          const sid = p.pro_shop_id || p.id;
+          return `<option value="${esc(sid)}" data-owner="${esc(p.id)}">🛍️ ${esc(p.pro_shop_name || p.display_name || 'Boutique Pro')}</option>`;
+        }).join('');
+        const chanOpts = (chans || []).map(c => `<option value="canal:${esc(c.id)}" data-owner="${esc(c.owner_id)}">📣 Canal : ${esc(c.title)} (${c.access_type === 'vip' ? 'VIP' : 'Public'})</option>`).join('');
+        sel.innerHTML = '<option value="">Aucune (utiliser le lien ci-dessous)</option>' + shopOpts + chanOpts;
+        sel.onchange = () => majLienDestinationDepuisSelect(sel.value);
+        if (currentUser?.id) {
+          const myShop = (pros || []).find(p => p.id === currentUser.id);
+          if (myShop) {
+            const mySid = myShop.pro_shop_id || myShop.id;
+            sel.value = mySid;
+            majLienDestinationDepuisSelect(mySid);
+          }
+        }
       } catch (_) {}
     }
 

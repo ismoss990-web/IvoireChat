@@ -39,7 +39,10 @@
       proShopName: p.pro_shop_name || "",
       proPaymentMethods: Array.isArray(p.pro_payment_methods) ? p.pro_payment_methods : [],
       proPaymentLink: p.pro_payment_link || "",
-      proSalesTerms: p.pro_sales_terms || ""
+      proSalesTerms: p.pro_sales_terms || "",
+      proShopId: p.pro_shop_id || "",
+      proShopAvatar: p.pro_shop_avatar || "",
+      proShopPhone: p.pro_shop_phone || ""
     };
   }
 
@@ -142,6 +145,9 @@
         ...(payload.proShopName !== undefined ? { pro_shop_name: String(payload.proShopName || "").slice(0, 80) } : {}),
         ...(payload.proPaymentLink !== undefined ? { pro_payment_link: String(payload.proPaymentLink || "").slice(0, 300) } : {}),
         ...(payload.proSalesTerms !== undefined ? { pro_sales_terms: String(payload.proSalesTerms || "").slice(0, 400) } : {}),
+        ...(payload.proShopId ? { pro_shop_id: String(payload.proShopId).trim() } : {}),
+        ...(payload.proShopAvatar !== undefined ? { pro_shop_avatar: String(payload.proShopAvatar || "").trim() } : {}),
+        ...(payload.proShopPhone !== undefined ? { pro_shop_phone: String(payload.proShopPhone || "").slice(0, 40) } : {}),
         last_seen: new Date().toISOString()
       };
       const { error } = await sb.from("profiles").upsert(row, { onConflict: "id" });
@@ -1205,6 +1211,19 @@
       .limit(limit);
     if (error) throw error;
     return (data || []).map(adapterProfil);
+  };
+
+  s.getProShopById = async function (shopOrOwnerId) {
+    const id = String(shopOrOwnerId || "").trim();
+    if (!id) return null;
+    const sb = client();
+    const { data, error } = await sb
+      .from("profiles")
+      .select("*")
+      .or(`pro_shop_id.eq.${id},id.eq.${id}`)
+      .limit(1);
+    if (error) throw error;
+    return data?.[0] ? adapterProfil(data[0]) : null;
   };
 
   s.listShopProducts = async function (ownerUid) {
