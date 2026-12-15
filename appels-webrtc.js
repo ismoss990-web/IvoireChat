@@ -19,8 +19,37 @@
   let camOff = false;
   let processedCandidatesCount = 0;
   let ringTimeoutId = null;
+  let reconnectTimeoutId = null;
+  let reconnectRetryIntervalId = null;
+  let isReconnecting = false;
+  let activeCallRole = "caller";
   function isUuid(v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || "")); }
   function clearRingTimeout() { if (ringTimeoutId) { clearTimeout(ringTimeoutId); ringTimeoutId = null; } }
+  function clearReconnectTimers() {
+    if (reconnectTimeoutId) { clearTimeout(reconnectTimeoutId); reconnectTimeoutId = null; }
+    if (reconnectRetryIntervalId) { clearInterval(reconnectRetryIntervalId); reconnectRetryIntervalId = null; }
+    isReconnecting = false;
+  }
+  async function tenterReconnexionWebRTC() {
+    if (!pc) return;
+    try {
+      if (typeof pc.restartIce === "function") pc.restartIce();
+      if (activeCallRole === "caller" && iceBroadcastChannel && pc.signalingState === "stable") {
+        const offer = await pc.createOffer({ iceRestart: true });
+        await pc.setLocalDescription(offer);
+        iceBroadcastChannel.send({
+          type: "broadcast",
+          event: "renegotiate",
+          payload: { kind: "offer", role: activeCallRole, sdp: pc.localDescription }
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+  window.addEventListener("online", () => {
+    if (pc && isReconnecting && pc.connectionState !== "connected") {
+      tenterReconnexionWebRTC();
+    }
+  });
   const loggedCallIds = new Set();
 
   let ringCtx = null;
@@ -202,9 +231,46 @@
       }).catch(() => {});
     };
 
+    activeCallRole = role;
+    const declencherGraceReconnexion = (delaiMs = 20000) => {
+      if (!pc) return;
+      if (!isReconnecting) {
+        isReconnecting = true;
+        uiSetStatus("Connexion faible • Reconnexion…");
+        tenterReconnexionWebRTC();
+        clearInterval(reconnectRetryIntervalId);
+        reconnectRetryIntervalId = setInterval(() => {
+          if (!pc || pc.connectionState === "connected") { clearReconnectTimers(); return; }
+          tenterReconnexionWebRTC();
+        }, 4000);
+      }
+      if (!reconnectTimeoutId) {
+        reconnectTimeoutId = setTimeout(() => {
+          if (pc && pc.connectionState !== "connected" && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") {
+            cleanupCall("Connexion perdue • Appel terminé");
+          }
+        }, delaiMs);
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (!pc) return;
+      if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
+        if (isReconnecting) {
+          clearReconnectTimers();
+          uiSetStatus("En communication");
+        }
+      } else if (pc.iceConnectionState === "disconnected" && callAccepted) {
+        declencherGraceReconnexion(20000);
+      } else if (pc.iceConnectionState === "failed") {
+        declencherGraceReconnexion(callAccepted ? 20000 : 12000);
+      }
+    };
+
     pc.onconnectionstatechange = () => {
       if (!pc) return;
       if (pc.connectionState === "connected") {
+        clearReconnectTimers();
         stopRingtone();
         uiSetStatus("En communication");
         callAccepted = true;
@@ -217,7 +283,12 @@
             if (callSeconds > 0 && callSeconds % 5 === 0 && pc) recordPeerCallData(pc, activeCallKind);
           }, 1000);
         }
-      } else if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+      } else if (pc.connectionState === "disconnected") {
+        if (callAccepted) declencherGraceReconnexion(20000);
+        else declencherGraceReconnexion(12000);
+      } else if (pc.connectionState === "failed") {
+        declencherGraceReconnexion(callAccepted ? 15000 : 8000);
+      } else if (pc.connectionState === "closed") {
         cleanupCall("Appel terminé");
       }
     };
@@ -278,6 +349,23 @@
       .on("broadcast", { event: "ice" }, async ({ payload }) => {
         if (!payload || payload.role === role || !payload.candidate || !pc || !pc.remoteDescription) return;
         try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (_) {}
+      })
+      .on("broadcast", { event: "renegotiate" }, async ({ payload }) => {
+        if (!payload || payload.role === role || !payload.sdp || !pc) return;
+        try {
+          if (payload.kind === "offer") {
+            await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+            const ans = await pc.createAnswer();
+            await pc.setLocalDescription(ans);
+            iceBroadcastChannel?.send({
+              type: "broadcast",
+              event: "renegotiate",
+              payload: { kind: "answer", role, sdp: pc.localDescription }
+            }).catch(() => {});
+          } else if (payload.kind === "answer") {
+            await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          }
+        } catch (_) {}
       })
       .subscribe();
 
@@ -364,6 +452,7 @@
 
   async function cleanupCall(reason = "") {
     clearRingTimeout();
+    clearReconnectTimers();
     stopRingtone();
     clearInterval(timerInterval);
     timerInterval = null;
@@ -762,8 +851,26 @@
         }).catch(() => {});
       }
     };
+    let grpReconnectTimer = null;
     pc.onconnectionstatechange = () => {
-      if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+      if (pc.connectionState === "connected") {
+        if (grpReconnectTimer) { clearTimeout(grpReconnectTimer); grpReconnectTimer = null; }
+        const st = document.getElementById("texteAppel");
+        if (st) st.textContent = `Appel de groupe (${groupPeers.size + 1} participants)`;
+      } else if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
+        try { if (typeof pc.restartIce === "function") pc.restartIce(); } catch (_) {}
+        const st = document.getElementById("texteAppel");
+        if (st) st.textContent = "Reconnexion d’un participant…";
+        if (!grpReconnectTimer) {
+          grpReconnectTimer = setTimeout(() => {
+            if (pc.connectionState !== "connected") {
+              removeRemoteTile(remoteUid);
+              groupPeers.delete(remoteUid);
+            }
+          }, 15000);
+        }
+      } else if (pc.connectionState === "closed") {
+        if (grpReconnectTimer) { clearTimeout(grpReconnectTimer); grpReconnectTimer = null; }
         removeRemoteTile(remoteUid);
         groupPeers.delete(remoteUid);
       }

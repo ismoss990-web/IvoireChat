@@ -3,24 +3,33 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>IvoireChat Admin — Régie Propriétaire</title>
+  <title>IvoireChat Admin — Régie &amp; Revenus Propriétaire</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <style>
-    :root{--bg:#141716;--card:#1d2220;--border:rgba(255,255,255,.1);--txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7}
+    :root{--bg:#141716;--card:#1d2220;--border:rgba(255,255,255,.1);--txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7;--green:#22c55e}
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
     .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:rgba(20,23,22,.95);position:sticky;top:0;z-index:10}
     .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
     .brand-dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--violet))}
-    .container{max-width:960px;margin:0 auto;padding:18px}
+    .container{max-width:980px;margin:0 auto;padding:18px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
-    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
-    .kpi{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border)}
-    .kpi small{color:var(--muted);font-size:12px;display:block;margin-bottom:4px}
-    .kpi b{font-size:22px;font-weight:800}
-    .tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:14px}
+    .kpi{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+    .kpi.kpi-total{background:linear-gradient(135deg,rgba(255,122,0,.22),rgba(123,47,247,.22));border-color:rgba(255,122,0,.45)}
+    .kpi.kpi-gifts{border-left:3px solid #ec4899}
+    .kpi.kpi-vip{border-left:3px solid #7B2FF7}
+    .kpi.kpi-ads{border-left:3px solid #FF7A00}
+    .kpi.kpi-shop{border-left:3px solid #22c55e}
+    .kpi small{color:var(--muted);font-size:11.5px;font-weight:600}
+    .kpi b{font-size:21px;font-weight:800}
+    .kpi span{font-size:11px;color:var(--muted)}
+    .tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
     .tab{border:1px solid var(--border);background:transparent;color:var(--txt);padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
     .tab.actif{background:linear-gradient(135deg,var(--orange),var(--violet));border-color:transparent}
+    .subtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+    .subtab{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+    .subtab.actif{background:var(--orange);border-color:var(--orange);color:#fff}
     label{display:block;margin-bottom:10px;font-size:13px}
     label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
     input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#121514;color:var(--txt);font-size:14px}
@@ -32,11 +41,16 @@
     .btn-ghost{background:rgba(255,255,255,.08);color:var(--txt)}
     .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800}
-    .st-active{background:rgba(22,163,74,.2);color:#4ade80}
+    .st-active,.st-paid{background:rgba(22,163,74,.2);color:#4ade80}
     .st-pending{background:rgba(245,158,11,.2);color:#fbbf24}
     .st-paused,.st-rejected{background:rgba(239,68,68,.2);color:#f87171}
+    .src-badge{padding:3px 8px;border-radius:8px;font-size:11px;font-weight:800;display:inline-block}
+    .src-gift{background:rgba(236,72,153,.18);color:#f472b6}
+    .src-vip{background:rgba(123,47,247,.22);color:#c084fc}
+    .src-ad{background:rgba(255,122,0,.2);color:#fb923c}
+    .src-shop{background:rgba(34,197,94,.18);color:#4ade80}
     .cache{display:none!important}
-    .banner{padding:12px 14px;border-radius:12px;background:rgba(255,122,0,.12);border:1px solid rgba(255,122,0,.3);font-size:12.5px;margin-bottom:14px}
+    .banner{padding:12px 14px;border-radius:12px;background:rgba(255,122,0,.12);border:1px solid rgba(255,122,0,.3);font-size:12.5px;margin-bottom:14px;line-height:1.4}
   </style>
 </head>
 <body>
@@ -60,23 +74,56 @@
 
     <section id="adminApp" class="cache">
       <div class="banner">
-        <b>Mode Paiement :</b> Pré-branchement (agrégateur CinetPay / PayDunya / FedaPay en attente de clé API). Les validations de pubs et de retraits fonctionnent dès maintenant.
+        <b>Mode Paiement :</b> Pré-branchement (agrégateur CinetPay / PayDunya / FedaPay en attente de clé API). Tes revenus sont séparés ci-dessous par source : <b>Cadeaux (30 %)</b>, <b>Canaux VIP (15 %)</b>, <b>Publicités (100 %)</b> et <b>Boutiques Pro</b>.
       </div>
 
       <div class="kpis">
-        <div class="kpi"><small>Pubs en attente</small><b id="kpiPending">0</b></div>
-        <div class="kpi"><small>Vues totales pubs</small><b id="kpiViews">0</b></div>
-        <div class="kpi"><small>Clics totaux pubs</small><b id="kpiClicks">0</b></div>
-        <div class="kpi"><small>Commissions plateforme</small><b id="kpiComm">0 F</b></div>
+        <div class="kpi kpi-total">
+          <small>Total Revenus Plateforme</small>
+          <b id="kpiTotalRev">0 F</b>
+          <span>Cadeaux + VIP + Publicités</span>
+        </div>
+        <div class="kpi kpi-gifts">
+          <small>🎁 Cadeaux Virtuels (30 %)</small>
+          <b id="kpiGiftsComm">0 F</b>
+          <span id="kpiGiftsSub">0 cadeau • 0 F brut</span>
+        </div>
+        <div class="kpi kpi-vip">
+          <small>👑 Canaux VIP (15 %)</small>
+          <b id="kpiVipComm">0 F</b>
+          <span id="kpiVipSub">0 accès • 0 F brut</span>
+        </div>
+        <div class="kpi kpi-ads">
+          <small>📢 Publicités (100 %)</small>
+          <b id="kpiAdsRev">0 F</b>
+          <span id="kpiAdsSub">0 vue • 0 clic • 0 en attente</span>
+        </div>
+        <div class="kpi kpi-shop">
+          <small>🛍️ Boutiques Pro (Activité)</small>
+          <b id="kpiShopVol">0 F</b>
+          <span id="kpiShopSub">0 commande • paiement direct vendeur</span>
+        </div>
       </div>
 
       <div class="tabs">
-        <button type="button" class="tab actif" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes en attente</button>
-        <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer &amp; Gérer les Pubs</button>
+        <button type="button" class="tab actif" data-tab="revenue" onclick="changerOngletAdmin('revenue')">Détail des Revenus</button>
+        <button type="button" class="tab" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes Pubs (<span id="tabPendingCount">0</span>)</button>
+        <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer &amp; Gérer Pubs</button>
         <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits Créateurs</button>
       </div>
 
-      <div id="tab-pending"></div>
+      <div id="tab-revenue">
+        <div class="subtabs" id="revFilterTabs">
+          <button type="button" class="subtab actif" data-src="all" onclick="filtrerRevenusAdmin('all')">Tout</button>
+          <button type="button" class="subtab" data-src="gift" onclick="filtrerRevenusAdmin('gift')">🎁 Cadeaux (30 %)</button>
+          <button type="button" class="subtab" data-src="vip" onclick="filtrerRevenusAdmin('vip')">👑 Canaux VIP (15 %)</button>
+          <button type="button" class="subtab" data-src="ad" onclick="filtrerRevenusAdmin('ad')">📢 Publicités (100 %)</button>
+          <button type="button" class="subtab" data-src="shop" onclick="filtrerRevenusAdmin('shop')">🛍️ Boutiques Pro</button>
+        </div>
+        <div id="revenueDetailsList"></div>
+      </div>
+
+      <div id="tab-pending" class="cache"></div>
 
       <div id="tab-manage" class="cache">
         <div class="card">
@@ -105,15 +152,16 @@
     </section>
   </main>
 
-  <script src="supabase-config.js?v=20261215d"></script>
+  <script src="supabase-config.js?v=20261215e"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261215d"></script>
-  <script src="supabase-sync.js?v=20261215d"></script>
+  <script src="supabase-client.js?v=20261215e"></script>
+  <script src="supabase-sync.js?v=20261215e"></script>
   <script>
     const OWNER_EMAIL = 'ismoss990@gmail.com';
-    let allAds = [], allPayouts = [], currentUser = null;
+    let allAds = [], allPayouts = [], revenueEvents = [], revFilter = 'all', currentUser = null;
 
     function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function fmtF(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' F'; }
 
     async function attendreSupabase() {
       for (let i = 0; i < 40; i++) {
@@ -185,31 +233,126 @@
 
     function changerOngletAdmin(tab) {
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
-      ['pending', 'manage', 'payouts'].forEach(t => document.getElementById('tab-' + t).classList.toggle('cache', t !== tab));
+      ['revenue', 'pending', 'manage', 'payouts'].forEach(t => document.getElementById('tab-' + t).classList.toggle('cache', t !== tab));
+    }
+
+    function filtrerRevenusAdmin(src) {
+      revFilter = src;
+      document.querySelectorAll('#revFilterTabs .subtab').forEach(b => b.classList.toggle('actif', b.dataset.src === src));
+      renderRevenueDetails();
     }
 
     async function chargerDonneesAdmin() {
       try {
+        const sb = await attendreSupabase();
         allAds = await window.ivoireDataSync.listSponsoredAds('all');
         allPayouts = window.ivoireDataSync.listAllPayoutRequests ? await window.ivoireDataSync.listAllPayoutRequests() : [];
-        const txs = window.ivoireDataSync.listAllWalletTransactions ? await window.ivoireDataSync.listAllWalletTransactions(100) : [];
+        const txs = window.ivoireDataSync.listAllWalletTransactions ? await window.ivoireDataSync.listAllWalletTransactions(200) : [];
 
-        const pending = allAds.filter(a => a.status === 'pending');
-        const views = allAds.reduce((s, a) => s + (a.viewsCount || 0), 0);
-        const clicks = allAds.reduce((s, a) => s + (a.clicksCount || 0), 0);
-        const comm = txs.reduce((s, t) => s + (Number(t.commission_fcfa) || 0), 0);
+        let shopOrders = [];
+        try {
+          const { data: ordData } = await sb.from('shop_orders').select('*').order('created_at', { ascending: false }).limit(100);
+          shopOrders = ordData || [];
+        } catch (_) {}
 
-        document.getElementById('kpiPending').textContent = pending.length;
-        document.getElementById('kpiViews').textContent = views.toLocaleString('fr-FR');
-        document.getElementById('kpiClicks').textContent = clicks.toLocaleString('fr-FR');
-        document.getElementById('kpiComm').textContent = comm.toLocaleString('fr-FR') + ' F';
+        // 1) Cadeaux (on prend gift_sent pour éviter de doubler avec gift_received)
+        const giftTxs = txs.filter(t => t.tx_type === 'gift_sent');
+        const giftsGross = giftTxs.reduce((s, t) => s + (Number(t.amount_fcfa) || 0), 0);
+        const giftsComm = giftTxs.reduce((s, t) => s + (Number(t.commission_fcfa) || 0), 0);
 
-        renderPending(pending);
+        // 2) Canaux VIP
+        const vipTxs = txs.filter(t => t.tx_type === 'vip_pass');
+        const vipGross = vipTxs.reduce((s, t) => s + (Number(t.amount_fcfa) || 0), 0);
+        const vipComm = vipTxs.reduce((s, t) => s + (Number(t.commission_fcfa) || 0), 0);
+
+        // 3) Publicités Sponsorisées (actives ou en pause = payées/approuvées)
+        const pendingAds = allAds.filter(a => a.status === 'pending');
+        const paidAds = allAds.filter(a => a.status === 'active' || a.status === 'paused');
+        const adsRev = paidAds.reduce((s, a) => s + (Number(a.budgetFcfa) || 0), 0);
+        const adsViews = allAds.reduce((s, a) => s + (a.viewsCount || 0), 0);
+        const adsClicks = allAds.reduce((s, a) => s + (a.clicksCount || 0), 0);
+
+        // 4) Boutiques Pro
+        const shopVol = shopOrders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0);
+
+        // Mise à jour KPIs séparés
+        document.getElementById('kpiTotalRev').textContent = fmtF(giftsComm + vipComm + adsRev);
+        document.getElementById('kpiGiftsComm').textContent = fmtF(giftsComm);
+        document.getElementById('kpiGiftsSub').textContent = `${giftTxs.length} cadeau(x) • ${fmtF(giftsGross)} brut`;
+        document.getElementById('kpiVipComm').textContent = fmtF(vipComm);
+        document.getElementById('kpiVipSub').textContent = `${vipTxs.length} accès • ${fmtF(vipGross)} brut`;
+        document.getElementById('kpiAdsRev').textContent = fmtF(adsRev);
+        document.getElementById('kpiAdsSub').textContent = `${adsViews} vue(s) • ${adsClicks} clic(s) • ${pendingAds.length} en attente`;
+        document.getElementById('kpiShopVol').textContent = fmtF(shopVol);
+        document.getElementById('kpiShopSub').textContent = `${shopOrders.length} commande(s) • paiement direct vendeur`;
+        document.getElementById('tabPendingCount').textContent = pendingAds.length;
+
+        // Construction du journal unifié mais clairement étiqueté par source
+        revenueEvents = [];
+        giftTxs.forEach(t => revenueEvents.push({
+          src: 'gift',
+          date: t.created_at,
+          title: 'Cadeau : ' + (t.meta?.label || 'Cadeau virtuel'),
+          sub: `Brut : ${fmtF(t.amount_fcfa)} • Part créateur : ${fmtF((Number(t.amount_fcfa)||0) - (Number(t.commission_fcfa)||0))}`,
+          platformNet: Number(t.commission_fcfa) || 0
+        }));
+        vipTxs.forEach(t => revenueEvents.push({
+          src: 'vip',
+          date: t.created_at,
+          title: 'Accès Canal VIP : ' + (t.meta?.label || 'Canal VIP'),
+          sub: `Brut : ${fmtF(t.amount_fcfa)} • Part créateur : ${fmtF((Number(t.amount_fcfa)||0) - (Number(t.commission_fcfa)||0))}`,
+          platformNet: Number(t.commission_fcfa) || 0
+        }));
+        paidAds.forEach(a => revenueEvents.push({
+          src: 'ad',
+          date: a.createdAt,
+          title: 'Publicité : ' + a.title,
+          sub: `${labelPlacement(a.placement)} • 👁 ${a.viewsCount || 0} vues • 👆 ${a.clicksCount || 0} clics`,
+          platformNet: Number(a.budgetFcfa) || 0
+        }));
+        shopOrders.forEach(o => revenueEvents.push({
+          src: 'shop',
+          date: o.created_at,
+          title: 'Commande Boutique Pro (' + (o.buyer_name || 'Client') + ')',
+          sub: `Total commande : ${fmtF(o.total_amount)} • Statut : ${o.status} (paiement direct vendeur)`,
+          platformNet: 0
+        }));
+        revenueEvents.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+        renderRevenueDetails();
+        renderPending(pendingAds);
         renderAllAds(allAds);
         renderPayouts(allPayouts);
       } catch (e) {
         console.error(e);
       }
+    }
+
+    function renderRevenueDetails() {
+      const box = document.getElementById('revenueDetailsList');
+      const list = revFilter === 'all' ? revenueEvents : revenueEvents.filter(e => e.src === revFilter);
+      if (!list.length) {
+        box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune opération enregistrée pour cette catégorie.</p></div>';
+        return;
+      }
+      const badgeMap = {
+        gift: '<span class="src-badge src-gift">🎁 Cadeau (30 %)</span>',
+        vip: '<span class="src-badge src-vip">👑 Canal VIP (15 %)</span>',
+        ad: '<span class="src-badge src-ad">📢 Publicité (100 %)</span>',
+        shop: '<span class="src-badge src-shop">🛍️ Boutique Pro</span>'
+      };
+      box.innerHTML = list.map(ev => `<div class="card">
+        <div class="row">
+          <div>
+            ${badgeMap[ev.src] || ''} <b style="margin-left:6px">${esc(ev.title)}</b>
+            <div style="font-size:12px;color:#9ca3af;margin-top:4px">${esc(ev.sub)} • ${ev.date ? new Date(ev.date).toLocaleString('fr-FR') : ''}</div>
+          </div>
+          <div style="text-align:right">
+            <b style="font-size:16px;color:${ev.platformNet > 0 ? '#4ade80' : '#9ca3af'}">${ev.platformNet > 0 ? '+' + fmtF(ev.platformNet) : 'Direct vendeur'}</b>
+            <div style="font-size:11px;color:#9ca3af">Part plateforme</div>
+          </div>
+        </div>
+      </div>`).join('');
     }
 
     function labelPlacement(p) {
@@ -222,7 +365,7 @@
       box.innerHTML = list.map(a => `<div class="card">
         <div class="row">
           <div><b>${esc(a.title)}</b> <span class="badge st-pending">En attente</span><div style="font-size:13px;color:#9ca3af;margin-top:4px">${esc(a.subtitle)}</div></div>
-          <div style="text-align:right;font-size:12px"><b>${(a.budgetFcfa || 0).toLocaleString('fr-FR')} F</b><div style="color:#9ca3af">${labelPlacement(a.placement)}</div></div>
+          <div style="text-align:right;font-size:12px"><b>${fmtF(a.budgetFcfa || 0)}</b><div style="color:#9ca3af">${labelPlacement(a.placement)}</div></div>
         </div>
         <div style="font-size:12px;color:#9ca3af;margin:8px 0">Réf. paiement : <b>${esc(a.paymentRef || 'Non fournie')}</b> • Contact : <b>${esc(a.advertiserContact || '-')}</b></div>
         <div class="row" style="justify-content:flex-start">
@@ -237,7 +380,7 @@
       if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune publicité enregistrée.</p></div>'; return; }
       box.innerHTML = list.map(a => `<div class="card">
         <div class="row">
-          <div><b>${esc(a.title)}</b> <span class="badge st-${esc(a.status)}">${esc(a.status)}</span><div style="font-size:12px;color:#9ca3af;margin-top:4px">${labelPlacement(a.placement)} • 👁 ${a.viewsCount || 0} vues • 👆 ${a.clicksCount || 0} clics</div></div>
+          <div><b>${esc(a.title)}</b> <span class="badge st-${esc(a.status)}">${esc(a.status)}</span><div style="font-size:12px;color:#9ca3af;margin-top:4px">${labelPlacement(a.placement)} • ${fmtF(a.budgetFcfa || 0)} • 👁 ${a.viewsCount || 0} vues • 👆 ${a.clicksCount || 0} clics</div></div>
           <div class="row">
             ${a.status === 'active'
               ? `<button type="button" class="btn btn-warn" onclick="actionPub('${a.id}','paused')">Pause</button>`
@@ -253,7 +396,7 @@
       if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune demande de retrait créateur.</p></div>'; return; }
       box.innerHTML = list.map(p => `<div class="card">
         <div class="row">
-          <div><b>${esc(p.user_name || 'Créateur')}</b> <span class="badge st-${p.status === 'paid' ? 'active' : p.status}">${esc(p.status)}</span><div style="font-size:13px;color:#9ca3af;margin-top:4px">${Number(p.amount_fcfa).toLocaleString('fr-FR')} FCFA • ${esc(p.method)} : <b>${esc(p.phone_or_account)}</b></div></div>
+          <div><b>${esc(p.user_name || 'Créateur')}</b> <span class="badge st-${p.status === 'paid' ? 'active' : p.status}">${esc(p.status)}</span><div style="font-size:13px;color:#9ca3af;margin-top:4px">${fmtF(p.amount_fcfa)} • ${esc(p.method)} : <b>${esc(p.phone_or_account)}</b></div></div>
           ${p.status === 'pending' ? `<div class="row"><button type="button" class="btn btn-ok" onclick="actionRetrait('${p.id}','paid')">Marquer payé</button><button type="button" class="btn btn-del" onclick="actionRetrait('${p.id}','rejected')">Refuser</button></div>` : ''}
         </div>
       </div>`).join('');
