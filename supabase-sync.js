@@ -1351,4 +1351,317 @@
     const { error } = await sb.from("shop_orders").update(patch).eq("id", orderId);
     if (error) throw error;
   };
+
+  // ===== CANAUX PUBLICS & VIP + PUBLICITÉS SPONSORISÉES =====
+  function adapterCanal(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      ownerId: r.owner_id,
+      title: r.title || "Canal",
+      description: r.description || "",
+      category: r.category || "Général",
+      accessType: r.access_type === "vip" ? "vip" : "public",
+      avatarUrl: r.avatar_url || "",
+      pinnedMessage: r.pinned_message || "",
+      allowComments: !!r.allow_comments,
+      isLive: !!r.is_live,
+      liveStartedAt: r.live_started_at || "",
+      membersCount: Number(r.members_count) || 1,
+      createdAt: r.created_at || "",
+      updatedAt: r.updated_at || ""
+    };
+  }
+
+  function adapterPostCanal(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      channelId: r.channel_id,
+      authorId: r.author_id,
+      authorName: r.author_name || "Admin",
+      postType: r.post_type || "post",
+      text: r.text || "",
+      mediaUrl: r.media_url || "",
+      mediaType: r.media_type || "",
+      reactions: (r.reactions && typeof r.reactions === "object") ? r.reactions : {},
+      viewsCount: Number(r.views_count) || 1,
+      giftType: r.gift_type || "",
+      createdAt: r.created_at || ""
+    };
+  }
+
+  function adapterPubSponsorisee(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      ownerId: r.owner_id,
+      title: r.title || "",
+      subtitle: r.subtitle || "",
+      ctaLabel: r.cta_label || "Voir",
+      targetUrl: r.target_url || "",
+      shopOwnerId: r.shop_owner_id || "",
+      imageUrl: r.image_url || "",
+      placement: r.placement || "both",
+      active: r.active !== false,
+      viewsCount: Number(r.views_count) || 0,
+      clicksCount: Number(r.clicks_count) || 0,
+      createdAt: r.created_at || ""
+    };
+  }
+
+  s.listChannels = async function (limit = 60) {
+    const sb = client();
+    const { data, error } = await sb
+      .from("channels")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data || []).map(adapterCanal);
+  };
+
+  s.createChannel = async function (ownerUid, ch) {
+    if (!ownerUid || !ch?.title) throw new Error("Nom du canal requis.");
+    const sb = client();
+    const row = {
+      owner_id: ownerUid,
+      title: String(ch.title).trim().slice(0, 80),
+      description: String(ch.description || "").trim().slice(0, 300),
+      category: String(ch.category || "Général").trim().slice(0, 40),
+      access_type: ch.accessType === "vip" ? "vip" : "public",
+      avatar_url: String(ch.avatarUrl || "").trim(),
+      pinned_message: String(ch.pinnedMessage || "").trim().slice(0, 240),
+      allow_comments: !!ch.allowComments,
+      members_count: 1
+    };
+    const { data, error } = await sb.from("channels").insert(row).select("*").single();
+    if (error) throw error;
+    try {
+      await sb.from("channel_members").upsert({
+        channel_id: data.id,
+        user_id: ownerUid,
+        user_name: String(ch.ownerName || "Admin"),
+        status: "active",
+        role: "owner"
+      }, { onConflict: "channel_id,user_id" });
+    } catch (_) {}
+    return adapterCanal(data);
+  };
+
+  s.updateChannel = async function (channelId, ownerUid, patch) {
+    if (!channelId || !ownerUid) return;
+    const sb = client();
+    const row = { updated_at: new Date().toISOString() };
+    if (patch.title !== undefined) row.title = String(patch.title).trim().slice(0, 80);
+    if (patch.description !== undefined) row.description = String(patch.description || "").trim().slice(0, 300);
+    if (patch.category !== undefined) row.category = String(patch.category || "Général").trim().slice(0, 40);
+    if (patch.accessType !== undefined) row.access_type = patch.accessType === "vip" ? "vip" : "public";
+    if (patch.avatarUrl !== undefined) row.avatar_url = String(patch.avatarUrl || "").trim();
+    if (patch.pinnedMessage !== undefined) row.pinned_message = String(patch.pinnedMessage || "").trim().slice(0, 240);
+    if (patch.allowComments !== undefined) row.allow_comments = !!patch.allowComments;
+    if (patch.isLive !== undefined) {
+      row.is_live = !!patch.isLive;
+      if (patch.isLive) row.live_started_at = new Date().toISOString();
+    }
+    if (patch.membersCount !== undefined) row.members_count = Math.max(1, Number(patch.membersCount) || 1);
+    const { error } = await sb.from("channels").update(row).eq("id", channelId).eq("owner_id", ownerUid);
+    if (error) throw error;
+  };
+
+  s.listMyChannelMemberships = async function (userId) {
+    if (!userId) return [];
+    const sb = client();
+    const { data, error } = await sb
+      .from("channel_members")
+      .select("*")
+      .eq("user_id", userId);
+    if (error) throw error;
+    return data || [];
+  };
+
+  s.listChannelMembers = async function (channelId) {
+    if (!channelId) return [];
+    const sb = client();
+    const { data, error } = await sb
+      .from("channel_members")
+      .select("*")
+      .eq("channel_id", channelId)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  };
+
+  s.joinOrRequestChannel = async function (channelId, userId, userName, accessType) {
+    if (!channelId || !userId) throw new Error("Données canal manquantes.");
+    const sb = client();
+    const status = accessType === "vip" ? "pending" : "active";
+    const { data, error } = await sb.from("channel_members").upsert({
+      channel_id: channelId,
+      user_id: userId,
+      user_name: String(userName || "Membre").slice(0, 80),
+      status,
+      role: "subscriber"
+    }, { onConflict: "channel_id,user_id" }).select("*").single();
+    if (error) throw error;
+    return data;
+  };
+
+  s.updateChannelMemberStatus = async function (channelId, userId, status) {
+    if (!channelId || !userId) return;
+    const sb = client();
+    const { error } = await sb
+      .from("channel_members")
+      .update({ status })
+      .eq("channel_id", channelId)
+      .eq("user_id", userId);
+    if (error) throw error;
+  };
+
+  s.toggleChannelMute = async function (channelId, userId, muted) {
+    if (!channelId || !userId) return;
+    const sb = client();
+    const { error } = await sb
+      .from("channel_members")
+      .update({ muted: !!muted })
+      .eq("channel_id", channelId)
+      .eq("user_id", userId);
+    if (error) throw error;
+  };
+
+  s.listChannelPosts = async function (channelId, limit = 80) {
+    if (!channelId) return [];
+    const sb = client();
+    const { data, error } = await sb
+      .from("channel_posts")
+      .select("*")
+      .eq("channel_id", channelId)
+      .order("created_at", { ascending: true })
+      .limit(limit);
+    if (error) throw error;
+    return (data || []).map(adapterPostCanal);
+  };
+
+  s.createChannelPost = async function (channelId, authorId, post) {
+    if (!channelId || !authorId) throw new Error("Canal ou auteur manquant.");
+    const sb = client();
+    const row = {
+      channel_id: channelId,
+      author_id: authorId,
+      author_name: String(post.authorName || "Admin").slice(0, 80),
+      post_type: post.postType || "post",
+      text: String(post.text || "").trim().slice(0, 2000),
+      media_url: String(post.mediaUrl || "").trim(),
+      media_type: String(post.mediaType || "").trim(),
+      gift_type: String(post.giftType || "").trim()
+    };
+    const { data, error } = await sb.from("channel_posts").insert(row).select("*").single();
+    if (error) throw error;
+    try {
+      await sb.from("channels").update({ updated_at: new Date().toISOString() }).eq("id", channelId);
+    } catch (_) {}
+    return adapterPostCanal(data);
+  };
+
+  s.toggleChannelPostReaction = async function (postId, emoji, userId) {
+    if (!postId || !emoji || !userId) return null;
+    const sb = client();
+    const { data: cur, error: errSel } = await sb
+      .from("channel_posts")
+      .select("reactions")
+      .eq("id", postId)
+      .single();
+    if (errSel) throw errSel;
+    const rx = (cur?.reactions && typeof cur.reactions === "object") ? { ...cur.reactions } : {};
+    const list = Array.isArray(rx[emoji]) ? [...rx[emoji]] : [];
+    const idx = list.indexOf(userId);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(userId);
+    if (list.length) rx[emoji] = list;
+    else delete rx[emoji];
+    const { error } = await sb.from("channel_posts").update({ reactions: rx }).eq("id", postId);
+    if (error) throw error;
+    return rx;
+  };
+
+  s.trackPostView = async function (postId) {
+    if (!postId) return;
+    try {
+      await client().rpc("increment_post_view", { p_id: postId });
+    } catch (_) {}
+  };
+
+  s.listenToChannelPosts = function (channelId, onUpdate) {
+    if (!channelId || typeof onUpdate !== "function") return function () {};
+    const sb = client();
+    const ch = sb
+      .channel("canal-posts-" + channelId + "-" + Date.now())
+      .on("postgres_changes", { event: "*", schema: "public", table: "channel_posts", filter: "channel_id=eq." + channelId }, () => {
+        s.listChannelPosts(channelId).then(onUpdate).catch(() => {});
+      })
+      .subscribe();
+    return function () {
+      try { sb.removeChannel(ch); } catch (_) {}
+    };
+  };
+
+  s.listSponsoredAds = async function (placement = "both") {
+    const sb = client();
+    const { data, error } = await sb
+      .from("sponsored_ads")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (error) throw error;
+    const all = (data || []).map(adapterPubSponsorisee);
+    if (!placement || placement === "all") return all;
+    return all.filter(a => a.active && (a.placement === "both" || a.placement === placement));
+  };
+
+  s.createSponsoredAd = async function (ownerUid, ad) {
+    if (!ownerUid || !ad?.title) throw new Error("Titre de l'annonce requis.");
+    const sb = client();
+    const row = {
+      owner_id: ownerUid,
+      title: String(ad.title).trim().slice(0, 80),
+      subtitle: String(ad.subtitle || "").trim().slice(0, 180),
+      cta_label: String(ad.ctaLabel || "Découvrir").trim().slice(0, 24),
+      target_url: String(ad.targetUrl || "").trim(),
+      shop_owner_id: String(ad.shopOwnerId || "").trim(),
+      image_url: String(ad.imageUrl || "").trim(),
+      placement: ["channels_list", "channel_feed", "both"].includes(ad.placement) ? ad.placement : "both",
+      active: true
+    };
+    const { data, error } = await sb.from("sponsored_ads").insert(row).select("*").single();
+    if (error) throw error;
+    return adapterPubSponsorisee(data);
+  };
+
+  s.trackAdView = async function (adId) {
+    if (!adId) return;
+    try { await client().rpc("increment_ad_view", { ad_id: adId }); } catch (_) {}
+  };
+
+  s.trackAdClick = async function (adId) {
+    if (!adId) return;
+    try { await client().rpc("increment_ad_click", { ad_id: adId }); } catch (_) {}
+  };
+
+  s.connectChannelLiveRoom = function (channelId, onSignal) {
+    if (!channelId) return { send: () => {}, stop: () => {} };
+    const sb = client();
+    const room = sb.channel("live-canal-" + channelId, { config: { broadcast: { self: false } } });
+    room.on("broadcast", { event: "signal" }, ({ payload }) => {
+      if (typeof onSignal === "function") onSignal(payload || {});
+    });
+    room.subscribe();
+    return {
+      send: (payload) => {
+        try { room.send({ type: "broadcast", event: "signal", payload: payload || {} }); } catch (_) {}
+      },
+      stop: () => {
+        try { sb.removeChannel(room); } catch (_) {}
+      }
+    };
+  };
 })();

@@ -17,6 +17,20 @@ var mesProduitsProCache = [];
 var commandesRecuesCache = [];
 var panierBoutiqueMap = {};
 var apercuClientBoutique = false;
+var canauxListeCache = [];
+var mesAdhesionsCanauxMap = {};
+var pubsSponsoriseesCache = [];
+var filtreCanauxActif = 'tous';
+var canalActifData = null;
+var canalPostsCache = [];
+var canalPostMediaFile = null;
+var canalPhotoFile = null;
+var pubImageFile = null;
+var canalPostsUnsub = null;
+var canalLiveRoom = null;
+var canalLiveStream = null;
+var canalLivePeers = {};
+var canalAdViewsTracked = new Set();
 let mesGroupes = [];
 let monStatut = localStorage.getItem('ivoirechat-statut') || 'enligne';
 let monNom = localStorage.getItem('ivoirechat-nom') || '';
@@ -1998,6 +2012,8 @@ function ouvrirRubriqueProfil(nom){
  if(nom==='stockage'){chargerPreferences();afficherMedias();actualiserResumeStockage();}
  if(nom==='bloques')afficherComptesBloques();
  if(nom==='boutique'&&typeof chargerRubriqueBoutiquePro==='function')chargerRubriqueBoutiquePro();
+  if(nom==='canaux'&&typeof chargerMesCanauxProfil==='function')chargerMesCanauxProfil();
+  if(nom==='pubs'&&typeof chargerMesPubsProfil==='function')chargerMesPubsProfil();
 }
 function lireCacheTaillesMedias(){try{return JSON.parse(localStorage.getItem('ivoirechat-media-sizes')||'{}')||{};}catch(_){return {};}}
 function sauverTailleMediaCache(url,taille){if(!url||!(Number(taille)>0))return;try{const c=lireCacheTaillesMedias();c[url]=Number(taille);localStorage.setItem('ivoirechat-media-sizes',JSON.stringify(c));}catch(_){}}
@@ -4740,6 +4756,7 @@ function basculerOngletChats(onglet) {
   fermerMenuNouveauChat();
   fermerMenuPrincipal();
   if (ongletChatsActif === 'boutiques') chargerBoutiquesPro();
+  if (ongletChatsActif === 'vip') chargerCanauxPublicsEtVip();
 }
 window.basculerOngletChats = basculerOngletChats;
 
@@ -4747,6 +4764,10 @@ const origRechercherChatsBoutique = rechercherChats;
 rechercherChats = function (txt) {
   if (ongletChatsActif === 'boutiques') {
     afficherListeBoutiquesPro(txt);
+    return;
+  }
+  if (ongletChatsActif === 'vip') {
+    afficherListeCanaux(txt);
     return;
   }
   return origRechercherChatsBoutique(txt);
@@ -5826,3 +5847,843 @@ function ouvrirChatClientDepuisPro(chatIndex) {
   ouvrirDiscussion(chatIndex);
 }
 window.ouvrirChatClientDepuisPro = ouvrirChatClientDepuisPro;
+
+
+// ===== MODULE CANAUX PUBLICS & VIP + PUBLICITÉS SPONSORISÉES + LIVE =====
+function badgeCanalHTML(accessType) {
+  if (accessType === 'vip') {
+    return '<span class="badge-canal-vip" title="Canal VIP"><span class="material-icons">workspace_premium</span></span>';
+  }
+  return '<span class="badge-canal-public">Public</span>';
+}
+
+function filtrerCanauxListe(filtre) {
+  filtreCanauxActif = String(filtre || 'tous');
+  document.querySelectorAll('#canauxFiltresBar .cat-pill').forEach(b => {
+    b.classList.toggle('actif', b.dataset.filtre === filtreCanauxActif);
+  });
+  afficherListeCanaux(document.getElementById('rechChats')?.value || '');
+}
+window.filtrerCanauxListe = filtrerCanauxListe;
+
+async function chargerCanauxPublicsEtVip() {
+  const box = document.getElementById('listeCanauxVip');
+  const uid = uidCompteActif();
+  if (box && !canauxListeCache.length) {
+    box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">campaign</span><p>Chargement des canaux…</p></div>';
+  }
+  if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.listChannels === 'function') {
+    try {
+      const [chs, mems, ads] = await Promise.all([
+        window.ivoireDataSync.listChannels(60),
+        uid ? window.ivoireDataSync.listMyChannelMemberships(uid) : Promise.resolve([]),
+        typeof window.ivoireDataSync.listSponsoredAds === 'function' ? window.ivoireDataSync.listSponsoredAds('both') : Promise.resolve([])
+      ]);
+      canauxListeCache = Array.isArray(chs) ? chs : [];
+      mesAdhesionsCanauxMap = {};
+      (mems || []).forEach(m => {
+        if (m?.channel_id) mesAdhesionsCanauxMap[m.channel_id] = m;
+      });
+      pubsSponsoriseesCache = Array.isArray(ads) ? ads : [];
+    } catch (_) {}
+  }
+  afficherListeCanaux(document.getElementById('rechChats')?.value || '');
+}
+window.chargerCanauxPublicsEtVip = chargerCanauxPublicsEtVip;
+
+function cartePubSponsoriseeHTML(ad, mode = 'list') {
+  if (!ad) return '';
+  if (!canalAdViewsTracked.has(ad.id)) {
+    canalAdViewsTracked.add(ad.id);
+    if (window.ivoireDataSync?.trackAdView) window.ivoireDataSync.trackAdView(ad.id);
+  }
+  const img = ad.imageUrl
+    ? `<img class="pub-sponso-img" src="${echapperHTML(ad.imageUrl)}" alt="${echapperHTML(ad.title)}"/>`
+    : `<div class="pub-sponso-ico"><span class="material-icons">campaign</span></div>`;
+  const vuesTxt = mode === 'feed' ? `<span class="pub-vues"><span class="material-icons">visibility</span> ${Number(ad.viewsCount || 0) + 1} vues</span>` : '';
+  return `<article class="carte-pub-sponsorisee ${mode === 'feed' ? 'in-feed' : ''}" onclick="ouvrirActionPubSponsorisee('${echapperHTML(ad.id)}')">
+    <span class="pub-badge-sponso">${mode === 'feed' ? 'Sponsorisé • Pub' : 'Sponsorisé'}</span>
+    <div class="pub-sponso-corps">
+      ${img}
+      <div class="pub-sponso-infos">
+        <b>${echapperHTML(ad.title)}</b>
+        ${ad.subtitle ? `<small>${echapperHTML(ad.subtitle)}</small>` : ''}
+        ${vuesTxt}
+      </div>
+      <span class="pub-cta-btn">${echapperHTML(ad.ctaLabel || 'Voir')}</span>
+    </div>
+  </article>`;
+}
+
+function afficherListeCanaux(filtreTxt = '') {
+  const box = document.getElementById('listeCanauxVip');
+  if (!box) return;
+  const q = String(filtreTxt || '').trim().toLowerCase();
+  const liste = (canauxListeCache || []).filter(ch => {
+    if (filtreCanauxActif === 'public' && ch.accessType !== 'public') return false;
+    if (filtreCanauxActif === 'vip' && ch.accessType !== 'vip') return false;
+    if (filtreCanauxActif.startsWith('cat:')) {
+      const cat = filtreCanauxActif.slice(4).toLowerCase();
+      if (!String(ch.category || '').toLowerCase().includes(cat)) return false;
+    }
+    if (!q) return true;
+    return [ch.title, ch.description, ch.category].some(v => String(v || '').toLowerCase().includes(q));
+  });
+
+  const adsListe = (pubsSponsoriseesCache || []).filter(a => a.active && (a.placement === 'channels_list' || a.placement === 'both'));
+
+  if (!liste.length) {
+    const adHtml = adsListe[0] ? cartePubSponsoriseeHTML(adsListe[0], 'list') : '';
+    box.innerHTML = `${adHtml}<div class="boutiques-vide"><span class="material-icons">campaign</span><b>Aucun canal pour le moment</b><small>Appuie sur <b>+ Créer</b> pour lancer le premier canal Public ou VIP.</small></div>`;
+    return;
+  }
+
+  const uid = uidCompteActif();
+  const rows = [];
+  liste.forEach((ch, idx) => {
+    const mem = mesAdhesionsCanauxMap[ch.id];
+    const estProprio = ch.ownerId === uid;
+    const estAbonne = estProprio || mem?.status === 'active';
+    const estEnAttente = mem?.status === 'pending';
+    const avHtml = ch.avatarUrl
+      ? `<img class="avatar-canal-row" src="${echapperHTML(ch.avatarUrl)}" alt="${echapperHTML(ch.title)}"/>`
+      : `<div class="avatar avatar-canal-row" style="background:${couleurPour(ch.title)}">${echapperHTML((ch.title || 'C').charAt(0).toUpperCase())}</div>`;
+    const statutPill = ch.isLive
+      ? '<span class="canal-row-live">● DIRECT</span>'
+      : (estProprio ? '<span class="canal-row-tag">Admin</span>' : (estAbonne ? '<span class="canal-row-tag ok">Abonné ✓</span>' : (estEnAttente ? '<span class="canal-row-tag wait">En attente</span>' : '')));
+    const extrait = ch.description || ch.pinnedMessage || (ch.accessType === 'vip' ? 'Canal VIP privé • Contacter l’admin' : 'Canal public gratuit');
+    rows.push(`<article class="canal-row-item" onclick="ouvrirDetailCanal('${echapperHTML(ch.id)}')">
+      ${avHtml}
+      <div class="canal-row-infos">
+        <div class="canal-row-titre"><b>${echapperHTML(ch.title)}</b>${badgeCanalHTML(ch.accessType)}${statutPill}</div>
+        <small class="canal-row-extrait">${echapperHTML(extrait)}</small>
+      </div>
+      <div class="canal-row-droite">
+        <small>${ch.membersCount || 1} ab.</small>
+        <span class="canal-row-cat">${echapperHTML(ch.category || 'Général')}</span>
+      </div>
+    </article>`);
+    if (idx === 1 && adsListe[0]) {
+      rows.push(cartePubSponsoriseeHTML(adsListe[0], 'list'));
+    }
+  });
+  if (liste.length === 1 && adsListe[0]) rows.push(cartePubSponsoriseeHTML(adsListe[0], 'list'));
+  box.innerHTML = rows.join('');
+}
+
+function previsualiserPhotoCanal(e) {
+  const file = e?.target?.files?.[0];
+  const box = document.getElementById('canalPhotoApercu');
+  canalPhotoFile = file || null;
+  if (!box) return;
+  if (!file) { box.classList.add('cache'); box.innerHTML = ''; return; }
+  const url = URL.createObjectURL(file);
+  box.innerHTML = `<img src="${url}" alt="Logo canal"/><span>${echapperHTML(file.name)}</span>`;
+  box.classList.remove('cache');
+}
+window.previsualiserPhotoCanal = previsualiserPhotoCanal;
+
+function ouvrirCreationCanal(canal = null) {
+  const modal = document.getElementById('popupCreationCanal');
+  if (!modal) return;
+  canalPhotoFile = null;
+  const ap = document.getElementById('canalPhotoApercu');
+  if (ap) { ap.classList.add('cache'); ap.innerHTML = ''; }
+  document.getElementById('canalEditId').value = canal?.id || '';
+  document.getElementById('canalNomInput').value = canal?.title || '';
+  document.getElementById('canalTypeInput').value = canal?.accessType || 'public';
+  document.getElementById('canalCategorieInput').value = canal?.category || 'Business';
+  document.getElementById('canalDescInput').value = canal?.description || '';
+  document.getElementById('canalPinnedInput').value = canal?.pinnedMessage || '';
+  document.getElementById('canalAllowCommentsInput').checked = !!canal?.allowComments;
+  document.getElementById('titreModalCreationCanal').textContent = canal ? 'Modifier le canal' : 'Créer un canal';
+  document.getElementById('lblBtnSauverCanal').textContent = canal ? 'Enregistrer' : 'Publier le canal';
+  document.getElementById('etatCreationCanal').textContent = '';
+  modal.classList.remove('cache');
+}
+window.ouvrirCreationCanal = ouvrirCreationCanal;
+
+function fermerCreationCanal() {
+  document.getElementById('popupCreationCanal')?.classList.add('cache');
+}
+window.fermerCreationCanal = fermerCreationCanal;
+
+async function enregistrerCanal() {
+  const uid = uidCompteActif();
+  const editId = String(document.getElementById('canalEditId')?.value || '').trim();
+  const title = String(document.getElementById('canalNomInput')?.value || '').trim();
+  const accessType = document.getElementById('canalTypeInput')?.value || 'public';
+  const category = document.getElementById('canalCategorieInput')?.value || 'Général';
+  const description = String(document.getElementById('canalDescInput')?.value || '').trim();
+  const pinnedMessage = String(document.getElementById('canalPinnedInput')?.value || '').trim();
+  const allowComments = !!document.getElementById('canalAllowCommentsInput')?.checked;
+  const etat = document.getElementById('etatCreationCanal');
+  const btn = document.getElementById('btnSauverCanal');
+
+  if (!title) { if (etat) etat.textContent = 'Entre un nom pour ton canal.'; return; }
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = 'Enregistrement en cours…';
+
+  try {
+    let avatarUrl = undefined;
+    if (canalPhotoFile && window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.uploadMedia === 'function') {
+      const up = await window.ivoireDataSync.uploadMedia(uid, canalPhotoFile, 'channels');
+      avatarUrl = up?.url || '';
+    }
+    if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createChannel === 'function') {
+      if (editId) {
+        const patch = { title, accessType, category, description, pinnedMessage, allowComments };
+        if (avatarUrl !== undefined) patch.avatarUrl = avatarUrl;
+        await window.ivoireDataSync.updateChannel(editId, uid, patch);
+      } else {
+        await window.ivoireDataSync.createChannel(uid, {
+          title, accessType, category, description, pinnedMessage, allowComments,
+          avatarUrl: avatarUrl || '', ownerName: monNom || 'Admin'
+        });
+      }
+    }
+    fermerCreationCanal();
+    await chargerCanauxPublicsEtVip();
+    if (canalActifData?.id && editId === canalActifData.id) {
+      await ouvrirDetailCanal(editId);
+    }
+    if (document.getElementById('reglage-canaux') && !document.getElementById('reglage-canaux').classList.contains('cache')) {
+      chargerMesCanauxProfil();
+    }
+  } catch (e) {
+    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL des canaux.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.enregistrerCanal = enregistrerCanal;
+
+async function ouvrirDetailCanal(channelId) {
+  const modal = document.getElementById('popupCanalDetail');
+  if (!modal || !channelId) return;
+  let ch = (canauxListeCache || []).find(c => String(c.id) === String(channelId));
+  if (!ch && window.ivoireDataSync?.listChannels) {
+    await chargerCanauxPublicsEtVip();
+    ch = (canauxListeCache || []).find(c => String(c.id) === String(channelId));
+  }
+  if (!ch) return;
+  canalActifData = ch;
+  const uid = uidCompteActif();
+  const estProprio = ch.ownerId === uid;
+  const mem = mesAdhesionsCanauxMap[ch.id];
+  const aAcces = ch.accessType === 'public' || estProprio || mem?.status === 'active';
+
+  const av = document.getElementById('canalDetailAvatar');
+  if (av) appliquerAvatar(av, ch.avatarUrl || '', ch.title, couleurPour(ch.title));
+  document.getElementById('canalDetailTitre').textContent = ch.title;
+  document.getElementById('canalDetailBadge').innerHTML = badgeCanalHTML(ch.accessType);
+  document.getElementById('canalLivePill')?.classList.toggle('cache', !ch.isLive);
+  document.getElementById('canalDetailSousTitre').textContent = `${ch.membersCount || 1} abonné${(ch.membersCount || 1) > 1 ? 's' : ''} • ${ch.category || 'Général'}`;
+  document.getElementById('canalPinnedTexte').textContent = ch.pinnedMessage || ch.description || 'Bienvenue dans ce canal.';
+
+  // Admin menu items visibility
+  ['btnCanalGererAcces', 'btnCanalEditerInfos', 'btnCanalToggleLive', 'btnCanalToggleComments'].forEach(id => {
+    document.getElementById(id)?.classList.toggle('cache', !estProprio);
+  });
+  const lblLive = document.getElementById('lblCanalToggleLive');
+  if (lblLive) lblLive.textContent = ch.isLive ? 'Arrêter le Direct (Live)' : 'Démarrer un Direct (Live)';
+  const lblCom = document.getElementById('lblCanalToggleComments');
+  if (lblCom) lblCom.textContent = ch.allowComments ? 'Fermer les commentaires' : 'Ouvrir les commentaires';
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+
+  // Mute button state
+  const isMuted = !!mem?.muted;
+  const lblMute = document.getElementById('lblCanalMute');
+  if (lblMute) lblMute.textContent = isMuted ? 'Activer le son' : 'Désactiver le son';
+
+  // Live Zone
+  const liveZone = document.getElementById('canalLiveZone');
+  if (liveZone) liveZone.classList.toggle('cache', !ch.isLive || !aAcces);
+  document.getElementById('btnArreterLiveCanal')?.classList.toggle('cache', !estProprio);
+  if (ch.isLive && aAcces && !estProprio) {
+    rejoindreLiveCanal(ch.id);
+  }
+
+  // Paywall vs Feed
+  const paywall = document.getElementById('canalVipPaywall');
+  const feed = document.getElementById('canalPostsListe');
+  const composer = document.getElementById('canalComposerBar');
+  const footerSub = document.getElementById('canalFooterAbonne');
+  const giftInComp = document.getElementById('btnCanalGiftInComposer');
+
+  if (!aAcces) {
+    paywall?.classList.remove('cache');
+    feed?.classList.add('cache');
+    composer?.classList.add('cache');
+    footerSub?.classList.add('cache');
+    document.getElementById('canalPaywallDesc').textContent = ch.description || 'Ce canal VIP est privé. Contacte l’administrateur pour connaître ses conditions et obtenir ton accès.';
+    const stBox = document.getElementById('canalPaywallStatut');
+    const btnReq = document.getElementById('btnDemanderAccesVip');
+    if (mem?.status === 'pending') {
+      if (stBox) { stBox.textContent = 'Demande envoyée — en attente de validation par l’admin.'; stBox.classList.remove('cache'); }
+      if (btnReq) { btnReq.disabled = true; btnReq.textContent = 'Demande envoyée'; }
+    } else {
+      stBox?.classList.add('cache');
+      if (btnReq) { btnReq.disabled = false; btnReq.textContent = 'Demander l’accès'; }
+    }
+    modal.classList.remove('cache');
+    return;
+  }
+
+  paywall?.classList.add('cache');
+  feed?.classList.remove('cache');
+  const peutEcrire = estProprio || !!ch.allowComments;
+  composer?.classList.toggle('cache', !peutEcrire);
+  footerSub?.classList.toggle('cache', peutEcrire);
+  if (giftInComp) giftInComp.classList.toggle('cache', estProprio);
+  document.getElementById('canalPostInput').placeholder = estProprio ? 'Publier dans le canal...' : 'Ajouter un commentaire...';
+
+  // Auto-join public channel silently if not yet member
+  if (ch.accessType === 'public' && !estProprio && !mem && window.ivoireDataSync?.joinOrRequestChannel) {
+    window.ivoireDataSync.joinOrRequestChannel(ch.id, uid, monNom || 'Membre', 'public').then(m => {
+      if (m) mesAdhesionsCanauxMap[ch.id] = m;
+    }).catch(() => {});
+  }
+
+  modal.classList.remove('cache');
+  if (feed) feed.innerHTML = '<p class="reglage-sous-texte">Chargement des publications…</p>';
+
+  if (canalPostsUnsub) { try { canalPostsUnsub(); } catch (_) {} canalPostsUnsub = null; }
+  if (window.ivoireDataSync?.listChannelPosts) {
+    try {
+      canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+      renderPostsCanal();
+    } catch (_) {
+      if (feed) feed.innerHTML = '<p class="reglage-sous-texte">Aucune publication pour le moment.</p>';
+    }
+    if (window.ivoireDataSync.listenToChannelPosts) {
+      canalPostsUnsub = window.ivoireDataSync.listenToChannelPosts(ch.id, posts => {
+        if (canalActifData?.id === ch.id) {
+          canalPostsCache = Array.isArray(posts) ? posts : [];
+          renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+        }
+      });
+    }
+  }
+}
+window.ouvrirDetailCanal = ouvrirDetailCanal;
+
+function fermerDetailCanal() {
+  document.getElementById('popupCanalDetail')?.classList.add('cache');
+  document.getElementById('canalCadeauxPicker')?.classList.add('cache');
+  if (canalPostsUnsub) { try { canalPostsUnsub(); } catch (_) {} canalPostsUnsub = null; }
+  arreterLiveWebRTCCanal();
+  canalActifData = null;
+}
+window.fermerDetailCanal = fermerDetailCanal;
+
+function renderPostsCanal(filtre = '') {
+  const feed = document.getElementById('canalPostsListe');
+  const ch = canalActifData;
+  if (!feed || !ch) return;
+  const q = String(filtre || '').trim().toLowerCase();
+  const uid = uidCompteActif();
+  const posts = (canalPostsCache || []).filter(p => !q || String(p.text || '').toLowerCase().includes(q) || String(p.authorName || '').toLowerCase().includes(q));
+  const adsFeed = (pubsSponsoriseesCache || []).filter(a => a.active && (a.placement === 'channel_feed' || a.placement === 'both'));
+
+  if (!posts.length) {
+    const adHtml = adsFeed[0] ? cartePubSponsoriseeHTML(adsFeed[0], 'feed') : '';
+    feed.innerHTML = `<div class="boutiques-vide"><span class="material-icons">campaign</span><b>Aucune publication</b><small>${ch.ownerId === uid ? 'Publie ton premier message ci-dessous.' : 'Les publications de ce canal apparaîtront ici.'}</small></div>${adHtml}`;
+    return;
+  }
+
+  const emojisBase = ['🔥', '👍', '❤️'];
+  const itemsHtml = [];
+  posts.forEach((p, idx) => {
+    const heure = p.createdAt ? new Date(p.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+    if (p.postType === 'gift') {
+      itemsHtml.push(`<div class="canal-post-gift"><span>🎁 <b>${echapperHTML(p.authorName || 'Un abonné')}</b> a envoyé <b>${echapperHTML(p.giftType || 'un cadeau')}</b></span><small>${echapperHTML(heure)}</small></div>`);
+    } else {
+      const rx = p.reactions || {};
+      const rxButtons = emojisBase.map(em => {
+        const arr = Array.isArray(rx[em]) ? rx[em] : [];
+        const actif = arr.includes(uid);
+        return `<button type="button" class="canal-rx-pill ${actif ? 'actif' : ''}" onclick="reagirPostCanal('${echapperHTML(p.id)}','${em}')">${em}${arr.length ? ` <span>${arr.length}</span>` : ''}</button>`;
+      }).join('');
+      const mediaHtml = p.mediaUrl
+        ? (String(p.mediaType || '').startsWith('video')
+          ? `<video class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" controls playsinline></video>`
+          : `<img class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" alt="Média canal" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.mediaUrl)}','${echapperHTML(ch.title)}')"/>`)
+        : '';
+      const estCom = p.postType === 'comment';
+      itemsHtml.push(`<article class="canal-post-card ${estCom ? 'is-comment' : ''}">
+        <div class="canal-post-head"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}</b><small>${estCom ? 'Commentaire • ' : ''}${echapperHTML(heure)}</small></div>
+        ${mediaHtml}
+        ${p.text ? `<p class="canal-post-texte">${echapperHTML(p.text)}</p>` : ''}
+        <div class="canal-post-foot">
+          <div class="canal-rx-row">${rxButtons}</div>
+          <span class="canal-post-vues"><span class="material-icons">visibility</span> ${p.viewsCount || 1}</span>
+        </div>
+      </article>`);
+    }
+    if (idx === 0 && adsFeed[0]) itemsHtml.push(cartePubSponsoriseeHTML(adsFeed[0], 'feed'));
+  });
+  feed.innerHTML = itemsHtml.join('');
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function filtrerPostsCanal(val) {
+  renderPostsCanal(val);
+}
+window.filtrerPostsCanal = filtrerPostsCanal;
+
+function basculerRechercheCanal(force) {
+  const bar = document.getElementById('canalSearchBar');
+  const inp = document.getElementById('canalSearchInput');
+  if (!bar) return;
+  const open = typeof force === 'boolean' ? force : bar.classList.contains('cache');
+  bar.classList.toggle('cache', !open);
+  if (open) setTimeout(() => inp?.focus(), 40);
+  else if (inp) { inp.value = ''; renderPostsCanal(''); }
+}
+window.basculerRechercheCanal = basculerRechercheCanal;
+
+function selectionnerMediaPostCanal(e) {
+  canalPostMediaFile = e?.target?.files?.[0] || null;
+  if (canalPostMediaFile) {
+    const inp = document.getElementById('canalPostInput');
+    if (inp && !inp.value.trim()) inp.placeholder = `Média prêt : ${canalPostMediaFile.name}`;
+  }
+}
+window.selectionnerMediaPostCanal = selectionnerMediaPostCanal;
+
+async function publierDansCanal() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  const inp = document.getElementById('canalPostInput');
+  const text = String(inp?.value || '').trim();
+  if (!ch || !uid || (!text && !canalPostMediaFile)) return;
+  const estProprio = ch.ownerId === uid;
+  try {
+    let mediaUrl = '';
+    let mediaType = '';
+    if (canalPostMediaFile && window.ivoireDataSync?.uploadMedia) {
+      const up = await window.ivoireDataSync.uploadMedia(uid, canalPostMediaFile, 'channels');
+      mediaUrl = up?.url || '';
+      mediaType = canalPostMediaFile.type || 'image/jpeg';
+    }
+    await window.ivoireDataSync.createChannelPost(ch.id, uid, {
+      authorName: monNom || 'Membre',
+      postType: estProprio ? 'post' : 'comment',
+      text,
+      mediaUrl,
+      mediaType
+    });
+    if (inp) { inp.value = ''; inp.placeholder = estProprio ? 'Publier dans le canal...' : 'Ajouter un commentaire...'; }
+    canalPostMediaFile = null;
+    const fileInp = document.getElementById('canalPostMediaInput');
+    if (fileInp) fileInp.value = '';
+    canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+    renderPostsCanal();
+  } catch (e) {
+    alert('Impossible de publier : ' + (e?.message || 'erreur'));
+  }
+}
+window.publierDansCanal = publierDansCanal;
+
+async function reagirPostCanal(postId, emoji) {
+  const uid = uidCompteActif();
+  if (!uid || !window.ivoireDataSync?.toggleChannelPostReaction) return;
+  try {
+    const rx = await window.ivoireDataSync.toggleChannelPostReaction(postId, emoji, uid);
+    const target = (canalPostsCache || []).find(p => String(p.id) === String(postId));
+    if (target && rx) target.reactions = rx;
+    renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+  } catch (_) {}
+}
+window.reagirPostCanal = reagirPostCanal;
+
+function ouvrirMenuCadeauCanal() {
+  document.getElementById('canalCadeauxPicker')?.classList.toggle('cache');
+}
+window.ouvrirMenuCadeauCanal = ouvrirMenuCadeauCanal;
+
+async function envoyerCadeauCanal(giftType) {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  document.getElementById('canalCadeauxPicker')?.classList.add('cache');
+  if (!ch || !uid || !window.ivoireDataSync?.createChannelPost) return;
+  try {
+    await window.ivoireDataSync.createChannelPost(ch.id, uid, {
+      authorName: monNom || 'Abonné',
+      postType: 'gift',
+      giftType,
+      text: giftType
+    });
+    afficherFlottantLive(giftType);
+    canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+    renderPostsCanal();
+  } catch (_) {}
+}
+window.envoyerCadeauCanal = envoyerCadeauCanal;
+
+async function demanderAccesCanalVip() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  if (!ch || !uid || !window.ivoireDataSync?.joinOrRequestChannel) return;
+  const btn = document.getElementById('btnDemanderAccesVip');
+  if (btn) btn.disabled = true;
+  try {
+    const m = await window.ivoireDataSync.joinOrRequestChannel(ch.id, uid, monNom || 'Utilisateur', 'vip');
+    mesAdhesionsCanauxMap[ch.id] = m;
+    const stBox = document.getElementById('canalPaywallStatut');
+    if (stBox) { stBox.textContent = 'Demande envoyée ! Contacte l’admin pour finaliser ton accès.'; stBox.classList.remove('cache'); }
+    if (btn) btn.textContent = 'Demande envoyée';
+    chargerCanauxPublicsEtVip();
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    alert('Erreur : ' + (e?.message || 'demande impossible'));
+  }
+}
+window.demanderAccesCanalVip = demanderAccesCanalVip;
+
+async function contacterAdminCanalActif() {
+  const ch = canalActifData;
+  if (!ch || !ch.ownerId) return;
+  if (ch.ownerId === uidCompteActif()) {
+    alert('Tu es l’administrateur de ce canal.');
+    return;
+  }
+  let admin = (utilisateurs || []).find(u => (u.uid || u.uidLocal) === ch.ownerId);
+  if (!admin && window.ivoireDataSync?.getPublicProfiles) {
+    try {
+      const profs = await window.ivoireDataSync.getPublicProfiles([ch.ownerId]);
+      if (profs?.[0]) admin = { uid: profs[0].uid, uidLocal: profs[0].uid, nom: profs[0].displayName, photoURL: profs[0].photoURL };
+    } catch (_) {}
+  }
+  fermerDetailCanal();
+  await ouvrirDiscussionParNom(admin?.nom || 'Admin Canal', true, admin || { uid: ch.ownerId, nom: 'Admin Canal' });
+  const inp = document.getElementById('inputMsg');
+  if (inp && !inp.value.trim()) {
+    inp.value = `Bonjour, je vous contacte au sujet du canal "${ch.title}".`;
+    inp.focus();
+  }
+}
+window.contacterAdminCanalActif = contacterAdminCanalActif;
+
+function basculerMenuAdminCanal() {
+  document.getElementById('canalMenuAdminPopup')?.classList.toggle('cache');
+}
+window.basculerMenuAdminCanal = basculerMenuAdminCanal;
+
+function editerCanalActif() {
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+  if (canalActifData) ouvrirCreationCanal(canalActifData);
+}
+window.editerCanalActif = editerCanalActif;
+
+async function basculerCommentairesCanalActif() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+  if (!ch || ch.ownerId !== uid) return;
+  const next = !ch.allowComments;
+  await window.ivoireDataSync.updateChannel(ch.id, uid, { allowComments: next });
+  ch.allowComments = next;
+  await ouvrirDetailCanal(ch.id);
+}
+window.basculerCommentairesCanalActif = basculerCommentairesCanalActif;
+
+async function basculerMuteCanalActif() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  if (!ch || !uid || !window.ivoireDataSync?.toggleChannelMute) return;
+  const mem = mesAdhesionsCanauxMap[ch.id] || {};
+  const next = !mem.muted;
+  await window.ivoireDataSync.toggleChannelMute(ch.id, uid, next);
+  mem.muted = next;
+  mesAdhesionsCanauxMap[ch.id] = mem;
+  const lbl = document.getElementById('lblCanalMute');
+  if (lbl) lbl.textContent = next ? 'Activer le son' : 'Désactiver le son';
+}
+window.basculerMuteCanalActif = basculerMuteCanalActif;
+
+function partagerCanalActif() {
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+  const ch = canalActifData;
+  if (!ch) return;
+  const txt = `Rejoins le canal "${ch.title}" sur IvoireChat : https://ismoss990-web.github.io/IvoireChat/`;
+  if (navigator.share) navigator.share({ title: ch.title, text: txt }).catch(() => {});
+  else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => alert('Lien du canal copié !')).catch(() => {});
+}
+window.partagerCanalActif = partagerCanalActif;
+
+async function ouvrirGestionCanalActif() {
+  const ch = canalActifData;
+  const modal = document.getElementById('popupGestionCanal');
+  const box = document.getElementById('listeMembresGestionCanal');
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+  if (!ch || !modal || !box) return;
+  modal.classList.remove('cache');
+  box.innerHTML = '<p class="reglage-sous-texte">Chargement des membres…</p>';
+  try {
+    const members = await window.ivoireDataSync.listChannelMembers(ch.id);
+    if (!members.length) {
+      box.innerHTML = '<p class="reglage-sous-texte">Aucun abonné ou demande pour le moment.</p>';
+      return;
+    }
+    box.innerHTML = members.map(m => {
+      const stTxt = m.status === 'pending' ? 'En attente' : (m.status === 'active' ? 'Membre actif' : 'Refusé');
+      return `<article class="carte-commande-pro">
+        <div class="cmd-entete">
+          <div><b>${echapperHTML(m.user_name || 'Membre')}</b><small>${echapperHTML(m.role === 'owner' ? 'Créateur' : stTxt)}</small></div>
+          <span class="cmd-badge ${m.status === 'active' ? 'st-delivered' : (m.status === 'pending' ? 'st-pending' : 'st-cancelled')}">${stTxt}</span>
+        </div>
+        ${m.role !== 'owner' ? `<div class="cmd-actions">
+          ${m.status !== 'active' ? `<button type="button" class="btn-cmd-repondre" onclick="validerMembreCanalVip('${echapperHTML(ch.id)}','${echapperHTML(m.user_id)}','active')">Valider l’accès</button>` : ''}
+          ${m.status !== 'rejected' ? `<button type="button" class="btn-mini-action danger" onclick="validerMembreCanalVip('${echapperHTML(ch.id)}','${echapperHTML(m.user_id)}','rejected')">Retirer</button>` : ''}
+        </div>` : ''}
+      </article>`;
+    }).join('');
+  } catch (_) {
+    box.innerHTML = '<p class="reglage-sous-texte">Impossible de charger les membres.</p>';
+  }
+}
+window.ouvrirGestionCanalActif = ouvrirGestionCanalActif;
+
+function fermerGestionCanal() {
+  document.getElementById('popupGestionCanal')?.classList.add('cache');
+}
+window.fermerGestionCanal = fermerGestionCanal;
+
+async function validerMembreCanalVip(channelId, userId, status) {
+  try {
+    await window.ivoireDataSync.updateChannelMemberStatus(channelId, userId, status);
+    await ouvrirGestionCanalActif();
+  } catch (_) {}
+}
+window.validerMembreCanalVip = validerMembreCanalVip;
+
+// ===== LIVE VIDEO EN DIRECT (WebRTC + Metered TURN + Cadeaux/Réactions) =====
+function afficherFlottantLive(sym) {
+  const box = document.getElementById('canalLiveFlottants');
+  if (!box) return;
+  const el = document.createElement('span');
+  el.className = 'live-flottant-item';
+  el.textContent = sym;
+  el.style.left = (15 + Math.random() * 65) + '%';
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+function envoyerReactionLive(emoji) {
+  afficherFlottantLive(emoji);
+  if (canalLiveRoom) canalLiveRoom.send({ type: 'reaction', emoji });
+}
+window.envoyerReactionLive = envoyerReactionLive;
+
+function arreterLiveWebRTCCanal() {
+  if (canalLiveStream) {
+    try { canalLiveStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    canalLiveStream = null;
+  }
+  Object.values(canalLivePeers || {}).forEach(pc => { try { pc.close(); } catch (_) {} });
+  canalLivePeers = {};
+  if (canalLiveRoom) { try { canalLiveRoom.stop(); } catch (_) {} canalLiveRoom = null; }
+  const vid = document.getElementById('canalLiveVideo');
+  if (vid) vid.srcObject = null;
+}
+
+async function basculerLiveCanalActif() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+  if (!ch || ch.ownerId !== uid) return;
+  const next = !ch.isLive;
+  await window.ivoireDataSync.updateChannel(ch.id, uid, { isLive: next });
+  ch.isLive = next;
+  document.getElementById('canalLivePill')?.classList.toggle('cache', !next);
+  document.getElementById('canalLiveZone')?.classList.toggle('cache', !next);
+  document.getElementById('btnArreterLiveCanal')?.classList.toggle('cache', !next);
+  const lbl = document.getElementById('lblCanalToggleLive');
+  if (lbl) lbl.textContent = next ? 'Arrêter le Direct (Live)' : 'Démarrer un Direct (Live)';
+  if (next) await demarrerDiffusionLiveCanal(ch.id);
+  else arreterLiveWebRTCCanal();
+}
+window.basculerLiveCanalActif = basculerLiveCanalActif;
+
+async function obtenirIceServersLive() {
+  if (window.ivoireWebRTC?.getIceServers) {
+    try { return await window.ivoireWebRTC.getIceServers(); } catch (_) {}
+  }
+  return [{ urls: 'stun:stun.l.google.com:19302' }];
+}
+
+async function demarrerDiffusionLiveCanal(channelId) {
+  arreterLiveWebRTCCanal();
+  const uid = uidCompteActif();
+  try {
+    canalLiveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+    const vid = document.getElementById('canalLiveVideo');
+    if (vid) { vid.srcObject = canalLiveStream; vid.muted = true; }
+  } catch (e) {
+    alert('Caméra/micro indisponible pour le direct.');
+    return;
+  }
+  const iceServers = await obtenirIceServersLive();
+  canalLiveRoom = window.ivoireDataSync.connectChannelLiveRoom(channelId, async sig => {
+    if (sig.type === 'reaction' && sig.emoji) { afficherFlottantLive(sig.emoji); return; }
+    if (sig.type === 'viewer_join' && sig.viewerId) {
+      const pc = new RTCPeerConnection({ iceServers });
+      canalLivePeers[sig.viewerId] = pc;
+      canalLiveStream.getTracks().forEach(t => pc.addTrack(t, canalLiveStream));
+      pc.onicecandidate = ev => {
+        if (ev.candidate) canalLiveRoom.send({ type: 'ice', to: sig.viewerId, from: uid, candidate: ev.candidate });
+      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      canalLiveRoom.send({ type: 'offer', to: sig.viewerId, from: uid, sdp: offer });
+      document.getElementById('canalLiveViewers').textContent = (Object.keys(canalLivePeers).length + 1) + ' spectateurs';
+    } else if (sig.type === 'answer' && sig.from && canalLivePeers[sig.from]) {
+      await canalLivePeers[sig.from].setRemoteDescription(new RTCSessionDescription(sig.sdp));
+    } else if (sig.type === 'ice' && sig.to === uid && sig.from && canalLivePeers[sig.from] && sig.candidate) {
+      try { await canalLivePeers[sig.from].addIceCandidate(new RTCIceCandidate(sig.candidate)); } catch (_) {}
+    }
+  });
+}
+
+async function rejoindreLiveCanal(channelId) {
+  arreterLiveWebRTCCanal();
+  const uid = uidCompteActif();
+  const iceServers = await obtenirIceServersLive();
+  let pc = null;
+  canalLiveRoom = window.ivoireDataSync.connectChannelLiveRoom(channelId, async sig => {
+    if (sig.type === 'reaction' && sig.emoji) { afficherFlottantLive(sig.emoji); return; }
+    if (sig.type === 'offer' && sig.to === uid && sig.sdp) {
+      pc = new RTCPeerConnection({ iceServers });
+      canalLivePeers[sig.from || 'host'] = pc;
+      pc.ontrack = ev => {
+        const vid = document.getElementById('canalLiveVideo');
+        if (vid && ev.streams?.[0]) { vid.srcObject = ev.streams[0]; vid.muted = false; }
+      };
+      pc.onicecandidate = ev => {
+        if (ev.candidate) canalLiveRoom.send({ type: 'ice', to: sig.from, from: uid, candidate: ev.candidate });
+      };
+      await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      canalLiveRoom.send({ type: 'answer', to: sig.from, from: uid, sdp: ans });
+    } else if (sig.type === 'ice' && sig.to === uid && pc && sig.candidate) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)); } catch (_) {}
+    }
+  });
+  setTimeout(() => { if (canalLiveRoom) canalLiveRoom.send({ type: 'viewer_join', viewerId: uid }); }, 400);
+}
+
+// ===== GESTION PROFIL : MES CANAUX & PUBLICITÉS SPONSORISÉES =====
+async function chargerMesCanauxProfil() {
+  const box = document.getElementById('listeMesCanauxProfil');
+  const uid = uidCompteActif();
+  if (!box) return;
+  await chargerCanauxPublicsEtVip();
+  const miens = (canauxListeCache || []).filter(c => c.ownerId === uid);
+  if (!miens.length) {
+    box.innerHTML = '<p class="reglage-sous-texte">Tu n’as pas encore créé de canal. Clique sur « Créer un nouveau canal » ci-dessus.</p>';
+    return;
+  }
+  box.innerHTML = miens.map(c => `<article class="carte-commande-pro">
+    <div class="cmd-entete">
+      <div><b>${echapperHTML(c.title)}</b><small>${c.accessType === 'vip' ? 'VIP Privé' : 'Public Gratuit'} • ${c.membersCount || 1} abonné(s)</small></div>
+      ${badgeCanalHTML(c.accessType)}
+    </div>
+    <div class="cmd-actions">
+      <button type="button" class="btn-cmd-repondre" onclick="ouvrirDetailCanal('${echapperHTML(c.id)}')">Ouvrir</button>
+      <button type="button" class="btn-mini-action" onclick="canalActifData=canauxListeCache.find(x=>x.id==='${echapperHTML(c.id)}');ouvrirGestionCanalActif()">Gérer accès</button>
+      <button type="button" class="btn-mini-action" onclick="ouvrirCreationCanal(canauxListeCache.find(x=>x.id==='${echapperHTML(c.id)}'))">Modifier</button>
+    </div>
+  </article>`).join('');
+}
+window.chargerMesCanauxProfil = chargerMesCanauxProfil;
+
+function previsualiserImagePub(e) {
+  const file = e?.target?.files?.[0];
+  const box = document.getElementById('pubImageApercu');
+  pubImageFile = file || null;
+  if (!box) return;
+  if (!file) { box.classList.add('cache'); box.innerHTML = ''; return; }
+  const url = URL.createObjectURL(file);
+  box.innerHTML = `<img src="${url}" alt="Aperçu pub"/><span>${echapperHTML(file.name)}</span>`;
+  box.classList.remove('cache');
+}
+window.previsualiserImagePub = previsualiserImagePub;
+
+async function creerPubliciteSponsorisee() {
+  const uid = uidCompteActif();
+  const title = String(document.getElementById('pubTitreInput')?.value || '').trim();
+  const subtitle = String(document.getElementById('pubTexteInput')?.value || '').trim();
+  const placement = document.getElementById('pubPlacementInput')?.value || 'both';
+  const ctaLabel = String(document.getElementById('pubCtaInput')?.value || 'Découvrir').trim() || 'Découvrir';
+  let targetUrl = String(document.getElementById('pubUrlInput')?.value || '').trim();
+  const etat = document.getElementById('etatPubSponsorisee');
+  const btn = document.getElementById('btnPublierPub');
+
+  if (!title) { if (etat) etat.textContent = 'Entre un titre pour l’annonce.'; return; }
+  if (targetUrl && !/^https?:\/\//i.test(targetUrl)) targetUrl = 'https://' + targetUrl;
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = 'Publication en cours…';
+  try {
+    let imageUrl = '';
+    if (pubImageFile && window.ivoireDataSync?.uploadMedia) {
+      const up = await window.ivoireDataSync.uploadMedia(uid, pubImageFile, 'ads');
+      imageUrl = up?.url || '';
+    }
+    await window.ivoireDataSync.createSponsoredAd(uid, { title, subtitle, placement, ctaLabel, targetUrl, imageUrl });
+    ['pubTitreInput', 'pubTexteInput', 'pubUrlInput', 'pubImageInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    pubImageFile = null;
+    document.getElementById('pubImageApercu')?.classList.add('cache');
+    if (etat) etat.textContent = 'Annonce sponsorisée publiée !';
+    await chargerMesPubsProfil();
+  } catch (e) {
+    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL des canaux.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.creerPubliciteSponsorisee = creerPubliciteSponsorisee;
+
+async function chargerMesPubsProfil() {
+  const box = document.getElementById('listeMesPubsProfil');
+  const uid = uidCompteActif();
+  if (!box) return;
+  try {
+    const ads = await window.ivoireDataSync.listSponsoredAds('all');
+    pubsSponsoriseesCache = ads || [];
+    const miennes = pubsSponsoriseesCache.filter(a => a.ownerId === uid);
+    if (!miennes.length) {
+      box.innerHTML = '<p class="reglage-sous-texte">Aucune annonce publiée pour le moment.</p>';
+      return;
+    }
+    box.innerHTML = miennes.map(a => `<article class="carte-commande-pro">
+      <div class="cmd-entete">
+        <div><b>${echapperHTML(a.title)}</b><small>${echapperHTML(a.subtitle || '')}</small></div>
+        <span class="cmd-badge st-confirmed">${a.active ? 'Active' : 'Pause'}</span>
+      </div>
+      <div class="cmd-meta">
+        <span>👁 <b>${a.viewsCount || 0}</b> vues</span>
+        <span>👆 <b>${a.clicksCount || 0}</b> clics</span>
+      </div>
+    </article>`).join('');
+  } catch (_) {
+    box.innerHTML = '<p class="reglage-sous-texte">Impossible de charger les annonces.</p>';
+  }
+}
+window.chargerMesPubsProfil = chargerMesPubsProfil;
+
+function ouvrirActionPubSponsorisee(adId) {
+  const ad = (pubsSponsoriseesCache || []).find(a => String(a.id) === String(adId));
+  if (!ad) return;
+  if (window.ivoireDataSync?.trackAdClick) window.ivoireDataSync.trackAdClick(ad.id);
+  if (ad.shopOwnerId) {
+    ouvrirBoutiquePro(ad.shopOwnerId);
+  } else if (ad.targetUrl && /^https?:\/\//i.test(ad.targetUrl)) {
+    window.open(ad.targetUrl, '_blank', 'noopener,noreferrer');
+  } else {
+    alert(ad.title + (ad.subtitle ? '\n' + ad.subtitle : ''));
+  }
+}
+window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;

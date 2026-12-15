@@ -2384,3 +2384,197 @@ body.sombre #app .btn-appel-icone .material-icons{
 #popupBoutiquePro .boutique-pro-desc{
   margin:10px 0 10px !important;
 }
+
+/* ===== MODULE CANAUX PUBLICS & VIP + PUBLICITÉS SPONSORISÉES + LIVE (v20261215a) ===== */
+.btn-creer-canal-top{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:6px 12px;border-radius:999px;border:none;
+  background:linear-gradient(135deg,#FF7A00,#8B3DFF);color:#fff;
+  font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;flex-shrink:0;
+}
+.btn-creer-canal-top .material-icons{font-size:16px}
+
+.liste-canaux-vip{display:flex;flex-direction:column;gap:8px}
+.canal-row-item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:14px;
+  background:#fff;border:1px solid #e6ebe8;cursor:pointer;transition:transform .12s ease;
+}
+.canal-row-item:active{transform:scale(.99)}
+.avatar-canal-row{width:46px;height:46px;border-radius:50%;object-fit:cover;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px}
+.canal-row-infos{flex:1;min-width:0}
+.canal-row-titre{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.canal-row-titre b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canal-row-extrait{display:block;font-size:12.5px;color:#5a6560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canal-row-droite{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+.canal-row-droite small{font-size:11px;color:#6b7280;font-weight:700}
+.canal-row-cat{font-size:10.5px;padding:2px 7px;border-radius:999px;background:#f1f4f2;color:#475569;font-weight:700}
+
+.badge-canal-vip{display:inline-flex;align-items:center;justify-content:center;color:#8B3DFF;flex-shrink:0}
+.badge-canal-vip .material-icons{font-size:16px}
+.badge-canal-public{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:rgba(22,163,74,.14);color:#16a34a;font-size:10px;font-weight:800;flex-shrink:0}
+.canal-row-tag{font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,122,0,.15);color:#d95e00;font-weight:800;flex-shrink:0}
+.canal-row-tag.ok{background:rgba(22,163,74,.14);color:#16a34a}
+.canal-row-tag.wait{background:rgba(234,179,8,.16);color:#ca8a04}
+.canal-row-live{font-size:10px;padding:1px 6px;border-radius:999px;background:#ef4444;color:#fff;font-weight:800;flex-shrink:0}
+
+/* Encarts publicitaires Sponsorisé */
+.carte-pub-sponsorisee{
+  position:relative;padding:11px 12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(255,122,0,.08),rgba(139,61,255,.06));
+  border:1px solid rgba(255,122,0,.38);cursor:pointer;
+}
+.carte-pub-sponsorisee.in-feed{margin:6px 0}
+.pub-badge-sponso{
+  position:absolute;top:7px;right:10px;font-size:10px;font-weight:800;
+  padding:2px 7px;border-radius:999px;background:rgba(255,122,0,.16);color:#d95e00;
+}
+.pub-sponso-corps{display:flex;align-items:center;gap:10px;padding-top:4px}
+.pub-sponso-img,.pub-sponso-ico{width:42px;height:42px;border-radius:10px;object-fit:cover;flex-shrink:0}
+.pub-sponso-ico{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FF7A00,#8B3DFF);color:#fff}
+.pub-sponso-infos{flex:1;min-width:0}
+.pub-sponso-infos b{display:block;font-size:13.5px;padding-right:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pub-sponso-infos small{display:block;font-size:12px;color:#5a6560;line-height:1.35;margin-top:2px}
+.pub-vues{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#6b7280;margin-top:3px}
+.pub-vues .material-icons{font-size:13px}
+.pub-cta-btn{
+  padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#FF7A00,#FF5500);
+  color:#fff;font-size:12px;font-weight:800;white-space:nowrap;flex-shrink:0;
+}
+
+/* Modale Intérieur du Canal (Plein écran) */
+#popupCreationCanal,
+#popupCanalDetail,
+#popupGestionCanal{padding:0 !important;align-items:stretch !important;justify-content:stretch !important}
+#popupCreationCanal .boutique-pro-modale,
+#popupCanalDetail .boutique-pro-modale,
+#popupGestionCanal .boutique-pro-modale{
+  width:100% !important;max-width:100% !important;height:100dvh !important;max-height:100dvh !important;
+  border-radius:0 !important;border:none !important;box-sizing:border-box;
+}
+.canal-detail-modale{display:flex;flex-direction:column;padding:0 !important;overflow:hidden !important}
+.canal-topbar{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-bottom:1px solid rgba(128,128,128,.16);flex-shrink:0;
+}
+.canal-topbar-avatar{width:40px;height:40px;font-size:16px;flex-shrink:0}
+.canal-topbar-infos{flex:1;min-width:0}
+.canal-topbar-titre{display:flex;align-items:center;gap:5px}
+.canal-topbar-titre b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canal-topbar-infos small{display:block;font-size:12px;color:#6b7280}
+.canal-live-pill{padding:2px 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800}
+
+.canal-menu-admin{
+  position:absolute;top:56px;right:12px;z-index:20;
+  min-width:230px;padding:6px;border-radius:14px;background:#fff;
+  border:1px solid #e2e8e5;box-shadow:0 12px 28px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:2px;
+}
+.canal-menu-admin button{
+  display:flex;align-items:center;gap:9px;padding:10px 12px;border:none;background:none;
+  border-radius:10px;font-size:13px;font-weight:600;color:#111827;cursor:pointer;text-align:left;
+}
+.canal-menu-admin button:hover{background:rgba(255,122,0,.1)}
+
+.canal-pinned-banner{
+  display:flex;align-items:center;gap:9px;padding:8px 12px;
+  background:#f7f9f8;border-bottom:1px solid rgba(128,128,128,.15);flex-shrink:0;
+}
+.canal-pinned-accent{width:3px;height:30px;border-radius:999px;background:#FF7A00;flex-shrink:0}
+.canal-pinned-texte{flex:1;min-width:0}
+.canal-pinned-texte b{display:block;font-size:11.5px;color:#FF7A00}
+.canal-pinned-texte small{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canal-btn-admin{
+  padding:6px 11px;border-radius:999px;border:none;
+  background:linear-gradient(135deg,#FF7A00,#8B3DFF);color:#fff;
+  font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;flex-shrink:0;
+}
+
+/* Zone Vidéo en Direct */
+.canal-live-zone{padding:8px 12px;background:#0f1211;border-bottom:1px solid #262c29;flex-shrink:0}
+.canal-live-video-wrap{position:relative;border-radius:12px;overflow:hidden;background:#000;height:190px}
+.canal-live-video-wrap video{width:100%;height:100%;object-fit:cover}
+.canal-live-overlay-top{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:8px}
+.canal-live-badge{padding:3px 8px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800}
+.canal-live-viewers{padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700}
+.canal-live-stop{margin-left:auto;padding:4px 10px;border-radius:999px;border:none;background:#fff;color:#dc2626;font-size:11px;font-weight:800;cursor:pointer}
+.canal-live-flottants{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.live-flottant-item{position:absolute;bottom:10px;font-size:22px;animation:liveFloatUp 2.1s ease-out forwards}
+@keyframes liveFloatUp{0%{transform:translateY(0) scale(.8);opacity:1}100%{transform:translateY(-150px) scale(1.25);opacity:0}}
+.canal-live-actions{display:flex;align-items:center;gap:8px;margin-top:8px}
+.canal-live-actions button{padding:5px 11px;border-radius:999px;border:1px solid #323a36;background:#1c211f;color:#fff;font-size:14px;cursor:pointer}
+.btn-cadeau-live{margin-left:auto;background:linear-gradient(135deg,#FF7A00,#8B3DFF) !important;border:none !important;font-size:12px !important;font-weight:800}
+
+/* Paywall VIP */
+.canal-vip-paywall{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+.canal-paywall-carte{width:100%;max-width:360px;padding:22px 18px;border-radius:18px;background:#f7f9f8;border:1px solid #e2e8e5;text-align:center}
+.canal-paywall-ico{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FF7A00,#8B3DFF);color:#fff}
+.canal-paywall-ico .material-icons{font-size:28px}
+.canal-paywall-carte h3{margin:0 0 6px;font-size:18px}
+.canal-paywall-carte p{margin:0 0 14px;font-size:13.5px;line-height:1.45;color:#5a6560}
+.canal-paywall-statut{margin-bottom:12px;padding:8px 10px;border-radius:10px;background:rgba(255,122,0,.14);color:#d95e00;font-size:12.5px;font-weight:700}
+.canal-paywall-actions{display:flex;flex-direction:column;gap:8px}
+
+/* Fil des posts */
+.canal-search-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(128,128,128,.15)}
+.canal-search-bar input{flex:1;padding:7px 12px;border-radius:999px;border:1px solid #d5dcd8;background:#f4f6f5;font-size:13px}
+.canal-search-bar button{background:none;border:none;color:inherit;cursor:pointer}
+
+.canal-posts-liste{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.canal-post-card{padding:11px 12px;border-radius:14px;background:#fff;border:1px solid #e5eae7}
+.canal-post-card.is-comment{margin-left:18px;background:#f7f9f8}
+.canal-post-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:12.5px}
+.canal-post-head b{color:#FF7A00}
+.canal-post-head small{color:#6b7280;font-size:11px}
+.canal-post-media{width:100%;max-height:240px;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block;cursor:pointer}
+.canal-post-texte{margin:0 0 8px;font-size:13.5px;line-height:1.45;white-space:pre-wrap}
+.canal-post-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.canal-rx-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.canal-rx-pill{padding:3px 9px;border-radius:999px;border:1px solid #dfe5e2;background:#f4f6f5;font-size:12px;cursor:pointer}
+.canal-rx-pill.actif{background:rgba(255,122,0,.16);border-color:#FF7A00;color:#d95e00;font-weight:700}
+.canal-post-vues{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#6b7280}
+.canal-post-vues .material-icons{font-size:14px}
+.canal-post-gift{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(255,122,0,.14),rgba(139,61,255,.14));font-size:13px}
+
+.canal-cadeaux-picker{display:flex;gap:6px;padding:8px 12px;border-top:1px solid rgba(128,128,128,.15);overflow-x:auto}
+.canal-cadeaux-picker button{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,122,0,.35);background:rgba(255,122,0,.1);font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+
+.canal-composer-bar,.canal-footer-abonne{
+  display:flex;align-items:center;gap:8px;padding:9px 12px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(128,128,128,.16);background:#fff;flex-shrink:0;
+}
+.canal-composer-bar input{flex:1;padding:9px 14px;border-radius:999px;border:1px solid #dfe5e2;background:#f4f6f5;font-size:13.5px}
+.canal-ico-btn{width:38px;height:38px;border-radius:50%;border:none;background:#f1f4f2;color:#374151;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:18px}
+.canal-send-btn{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,#FF7A00,#8B3DFF);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.canal-mute-pill{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid #dfe5e2;background:#f4f6f5;font-size:13px;font-weight:700;cursor:pointer}
+.canal-mute-pill .material-icons{font-size:17px}
+
+/* Mode sombre (body.sombre) Canaux & Publicités */
+body.sombre .canal-row-item,
+body.sombre .canal-post-card,
+body.sombre .canal-paywall-carte,
+body.sombre .canal-menu-admin{background:#1b201e;border-color:#2b332f;color:#f1f5f3}
+body.sombre .canal-post-card.is-comment{background:#222825}
+body.sombre .canal-row-extrait,
+body.sombre .pub-sponso-infos small,
+body.sombre .canal-topbar-infos small,
+body.sombre .canal-paywall-carte p{color:#a8b3ad}
+body.sombre .canal-row-cat,
+body.sombre .canal-rx-pill{background:#252c29;border-color:#343e3a;color:#dce4e0}
+body.sombre .canal-rx-pill.actif{background:rgba(255,122,0,.22);border-color:#FF7A00;color:#ffb36b}
+body.sombre .canal-pinned-banner,
+body.sombre .canal-composer-bar,
+body.sombre .canal-footer-abonne,
+body.sombre #popupCanalDetail .boutique-pro-modale,
+body.sombre #popupCreationCanal .boutique-pro-modale,
+body.sombre #popupGestionCanal .boutique-pro-modale{background:#151918;color:#f1f5f3;border-color:#262c29}
+body.sombre .canal-composer-bar input,
+body.sombre .canal-search-bar input,
+body.sombre .canal-mute-pill,
+body.sombre .canal-ico-btn{background:#222825;border-color:#333c38;color:#f1f5f3}
+body.sombre .canal-menu-admin button{color:#f1f5f3}
+body.sombre #reglage-canaux input,
+body.sombre #reglage-pubs input,
+body.sombre #reglage-pubs select,
+body.sombre #reglage-pubs textarea,
+body.sombre #popupCreationCanal input,
+body.sombre #popupCreationCanal select,
+body.sombre #popupCreationCanal textarea{background:#1f2523;color:#f1f5f3;border:1px solid #323b37}
