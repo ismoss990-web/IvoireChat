@@ -108,8 +108,16 @@
       document.getElementById('btnSoumettrePub').textContent = `Soumettre ma campagne (${packBudget.toLocaleString('fr-FR')} FCFA)`;
     }
 
+    async function attendreSupabaseAds() {
+      for (let i = 0; i < 40; i++) {
+        if (window.ivoireSupabase?.supabase) return window.ivoireSupabase.supabase;
+        await new Promise(r => setTimeout(r, 150));
+      }
+      return null;
+    }
+
     async function verifierSessionAds() {
-      const sb = window.ivoireSupabase;
+      const sb = await attendreSupabaseAds();
       if (!sb) return;
       const { data } = await sb.auth.getSession();
       currentUser = data?.session?.user || null;
@@ -124,13 +132,29 @@
       const password = document.getElementById('adsPass').value;
       const errEl = document.getElementById('adsLoginErr');
       errEl.textContent = '';
-      const { error } = await window.ivoireSupabase.auth.signInWithPassword({ email, password });
-      if (error) { errEl.textContent = error.message; return; }
-      verifierSessionAds();
+      if (!email || !password) { errEl.textContent = 'Entre ton e-mail et ton mot de passe IvoireChat.'; return; }
+      try {
+        const sb = await attendreSupabaseAds();
+        if (!sb) { errEl.textContent = 'Serveur indisponible. Recharge la page.'; return; }
+        errEl.style.color = '#9ca3af';
+        errEl.textContent = 'Connexion en cours…';
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          errEl.style.color = '#f87171';
+          errEl.textContent = window.ivoireSupabase?.messageErreur ? window.ivoireSupabase.messageErreur(error) : error.message;
+          return;
+        }
+        errEl.textContent = '';
+        verifierSessionAds();
+      } catch (e) {
+        errEl.style.color = '#f87171';
+        errEl.textContent = e?.message || 'Erreur de connexion.';
+      }
     }
 
     async function deconnexionAds() {
-      await window.ivoireSupabase.auth.signOut();
+      const sb = await attendreSupabaseAds();
+      if (sb) await sb.auth.signOut();
       location.reload();
     }
 
