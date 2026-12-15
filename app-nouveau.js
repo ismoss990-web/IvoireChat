@@ -281,7 +281,7 @@ function aller(page){
  if(page==='chats'&&typeof window.rafraichirStatutsChatsCloud==='function'){window.rafraichirStatutsChatsCloud();}
  if(page==='appels'){afficherHistoriqueAppels();if(typeof window.chargerHistoriqueAppelsCloud==='function')window.chargerHistoriqueAppelsCloud().catch(()=>{});}
  if(page==='notifications')afficherNotifications();
- if(page==='profil'){chargerProfil();fermerRubriqueProfil();if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();}
+ if(page==='profil'){chargerProfil();fermerRubriqueProfil();try{if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();}catch(_){}}
 }
 function ouvrirMenu3Points(){fermerMenuNouveauChat();fermerMenuContactsPlus();const m=document.getElementById('menuPrincipal');if(!m)return;const dejaOuvert=!m.classList.contains('cache');m.classList.toggle('cache');if(dejaOuvert)return;const sec=(sectionMenuActive==='chats'&&typeof ongletChatsActif!=='undefined'&&ongletChatsActif!=='chats')?ongletChatsActif:sectionMenuActive;m.querySelectorAll('[data-menu-section]').forEach(el=>el.classList.toggle('cache',el.dataset.menuSection!==sec));}
 function fermerMenuPrincipal(){document.getElementById('menuPrincipal')?.classList.add('cache');}
@@ -5450,6 +5450,16 @@ async function validerCommandePanier() {
 
   if (!lignes.length) {
     if (etat) etat.textContent = 'Ajoute au moins un article au panier.';
+    return;
+  }
+  if (apercuClientBoutique || (shopUid && buyerUid && shopUid === buyerUid)) {
+    delete panierBoutiqueMap[shopUid];
+    renderGrilleProduitsBoutique();
+    majBarrePanierBoutique();
+    renderModalPanierBoutique();
+    if (etat) {
+      etat.textContent = `Test panier validé (${count} article${count > 1 ? 's' : ''} • ${formaterPrixDevise(total, devise)}) — aucune commande réelle envoyée.`;
+    }
     return;
   }
   const paymentMethod = String(document.getElementById('panierMethodePaiement')?.value || '').trim();
