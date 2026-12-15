@@ -1365,6 +1365,9 @@
       avatarUrl: r.avatar_url || "",
       pinnedMessage: r.pinned_message || "",
       allowComments: !!r.allow_comments,
+      antiCopy: r.anti_copy !== false,
+      vipPriceFcfa: Number(r.vip_price_fcfa) || 0,
+      vipDurationDays: Number(r.vip_duration_days) || 30,
       isLive: !!r.is_live,
       liveStartedAt: r.live_started_at || "",
       membersCount: Number(r.members_count) || 1,
@@ -1403,7 +1406,12 @@
       shopOwnerId: r.shop_owner_id || "",
       imageUrl: r.image_url || "",
       placement: r.placement || "both",
-      active: r.active !== false,
+      status: r.status || (r.active === false ? "paused" : "active"),
+      active: r.status ? r.status === "active" : r.active !== false,
+      budgetFcfa: Number(r.budget_fcfa) || 0,
+      paymentRef: r.payment_ref || "",
+      advertiserContact: r.advertiser_contact || "",
+      adminNote: r.admin_note || "",
       viewsCount: Number(r.views_count) || 0,
       clicksCount: Number(r.clicks_count) || 0,
       createdAt: r.created_at || ""
@@ -1433,6 +1441,9 @@
       avatar_url: String(ch.avatarUrl || "").trim(),
       pinned_message: String(ch.pinnedMessage || "").trim().slice(0, 240),
       allow_comments: !!ch.allowComments,
+      anti_copy: ch.antiCopy !== false,
+      vip_price_fcfa: Math.max(0, Number(ch.vipPriceFcfa) || 0),
+      vip_duration_days: Math.max(1, Number(ch.vipDurationDays) || 30),
       members_count: 1
     };
     const { data, error } = await sb.from("channels").insert(row).select("*").single();
@@ -1460,6 +1471,9 @@
     if (patch.avatarUrl !== undefined) row.avatar_url = String(patch.avatarUrl || "").trim();
     if (patch.pinnedMessage !== undefined) row.pinned_message = String(patch.pinnedMessage || "").trim().slice(0, 240);
     if (patch.allowComments !== undefined) row.allow_comments = !!patch.allowComments;
+    if (patch.antiCopy !== undefined) row.anti_copy = !!patch.antiCopy;
+    if (patch.vipPriceFcfa !== undefined) row.vip_price_fcfa = Math.max(0, Number(patch.vipPriceFcfa) || 0);
+    if (patch.vipDurationDays !== undefined) row.vip_duration_days = Math.max(1, Number(patch.vipDurationDays) || 30);
     if (patch.isLive !== undefined) {
       row.is_live = !!patch.isLive;
       if (patch.isLive) row.live_started_at = new Date().toISOString();
@@ -1611,16 +1625,23 @@
       .from("sponsored_ads")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(30);
+      .limit(60);
     if (error) throw error;
     const all = (data || []).map(adapterPubSponsorisee);
     if (!placement || placement === "all") return all;
-    return all.filter(a => a.active && (a.placement === "both" || a.placement === placement));
+    return all.filter(a => {
+      if (!a.active || a.status !== "active") return false;
+      if (a.placement === "all_placements") return true;
+      if (placement === "stories") return a.placement === "stories" || a.placement === "all_placements";
+      return a.placement === "both" || a.placement === placement;
+    });
   };
 
   s.createSponsoredAd = async function (ownerUid, ad) {
     if (!ownerUid || !ad?.title) throw new Error("Titre de l'annonce requis.");
     const sb = client();
+    const allowedPlacements = ["channels_list", "channel_feed", "stories", "both", "all_placements"];
+    const st = ["pending", "active", "paused", "rejected"].includes(ad.status) ? ad.status : "pending";
     const row = {
       owner_id: ownerUid,
       title: String(ad.title).trim().slice(0, 80),
@@ -1629,12 +1650,222 @@
       target_url: String(ad.targetUrl || "").trim(),
       shop_owner_id: String(ad.shopOwnerId || "").trim(),
       image_url: String(ad.imageUrl || "").trim(),
-      placement: ["channels_list", "channel_feed", "both"].includes(ad.placement) ? ad.placement : "both",
-      active: true
+      placement: allowedPlacements.includes(ad.placement) ? ad.placement : "both",
+      status: st,
+      active: st === "active",
+      budget_fcfa: Math.max(0, Number(ad.budgetFcfa) || 0),
+      payment_ref: String(ad.paymentRef || "").trim().slice(0, 120),
+      advertiser_contact: String(ad.advertiserContact || "").trim().slice(0, 120)
     };
     const { data, error } = await sb.from("sponsored_ads").insert(row).select("*").single();
     if (error) throw error;
     return adapterPubSponsorisee(data);
+  };
+
+  s.updateSponsoredAd = async function (adId, patch) {
+    if (!adId) throw new Error("ID annonce manquant.");
+    const sb = client();
+    const row = {};
+    if (patch.status !== undefined) {
+      row.status = patch.status;
+      row.active = patch.status === "active";
+    }
+    if (patch.active !== undefined && patch.status === undefined) {
+      row.active = !!patch.active;
+      row.status = patch.active ? "active" : "paused";
+    }
+    if (patch.adminNote !== undefined) row.admin_note = String(patch.adminNote || "").slice(0, 200);
+    if (patch.placement !== undefined) row.placement = patch.placement;
+    const { data, error } = await sb.from("sponsored_ads").update(row).eq("id", adId).select("*").single();
+    if (error) throw error;
+    return adapterPubSponsorisee(data);
+  };
+
+  s.deleteSponsoredAd = async function (adId) {
+    if (!adId) return;
+    const { error } = await client().from("sponsored_ads").delete().eq("id", adId);
+    if (error) throw error;
+  };
+
+  // ===== PORTEFEUILLE, PIÈCES, COMMISSIONS & PAIEMENT INTÉGRÉ (PRÊT À BRANCHER) =====
+  s.PAYMENT_GATEWAY_CONFIG = {
+    mode: "sandbox", // Passer à "live" quand l'agrégateur est connecté
+    provider: "cinetpay",
+    giftCommissionPct: 30,
+    vipCommissionPct: 15
+  };
+
+  s.getMyWallet = async function (userId) {
+    if (!userId) return { user_id: "", coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, total_withdrawn_fcfa: 0 };
+    const sb = client();
+    const { data, error } = await sb.from("wallets").select("*").eq("user_id", userId).maybeSingle();
+    if (error) throw error;
+    if (data) return data;
+    const { data: created, error: errIns } = await sb
+      .from("wallets")
+      .insert({ user_id: userId, coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, total_withdrawn_fcfa: 0 })
+      .select("*")
+      .single();
+    if (errIns) throw errIns;
+    return created;
+  };
+
+  s.listMyWalletTransactions = async function (userId, limit = 30) {
+    if (!userId) return [];
+    const { data, error } = await client()
+      .from("wallet_transactions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return data || [];
+  };
+
+  s.rechargeCoinsSandbox = async function (userId, amountFcfa, method = "wave") {
+    const amount = Math.max(100, Number(amountFcfa) || 0);
+    const sb = client();
+    const w = await s.getMyWallet(userId);
+    const nextCoins = (Number(w.coins_balance) || 0) + amount; // 1 Pièce = 1 FCFA
+    const ref = "TEST-" + Date.now().toString(36).toUpperCase();
+    const { error: errUp } = await sb
+      .from("wallets")
+      .update({ coins_balance: nextCoins, updated_at: new Date().toISOString() })
+      .eq("user_id", userId);
+    if (errUp) throw errUp;
+    await sb.from("wallet_transactions").insert({
+      user_id: userId,
+      tx_type: "recharge",
+      amount_fcfa: amount,
+      commission_fcfa: 0,
+      net_fcfa: amount,
+      coins_delta: amount,
+      reference: ref,
+      provider: "sandbox_" + method,
+      status: "completed",
+      meta: { mode: "pre_branchement", method }
+    });
+    return { coins_balance: nextCoins, reference: ref };
+  };
+
+  s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "") {
+    const amount = Math.max(100, Number(amountFcfa) || 0);
+    const sb = client();
+    const w = await s.getMyWallet(senderUid);
+    const currentCoins = Number(w.coins_balance) || 0;
+    if (currentCoins < amount) {
+      const err = new Error("SOLDE_INSUFFISANT");
+      err.code = "SOLDE_INSUFFISANT";
+      err.missing = amount - currentCoins;
+      throw err;
+    }
+    const nextCoins = currentCoins - amount;
+    const { error: errUp } = await sb
+      .from("wallets")
+      .update({ coins_balance: nextCoins, updated_at: new Date().toISOString() })
+      .eq("user_id", senderUid);
+    if (errUp) throw errUp;
+
+    const commPct = txKind === "vip_earning" ? 15 : 30;
+    const ref = "TX-" + Date.now().toString(36).toUpperCase();
+    await sb.from("wallet_transactions").insert({
+      user_id: senderUid,
+      tx_type: txKind === "vip_earning" ? "vip_pass" : "gift_sent",
+      amount_fcfa: amount,
+      commission_fcfa: Math.round((amount * commPct) / 100),
+      net_fcfa: amount,
+      coins_delta: -amount,
+      reference: ref,
+      provider: "coins_wallet",
+      status: "completed",
+      meta: { label, creatorUid }
+    });
+    if (creatorUid && creatorUid !== senderUid) {
+      await sb.rpc("credit_creator_earning", {
+        target_user_id: creatorUid,
+        gross_fcfa: amount,
+        commission_rate: commPct,
+        tx_kind: txKind,
+        tx_ref: ref
+      });
+    }
+    return { coins_balance: nextCoins, reference: ref };
+  };
+
+  s.requestCreatorPayout = async function (userId, userName, amountFcfa, method, phoneOrAccount) {
+    const amount = Math.max(1000, Number(amountFcfa) || 0);
+    if (!phoneOrAccount) throw new Error("Numéro de réception requis.");
+    const sb = client();
+    const w = await s.getMyWallet(userId);
+    if ((Number(w.earnings_fcfa) || 0) < amount) {
+      throw new Error("Solde de gains insuffisant pour ce retrait.");
+    }
+    const { data, error } = await sb
+      .from("payout_requests")
+      .insert({
+        user_id: userId,
+        user_name: String(userName || "Créateur").slice(0, 80),
+        amount_fcfa: amount,
+        method: String(method || "wave"),
+        phone_or_account: String(phoneOrAccount).trim().slice(0, 80),
+        status: "pending"
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    await sb
+      .from("wallets")
+      .update({
+        earnings_fcfa: Math.max(0, (Number(w.earnings_fcfa) || 0) - amount),
+        updated_at: new Date().toISOString()
+      })
+      .eq("user_id", userId);
+    return data;
+  };
+
+  s.listAllPayoutRequests = async function () {
+    const { data, error } = await client()
+      .from("payout_requests")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (error) throw error;
+    return data || [];
+  };
+
+  s.processPayoutRequest = async function (reqId, status, adminNote = "") {
+    const sb = client();
+    const { data, error } = await sb
+      .from("payout_requests")
+      .update({ status, admin_note: adminNote, processed_at: new Date().toISOString() })
+      .eq("id", reqId)
+      .select("*")
+      .single();
+    if (error) throw error;
+    if (status === "paid" && data?.user_id) {
+      const w = await s.getMyWallet(data.user_id);
+      await sb.from("wallets").update({
+        total_withdrawn_fcfa: (Number(w.total_withdrawn_fcfa) || 0) + (Number(data.amount_fcfa) || 0),
+        updated_at: new Date().toISOString()
+      }).eq("user_id", data.user_id);
+    } else if (status === "rejected" && data?.user_id) {
+      const w = await s.getMyWallet(data.user_id);
+      await sb.from("wallets").update({
+        earnings_fcfa: (Number(w.earnings_fcfa) || 0) + (Number(data.amount_fcfa) || 0),
+        updated_at: new Date().toISOString()
+      }).eq("user_id", data.user_id);
+    }
+    return data;
+  };
+
+  s.listAllWalletTransactions = async function (limit = 100) {
+    const { data, error } = await client()
+      .from("wallet_transactions")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return data || [];
   };
 
   s.trackAdView = async function (adId) {

@@ -30,6 +30,11 @@ var canalLiveRoom = null;
 var canalLiveStream = null;
 var canalLivePeers = {};
 var canalAdViewsTracked = new Set();
+var monPortefeuilleCache = { coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, total_withdrawn_fcfa: 0 };
+var packPiecesSelectionne = 500;
+var palierCadeauActif = 100;
+var canalOngletVipActif = 'feed';
+var storiesAdsCache = [];
 let mesGroupes = [];
 let monStatut = localStorage.getItem('ivoirechat-statut') || 'enligne';
 let monNom = localStorage.getItem('ivoirechat-nom') || '';
@@ -1376,14 +1381,44 @@ async function afficherStories(){
   }
 }
 
-function voirStory(id,auteurUid){
+async function chargerPubsStoriesActives(){
+  if(!window.ivoireDataSync?.listSponsoredAds)return [];
+  try{
+    const ads=await window.ivoireDataSync.listSponsoredAds('stories');
+    storiesAdsCache=Array.isArray(ads)?ads:[];
+    return storiesAdsCache;
+  }catch(_){return storiesAdsCache||[];}
+}
+async function voirStory(id,auteurUid){
   nettoyerStories();
   const monUid=uidCompteActif();
   const cibleUid=auteurUid||monUid;
-  const liste=lireStoriesPourUid(cibleUid).filter(s=>Number(s.expireAt)>Date.now()&&peutVoirStory(s,monUid)).sort((a,b)=>a.createdAt-b.createdAt);
-  if(!liste.length)return;
-  const idx=liste.findIndex(s=>s.id===id);
-  storyActiveIndex=idx>=0?idx:0;
+  const baseListe=lireStoriesPourUid(cibleUid).filter(s=>Number(s.expireAt)>Date.now()&&peutVoirStory(s,monUid)).sort((a,b)=>a.createdAt-b.createdAt);
+  if(!baseListe.length)return;
+  const idx=baseListe.findIndex(s=>s.id===id);
+  const ads=await chargerPubsStoriesActives();
+  const liste=[];
+  baseListe.forEach((st,i)=>{
+    liste.push(st);
+    if(ads.length && ((i+1)%3===0 || (baseListe.length<3 && i===baseListe.length-1))){
+      const ad=ads[Math.floor(i/3)%ads.length];
+      if(ad) liste.push({
+        id:'ad-story-'+ad.id+'-'+i,
+        adId:ad.id,
+        isSponsoredAd:true,
+        auteur:ad.title||'Sponsorisé',
+        subtitle:ad.subtitle||'',
+        ctaLabel:ad.ctaLabel||'Découvrir',
+        targetUrl:ad.targetUrl||'',
+        shopOwnerId:ad.shopOwnerId||'',
+        imageUrl:ad.imageUrl||'',
+        type:'ad',
+        expireAt:Date.now()+86400000
+      });
+    }
+  });
+  storyActiveIndex=idx>=0?liste.findIndex(s=>s.id===baseListe[idx].id):0;
+  if(storyActiveIndex<0)storyActiveIndex=0;
   window._ivoireStoriesActives=liste;
   creerConteneurStory();
   afficherStoryActive();
@@ -1396,6 +1431,27 @@ async function afficherStoryActive(){
   const viewer=document.getElementById('storyViewer'),contenu=document.getElementById('storyContenu'),auteur=document.getElementById('storyAuteur'),temps=document.getElementById('storyTemps'),progress=document.getElementById('storyProgress'),del=document.getElementById('storySupprimer'),avAuteur=document.getElementById('storyAvatarAuteur'),capEl=document.getElementById('storyCaptionAffiche');
   if(!viewer||!contenu)return;
   viewer.classList.remove('cache');
+  if(x.isSponsoredAd){
+    auteur.textContent=x.auteur||'Sponsorisé';
+    if(avAuteur) appliquerAvatar(avAuteur,x.imageUrl||'','S','#FF7A00');
+    if(capEl){capEl.textContent='';capEl.classList.add('cache');}
+    temps.textContent='Sponsorisé';
+    if(del)del.style.display='none';
+    const vb=document.getElementById('storyVoirVues');if(vb)vb.style.display='none';
+    const rb=document.getElementById('storyBtnRepondrePrive');if(rb)rb.style.display='none';
+    contenu.replaceChildren();
+    contenu.classList.remove('story-contenu-media');
+    const card=document.createElement('div');
+    card.className='story-ad-fullscreen';
+    card.innerHTML=`<span class="story-ad-badge">Sponsorisé</span>${x.imageUrl?`<img class="story-ad-img" src="${echapperHTML(x.imageUrl)}" alt="Annonce"/>`:`<div class="story-ad-ico"><span class="material-icons">campaign</span></div>`}<h3>${echapperHTML(x.auteur||'Offre partenaire')}</h3>${x.subtitle?`<p>${echapperHTML(x.subtitle)}</p>`:''}<button type="button" class="btn-gradient story-ad-cta" onclick="event.stopPropagation();ouvrirPubDepuisStory('${echapperHTML(x.adId)}')">${echapperHTML(x.ctaLabel||'Découvrir')}</button>`;
+    contenu.appendChild(card);
+    if(window.ivoireDataSync?.trackAdView && x.adId) window.ivoireDataSync.trackAdView(x.adId);
+    storyDuree=7000;storyElapsed=0;storyDebut=Date.now();storyPause=false;storyPointer=null;
+    progress.innerHTML=liste.map(()=>'<span class="story-progress-segment"><i></i></span>').join('');
+    progress.style.display='flex';progress.style.gap='4px';
+    mettreAJourBarresStories();demarrerProgressStory();
+    return;
+  }
   const nomAuteur=x.auteur||'Utilisateur';
   auteur.textContent=nomAuteur;
   if(avAuteur){
@@ -2012,7 +2068,7 @@ function ouvrirRubriqueProfil(nom){
  if(nom==='bloques')afficherComptesBloques();
  if(nom==='boutique'&&typeof chargerRubriqueBoutiquePro==='function')chargerRubriqueBoutiquePro();
   if(nom==='canaux'&&typeof chargerMesCanauxProfil==='function')chargerMesCanauxProfil();
-  if(nom==='pubs'&&typeof chargerMesPubsProfil==='function')chargerMesPubsProfil();
+  if(nom==='wallet'&&typeof chargerPortefeuilleProfil==='function')chargerPortefeuilleProfil();
 }
 function lireCacheTaillesMedias(){try{return JSON.parse(localStorage.getItem('ivoirechat-media-sizes')||'{}')||{};}catch(_){return {};}}
 function sauverTailleMediaCache(url,taille){if(!url||!(Number(taille)>0))return;try{const c=lireCacheTaillesMedias();c[url]=Number(taille);localStorage.setItem('ivoirechat-media-sizes',JSON.stringify(c));}catch(_){}}
@@ -5975,6 +6031,9 @@ function ouvrirCreationCanal(canal = null) {
   document.getElementById('canalDescInput').value = canal?.description || '';
   document.getElementById('canalPinnedInput').value = canal?.pinnedMessage || '';
   document.getElementById('canalAllowCommentsInput').checked = !!canal?.allowComments;
+  const vp = document.getElementById('canalVipPriceInput'); if (vp) vp.value = canal?.vipPriceFcfa || 0;
+  const vd = document.getElementById('canalVipDurationInput'); if (vd) vd.value = String(canal?.vipDurationDays || 30);
+  const ac = document.getElementById('canalAntiCopyInput'); if (ac) ac.checked = canal ? canal.antiCopy !== false : true;
   document.getElementById('titreModalCreationCanal').textContent = canal ? 'Modifier le canal' : 'Créer un canal';
   document.getElementById('lblBtnSauverCanal').textContent = canal ? 'Enregistrer' : 'Publier le canal';
   document.getElementById('etatCreationCanal').textContent = '';
@@ -5996,6 +6055,9 @@ async function enregistrerCanal() {
   const description = String(document.getElementById('canalDescInput')?.value || '').trim();
   const pinnedMessage = String(document.getElementById('canalPinnedInput')?.value || '').trim();
   const allowComments = !!document.getElementById('canalAllowCommentsInput')?.checked;
+  const vipPriceFcfa = Math.max(0, Number(document.getElementById('canalVipPriceInput')?.value || 0));
+  const vipDurationDays = Math.max(1, Number(document.getElementById('canalVipDurationInput')?.value || 30));
+  const antiCopy = !!document.getElementById('canalAntiCopyInput')?.checked;
   const etat = document.getElementById('etatCreationCanal');
   const btn = document.getElementById('btnSauverCanal');
 
@@ -6011,12 +6073,12 @@ async function enregistrerCanal() {
     }
     if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createChannel === 'function') {
       if (editId) {
-        const patch = { title, accessType, category, description, pinnedMessage, allowComments };
+        const patch = { title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipDurationDays, antiCopy };
         if (avatarUrl !== undefined) patch.avatarUrl = avatarUrl;
         await window.ivoireDataSync.updateChannel(editId, uid, patch);
       } else {
         await window.ivoireDataSync.createChannel(uid, {
-          title, accessType, category, description, pinnedMessage, allowComments,
+          title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipDurationDays, antiCopy,
           avatarUrl: avatarUrl || '', ownerName: monNom || 'Admin'
         });
       }
@@ -6090,6 +6152,25 @@ async function ouvrirDetailCanal(channelId) {
   const footerSub = document.getElementById('canalFooterAbonne');
   const giftInComp = document.getElementById('btnCanalGiftInComposer');
 
+  canalOngletVipActif = 'feed';
+  const vipTabsBar = document.getElementById('canalVipOngletsBar');
+  const expBadge = document.getElementById('canalVipExpirationBadge');
+  if (vipTabsBar) {
+    vipTabsBar.classList.toggle('cache', !(aAcces && ch.accessType === 'vip'));
+    vipTabsBar.querySelectorAll('.canal-vip-tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === 'feed'));
+  }
+  if (expBadge) {
+    if (ch.accessType === 'vip' && mem?.expires_at && !estProprio) {
+      const daysLeft = Math.max(0, Math.ceil((new Date(mem.expires_at).getTime() - Date.now()) / 86400000));
+      expBadge.textContent = daysLeft > 0 ? `VIP : ${daysLeft} j` : 'VIP expiré';
+      expBadge.classList.remove('cache');
+    } else {
+      expBadge.classList.add('cache');
+    }
+  }
+  feed?.classList.toggle('canal-vip-protege', ch.accessType === 'vip' && ch.antiCopy !== false && !estProprio);
+  document.getElementById('btnCanalAjoutRessource')?.classList.toggle('cache', !(estProprio && ch.accessType === 'vip'));
+
   if (!aAcces) {
     paywall?.classList.remove('cache');
     feed?.classList.add('cache');
@@ -6098,6 +6179,18 @@ async function ouvrirDetailCanal(channelId) {
     document.getElementById('canalPaywallDesc').textContent = ch.description || 'Ce canal VIP est privé. Contacte l’administrateur pour connaître ses conditions et obtenir ton accès.';
     const stBox = document.getElementById('canalPaywallStatut');
     const btnReq = document.getElementById('btnDemanderAccesVip');
+    const btnPay = document.getElementById('btnPayerAccesVip');
+    const notePay = document.getElementById('canalPaywallModeNote');
+    if (btnPay) {
+      if (Number(ch.vipPriceFcfa) > 0) {
+        btnPay.textContent = `Payer l’accès VIP (${Number(ch.vipPriceFcfa).toLocaleString('fr-FR')} FCFA)`;
+        btnPay.classList.remove('cache');
+        notePay?.classList.remove('cache');
+      } else {
+        btnPay.classList.add('cache');
+        notePay?.classList.add('cache');
+      }
+    }
     if (mem?.status === 'pending') {
       if (stBox) { stBox.textContent = 'Demande envoyée — en attente de validation par l’admin.'; stBox.classList.remove('cache'); }
       if (btnReq) { btnReq.disabled = true; btnReq.textContent = 'Demande envoyée'; }
@@ -6162,12 +6255,19 @@ function renderPostsCanal(filtre = '') {
   if (!feed || !ch) return;
   const q = String(filtre || '').trim().toLowerCase();
   const uid = uidCompteActif();
-  const posts = (canalPostsCache || []).filter(p => !q || String(p.text || '').toLowerCase().includes(q) || String(p.authorName || '').toLowerCase().includes(q));
-  const adsFeed = (pubsSponsoriseesCache || []).filter(a => a.active && (a.placement === 'channel_feed' || a.placement === 'both'));
+  const isVipResTab = ch.accessType === 'vip' && canalOngletVipActif === 'resources';
+  const posts = (canalPostsCache || []).filter(p => {
+    if (isVipResTab && p.postType !== 'resource') return false;
+    if (!isVipResTab && p.postType === 'resource' && ch.accessType === 'vip') return false;
+    return !q || String(p.text || '').toLowerCase().includes(q) || String(p.authorName || '').toLowerCase().includes(q);
+  });
+  const adsFeed = ch.accessType === 'vip'
+    ? []
+    : (pubsSponsoriseesCache || []).filter(a => a.active && (a.placement === 'channel_feed' || a.placement === 'both' || a.placement === 'all_placements'));
 
   if (!posts.length) {
     const adHtml = adsFeed[0] ? cartePubSponsoriseeHTML(adsFeed[0], 'feed') : '';
-    feed.innerHTML = `<div class="boutiques-vide"><span class="material-icons">campaign</span><b>Aucune publication</b><small>${ch.ownerId === uid ? 'Publie ton premier message ci-dessous.' : 'Les publications de ce canal apparaîtront ici.'}</small></div>${adHtml}`;
+    feed.innerHTML = `<div class="boutiques-vide"><span class="material-icons">${isVipResTab ? 'library_books' : 'campaign'}</span><b>${isVipResTab ? 'Aucune ressource VIP' : 'Aucune publication'}</b><small>${ch.ownerId === uid ? (isVipResTab ? 'Clique sur l’icône bibliothèque en bas pour ajouter un PDF, cours ou lien VIP.' : 'Publie ton premier message ci-dessous.') : 'Les contenus apparaîtront ici.'}</small></div>${adHtml}`;
     return;
   }
 
@@ -6176,7 +6276,10 @@ function renderPostsCanal(filtre = '') {
   posts.forEach((p, idx) => {
     const heure = p.createdAt ? new Date(p.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
     if (p.postType === 'gift') {
-      itemsHtml.push(`<div class="canal-post-gift"><span>🎁 <b>${echapperHTML(p.authorName || 'Un abonné')}</b> a envoyé <b>${echapperHTML(p.giftType || 'un cadeau')}</b></span><small>${echapperHTML(heure)}</small></div>`);
+      const gMeta = trouverCadeauCatalogue(p.giftType);
+      const icoHtml = gMeta ? `<span class="gift-inline-svg">${cadeauSvgMarkup(gMeta)}</span>` : '🎁';
+      const vipBadge = ch.accessType === 'vip' ? '<span class="canal-vip-mini-badge">VIP</span>' : '';
+      itemsHtml.push(`<div class="canal-post-gift">${icoHtml}<span><b>${echapperHTML(p.authorName || 'Un abonné')}</b>${vipBadge} a envoyé <b>${echapperHTML(p.giftType || 'un cadeau')}</b></span><small>${echapperHTML(heure)}</small></div>`);
     } else {
       const rx = p.reactions || {};
       const rxButtons = emojisBase.map(em => {
@@ -6190,8 +6293,10 @@ function renderPostsCanal(filtre = '') {
           : `<img class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" alt="Média canal" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.mediaUrl)}','${echapperHTML(ch.title)}')"/>`)
         : '';
       const estCom = p.postType === 'comment';
-      itemsHtml.push(`<article class="canal-post-card ${estCom ? 'is-comment' : ''}">
-        <div class="canal-post-head"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}</b><small>${estCom ? 'Commentaire • ' : ''}${echapperHTML(heure)}</small></div>
+      const estRes = p.postType === 'resource';
+      const vipTag = (ch.accessType === 'vip' && estCom) ? ' <span class="canal-vip-mini-badge">VIP</span>' : (estRes ? ' <span class="canal-vip-mini-badge">Ressource VIP</span>' : '');
+      itemsHtml.push(`<article class="canal-post-card ${estCom ? 'is-comment' : ''} ${estRes ? 'is-resource' : ''}">
+        <div class="canal-post-head"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}${vipTag}</b><small>${estCom ? 'Commentaire • ' : estRes ? 'Ressource • ' : ''}${echapperHTML(heure)}</small></div>
         ${mediaHtml}
         ${p.text ? `<p class="canal-post-texte">${echapperHTML(p.text)}</p>` : ''}
         <div class="canal-post-foot">
@@ -6277,29 +6382,228 @@ async function reagirPostCanal(postId, emoji) {
 }
 window.reagirPostCanal = reagirPostCanal;
 
-function ouvrirMenuCadeauCanal() {
-  document.getElementById('canalCadeauxPicker')?.classList.toggle('cache');
+var CATALOGUE_CADEAUX_IVOIRECHAT = [
+  // 100 FCFA
+  { id: 'rose', label: 'Rose', price: 100, c1: '#FF4D6D', c2: '#C9184A', shape: 'heart' },
+  { id: 'coeur', label: 'Cœur', price: 100, c1: '#FF758F', c2: '#E63946', shape: 'heart' },
+  { id: 'bravo', label: 'Bravo', price: 100, c1: '#FFB703', c2: '#FB8500', shape: 'star' },
+  { id: 'cafe', label: 'Café', price: 100, c1: '#B08968', c2: '#7F5539', shape: 'cup' },
+  { id: 'pouce', label: 'Pouce Or', price: 100, c1: '#F59E0B', c2: '#D97706', shape: 'badge' },
+  { id: 'bonbon', label: 'Bonbon', price: 100, c1: '#EC4899', c2: '#DB2777', shape: 'gem' },
+  { id: 'etincelle', label: 'Étincelle', price: 100, c1: '#FBBF24', c2: '#F59E0B', shape: 'spark' },
+  // 200 FCFA
+  { id: 'flamme', label: 'Flamme', price: 200, c1: '#FF7A00', c2: '#EA580C', shape: 'flame' },
+  { id: 'etoile', label: 'Étoile', price: 200, c1: '#FACC15', c2: '#EAB308', shape: 'star' },
+  { id: 'confettis', label: 'Confettis', price: 200, c1: '#8B5CF6', c2: '#EC4899', shape: 'spark' },
+  { id: 'eclair', label: 'Éclair', price: 200, c1: '#38BDF8', c2: '#0284C7', shape: 'bolt' },
+  { id: 'cible', label: 'Cible', price: 200, c1: '#EF4444', c2: '#B91C1C', shape: 'target' },
+  { id: 'trefle', label: 'Trèfle', price: 200, c1: '#22C55E', c2: '#15803D', shape: 'badge' },
+  { id: 'jus', label: 'Jus Frais', price: 200, c1: '#FB923C', c2: '#EA580C', shape: 'cup' },
+  // 300 FCFA
+  { id: 'cadeau', label: 'Cadeau', price: 300, c1: '#F43F5E', c2: '#BE123C', shape: 'gift' },
+  { id: 'medaille', label: 'Médaille', price: 300, c1: '#FBBF24', c2: '#B45309', shape: 'trophy' },
+  { id: 'vibe', label: 'Vibe', price: 300, c1: '#A855F7', c2: '#7E22CE', shape: 'music' },
+  { id: 'ballon', label: 'Ballon', price: 300, c1: '#3B82F6', c2: '#1D4ED8', shape: 'badge' },
+  { id: 'partvip', label: 'Part VIP', price: 300, c1: '#F97316', c2: '#C2410C', shape: 'gift' },
+  { id: 'casque', label: 'Casque', price: 300, c1: '#06B6D4', c2: '#0E7490', shape: 'music' },
+  { id: 'fleur', label: 'Fleur', price: 300, c1: '#F472B6', c2: '#DB2777', shape: 'spark' },
+  // 500 FCFA
+  { id: 'bouquet', label: 'Bouquet', price: 500, c1: '#FB7185', c2: '#E11D48', shape: 'heart' },
+  { id: 'tchin', label: 'Tchin', price: 500, c1: '#FBBF24', c2: '#D97706', shape: 'cup' },
+  { id: 'bourse', label: 'Bourse', price: 500, c1: '#10B981', c2: '#047857', shape: 'gift' },
+  { id: 'gateau', label: 'Gâteau', price: 500, c1: '#F472B6', c2: '#BE185D', shape: 'gift' },
+  { id: 'lunettes', label: 'Star', price: 500, c1: '#6366F1', c2: '#4338CA', shape: 'star' },
+  { id: 'guitare', label: 'Guitare', price: 500, c1: '#FF7A00', c2: '#C2410C', shape: 'music' },
+  { id: 'trophee', label: 'Trophée', price: 500, c1: '#F59E0B', c2: '#B45309', shape: 'trophy' },
+  // 1000 FCFA
+  { id: 'diamant', label: 'Diamant', price: 1000, c1: '#38BDF8', c2: '#2563EB', shape: 'gem' },
+  { id: 'fusee', label: 'Fusée', price: 1000, c1: '#FF7A00', c2: '#7B2FF7', shape: 'rocket' },
+  { id: 'lion', label: 'Lion Or', price: 1000, c1: '#FBBF24', c2: '#B45309', shape: 'crown' },
+  { id: 'bague', label: 'Bague', price: 1000, c1: '#A78BFA', c2: '#6D28D9', shape: 'gem' },
+  { id: 'aigle', label: 'Aigle', price: 1000, c1: '#F59E0B', c2: '#7C2D12', shape: 'bolt' },
+  { id: 'feu_artifice', label: 'Feu d’artifice', price: 1000, c1: '#EC4899', c2: '#7B2FF7', shape: 'spark' },
+  // 2000 FCFA
+  { id: 'couronne', label: 'Couronne', price: 2000, c1: '#FACC15', c2: '#CA8A04', shape: 'crown' },
+  { id: 'bolide', label: 'Bolide VIP', price: 2000, c1: '#EF4444', c2: '#7B2FF7', shape: 'rocket' },
+  { id: 'chateau', label: 'Château', price: 2000, c1: '#8B5CF6', c2: '#4C1D95', shape: 'crown' },
+  { id: 'yacht', label: 'Yacht', price: 2000, c1: '#0EA5E9', c2: '#0369A1', shape: 'gem' },
+  { id: 'dragon', label: 'Dragon Or', price: 2000, c1: '#F97316', c2: '#B91C1C', shape: 'flame' },
+  { id: 'statuette', label: 'Statuette Or', price: 2000, c1: '#FBBF24', c2: '#92400E', shape: 'trophy' }
+];
+
+function cadeauSvgMarkup(g) {
+  const c1 = g?.c1 || '#FF7A00', c2 = g?.c2 || '#7B2FF7';
+  const shapes = {
+    heart: `<path d="M16 27s-9.5-5.8-11.5-11.4C3 11.4 5.5 7 9.8 7c2.4 0 4.5 1.3 6.2 3.3C17.7 8.3 19.8 7 22.2 7 26.5 7 29 11.4 27.5 15.6 25.5 21.2 16 27 16 27z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/>`,
+    star: `<path d="M16 4l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L16 22.6 8.8 26.4l1.4-8.1-5.9-5.7 8.1-1.2z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/>`,
+    gem: `<path d="M9 6h14l5 7-12 14L4 13z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 13h24M16 27l-4-14 4-7 4 7z" fill="rgba(255,255,255,.32)"/>`,
+    crown: `<path d="M4 23l2-12 6 5 4-8 4 8 6-5 2 12z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/><rect x="5" y="24" width="22" height="3.2" rx="1.5" fill="${c2}"/>`,
+    gift: `<rect x="5" y="13" width="22" height="14" rx="3" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><rect x="4" y="9" width="24" height="5" rx="2" fill="${c2}"/><rect x="14" y="9" width="4" height="18" fill="rgba(255,255,255,.55)"/>`,
+    flame: `<path d="M17 4c2 4.5 7 7.5 7 13.5A8 8 0 1 1 8 17.5c0-3.3 1.7-6.2 4-8.5.5 2.5 2 3.8 3.2 4.2C14.5 9.8 15.5 6.8 17 4z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/>`,
+    trophy: `<path d="M9 6h14v7a7 7 0 0 1-14 0z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M9 8H5.5a2.5 2.5 0 0 0 0 5H9M23 8h3.5a2.5 2.5 0 0 1 0 5H23M16 20v5M11 26h10" stroke="${c2}" stroke-width="2" stroke-linecap="round" fill="none"/>`,
+    rocket: `<path d="M16 4c5 3.5 7 9.5 6 16l-6 4-6-4c-1-6.5 1-12.5 6-16z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><circle cx="16" cy="13" r="3" fill="#fff"/><path d="M10 18l-4 3 4 2M22 18l4 3-4 2" fill="${c2}"/>`,
+    bolt: `<path d="M18 4L7 18h8l-2 10 12-14h-8z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/>`,
+    cup: `<path d="M7 11h15v8a7 7 0 0 1-14 0z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M22 13h2.5a2.5 2.5 0 0 1 0 5H22" stroke="${c2}" stroke-width="2" fill="none"/><rect x="8" y="25" width="13" height="2.5" rx="1.2" fill="${c2}"/>`,
+    music: `<path d="M12 22V8l13-3v14" stroke="${c2}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="9.5" cy="22.5" r="3.5" fill="${c1}"/><circle cx="22.5" cy="19.5" r="3.5" fill="${c1}"/>`,
+    target: `<circle cx="16" cy="16" r="11" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><circle cx="16" cy="16" r="6.5" fill="#fff"/><circle cx="16" cy="16" r="3" fill="${c2}"/>`,
+    spark: `<path d="M16 3l2.6 8.4L27 14l-8.4 2.6L16 25l-2.6-8.4L5 14l8.4-2.6z" fill="${c1}" stroke="${c2}" stroke-width="1.4" stroke-linejoin="round"/>`,
+    badge: `<circle cx="16" cy="16" r="11" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M11.5 16.5l3 3 6-6.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+  };
+  return `<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">${shapes[g?.shape] || shapes.gift}<circle cx="11" cy="9" r="1.4" fill="rgba(255,255,255,.65)"/></svg>`;
+}
+
+function trouverCadeauCatalogue(labelOrId) {
+  const v = String(labelOrId || '').toLowerCase();
+  return CATALOGUE_CADEAUX_IVOIRECHAT.find(g => g.id === v || v.includes(g.label.toLowerCase()));
+}
+
+function renderGrilleCadeaux() {
+  const grid = document.getElementById('canalCadeauxGrid');
+  if (!grid) return;
+  const soldeEl = document.getElementById('cadeauxSoldePieces');
+  if (soldeEl) soldeEl.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR');
+  document.querySelectorAll('#cadeauxPaliersTabs .palier-tab').forEach(b => {
+    b.classList.toggle('actif', Number(b.dataset.palier) === Number(palierCadeauActif));
+  });
+  const items = CATALOGUE_CADEAUX_IVOIRECHAT.filter(g => g.price === Number(palierCadeauActif));
+  const tierClass = palierCadeauActif >= 1000 ? 'tier-prestige' : (palierCadeauActif >= 500 ? 'tier-or' : 'tier-base');
+  grid.innerHTML = items.map(g => `<button type="button" class="cadeau-svg-card ${tierClass}" onclick="envoyerCadeauCanal('${g.id}')">
+    <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
+    <b>${echapperHTML(g.label)}</b>
+    <small>${g.price.toLocaleString('fr-FR')} F</small>
+  </button>`).join('');
+}
+
+function filtrerCadeauxParPalier(palier) {
+  palierCadeauActif = Number(palier) || 100;
+  renderGrilleCadeaux();
+}
+window.filtrerCadeauxParPalier = filtrerCadeauxParPalier;
+
+async function ouvrirMenuCadeauCanal() {
+  const picker = document.getElementById('canalCadeauxPicker');
+  if (!picker) return;
+  const willOpen = picker.classList.contains('cache');
+  picker.classList.toggle('cache');
+  if (willOpen) {
+    const uid = uidCompteActif();
+    if (uid && window.ivoireDataSync?.getMyWallet) {
+      try { monPortefeuilleCache = await window.ivoireDataSync.getMyWallet(uid); } catch (_) {}
+    }
+    renderGrilleCadeaux();
+  }
 }
 window.ouvrirMenuCadeauCanal = ouvrirMenuCadeauCanal;
 
-async function envoyerCadeauCanal(giftType) {
+function ouvrirRechargeDepuisCadeau() {
+  document.getElementById('canalCadeauxPicker')?.classList.add('cache');
+  fermerDetailCanal();
+  aller('profil');
+  ouvrirRubriqueProfil('wallet');
+}
+window.ouvrirRechargeDepuisCadeau = ouvrirRechargeDepuisCadeau;
+
+function animerCadeauRecu(g) {
+  const host = document.getElementById('popupCanalDetail') || document.body;
+  const fx = document.createElement('div');
+  fx.className = 'cadeau-envoi-anim';
+  fx.innerHTML = `<div class="cadeau-envoi-bulle">${cadeauSvgMarkup(g)}<b>${echapperHTML(g.label)}</b><span>${g.price.toLocaleString('fr-FR')} FCFA</span></div>`;
+  host.appendChild(fx);
+  setTimeout(() => fx.remove(), 1900);
+}
+
+async function envoyerCadeauCanal(giftIdOrLabel) {
   const ch = canalActifData;
   const uid = uidCompteActif();
+  const g = trouverCadeauCatalogue(giftIdOrLabel) || CATALOGUE_CADEAUX_IVOIRECHAT[0];
   document.getElementById('canalCadeauxPicker')?.classList.add('cache');
   if (!ch || !uid || !window.ivoireDataSync?.createChannelPost) return;
   try {
+    if (window.ivoireDataSync.spendCoinsAndCreditCreator) {
+      try {
+        const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, g.price, 'gift_received', g.label);
+        monPortefeuilleCache.coins_balance = res.coins_balance;
+        actualiserBadgeWalletProfil();
+      } catch (e) {
+        if (e?.code === 'SOLDE_INSUFFISANT') {
+          if (confirm(`Solde insuffisant (${monPortefeuilleCache.coins_balance || 0} F). Veux-tu recharger tes Pièces IvoireChat pour envoyer "${g.label}" (${g.price} F) ?`)) {
+            ouvrirRechargeDepuisCadeau();
+          }
+          return;
+        }
+      }
+    }
     await window.ivoireDataSync.createChannelPost(ch.id, uid, {
       authorName: monNom || 'Abonné',
       postType: 'gift',
-      giftType,
-      text: giftType
+      giftType: `${g.label} (${g.price} F)`,
+      text: `${g.label} (${g.price} F)`
     });
-    afficherFlottantLive(giftType);
+    animerCadeauRecu(g);
+    afficherFlottantLive(`🎁 ${g.label}`);
     canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
     renderPostsCanal();
   } catch (_) {}
 }
 window.envoyerCadeauCanal = envoyerCadeauCanal;
+
+function basculerOngletCanalVip(tab) {
+  canalOngletVipActif = tab === 'resources' ? 'resources' : 'feed';
+  document.querySelectorAll('#canalVipOngletsBar .canal-vip-tab').forEach(b => {
+    b.classList.toggle('actif', b.dataset.tab === canalOngletVipActif);
+  });
+  renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+}
+window.basculerOngletCanalVip = basculerOngletCanalVip;
+
+async function publierRessourceVipPrompt() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  if (!ch || !uid || ch.ownerId !== uid) return;
+  const titre = prompt('Titre ou contenu de la ressource VIP (cours, signal, lien, PDF) :');
+  if (!titre || !titre.trim()) return;
+  try {
+    await window.ivoireDataSync.createChannelPost(ch.id, uid, {
+      authorName: monNom || 'Admin',
+      postType: 'resource',
+      text: titre.trim()
+    });
+    canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+    basculerOngletCanalVip('resources');
+  } catch (e) {
+    alert('Erreur : ' + (e?.message || 'impossible d’ajouter la ressource'));
+  }
+}
+window.publierRessourceVipPrompt = publierRessourceVipPrompt;
+
+async function payerAccesCanalVip() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  const prix = Number(ch?.vipPriceFcfa || 0);
+  if (!ch || !uid || prix <= 0) return;
+  if (!confirm(`Activer l’accès VIP à "${ch.title}" pour ${prix.toLocaleString('fr-FR')} FCFA (${ch.vipDurationDays || 30} jours) ?
+(Mode pré-branchement : utilise ton solde de Pièces IvoireChat)`)) return;
+  try {
+    const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, prix, 'vip_earning', ch.title);
+    monPortefeuilleCache.coins_balance = res.coins_balance;
+    actualiserBadgeWalletProfil();
+    const m = await window.ivoireDataSync.joinOrRequestChannel(ch.id, uid, monNom || 'Membre VIP', 'public');
+    if (window.ivoireDataSync.updateChannelMemberStatus) {
+      await window.ivoireDataSync.updateChannelMemberStatus(ch.id, uid, 'active');
+    }
+    mesAdhesionsCanauxMap[ch.id] = { ...(m || {}), status: 'active', expires_at: new Date(Date.now() + (ch.vipDurationDays || 30) * 86400000).toISOString() };
+    await ouvrirDetailCanal(ch.id);
+  } catch (e) {
+    if (e?.code === 'SOLDE_INSUFFISANT') {
+      if (confirm(`Solde insuffisant (${monPortefeuilleCache.coins_balance || 0} F). Veux-tu recharger tes Pièces pour débloquer ce canal VIP ?`)) {
+        ouvrirRechargeDepuisCadeau();
+      }
+      return;
+    }
+    alert('Erreur : ' + (e?.message || 'paiement impossible'));
+  }
+}
+window.payerAccesCanalVip = payerAccesCanalVip;
 
 async function demanderAccesCanalVip() {
   const ch = canalActifData;
@@ -6579,82 +6883,101 @@ async function chargerMesCanauxProfil() {
 }
 window.chargerMesCanauxProfil = chargerMesCanauxProfil;
 
-function previsualiserImagePub(e) {
-  const file = e?.target?.files?.[0];
-  const box = document.getElementById('pubImageApercu');
-  pubImageFile = file || null;
-  if (!box) return;
-  if (!file) { box.classList.add('cache'); box.innerHTML = ''; return; }
-  const url = URL.createObjectURL(file);
-  box.innerHTML = `<img src="${url}" alt="Aperçu pub"/><span>${echapperHTML(file.name)}</span>`;
-  box.classList.remove('cache');
+function actualiserBadgeWalletProfil() {
+  const b = document.getElementById('badgeProfilWalletCoins');
+  if (b) b.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR') + ' F';
 }
-window.previsualiserImagePub = previsualiserImagePub;
 
-async function creerPubliciteSponsorisee() {
+function selectionnerPackPieces(amount) {
+  packPiecesSelectionne = Number(amount) || 500;
+  document.querySelectorAll('#walletPacksRow .wallet-pack-btn').forEach(btn => {
+    btn.classList.toggle('actif', Number(btn.dataset.amount) === packPiecesSelectionne);
+  });
+  const btn = document.getElementById('btnRechargerWallet');
+  if (btn) btn.textContent = `Recharger ${packPiecesSelectionne.toLocaleString('fr-FR')} FCFA`;
+}
+window.selectionnerPackPieces = selectionnerPackPieces;
+
+async function chargerPortefeuilleProfil() {
   const uid = uidCompteActif();
-  const title = String(document.getElementById('pubTitreInput')?.value || '').trim();
-  const subtitle = String(document.getElementById('pubTexteInput')?.value || '').trim();
-  const placement = document.getElementById('pubPlacementInput')?.value || 'both';
-  const ctaLabel = String(document.getElementById('pubCtaInput')?.value || 'Découvrir').trim() || 'Découvrir';
-  let targetUrl = String(document.getElementById('pubUrlInput')?.value || '').trim();
-  const etat = document.getElementById('etatPubSponsorisee');
-  const btn = document.getElementById('btnPublierPub');
-
-  if (!title) { if (etat) etat.textContent = 'Entre un titre pour l’annonce.'; return; }
-  if (targetUrl && !/^https?:\/\//i.test(targetUrl)) targetUrl = 'https://' + targetUrl;
-  if (btn) btn.disabled = true;
-  if (etat) etat.textContent = 'Publication en cours…';
+  if (!uid || !window.ivoireDataSync?.getMyWallet) return;
   try {
-    let imageUrl = '';
-    if (pubImageFile && window.ivoireDataSync?.uploadMedia) {
-      const up = await window.ivoireDataSync.uploadMedia(uid, pubImageFile, 'ads');
-      imageUrl = up?.url || '';
+    monPortefeuilleCache = await window.ivoireDataSync.getMyWallet(uid);
+    const cd = document.getElementById('walletCoinsDisplay');
+    const ed = document.getElementById('walletEarningsDisplay');
+    if (cd) cd.textContent = Number(monPortefeuilleCache.coins_balance || 0).toLocaleString('fr-FR') + ' F';
+    if (ed) ed.textContent = Number(monPortefeuilleCache.earnings_fcfa || 0).toLocaleString('fr-FR') + ' F';
+    actualiserBadgeWalletProfil();
+    const box = document.getElementById('listeWalletTransactions');
+    if (box && window.ivoireDataSync.listMyWalletTransactions) {
+      const txs = await window.ivoireDataSync.listMyWalletTransactions(uid, 25);
+      if (!txs.length) {
+        box.innerHTML = '<p class="reglage-sous-texte">Aucune transaction pour le moment.</p>';
+      } else {
+        const labels = { recharge: 'Recharge Pièces', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (85 %)', ad_payment: 'Publicité', payout: 'Retrait' };
+        box.innerHTML = txs.map(t => `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small></div><span class="cmd-badge st-confirmed">${Number(t.net_fcfa || t.amount_fcfa || 0).toLocaleString('fr-FR')} F</span></div></article>`).join('');
+      }
     }
-    await window.ivoireDataSync.createSponsoredAd(uid, { title, subtitle, placement, ctaLabel, targetUrl, imageUrl });
-    ['pubTitreInput', 'pubTexteInput', 'pubUrlInput', 'pubImageInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    pubImageFile = null;
-    document.getElementById('pubImageApercu')?.classList.add('cache');
-    if (etat) etat.textContent = 'Annonce sponsorisée publiée !';
-    await chargerMesPubsProfil();
+  } catch (_) {}
+}
+window.chargerPortefeuilleProfil = chargerPortefeuilleProfil;
+
+async function lancerRechargePieces() {
+  const uid = uidCompteActif();
+  const method = document.getElementById('walletRechargeMethod')?.value || 'wave';
+  const etat = document.getElementById('etatWalletRecharge');
+  const btn = document.getElementById('btnRechargerWallet');
+  if (!uid || !window.ivoireDataSync?.rechargeCoinsSandbox) return;
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = 'Traitement (mode pré-branchement)…';
+  try {
+    const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, packPiecesSelectionne, method);
+    if (etat) etat.textContent = `Solde crédité (mode test) : ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA • Réf. ${res.reference}`;
+    await chargerPortefeuilleProfil();
   } catch (e) {
-    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL des canaux.');
+    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL monétisation.');
   } finally {
     if (btn) btn.disabled = false;
   }
 }
-window.creerPubliciteSponsorisee = creerPubliciteSponsorisee;
+window.lancerRechargePieces = lancerRechargePieces;
 
-async function chargerMesPubsProfil() {
-  const box = document.getElementById('listeMesPubsProfil');
+async function demanderRetraitCreateur() {
   const uid = uidCompteActif();
-  if (!box) return;
+  const amount = Number(document.getElementById('walletWithdrawAmount')?.value || 0);
+  const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
+  const phone = String(document.getElementById('walletWithdrawPhone')?.value || '').trim();
+  const etat = document.getElementById('etatWalletWithdraw');
+  const btn = document.getElementById('btnDemanderRetrait');
+  if (!uid || !window.ivoireDataSync?.requestCreatorPayout) return;
+  if (amount < 1000) { if (etat) etat.textContent = 'Montant minimum : 1 000 FCFA.'; return; }
+  if (!phone) { if (etat) etat.textContent = 'Entre ton numéro Mobile Money.'; return; }
+  if (btn) btn.disabled = true;
   try {
-    const ads = await window.ivoireDataSync.listSponsoredAds('all');
-    pubsSponsoriseesCache = ads || [];
-    const miennes = pubsSponsoriseesCache.filter(a => a.ownerId === uid);
-    if (!miennes.length) {
-      box.innerHTML = '<p class="reglage-sous-texte">Aucune annonce publiée pour le moment.</p>';
-      return;
-    }
-    box.innerHTML = miennes.map(a => `<article class="carte-commande-pro">
-      <div class="cmd-entete">
-        <div><b>${echapperHTML(a.title)}</b><small>${echapperHTML(a.subtitle || '')}</small></div>
-        <span class="cmd-badge st-confirmed">${a.active ? 'Active' : 'Pause'}</span>
-      </div>
-      <div class="cmd-meta">
-        <span>👁 <b>${a.viewsCount || 0}</b> vues</span>
-        <span>👆 <b>${a.clicksCount || 0}</b> clics</span>
-      </div>
-    </article>`).join('');
-  } catch (_) {
-    box.innerHTML = '<p class="reglage-sous-texte">Impossible de charger les annonces.</p>';
+    await window.ivoireDataSync.requestCreatorPayout(uid, monNom || 'Créateur', amount, method, phone);
+    if (etat) etat.textContent = 'Demande de retrait envoyée ! Elle sera validée depuis l’espace propriétaire.';
+    document.getElementById('walletWithdrawAmount').value = '';
+    await chargerPortefeuilleProfil();
+  } catch (e) {
+    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'retrait impossible');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
-window.chargerMesPubsProfil = chargerMesPubsProfil;
+window.demanderRetraitCreateur = demanderRetraitCreateur;
+
+function ouvrirPubDepuisStory(adId) {
+  const ad = (storiesAdsCache || []).find(a => String(a.id) === String(adId)) || (pubsSponsoriseesCache || []).find(a => String(a.id) === String(adId));
+  if (!ad) return;
+  if (window.ivoireDataSync?.trackAdClick) window.ivoireDataSync.trackAdClick(ad.id);
+  fermerStoryViewer();
+  if (ad.shopOwnerId) ouvrirBoutiquePro(ad.shopOwnerId);
+  else if (ad.targetUrl && /^https?:\/\//i.test(ad.targetUrl)) window.open(ad.targetUrl, '_blank', 'noopener,noreferrer');
+}
+window.ouvrirPubDepuisStory = ouvrirPubDepuisStory;
 
 function ouvrirActionPubSponsorisee(adId) {
-  const ad = (pubsSponsoriseesCache || []).find(a => String(a.id) === String(adId));
+  const ad = (pubsSponsoriseesCache || []).find(a => String(a.id) === String(adId)) || (storiesAdsCache || []).find(a => String(a.id) === String(adId));
   if (!ad) return;
   if (window.ivoireDataSync?.trackAdClick) window.ivoireDataSync.trackAdClick(ad.id);
   if (ad.shopOwnerId) {

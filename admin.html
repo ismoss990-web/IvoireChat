@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>IvoireChat Admin — Régie Propriétaire</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+  <style>
+    :root{--bg:#141716;--card:#1d2220;--border:rgba(255,255,255,.1);--txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:rgba(20,23,22,.95);position:sticky;top:0;z-index:10}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+    .brand-dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--violet))}
+    .container{max-width:960px;margin:0 auto;padding:18px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+    .kpi{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border)}
+    .kpi small{color:var(--muted);font-size:12px;display:block;margin-bottom:4px}
+    .kpi b{font-size:22px;font-weight:800}
+    .tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}
+    .tab{border:1px solid var(--border);background:transparent;color:var(--txt);padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+    .tab.actif{background:linear-gradient(135deg,var(--orange),var(--violet));border-color:transparent}
+    label{display:block;margin-bottom:10px;font-size:13px}
+    label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
+    input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#121514;color:var(--txt);font-size:14px}
+    .btn{border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:13px}
+    .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff}
+    .btn-ok{background:#16a34a;color:#fff}
+    .btn-warn{background:#d97706;color:#fff}
+    .btn-del{background:#dc2626;color:#fff}
+    .btn-ghost{background:rgba(255,255,255,.08);color:var(--txt)}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800}
+    .st-active{background:rgba(22,163,74,.2);color:#4ade80}
+    .st-pending{background:rgba(245,158,11,.2);color:#fbbf24}
+    .st-paused,.st-rejected{background:rgba(239,68,68,.2);color:#f87171}
+    .cache{display:none!important}
+    .banner{padding:12px 14px;border-radius:12px;background:rgba(255,122,0,.12);border:1px solid rgba(255,122,0,.3);font-size:12.5px;margin-bottom:14px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span><span>IvoireChat • Espace Propriétaire</span></div>
+    <div class="row">
+      <span id="ownerEmailBadge" style="font-size:12px;color:#9ca3af"></span>
+      <button type="button" id="btnLogoutAdmin" class="btn btn-ghost cache" onclick="deconnexionAdmin()">Déconnexion</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="loginBox" class="card" style="max-width:420px;margin:40px auto">
+      <h2 style="margin-top:0">Connexion Propriétaire</h2>
+      <p style="font-size:13px;color:#9ca3af">Accès strictement réservé au compte propriétaire d’IvoireChat.</p>
+      <label><span>E-mail</span><input type="email" id="adminEmail" value="ismoss990@gmail.com"/></label>
+      <label><span>Mot de passe</span><input type="password" id="adminPass" placeholder="••••••••"/></label>
+      <button type="button" class="btn btn-grad" style="width:100%" onclick="connexionAdmin()">Se connecter</button>
+      <p id="loginErr" style="color:#f87171;font-size:13px;margin-bottom:0"></p>
+    </section>
+
+    <section id="adminApp" class="cache">
+      <div class="banner">
+        <b>Mode Paiement :</b> Pré-branchement (agrégateur CinetPay / PayDunya / FedaPay en attente de clé API). Les validations de pubs et de retraits fonctionnent dès maintenant.
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><small>Pubs en attente</small><b id="kpiPending">0</b></div>
+        <div class="kpi"><small>Vues totales pubs</small><b id="kpiViews">0</b></div>
+        <div class="kpi"><small>Clics totaux pubs</small><b id="kpiClicks">0</b></div>
+        <div class="kpi"><small>Commissions plateforme</small><b id="kpiComm">0 F</b></div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab actif" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes en attente</button>
+        <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer &amp; Gérer les Pubs</button>
+        <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits Créateurs</button>
+      </div>
+
+      <div id="tab-pending"></div>
+
+      <div id="tab-manage" class="cache">
+        <div class="card">
+          <h3 style="margin-top:0">Publier une annonce directe (Active immédiatement)</h3>
+          <label><span>Titre</span><input type="text" id="newAdTitle" maxlength="80" placeholder="Ex : Promo IvoireChat"/></label>
+          <label><span>Message / Accroche</span><textarea id="newAdSub" rows="2" maxlength="180"></textarea></label>
+          <label><span>Emplacement</span>
+            <select id="newAdPlacement">
+              <option value="all_placements">Canaux Publics + Stories (Visibilité Max)</option>
+              <option value="both">Canaux Publics (Liste + Fil)</option>
+              <option value="stories">Stories uniquement (Plein écran)</option>
+              <option value="channels_list">Liste des Canaux uniquement</option>
+              <option value="channel_feed">Intérieur des Canaux uniquement</option>
+            </select>
+          </label>
+          <label><span>Bouton (CTA)</span><input type="text" id="newAdCta" value="Découvrir" maxlength="24"/></label>
+          <label><span>Lien URL</span><input type="url" id="newAdUrl" placeholder="https://..."/></label>
+          <label><span>Image / Visuel (optionnel)</span><input type="file" id="newAdImg" accept="image/*"/></label>
+          <button type="button" class="btn btn-grad" onclick="creerPubDirecte()">Publier l’annonce</button>
+          <p id="newAdStatus" style="font-size:13px;color:#4ade80"></p>
+        </div>
+        <div id="allAdsList"></div>
+      </div>
+
+      <div id="tab-payouts" class="cache"></div>
+    </section>
+  </main>
+
+  <script src="supabase-config.js?v=20261215d"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="supabase-client.js?v=20261215d"></script>
+  <script src="supabase-sync.js?v=20261215d"></script>
+  <script>
+    const OWNER_EMAIL = 'ismoss990@gmail.com';
+    let allAds = [], allPayouts = [], currentUser = null;
+
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    async function verifierSessionAdmin() {
+      const sb = window.ivoireSupabase;
+      if (!sb) return;
+      const { data } = await sb.auth.getSession();
+      const user = data?.session?.user || null;
+      if (user && String(user.email || '').toLowerCase() === OWNER_EMAIL) {
+        currentUser = user;
+        document.getElementById('loginBox').classList.add('cache');
+        document.getElementById('adminApp').classList.remove('cache');
+        document.getElementById('btnLogoutAdmin').classList.remove('cache');
+        document.getElementById('ownerEmailBadge').textContent = user.email;
+        chargerDonneesAdmin();
+      } else {
+        document.getElementById('loginBox').classList.remove('cache');
+        document.getElementById('adminApp').classList.add('cache');
+        if (user) document.getElementById('loginErr').textContent = 'Accès refusé : compte non propriétaire (' + user.email + ').';
+      }
+    }
+
+    async function connexionAdmin() {
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPass').value;
+      const errEl = document.getElementById('loginErr');
+      errEl.textContent = '';
+      if (email.toLowerCase() !== OWNER_EMAIL) {
+        errEl.textContent = 'Seul le compte propriétaire (' + OWNER_EMAIL + ') est autorisé.';
+        return;
+      }
+      const { error } = await window.ivoireSupabase.auth.signInWithPassword({ email, password });
+      if (error) { errEl.textContent = error.message; return; }
+      verifierSessionAdmin();
+    }
+
+    async function deconnexionAdmin() {
+      await window.ivoireSupabase.auth.signOut();
+      location.reload();
+    }
+
+    function changerOngletAdmin(tab) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
+      ['pending', 'manage', 'payouts'].forEach(t => document.getElementById('tab-' + t).classList.toggle('cache', t !== tab));
+    }
+
+    async function chargerDonneesAdmin() {
+      try {
+        allAds = await window.ivoireDataSync.listSponsoredAds('all');
+        allPayouts = window.ivoireDataSync.listAllPayoutRequests ? await window.ivoireDataSync.listAllPayoutRequests() : [];
+        const txs = window.ivoireDataSync.listAllWalletTransactions ? await window.ivoireDataSync.listAllWalletTransactions(100) : [];
+
+        const pending = allAds.filter(a => a.status === 'pending');
+        const views = allAds.reduce((s, a) => s + (a.viewsCount || 0), 0);
+        const clicks = allAds.reduce((s, a) => s + (a.clicksCount || 0), 0);
+        const comm = txs.reduce((s, t) => s + (Number(t.commission_fcfa) || 0), 0);
+
+        document.getElementById('kpiPending').textContent = pending.length;
+        document.getElementById('kpiViews').textContent = views.toLocaleString('fr-FR');
+        document.getElementById('kpiClicks').textContent = clicks.toLocaleString('fr-FR');
+        document.getElementById('kpiComm').textContent = comm.toLocaleString('fr-FR') + ' F';
+
+        renderPending(pending);
+        renderAllAds(allAds);
+        renderPayouts(allPayouts);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function labelPlacement(p) {
+      return { all_placements: 'Canaux + Stories', stories: 'Stories', both: 'Canaux (Liste + Fil)', channels_list: 'Liste Canaux', channel_feed: 'Fil Canaux' }[p] || p;
+    }
+
+    function renderPending(list) {
+      const box = document.getElementById('tab-pending');
+      if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune demande en attente de validation.</p></div>'; return; }
+      box.innerHTML = list.map(a => `<div class="card">
+        <div class="row">
+          <div><b>${esc(a.title)}</b> <span class="badge st-pending">En attente</span><div style="font-size:13px;color:#9ca3af;margin-top:4px">${esc(a.subtitle)}</div></div>
+          <div style="text-align:right;font-size:12px"><b>${(a.budgetFcfa || 0).toLocaleString('fr-FR')} F</b><div style="color:#9ca3af">${labelPlacement(a.placement)}</div></div>
+        </div>
+        <div style="font-size:12px;color:#9ca3af;margin:8px 0">Réf. paiement : <b>${esc(a.paymentRef || 'Non fournie')}</b> • Contact : <b>${esc(a.advertiserContact || '-')}</b></div>
+        <div class="row" style="justify-content:flex-start">
+          <button type="button" class="btn btn-ok" onclick="actionPub('${a.id}','active')">Approuver &amp; Diffuser</button>
+          <button type="button" class="btn btn-del" onclick="actionPub('${a.id}','rejected')">Refuser</button>
+        </div>
+      </div>`).join('');
+    }
+
+    function renderAllAds(list) {
+      const box = document.getElementById('allAdsList');
+      if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune publicité enregistrée.</p></div>'; return; }
+      box.innerHTML = list.map(a => `<div class="card">
+        <div class="row">
+          <div><b>${esc(a.title)}</b> <span class="badge st-${esc(a.status)}">${esc(a.status)}</span><div style="font-size:12px;color:#9ca3af;margin-top:4px">${labelPlacement(a.placement)} • 👁 ${a.viewsCount || 0} vues • 👆 ${a.clicksCount || 0} clics</div></div>
+          <div class="row">
+            ${a.status === 'active'
+              ? `<button type="button" class="btn btn-warn" onclick="actionPub('${a.id}','paused')">Pause</button>`
+              : `<button type="button" class="btn btn-ok" onclick="actionPub('${a.id}','active')">Activer</button>`}
+            <button type="button" class="btn btn-del" onclick="supprimerPub('${a.id}')">Supprimer</button>
+          </div>
+        </div>
+      </div>`).join('');
+    }
+
+    function renderPayouts(list) {
+      const box = document.getElementById('tab-payouts');
+      if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune demande de retrait créateur.</p></div>'; return; }
+      box.innerHTML = list.map(p => `<div class="card">
+        <div class="row">
+          <div><b>${esc(p.user_name || 'Créateur')}</b> <span class="badge st-${p.status === 'paid' ? 'active' : p.status}">${esc(p.status)}</span><div style="font-size:13px;color:#9ca3af;margin-top:4px">${Number(p.amount_fcfa).toLocaleString('fr-FR')} FCFA • ${esc(p.method)} : <b>${esc(p.phone_or_account)}</b></div></div>
+          ${p.status === 'pending' ? `<div class="row"><button type="button" class="btn btn-ok" onclick="actionRetrait('${p.id}','paid')">Marquer payé</button><button type="button" class="btn btn-del" onclick="actionRetrait('${p.id}','rejected')">Refuser</button></div>` : ''}
+        </div>
+      </div>`).join('');
+    }
+
+    async function actionPub(id, status) {
+      await window.ivoireDataSync.updateSponsoredAd(id, { status });
+      chargerDonneesAdmin();
+    }
+
+    async function supprimerPub(id) {
+      if (!confirm('Supprimer définitivement cette publicité ?')) return;
+      await window.ivoireDataSync.deleteSponsoredAd(id);
+      chargerDonneesAdmin();
+    }
+
+    async function actionRetrait(id, status) {
+      await window.ivoireDataSync.processPayoutRequest(id, status);
+      chargerDonneesAdmin();
+    }
+
+    async function creerPubDirecte() {
+      const title = document.getElementById('newAdTitle').value.trim();
+      const subtitle = document.getElementById('newAdSub').value.trim();
+      const placement = document.getElementById('newAdPlacement').value;
+      const ctaLabel = document.getElementById('newAdCta').value.trim() || 'Découvrir';
+      let targetUrl = document.getElementById('newAdUrl').value.trim();
+      const file = document.getElementById('newAdImg').files[0];
+      const st = document.getElementById('newAdStatus');
+      if (!title) { st.textContent = 'Entre un titre.'; return; }
+      if (targetUrl && !/^https?:\/\//i.test(targetUrl)) targetUrl = 'https://' + targetUrl;
+      let imageUrl = '';
+      if (file && window.ivoireDataSync.uploadMedia) {
+        const up = await window.ivoireDataSync.uploadMedia(currentUser.id, file, 'ads');
+        imageUrl = up?.url || '';
+      }
+      await window.ivoireDataSync.createSponsoredAd(currentUser.id, { title, subtitle, placement, ctaLabel, targetUrl, imageUrl, status: 'active' });
+      document.getElementById('newAdTitle').value = '';
+      document.getElementById('newAdSub').value = '';
+      document.getElementById('newAdUrl').value = '';
+      st.textContent = 'Annonce publiée et active !';
+      chargerDonneesAdmin();
+    }
+
+    window.addEventListener('DOMContentLoaded', verifierSessionAdmin);
+  </script>
+</body>
+</html>

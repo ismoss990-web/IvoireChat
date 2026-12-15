@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>IvoireChat Ads — Portail Annonceurs</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+  <style>
+    :root{--bg:#141716;--card:#1d2220;--border:rgba(255,255,255,.1);--txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:rgba(20,23,22,.95);position:sticky;top:0;z-index:10}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+    .brand-dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--violet))}
+    .container{max-width:760px;margin:0 auto;padding:18px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+    label{display:block;margin-bottom:10px;font-size:13px}
+    label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
+    input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#121514;color:var(--txt);font-size:14px}
+    .packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+    .pack{border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;background:rgba(255,255,255,.03)}
+    .pack.actif{border-color:var(--orange);background:rgba(255,122,0,.12)}
+    .pack b{display:block;font-size:14px;margin-bottom:4px}
+    .pack span{font-size:16px;font-weight:800;color:var(--orange)}
+    .pack small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+    .btn{border:none;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;font-size:14px}
+    .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;width:100%}
+    .banner{padding:12px 14px;border-radius:12px;background:rgba(123,47,247,.14);border:1px solid rgba(123,47,247,.35);font-size:12.5px;margin-bottom:14px;line-height:1.4}
+    .badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800}
+    .st-active{background:rgba(22,163,74,.2);color:#4ade80}
+    .st-pending{background:rgba(245,158,11,.2);color:#fbbf24}
+    .st-rejected,.st-paused{background:rgba(239,68,68,.2);color:#f87171}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .cache{display:none!important}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span><span>IvoireChat Ads • Annonceurs</span></div>
+    <button type="button" id="btnLogoutAds" class="btn cache" style="background:rgba(255,255,255,.08);color:#fff;width:auto;padding:8px 12px" onclick="deconnexionAds()">Déconnexion</button>
+  </header>
+
+  <main class="container">
+    <section id="adsLoginBox" class="card" style="max-width:420px;margin:40px auto">
+      <h2 style="margin-top:0">Espace Annonceur</h2>
+      <p style="font-size:13px;color:#9ca3af">Connecte-toi avec ton compte IvoireChat pour soumettre une campagne publicitaire et suivre ses vues.</p>
+      <label><span>E-mail</span><input type="email" id="adsEmail" placeholder="entreprise@exemple.com"/></label>
+      <label><span>Mot de passe</span><input type="password" id="adsPass" placeholder="••••••••"/></label>
+      <button type="button" class="btn btn-grad" onclick="connexionAds()">Se connecter</button>
+      <p id="adsLoginErr" style="color:#f87171;font-size:13px;margin-bottom:0"></p>
+    </section>
+
+    <section id="adsApp" class="cache">
+      <div class="banner">
+        <b>Paiement intégré prêt (mode pré-branchement) :</b> tu peux soumettre ta campagne dès maintenant. Elle passera en statut <b>En attente</b> et sera diffusée dès validation par l’équipe IvoireChat.
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">1. Choisis ton emplacement &amp; forfait</h3>
+        <div class="packs" id="packsGrid">
+          <div class="pack actif" data-placement="both" data-budget="5000" onclick="choisirPack(this)">
+            <b>Canaux Publics</b>
+            <span>5 000 FCFA</span>
+            <small>Liste des canaux + fil des canaux publics (7 jours)</small>
+          </div>
+          <div class="pack" data-placement="stories" data-budget="8000" onclick="choisirPack(this)">
+            <b>Stories Plein Écran</b>
+            <span>8 000 FCFA</span>
+            <small>Glissée entre les Stories des utilisateurs (7 jours)</small>
+          </div>
+          <div class="pack" data-placement="all_placements" data-budget="12000" onclick="choisirPack(this)">
+            <b>Pack Visibilité Max</b>
+            <span>12 000 FCFA</span>
+            <small>Canaux Publics + Stories Plein Écran (7 jours)</small>
+          </div>
+        </div>
+
+        <h3>2. Détails de ton annonce</h3>
+        <label><span>Titre de l’annonce</span><input type="text" id="adTitle" maxlength="80" placeholder="Ex : Boutique Mode Abidjan • -20 %"/></label>
+        <label><span>Message / Accroche</span><textarea id="adSubtitle" rows="2" maxlength="180" placeholder="Livraison rapide partout à Abidjan..."></textarea></label>
+        <label><span>Bouton d’action (CTA)</span><input type="text" id="adCta" maxlength="24" value="Découvrir"/></label>
+        <label><span>Lien de destination (boutique, canal ou site web)</span><input type="url" id="adUrl" placeholder="https://..."/></label>
+        <label><span>Image / Visuel (optionnel)</span><input type="file" id="adImg" accept="image/*"/></label>
+        <label><span>Contact WhatsApp / Téléphone</span><input type="tel" id="adContact" placeholder="Ex : +225 07 07 07 07 07"/></label>
+        <label><span>Référence de paiement (Wave / Orange Money / MTN — mode pré-branchement)</span><input type="text" id="adPayRef" placeholder="Ex : WAVE-12345 ou TEST"/></label>
+        <button type="button" class="btn btn-grad" id="btnSoumettrePub" onclick="soumettreCampagne()">Soumettre ma campagne (5 000 FCFA)</button>
+        <p id="adsSubmitStatus" style="font-size:13px;color:#4ade80;margin-bottom:0"></p>
+      </div>
+
+      <h3>Mes campagnes soumises</h3>
+      <div id="myAdsList"></div>
+    </section>
+  </main>
+
+  <script src="supabase-config.js?v=20261215d"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="supabase-client.js?v=20261215d"></script>
+  <script src="supabase-sync.js?v=20261215d"></script>
+  <script>
+    let currentUser = null, packPlacement = 'both', packBudget = 5000;
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    function choisirPack(el) {
+      document.querySelectorAll('.pack').forEach(p => p.classList.remove('actif'));
+      el.classList.add('actif');
+      packPlacement = el.dataset.placement;
+      packBudget = Number(el.dataset.budget) || 5000;
+      document.getElementById('btnSoumettrePub').textContent = `Soumettre ma campagne (${packBudget.toLocaleString('fr-FR')} FCFA)`;
+    }
+
+    async function verifierSessionAds() {
+      const sb = window.ivoireSupabase;
+      if (!sb) return;
+      const { data } = await sb.auth.getSession();
+      currentUser = data?.session?.user || null;
+      document.getElementById('adsLoginBox').classList.toggle('cache', !!currentUser);
+      document.getElementById('adsApp').classList.toggle('cache', !currentUser);
+      document.getElementById('btnLogoutAds').classList.toggle('cache', !currentUser);
+      if (currentUser) chargerMesCampagnes();
+    }
+
+    async function connexionAds() {
+      const email = document.getElementById('adsEmail').value.trim();
+      const password = document.getElementById('adsPass').value;
+      const errEl = document.getElementById('adsLoginErr');
+      errEl.textContent = '';
+      const { error } = await window.ivoireSupabase.auth.signInWithPassword({ email, password });
+      if (error) { errEl.textContent = error.message; return; }
+      verifierSessionAds();
+    }
+
+    async function deconnexionAds() {
+      await window.ivoireSupabase.auth.signOut();
+      location.reload();
+    }
+
+    async function soumettreCampagne() {
+      const title = document.getElementById('adTitle').value.trim();
+      const subtitle = document.getElementById('adSubtitle').value.trim();
+      const ctaLabel = document.getElementById('adCta').value.trim() || 'Découvrir';
+      let targetUrl = document.getElementById('adUrl').value.trim();
+      const advertiserContact = document.getElementById('adContact').value.trim();
+      const paymentRef = document.getElementById('adPayRef').value.trim() || ('PRE-' + Date.now().toString(36).toUpperCase());
+      const file = document.getElementById('adImg').files[0];
+      const st = document.getElementById('adsSubmitStatus');
+      if (!title) { st.style.color = '#f87171'; st.textContent = 'Entre un titre pour ton annonce.'; return; }
+      if (targetUrl && !/^https?:\/\//i.test(targetUrl)) targetUrl = 'https://' + targetUrl;
+      let imageUrl = '';
+      if (file && window.ivoireDataSync.uploadMedia) {
+        const up = await window.ivoireDataSync.uploadMedia(currentUser.id, file, 'ads');
+        imageUrl = up?.url || '';
+      }
+      await window.ivoireDataSync.createSponsoredAd(currentUser.id, {
+        title, subtitle, ctaLabel, targetUrl, imageUrl,
+        placement: packPlacement, budgetFcfa: packBudget,
+        paymentRef, advertiserContact, status: 'pending'
+      });
+      document.getElementById('adTitle').value = '';
+      document.getElementById('adSubtitle').value = '';
+      document.getElementById('adUrl').value = '';
+      document.getElementById('adPayRef').value = '';
+      st.style.color = '#4ade80';
+      st.textContent = 'Campagne soumise ! Elle est en attente de validation par le propriétaire.';
+      chargerMesCampagnes();
+    }
+
+    async function chargerMesCampagnes() {
+      const box = document.getElementById('myAdsList');
+      try {
+        const all = await window.ivoireDataSync.listSponsoredAds('all');
+        const mine = all.filter(a => a.ownerId === currentUser.id);
+        if (!mine.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Tu n’as encore soumis aucune campagne.</p></div>'; return; }
+        const labels = { pending: 'En attente', active: 'Active', paused: 'En pause', rejected: 'Refusée' };
+        box.innerHTML = mine.map(a => `<div class="card">
+          <div class="row">
+            <div><b>${esc(a.title)}</b> <span class="badge st-${esc(a.status)}">${labels[a.status] || a.status}</span><div style="font-size:12px;color:#9ca3af;margin-top:4px">${(a.budgetFcfa || 0).toLocaleString('fr-FR')} F • 👁 ${a.viewsCount || 0} vues • 👆 ${a.clicksCount || 0} clics</div></div>
+          </div>
+        </div>`).join('');
+      } catch (e) {
+        box.innerHTML = '<div class="card"><p style="margin:0;color:#f87171">Impossible de charger tes campagnes.</p></div>';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', verifierSessionAds);
+  </script>
+</body>
+</html>
