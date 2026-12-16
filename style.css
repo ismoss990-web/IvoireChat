@@ -3885,3 +3885,94 @@ body.sombre #app #reglage-boutique .pro-sous-onglets {
 body.sombre #app #reglage-boutique .pro-sous-tab.actif {
   color: #ffb36b !important;
 }
+
+/* ===== VITRINE BOUTIQUES COMPACTE & 2 BOUTONS CLIENT (20261216d) ===== */
+#app #vueBoutiquesPro .ic-shop-hero {
+  min-height: 138px !important;
+  margin: 8px 13px 10px !important;
+  padding: 14px 15px !important;
+}
+#app #vueBoutiquesPro .ic-shop-hero h2 {
+  font-size: 17px !important;
+  margin-bottom: 4px !important;
+}
+#app #vueBoutiquesPro .ic-shop-hero p {
+  font-size: 11px !important;
+  margin-bottom: 0 !important;
+}
+#app #vueBoutiquesPro .ic-shop-hero .ic-hero-actions {
+  margin-top: 10px !important;
+}
+#app #vueBoutiquesPro .boutiques-raccourcis-client {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 13px 10px !important;
+}
+#app #vueBoutiquesPro .boutiques-raccourcis-client .btn-mes-commandes-client {
+  flex-direction: row !important;
+  min-height: 44px !important;
+  padding: 8px 10px !important;
+  gap: 7px !important;
+  font-size: 12px !important;
+}
+#app #vueBoutiquesPro .boutiques-raccourcis-client .material-icons {
+  font-size: 19px !important;
+}
+
+/* ===== RETOUCHES FINALES BOUTIQUES, CONTACTS, APPELS, PRO (20261216e) ===== */
+/* 3 boutons client (Commandes, Messages, Promos) */
+#app #vueBoutiquesPro .boutiques-raccourcis-client {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+#app #vueBoutiquesPro .boutiques-raccourcis-client .btn-mes-commandes-client {
+  flex-direction: column !important;
+  min-height: 58px !important;
+  padding: 7px 4px !important;
+  gap: 4px !important;
+  font-size: 10.5px !important;
+}
+#app #vueBoutiquesPro .boutiques-raccourcis-client .btn-mes-commandes-client.actif {
+  background: linear-gradient(135deg, rgba(255, 122, 0, 0.16), rgba(123, 47, 247, 0.14)) !important;
+  border-color: #ff7a00 !important;
+  color: #d95e00 !important;
+}
+
+/* Boutique Pro : 4 onglets 100% visibles sans coupure */
+#app #reglage-boutique .pro-sous-onglets {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  border-radius: 16px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+}
+@media (max-width: 440px) {
+  #app #reglage-boutique .pro-sous-onglets {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+#app #reglage-boutique .pro-sous-tab {
+  font-size: 11.5px !important;
+  padding: 8px 6px !important;
+  text-align: center !important;
+}
+
+/* Contacts & Appels : marge droite pour que le FAB ne masque plus les icônes */
+#app #page-contacts .contact-ligne,
+#app #page-contacts .contact-item,
+#app #page-appels .ligne-appel {
+  padding-right: 62px !important;
+}
+#app #page-contacts .fab,
+#app #page-appels .fab {
+  width: 46px !important;
+  height: 46px !important;
+  right: 12px !important;
+  bottom: 82px !important;
+}
+#app #page-appels .filtre-appel-btn.actif,
+#app #page-appels .filtres-appels .actif {
+  background: linear-gradient(135deg, #ff7a00, #7b2ff7) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}

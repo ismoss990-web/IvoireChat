@@ -79,6 +79,11 @@
     .tabs{background:#181e1b;border:1px solid #262e29;border-radius:999px;padding:5px;margin-bottom:16px}
     .tab{border-radius:999px !important}
     .kpi-total{grid-column:1 / -1;background:linear-gradient(135deg,rgba(255,122,0,.18),rgba(123,47,247,.16)) !important;border-color:rgba(255,122,0,.4) !important}
+
+    .kpis{grid-template-columns:repeat(2,1fr) !important}
+    @media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr) !important}}
+    .tabs{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(120px,1fr)) !important;border-radius:16px !important;gap:5px !important}
+    .tab{white-space:normal !important;text-align:center !important;padding:9px 8px !important;font-size:12px !important}
   </style>
 </head>
 <body>
@@ -117,6 +122,14 @@
         </div>
       </div>
 
+      <div class="tabs">
+        <button type="button" class="tab actif" data-tab="revenue" onclick="changerOngletAdmin('revenue')">Revenus</button>
+        <button type="button" class="tab" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes Pubs (<span id="tabPendingCount">0</span>)</button>
+        <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer Pub</button>
+        <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits</button>
+        <button type="button" class="tab" data-tab="reports" onclick="changerOngletAdmin('reports')">🚩 Signalements (<span id="tabReportsCount">0</span>)</button>
+      </div>
+
       <div class="kpis">
         <div class="kpi kpi-total">
           <small>Total Revenus Plateforme</small>
@@ -124,7 +137,7 @@
           <span>Cadeaux + VIP + Publicités</span>
         </div>
         <div class="kpi kpi-gifts">
-          <small>🎁 Cadeaux Virtuels (30 %)</small>
+          <small>🎁 Cadeaux (30 %)</small>
           <b id="kpiGiftsComm">0 F</b>
           <span id="kpiGiftsSub">0 cadeau • 0 F brut</span>
         </div>
@@ -139,18 +152,10 @@
           <span id="kpiAdsSub">0 vue • 0 clic • 0 en attente</span>
         </div>
         <div class="kpi kpi-shop">
-          <small>🛍️ Boutiques Pro (Activité)</small>
+          <small>🛍️ Boutiques Pro</small>
           <b id="kpiShopVol">0 F</b>
-          <span id="kpiShopSub">0 commande • paiement direct vendeur</span>
+          <span id="kpiShopSub">0 commande • direct vendeur</span>
         </div>
-      </div>
-
-      <div class="tabs">
-        <button type="button" class="tab actif" data-tab="revenue" onclick="changerOngletAdmin('revenue')">Détail des Revenus</button>
-        <button type="button" class="tab" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes Pubs (<span id="tabPendingCount">0</span>)</button>
-        <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer &amp; Gérer Pubs</button>
-        <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits Créateurs</button>
-        <button type="button" class="tab" data-tab="reports" onclick="changerOngletAdmin('reports')">🚩 Signalements (<span id="tabReportsCount">0</span>)</button>
       </div>
 
       <div id="tab-revenue">

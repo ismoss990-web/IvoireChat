@@ -4883,12 +4883,18 @@ function sauverBoutiqueLocale(uid, data) {
 
 function basculerRechercheTop(force) {
   const pageAct = document.querySelector('.page.actif')?.id || '';
-  if (pageAct !== 'page-chats') {
+  const mapPage = {
+    'page-chats': { wrap: 'wrapRechercheChats', inp: 'rechChats', fn: () => rechercherChats('') },
+    'page-contacts': { wrap: 'wrapRechercheContacts', inp: 'rechContacts', fn: () => rechercherContactsUI('') },
+    'page-appels': { wrap: 'wrapRechercheAppels', inp: 'rechAppels', fn: () => rechercherAppels('') }
+  };
+  const cfg = mapPage[pageAct];
+  if (!cfg) {
     focusRecherche();
     return;
   }
-  const wrap = document.getElementById('wrapRechercheChats');
-  const inp = document.getElementById('rechChats');
+  const wrap = document.getElementById(cfg.wrap);
+  const inp = document.getElementById(cfg.inp);
   if (!wrap) return;
   const ouvrir = typeof force === 'boolean' ? force : wrap.classList.contains('cache');
   wrap.classList.toggle('cache', !ouvrir);
@@ -4896,7 +4902,7 @@ function basculerRechercheTop(force) {
     setTimeout(() => inp?.focus(), 40);
   } else if (inp && inp.value) {
     inp.value = '';
-    rechercherChats('');
+    cfg.fn();
   }
 }
 window.basculerRechercheTop = basculerRechercheTop;
@@ -5043,6 +5049,11 @@ function afficherApercuArticlesRecents(filtre = '') {
   const items = (articlesRecentsCache || []).filter(p => {
     const sh = shopMap.get(p.ownerUid);
     if (!sh) return false;
+    if (filtrePromosBoutiquesActif) {
+      const oldP = Number(p.oldPrice || p.comparePrice || 0);
+      const nowP = Number(p.price || 0);
+      if (!(oldP > nowP && nowP > 0)) return false;
+    }
     if (catF && !String(sh.proCategory || '').toLowerCase().includes(catF)) return false;
     if (!q) return true;
     return [p.title, p.description, nomBoutiqueAffiche(sh), sh.proCategory]
@@ -5057,7 +5068,7 @@ function afficherApercuArticlesRecents(filtre = '') {
       </div>
       <div class="boutiques-vide" style="margin:0 13px 12px;padding:18px 14px;border-radius:16px;background:rgba(255,122,0,.06);border:1px dashed rgba(255,122,0,.28);">
         <span class="material-icons">shopping_bag</span>
-        <b>${catF || q ? 'Aucun article trouvé pour ce filtre' : 'Aucun article en stock pour le moment'}</b>
+        <b>${filtrePromosBoutiquesActif ? 'Aucune offre en réduction pour le moment' : (catF || q ? 'Aucun article trouvé pour ce filtre' : 'Aucun article en stock pour le moment')}</b>
         <small>${catF || q ? 'Essaie une autre catégorie ou recherche.' : 'Les vendeurs n’ont pas encore publié d’articles en stock. Tu peux explorer les boutiques ci-dessous.'}</small>
       </div>`;
     return;
