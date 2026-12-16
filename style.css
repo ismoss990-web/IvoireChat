@@ -4035,3 +4035,183 @@ body.sombre #app #reglage-boutique .pro-sous-tab.actif {
 body.sombre #app .canal-post-doc {
   color: #ffb36b;
 }
+
+/* ===== REPONSE WHATSAPP, RECHERCHE HAUT, CADEAU BULLE, ICONES MENUS (20261216g) ===== */
+#app .barre-recherche-disc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid #e6ece7;
+  z-index: 15;
+}
+#app .barre-recherche-disc input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: #f3f6f4;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+#app .compteur-rech-msg {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #69766d;
+  white-space: nowrap;
+}
+#app .barre-recherche-disc button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: #f3f6f4;
+  color: #344238;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+#app mark.ic-hl {
+  background: #fde047;
+  color: #111827;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+#app mark.ic-hl.actif {
+  background: #ff7a00;
+  color: #ffffff;
+}
+#app .bandeau-reponse-msg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f8faf8;
+  border-top: 1px solid #e6ece7;
+}
+#app .bandeau-reponse-barre {
+  width: 4px;
+  align-self: stretch;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff7a00, #7b2ff7);
+}
+#app .bandeau-reponse-txt {
+  flex: 1;
+  min-width: 0;
+}
+#app .bandeau-reponse-txt b {
+  display: block;
+  font-size: 12px;
+  color: #d95e00;
+}
+#app .bandeau-reponse-txt small {
+  display: block;
+  font-size: 11.5px;
+  color: #69766d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#app .bandeau-reponse-msg button {
+  border: 0;
+  background: transparent;
+  color: #69766d;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+#app .message-reponse-citee {
+  border-left: 3px solid #ff7a00;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  cursor: pointer;
+}
+#app .message-reponse-citee b {
+  display: block;
+  font-size: 11px;
+  color: #ff9a3c;
+  margin-bottom: 1px;
+}
+#app .message-reponse-citee span {
+  display: block;
+  font-size: 11.5px;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#app .msg.msg-flash {
+  outline: 2px solid #ff7a00;
+  border-radius: 16px;
+}
+#app .msg-cadeau-carte {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+}
+#app .msg-cadeau-ico svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+#app .msg-cadeau-infos b {
+  display: block;
+  font-size: 13px;
+}
+#app .msg-cadeau-infos small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.9;
+}
+#app .menu-ctx-ico {
+  font-size: 19px;
+  margin-right: 10px;
+  vertical-align: middle;
+  opacity: 0.85;
+}
+#app .action-contact-partage {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  text-align: left !important;
+}
+#app .action-contact-partage .avatar {
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 38px !important;
+  font-size: 14px !important;
+}
+#app .contact-partage-txt {
+  flex: 1;
+  min-width: 0;
+}
+#app .contact-partage-txt b {
+  display: block;
+  font-size: 13.5px;
+}
+#app .contact-partage-txt small {
+  display: block;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+#app .contact-partage-ico {
+  font-size: 18px;
+  color: #ff7a00;
+}
+body.sombre #app .barre-recherche-disc,
+body.sombre #app .bandeau-reponse-msg {
+  background: #1a231d;
+  border-color: #303d33;
+}
+body.sombre #app .barre-recherche-disc input,
+body.sombre #app .barre-recherche-disc button {
+  background: #121814;
+  color: #edf2ee;
+}

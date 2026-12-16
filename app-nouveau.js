@@ -665,14 +665,61 @@ function afficherMessages(filtre=''){
     const d=document.createElement('div');
     d.className='msg '+(m.moi?'envoye':'recu');
     d.dataset.messageId=m.id;
-    if(m.replyTo){const original=(c.messages||[]).find(x=>String(x.id)===String(m.replyTo));const quote=document.createElement('div');quote.className='message-reponse-citee';quote.textContent='↪ '+String(original?.texte||original?.mediaName||(original?.type==='audio'?'Message vocal':'Message précédent')).slice(0,100);d.appendChild(quote);}
+    if(m.replyTo){
+      const original=(c.messages||[]).find(x=>String(x.id)===String(m.replyTo));
+      const quote=document.createElement('div');
+      quote.className='message-reponse-citee';
+      const qAuteur=document.createElement('b');
+      qAuteur.textContent=original?(original.moi?'Vous':(c.nom||'Contact')):'Message';
+      const qTxt=document.createElement('span');
+      qTxt.textContent=String(original?.texte||original?.mediaName||(original?.type==='audio'?'🎙️ Message vocal':'Message précédent')).slice(0,100);
+      quote.appendChild(qAuteur);
+      quote.appendChild(qTxt);
+      if(original?.id){
+        quote.onclick=(ev)=>{
+          ev.stopPropagation();
+          const target=box.querySelector('[data-message-id="'+CSS.escape(String(original.id))+'"]');
+          if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('msg-flash');setTimeout(()=>target.classList.remove('msg-flash'),1200);}
+        };
+      }
+      d.appendChild(quote);
+    }
     if(m.storyCard)d.appendChild(creerElementStoryCard(m.storyCard));
-    if((m.texte||'').trim()&&(!m.storyCard||!m.storyOnly)){
+    const txtBrut=String(m.texte||'');
+    const giftMatch=txtBrut.match(/^🎁\s*Cadeau envoyé\s*:\s*(.+?)\s*\(([^)]+)\)\s*$/i);
+    if(giftMatch&&typeof trouverCadeauCatalogue==='function'){
+      const gObj=trouverCadeauCatalogue(giftMatch[1]);
+      const card=document.createElement('div');
+      card.className='msg-cadeau-carte';
+      card.innerHTML='<span class="msg-cadeau-ico">'+(gObj&&typeof cadeauSvgMarkup==='function'?cadeauSvgMarkup(gObj):'🎁')+'</span><div class="msg-cadeau-infos"><b>'+echapperHTML(giftMatch[1])+'</b><small>Cadeau envoyé • '+echapperHTML(giftMatch[2])+'</small></div>';
+      d.appendChild(card);
+    }else if(txtBrut.trim()&&(!m.storyCard||!m.storyOnly)){
       const contenu=document.createElement('span');
       contenu.className='contenu-message';
-      contenu.textContent=m.texte||'';
+      const qTerm=String(filtre||'').trim();
+      if(qTerm){
+        const low=txtBrut.toLowerCase(), qLow=qTerm.toLowerCase();
+        let pos=0, idxHit=low.indexOf(qLow,pos);
+        if(idxHit===-1){contenu.textContent=txtBrut;}
+        else{
+          while(idxHit!==-1){
+            if(idxHit>pos)contenu.appendChild(document.createTextNode(txtBrut.slice(pos,idxHit)));
+            const mk=document.createElement('mark');mk.className='ic-hl';mk.textContent=txtBrut.slice(idxHit,idxHit+qTerm.length);
+            contenu.appendChild(mk);
+            pos=idxHit+qTerm.length;
+            idxHit=low.indexOf(qLow,pos);
+          }
+          if(pos<txtBrut.length)contenu.appendChild(document.createTextNode(txtBrut.slice(pos)));
+        }
+      }else{
+        contenu.textContent=txtBrut;
+      }
       d.appendChild(contenu);
     }
+    let _swX=0,_swY=0,_swMoved=false;
+    d.addEventListener('touchstart',(ev)=>{const t=ev.touches?.[0];if(!t)return;_swX=t.clientX;_swY=t.clientY;_swMoved=false;},{passive:true});
+    d.addEventListener('touchmove',(ev)=>{const t=ev.touches?.[0];if(!t)return;const dx=t.clientX-_swX,dy=t.clientY-_swY;if(Math.abs(dy)>24)return;if(dx<-12){_swMoved=true;d.style.transform='translateX('+Math.max(-54,dx)+'px)';}},{passive:true});
+    d.addEventListener('touchend',(ev)=>{const t=ev.changedTouches?.[0];const dx=t?(t.clientX-_swX):0;d.style.transform='';if(_swMoved&&dx<-44&&typeof preparerReponseMessage==='function'){preparerReponseMessage(m);}},{passive:true});
     if(m.type==='location'&&m.location){const cartePosition=afficherCarteMessageLocalisation(m);if(cartePosition)d.appendChild(cartePosition);else{const avert=document.createElement('span');avert.className='contenu-message';avert.textContent='Position partagée (coordonnées non disponibles)';d.appendChild(avert);}}
     if((m.mediaId||m.mediaUrl)&&!m.storyCard)chargerApercuMediaMessage(d,m);
     const meta=document.createElement('span');
@@ -697,15 +744,43 @@ function afficherMessages(filtre=''){
   });
   box.scrollTop=box.scrollHeight;
 }
+let _rechMsgMarks=[], _rechMsgIndex=-1;
 function ouvrirRechercheDiscussion(){
- const p=document.getElementById('popupRechercheDiscussion');if(!p)return;p.classList.remove('cache');
- const r=document.getElementById('rechercheMessages');if(r){r.value='';afficherMessages('');setTimeout(()=>r.focus(),80);}
+ const p=document.getElementById('barreRechercheDiscussion');if(!p)return;p.classList.remove('cache');
+ const r=document.getElementById('rechercheMessages');if(r){r.value='';filtrerMessagesDiscussion('');setTimeout(()=>r.focus(),60);}
 }
 function fermerRechercheDiscussion(){
- document.getElementById('popupRechercheDiscussion')?.classList.add('cache');
- const r=document.getElementById('rechercheMessages');if(r){r.value='';afficherMessages('');}
+ document.getElementById('barreRechercheDiscussion')?.classList.add('cache');
+ const r=document.getElementById('rechercheMessages');if(r){r.value='';}
+ _rechMsgMarks=[];_rechMsgIndex=-1;
+ const c=document.getElementById('compteurRechMsg');if(c)c.textContent='';
+ afficherMessages('');
 }
-function filtrerMessagesDiscussion(v){afficherMessages(v);}
+function filtrerMessagesDiscussion(v){
+ const term=String(v||'').trim();
+ const box=document.getElementById('messagesBox');
+ const prevScroll=box?box.scrollTop:0;
+ afficherMessages(term);
+ _rechMsgMarks=box?Array.from(box.querySelectorAll('mark.ic-hl')):[];
+ const cpt=document.getElementById('compteurRechMsg');
+ if(!term){_rechMsgIndex=-1;if(cpt)cpt.textContent='';if(box)box.scrollTop=prevScroll;return;}
+ if(!_rechMsgMarks.length){_rechMsgIndex=-1;if(cpt)cpt.textContent='0 / 0';return;}
+ _rechMsgIndex=_rechMsgMarks.length-1;
+ majFocusRechercheDiscussion();
+}
+function majFocusRechercheDiscussion(){
+ _rechMsgMarks.forEach((m,i)=>m.classList.toggle('actif',i===_rechMsgIndex));
+ const cpt=document.getElementById('compteurRechMsg');
+ if(cpt)cpt.textContent=_rechMsgMarks.length?`${_rechMsgIndex+1} / ${_rechMsgMarks.length}`:'0 / 0';
+ const cur=_rechMsgMarks[_rechMsgIndex];
+ if(cur)cur.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function naviguerRechercheDiscussion(dir){
+ if(!_rechMsgMarks.length)return;
+ _rechMsgIndex=(_rechMsgIndex+dir+_rechMsgMarks.length)%_rechMsgMarks.length;
+ majFocusRechercheDiscussion();
+}
+window.naviguerRechercheDiscussion=naviguerRechercheDiscussion;
 let _typingEmitTimer=null;
 function emettreEtatSaisie(etat){
  const c=mesChats[discussionActive],uid=uidCompteActif();
@@ -731,7 +806,7 @@ function ouvrirGalerie(){fermerMenuPlus();document.getElementById('inputPhotoGal
 function ouvrirVideo(){fermerMenuPlus();document.getElementById('inputVideoFichier')?.click();}
 function ouvrirDoc(){fermerMenuPlus();document.getElementById('inputDocFichier')?.click();}
 function ouvrirAudio(){fermerMenuPlus();document.getElementById('inputAudioFichier')?.click();}
-function partagerContact(){fermerMenuPlus();const zone=document.getElementById('popupContactsPartage');if(!zone)return;const liste=contactsSelectionnables();zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerPartageContact()"></div><div class="carte-menu-contextuel"><div class="entete-menu-contextuel"><b>Partager un contact</b><button onclick="fermerPartageContact()">×</button></div>${liste.length?liste.map(({u,i})=>`<button class="action-contextuelle" onclick="confirmerPartageContact(${i})">${echapperHTML(u.nom||'Contact')} — ${echapperHTML(u.email||u.tel||'Compte local')}</button>`).join(''):'<p>Aucun contact enregistré à partager sur cet appareil.</p>'}</div>`;zone.classList.remove('cache');}
+function partagerContact(){fermerMenuPlus();const zone=document.getElementById('popupContactsPartage');if(!zone)return;const liste=contactsSelectionnables();zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerPartageContact()"></div><div class="carte-menu-contextuel"><div class="entete-menu-contextuel"><b>Partager un contact</b><button onclick="fermerPartageContact()">×</button></div>${liste.length?liste.map(({u,i})=>`<button class="action-contextuelle action-contact-partage" onclick="confirmerPartageContact(${i})">${avatarHTML(u,u.nom||'Contact')}<span class="contact-partage-txt"><b>${echapperHTML(u.nom||'Contact')}</b><small>${echapperHTML(u.pseudo?(u.pseudo.startsWith('@')?u.pseudo:'@'+u.pseudo):(u.tel||'Contact IvoireChat'))}</small></span><span class="material-icons contact-partage-ico">send</span></button>`).join(''):'<p>Aucun contact enregistré à partager sur cet appareil.</p>'}</div>`;zone.classList.remove('cache');}
 function fermerPartageContact(){document.getElementById('popupContactsPartage')?.classList.add('cache');}
 function confirmerPartageContact(i){const u=utilisateurs[i];if(!u||discussionActive<0)return;const infos=[u.nom||'Contact',u.tel||'',u.email||''].filter(Boolean).join(' • ');const c=mesChats[discussionActive];if(!c.messages)c.messages=[];c.messages.push({id:'msg-'+genererIdentifiantLocal(),texte:'Contact partagé : '+infos,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),type:'contact'});c.dernier='Contact partagé : '+(u.nom||'Contact');c.dernierMoi=true;c.updatedAt=Date.now();sauvegarderChats();afficherMessages();afficherChats();fermerPartageContact();}
 function afficherArchives(){const zone=document.getElementById('popupArchives');if(!zone)return;const archives=mesChats.map((c,i)=>({c,i})).filter(x=>x.c.archive);zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerArchives()"></div><div class="carte-menu-contextuel"><div class="entete-menu-contextuel"><b>Discussions archivées</b><button onclick="fermerArchives()">×</button></div>${archives.length?archives.map(({c,i})=>`<div class="ligne-archive"><span>${echapperHTML(c.nom||'Discussion')}</span><button onclick="restaurerArchive(${i})">Restaurer</button></div>`).join(''):'<p>Aucune discussion archivée.</p>'}</div>`;zone.classList.remove('cache');}
@@ -2533,9 +2608,32 @@ function ouvrirMenuContextuel(type, index=null, messageId=null){
   }else{
     actions=[['profile','Voir le profil'],['search','Rechercher dans la discussion'],['media','Médias, liens et documents'],[chat?.silence?'unsilence':'silence',chat?.silence?'Réactiver les notifications':'Désactiver les notifications'],[chat?.epingle?'unpin':'pin',chat?.epingle?'Désépingler la discussion':'Épingler la discussion'],[chat?.bloque?'unblock':'block',chat?.bloque?'Débloquer le contact':'Bloquer le contact'],['report','Signaler le contact'],['clear','Effacer la discussion']];
   }
-  zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerMenuContextuel()"></div><div class="carte-menu-contextuel" role="menu"><div class="entete-menu-contextuel"><b>${echapperHTML(type==='message'?'Options du message':type==='chat'?'Gérer la discussion':nom)}</b><button onclick="fermerMenuContextuel()" aria-label="Fermer">×</button></div>${actions.map(([a,l])=>`<button class="action-contextuelle ${a.includes('delete')||a==='remove'||a==='clear'||a==='block'?'action-danger':''}" onclick="executerActionContextuelle('${a}')">${a==='pin'||a==='unpin'?'<svg class="svg-epingle-menu" viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-3 4v4l-2 2-2-6-6-6 2-2 6 6h4l4-3z"/></svg>':''}${echapperHTML(l)}</button>`).join('')}</div>`;
+  const icoMap={edit:'edit','delete-all':'delete_forever','delete-me':'delete_outline',favorite:'star',unfavorite:'star_border',copy:'content_copy',reply:'reply',pin:'push_pin',unpin:'push_pin',archive:'archive',unarchive:'unarchive',unread:'mark_chat_unread',silence:'notifications_off',unsilence:'notifications_active',remove:'delete',profile:'person',search:'search',media:'photo_library',block:'block',unblock:'check_circle',report:'flag',clear:'cleaning_services'};
+  zone.innerHTML=`<div class="fond-menu-contextuel" onclick="fermerMenuContextuel()"></div><div class="carte-menu-contextuel" role="menu"><div class="entete-menu-contextuel"><b>${echapperHTML(type==='message'?'Options du message':type==='chat'?'Gérer la discussion':nom)}</b><button onclick="fermerMenuContextuel()" aria-label="Fermer">×</button></div>${actions.map(([a,l])=>`<button class="action-contextuelle ${a.includes('delete')||a==='remove'||a==='clear'||a==='block'||a==='report'?'action-danger':''}" onclick="executerActionContextuelle('${a}')"><span class="material-icons menu-ctx-ico">${icoMap[a]||'chevron_right'}</span>${echapperHTML(l)}</button>`).join('')}</div>`;
   zone.classList.remove('cache');
 }
+
+function preparerReponseMessage(m){
+  if(!m)return;
+  window.ivoireReplyTargetId=m.id;
+  const c=mesChats[discussionActive];
+  const band=document.getElementById('bandeauReponseMsg');
+  const aut=document.getElementById('bandeauReponseAuteur');
+  const ext=document.getElementById('bandeauReponseExtrait');
+  if(aut)aut.textContent=m.moi?'Vous':(c?.nom||'Contact');
+  if(ext)ext.textContent=String(m.texte||m.mediaName||(m.type==='audio'?'🎙️ Message vocal':'Média')).slice(0,80);
+  if(band)band.classList.remove('cache');
+  const inp=document.getElementById('inputMsg');
+  if(inp){inp.focus();if(typeof surSaisieMessage==='function')surSaisieMessage();}
+}
+window.preparerReponseMessage=preparerReponseMessage;
+
+function annulerReponseMessage(){
+  window.ivoireReplyTargetId=null;
+  document.getElementById('bandeauReponseMsg')?.classList.add('cache');
+}
+window.annulerReponseMessage=annulerReponseMessage;
+
 function fermerMenuContextuel(){document.getElementById('menuContextuel')?.classList.add('cache');contexteActuel=null;window.contexteActuel=null;}
 function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)return;const c=ctx.type==='chat'?mesChats[ctx.index]:mesChats[discussionActive];if(!c)return;
   if(ctx.type==='message'){
@@ -2544,7 +2642,7 @@ function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)ret
     else if(action==='delete-all'){if(!m.moi||!confirm('Dans cette version locale, le message sera retiré uniquement de cet appareil. La suppression chez le destinataire nécessitera Firebase. Continuer ?'))return;c.messages.splice(i,1);}
     else if(action==='delete-me'){if(!confirm('Supprimer ce message de cette discussion sur cet appareil ?'))return;c.messages.splice(i,1);}
     else if(action==='favorite'||action==='unfavorite'){m.favori=(action==='favorite');}else if(action==='copy'){navigator.clipboard?.writeText(m.texte||'').then(()=>alert('Message copié.')).catch(()=>alert('Copie non disponible dans ce navigateur.'));}
-    else if(action==='reply'){window.ivoireReplyTargetId=m.id;const input=document.getElementById('inputMsg');if(input){input.value='';input.placeholder='Réponse à : '+String(m.texte||'Message').slice(0,55);input.focus();surSaisieMessage();}afficherMessageAuth('Réponse liée au message sélectionné.','info');}
+    else if(action==='reply'){preparerReponseMessage(m);}
     if(action.startsWith('delete')){c.dernier=c.messages.at(-1)?.texte||'';c.dernierMoi=!!c.messages.at(-1)?.moi;}
     sauvegarderChats();afficherMessages();afficherChats();fermerMenuContextuel();return;
   }
@@ -2557,7 +2655,7 @@ function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)ret
   else if(action==='search'){fermerMenuContextuel();ouvrirRechercheDiscussion();return;}
   else if(action==='media'){fermerMenuContextuel();document.body.classList.remove('en-discussion');aller('profil');ouvrirRubriqueProfil('stockage');afficherMedias();return;}
   else if(action==='block'){if(!confirm('Bloquer ce contact sur cet appareil ?'))return;c.bloque=true;}else if(action==='unblock'){if(!confirm('Débloquer ce contact ?'))return;c.bloque=false;}
-  else if(action==='report'){const motif=prompt('Motif du signalement :');if(motif===null||!motif.trim())return;try{const key='ivoirechat-signalements-v1:'+String(uidCompteActif()||'local'),items=JSON.parse(localStorage.getItem(key)||'[]');items.unshift({chatId:c.id||'',contactUid:c.uid||'',nom:c.nom||'Contact',motif:motif.trim().slice(0,500),date:Date.now()});localStorage.setItem(key,JSON.stringify(items.slice(0,100)));if(window.ivoireDataSync?.submitReport){window.ivoireDataSync.submitReport(uidCompteActif(),c.id||'',c.uid||null,motif.trim()).catch(()=>{});}afficherMessageAuth('Signalement envoyé. Merci pour votre vigilance.','succes');}catch(e){alert('Impossible de conserver ce signalement sur cet appareil.');}}
+  else if(action==='report'){fermerMenuContextuel();if(typeof ouvrirSignalement==='function'){ouvrirSignalement('user',c.uid||c.id||'',c.nom||'Contact');}return;}
   else if(action==='clear'){
     if(!confirm('Effacer tous les messages de cette discussion ?'))return;
     const uid=uidCompteActif();
@@ -3114,7 +3212,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     if(c.bloque){cloudNotice('Ce contact est bloqué.');return;}
     const maxLen=window.IVOIRECHAT_CONFIG?.QUOTAS?.MAX_LONGUEUR_MESSAGE||2000;
     if(texte.length>maxLen){cloudNotice('Message trop long ('+maxLen+' caractères maximum).');return;}
-    try{await (await waitForSync()).sendMessage(c.id,{authorUid:cloudUid,type:'text',text:texte,replyTo:window.ivoireReplyTargetId||null});inp.value='';inp.placeholder='Message';window.ivoireReplyTargetId=null;surSaisieMessage();}
+    try{await (await waitForSync()).sendMessage(c.id,{authorUid:cloudUid,type:'text',text:texte,replyTo:window.ivoireReplyTargetId||null});inp.value='';inp.placeholder='Message';annulerReponseMessage();surSaisieMessage();}
     catch(e){cloudNotice('Message non envoyé : '+(e?.message||''));}
   };
 
@@ -3434,14 +3532,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           fermerMenuContextuel();
           return;
         }
-        if(action==='reply'){
-          window.ivoireReplyTargetId=m.id;
-          const input=document.getElementById('inputMsg');
-          if(input){input.value='';input.placeholder='Réponse à : '+String(m.texte||'Message').slice(0,55);input.focus();surSaisieMessage();}
-          fermerMenuContextuel();
-          afficherMessageAuth('Réponse liée au message sélectionné.','info');
-          return;
-        }
+        if(action==='reply'){preparerReponseMessage(m);fermerMenuContextuel();return;}
         if(action==='copy'){
           const txt=String(m.texte||'');
           try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(txt);else{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('Copie indisponible');}afficherMessageAuth('Message copié.','succes');}
@@ -7606,22 +7697,58 @@ window.filtrerCadeauxParPalier = filtrerCadeauxParPalier;
 
 
 var cadeauContexteActif = 'canal';
+var discGiftTierFiltre = 0;
+function filtrerCadeauxDiscussion(palier, btn) {
+  discGiftTierFiltre = Number(palier) || 0;
+  document.querySelectorAll('#discCadeauxPaliers .palier-tab').forEach(b => b.classList.toggle('actif', b === btn));
+  renderGrilleCadeauxDiscussion();
+}
+window.filtrerCadeauxDiscussion = filtrerCadeauxDiscussion;
+
+function renderGrilleCadeauxDiscussion() {
+  const grid = document.getElementById('discCadeauxGrid');
+  if (!grid || typeof CATALOGUE_CADEAUX_IVOIRECHAT === 'undefined') return;
+  const items = discGiftTierFiltre > 0
+    ? CATALOGUE_CADEAUX_IVOIRECHAT.filter(g => g.price === discGiftTierFiltre)
+    : CATALOGUE_CADEAUX_IVOIRECHAT;
+  grid.innerHTML = items.map(g => {
+    const tierClass = g.price >= 1500 ? 'tier-luxe' : (g.price >= 500 ? 'tier-or' : '');
+    return `<button type="button" class="cadeau-svg-card ${tierClass}" onclick="envoyerCadeauDiscussion('${g.id}')">
+      <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
+      <b>${echapperHTML(g.label)}</b>
+      <small>${g.price.toLocaleString('fr-FR')} F</small>
+    </button>`;
+  }).join('');
+}
+
 async function ouvrirCadeauDiscussionNormale() {
   document.getElementById('menuPlus')?.classList.add('cache');
   const c = mesChats[discussionActive];
   if (!c) return;
   cadeauContexteActif = 'discussion';
-  // Reuse the gift picker modal cleanly in normal chat by moving it to body temporarily or opening a lightweight overlay
+  discGiftTierFiltre = 0;
   let picker = document.getElementById('discussionCadeauxModal');
   if (!picker) {
     picker = document.createElement('div');
     picker.id = 'discussionCadeauxModal';
     picker.className = 'popup';
     picker.onclick = (e) => { if (e.target === picker) picker.classList.add('cache'); };
-    picker.innerHTML = `<div class="popup-carte" style="max-height:78dvh;overflow:auto;">
+    picker.innerHTML = `<div class="popup-carte" style="max-height:80dvh;overflow:auto;">
       <div class="cadeaux-picker-head">
-        <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 F • 70% pour ton contact</small></div>
-        <button type="button" class="btn-fermer-cadeaux" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache')">×</button>
+        <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 F</small></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn-recharger-mini" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache');document.body.classList.remove('en-discussion');aller('profil');ouvrirRubriqueProfil('wallet');">+ Recharger</button>
+          <button type="button" class="btn-fermer-cadeaux" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache')">×</button>
+        </div>
+      </div>
+      <div id="discCadeauxPaliers" class="cadeaux-paliers-tabs">
+        <button type="button" class="palier-tab actif" onclick="filtrerCadeauxDiscussion(0, this)">Tous (40)</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(100, this)">100 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(200, this)">200 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(300, this)">300 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(500, this)">500 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(1000, this)">1 000 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(2000, this)">2 000 F</button>
       </div>
       <div id="discCadeauxGrid" class="cadeaux-svg-grid"></div>
     </div>`;
@@ -7634,17 +7761,7 @@ async function ouvrirCadeauDiscussionNormale() {
   }
   const soldeEl = document.getElementById('discCadeauxSoldeLbl');
   if (soldeEl) soldeEl.textContent = `Solde : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F • 70% pour ${c.nom || 'le contact'}`;
-  const grid = document.getElementById('discCadeauxGrid');
-  if (grid && typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined') {
-    grid.innerHTML = CATALOGUE_CADEAUX_IVOIRECHAT.slice(0, 24).map(g => {
-      const tierClass = g.price >= 1500 ? 'tier-luxe' : (g.price >= 500 ? 'tier-or' : '');
-      return `<button type="button" class="cadeau-svg-card ${tierClass}" onclick="envoyerCadeauDiscussion('${g.id}')">
-        <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
-        <b>${echapperHTML(g.label)}</b>
-        <small>${g.price.toLocaleString('fr-FR')} F</small>
-      </button>`;
-    }).join('');
-  }
+  renderGrilleCadeauxDiscussion();
 }
 window.ouvrirCadeauDiscussionNormale = ouvrirCadeauDiscussionNormale;
 
@@ -7828,7 +7945,7 @@ async function contacterAdminCanalActif() {
   const ch = canalActifData;
   if (!ch || !ch.ownerId) return;
   if (ch.ownerId === uidCompteActif()) {
-    alert('Tu es l’administrateur de ce canal.');
+    if (typeof ouvrirGestionCanal === 'function') ouvrirGestionCanal();
     return;
   }
   let admin = (utilisateurs || []).find(u => (u.uid || u.uidLocal) === ch.ownerId);
