@@ -1408,6 +1408,7 @@ function ouvrirStoryPubDirecte(adId){
     ctaLabel:ad.ctaLabel||'Découvrir',
     targetUrl:ad.targetUrl||'',
     shopOwnerId:ad.shopOwnerId||'',
+    ownerId:ad.ownerId||'',
     imageUrl:ad.imageUrl||'',
     type:'ad',
     expireAt:Date.now()+86400000
@@ -1448,6 +1449,7 @@ async function voirStory(id,auteurUid){
         ctaLabel:ad.ctaLabel||'Découvrir',
         targetUrl:ad.targetUrl||'',
         shopOwnerId:ad.shopOwnerId||'',
+    ownerId:ad.ownerId||'',
         imageUrl:ad.imageUrl||'',
         type:'ad',
         expireAt:Date.now()+86400000
@@ -1474,8 +1476,18 @@ async function afficherStoryActive(){
   if(rxBar) rxBar.style.display=x.isSponsoredAd?'none':'';
   if(outilsBar) outilsBar.style.display=x.isSponsoredAd?'none':'';
   if(x.isSponsoredAd){
-    auteur.textContent=x.auteur||'Sponsorisé';
-    if(avAuteur) appliquerAvatar(avAuteur,x.imageUrl||'','S','#FF7A00');
+    const _majHeaderPub=(sh)=>{
+      const nomSh=sh?nomBoutiqueAffiche(sh):(x.shopName||'Boutique Pro');
+      const avSh=sh?(sh.proShopAvatar||photoUtilisateur(sh)):(x.shopAvatar||x.imageUrl||'');
+      if(auteur) auteur.innerHTML=echapperHTML(nomSh)+(sh?badgeProHTML({isPro:true}):'');
+      if(avAuteur) appliquerAvatar(avAuteur,avSh,nomSh,'#FF7A00');
+    };
+    const _shCache=trouverBoutiquePourPub(x);
+    _majHeaderPub(_shCache);
+    if(!_shCache&&window.ivoireDataSync?.getProShopById){
+      const _clefPub=extraireClefBoutiquePub(x);
+      if(_clefPub) window.ivoireDataSync.getProShopById(_clefPub).then(sh=>{if(sh&&window._ivoireStoriesActives?.[storyActiveIndex]?.id===x.id)_majHeaderPub(sh);}).catch(()=>{});
+    }
     if(capEl){capEl.textContent='';capEl.classList.add('cache');}
     temps.textContent='Sponsorisé';
     if(del)del.style.display='none';
@@ -5483,8 +5495,15 @@ async function ouvrirBoutiquePro(shopIdOrUid) {
     btnDisc.disabled = estMoi;
     btnDisc.onclick = () => {
       if (uid !== uidCompteActif()) marquerAchatBoutiquePro(uid);
-      fermerBoutiquePro();
-      ouvrirDiscussionParNom(nom, true, { ...shop, nom, photoURL: shop.proShopAvatar || photoUtilisateur(shop), tel: shop.proShopPhone || shop.tel || '', isBoutiqueChat: true, boutiqueShopId: shop.proShopId || uid, boutiqueRole: 'client' });
+      ouvrirBoiteDiscussionBoutique({
+        shopOwnerId: uid,
+        shopId: shop.proShopId || uid,
+        shopName: nom,
+        shopAvatar: shop.proShopAvatar || photoUtilisateur(shop),
+        buyerId: uidCompteActif(),
+        buyerName: monNom || 'Client',
+        role: 'buyer'
+      });
     };
   }
   if (btnApp) {
@@ -5730,22 +5749,35 @@ async function validerCommandePanier() {
     fermerPanierBoutique();
     fermerBoutiquePro();
 
-    await ouvrirDiscussionParNom(shop.nom || nomBoutiqueAffiche(shop), true, shop);
-    const inp = document.getElementById('inputMsg');
-    if (inp) {
-      const detailsLignes = lignes.map(l => `• ${l.qty}× ${l.title} (${formaterPrixDevise(l.subtotal, devise)})`);
-      const msg = [
-        `🛒 Commande Boutique Pro (${count} article${count > 1 ? 's' : ''})`,
-        ...detailsLignes,
-        `💰 Total : ${formaterPrixDevise(total, devise)}`,
-        paymentMethod ? `💳 Paiement : ${paymentMethod}` : '',
-        buyerNote ? `📝 Précision : ${buyerNote}` : '',
-        (shop.proPaymentLink && /^https?:\/\//i.test(shop.proPaymentLink)) ? `🔗 Lien de paiement : ${shop.proPaymentLink}` : '',
-        'Merci de me confirmer la disponibilité et les conditions de livraison.'
-      ].filter(Boolean);
-      inp.value = msg.join('\n');
-      envoyerMsg();
-    }
+    const detailsLignes = lignes.map(l => `• ${l.qty}× ${l.title} (${formaterPrixDevise(l.subtotal, devise)})`);
+    const msgText = [
+      `🛒 Commande Boutique Pro (${count} article${count > 1 ? 's' : ''})`,
+      ...detailsLignes,
+      `💰 Total : ${formaterPrixDevise(total, devise)}`,
+      paymentMethod ? `💳 Paiement : ${paymentMethod}` : '',
+      buyerNote ? `📝 Précision : ${buyerNote}` : '',
+      (shop.proPaymentLink && /^https?:\/\//i.test(shop.proPaymentLink)) ? `🔗 Lien de paiement : ${shop.proPaymentLink}` : '',
+      'Merci de me confirmer la disponibilité et les conditions de livraison.'
+    ].filter(Boolean).join('\n');
+    await envoyerMessageBoutiqueDirect({
+      shopOwnerId: shopUid,
+      shopId: shop.proShopId || shopUid,
+      shopName: nomBoutiqueAffiche(shop),
+      buyerId: buyerUid,
+      buyerName: monNom || 'Client',
+      senderRole: 'buyer',
+      text: msgText,
+      isOrder: true
+    });
+    await ouvrirBoiteDiscussionBoutique({
+      shopOwnerId: shopUid,
+      shopId: shop.proShopId || shopUid,
+      shopName: nomBoutiqueAffiche(shop),
+      shopAvatar: shop.proShopAvatar || photoUtilisateur(shop),
+      buyerId: buyerUid,
+      buyerName: monNom || 'Client',
+      role: 'buyer'
+    });
   } catch (e) {
     if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'impossible d’envoyer la commande.');
   } finally {
@@ -6011,60 +6043,277 @@ function listerChatsBoutiquesClient() {
     .filter(({ c }) => estDiscussionBoutique(c))
     .sort((a, b) => (Number(b.c.updatedAt) || 0) - (Number(a.c.updatedAt) || 0));
 }
+let shopMessagesCache = [];
+let boiteBoutiqueActive = null;
+let shopMessagesUnsub = null;
+
+function lireShopMessagesLocaux(uid) {
+  try { return JSON.parse(localStorage.getItem('ivoirechat-shop-messages:' + (uid || 'guest')) || '[]') || []; } catch (_) { return []; }
+}
+function sauverShopMessagesLocaux(uid, list) {
+  try { localStorage.setItem('ivoirechat-shop-messages:' + (uid || 'guest'), JSON.stringify((list || []).slice(-300))); } catch (_) {}
+}
+async function chargerMessagesBoutiquesCloud(force = false) {
+  const uid = uidCompteActif();
+  if (!uid) return [];
+  if (!shopMessagesCache.length || force) {
+    const loc = lireShopMessagesLocaux(uid);
+    if (loc.length && !shopMessagesCache.length) shopMessagesCache = loc;
+  }
+  if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.listMyShopMessages === 'function') {
+    try {
+      const rows = await window.ivoireDataSync.listMyShopMessages(uid);
+      if (Array.isArray(rows)) {
+        shopMessagesCache = rows;
+        sauverShopMessagesLocaux(uid, rows);
+      }
+      if (!shopMessagesUnsub && typeof window.ivoireDataSync.subscribeShopMessages === 'function') {
+        shopMessagesUnsub = window.ivoireDataSync.subscribeShopMessages(uid, (m) => {
+          if (!shopMessagesCache.some(x => x.id === m.id)) {
+            shopMessagesCache.push(m);
+            sauverShopMessagesLocaux(uid, shopMessagesCache);
+            if (boiteBoutiqueActive && boiteBoutiqueActive.shopOwnerId === m.shopOwnerId && boiteBoutiqueActive.buyerId === m.buyerId) {
+              renderMessagesBoiteBoutique();
+              if (window.ivoireDataSync.markShopThreadRead) {
+                window.ivoireDataSync.markShopThreadRead(m.shopOwnerId, m.buyerId, boiteBoutiqueActive.role).catch(() => {});
+              }
+            }
+            actualiserCompteurBoutiquePro();
+            if (!document.getElementById('popupMessagesBoutiquesClient')?.classList.contains('cache')) renderListeMessagesBoutiquesClient();
+            if (!document.getElementById('proPanneauMessages')?.classList.contains('cache')) chargerMessagesClientsPro();
+          }
+        });
+      }
+    } catch (_) {}
+  }
+  actualiserCompteurBoutiquePro();
+  return shopMessagesCache;
+}
+window.chargerMessagesBoutiquesCloud = chargerMessagesBoutiquesCloud;
+
+async function envoyerMessageBoutiqueDirect({ shopOwnerId, shopId, shopName, buyerId, buyerName, senderRole, text, isOrder = false }) {
+  const uid = uidCompteActif();
+  const cleanText = String(text || '').trim();
+  if (!uid || !shopOwnerId || !buyerId || !cleanText) return null;
+  let saved = null;
+  if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.sendShopMessage === 'function') {
+    saved = await window.ivoireDataSync.sendShopMessage({
+      shopOwnerId, shopId: shopId || shopOwnerId, buyerId, senderId: uid,
+      senderRole, buyerName, shopName, text: cleanText, isOrder
+    });
+  } else {
+    saved = {
+      id: 'sm-' + Date.now(),
+      shopOwnerId, shopId: shopId || shopOwnerId, buyerId, senderId: uid,
+      senderRole, buyerName, shopName, text: cleanText, isOrder,
+      readByBuyer: senderRole === 'buyer', readByShop: senderRole === 'shop',
+      createdAt: new Date().toISOString()
+    };
+  }
+  if (saved && !shopMessagesCache.some(x => x.id === saved.id)) {
+    shopMessagesCache.push(saved);
+    sauverShopMessagesLocaux(uid, shopMessagesCache);
+  }
+  actualiserCompteurBoutiquePro();
+  return saved;
+}
+
+function listerFilsBoutiqueClient() {
+  const uid = uidCompteActif();
+  const map = new Map();
+  (shopMessagesCache || []).forEach(m => {
+    if (m.buyerId !== uid) return;
+    const key = m.shopOwnerId;
+    const cur = map.get(key) || { shopOwnerId: key, shopId: m.shopId || key, shopName: m.shopName || 'Boutique Pro', lastMsg: m, unread: 0 };
+    if (new Date(m.createdAt) >= new Date(cur.lastMsg.createdAt)) cur.lastMsg = m;
+    if (!m.readByBuyer && m.senderRole === 'shop') cur.unread++;
+    if (m.shopName) cur.shopName = m.shopName;
+    map.set(key, cur);
+  });
+  return Array.from(map.values()).map(f => {
+    const sh = (boutiquesProCache || []).find(b => b.uid === f.shopOwnerId || b.proShopId === f.shopId) || (utilisateurs || []).find(u => u.uid === f.shopOwnerId);
+    if (sh) {
+      f.shopName = nomBoutiqueAffiche(sh);
+      f.shopAvatar = sh.proShopAvatar || photoUtilisateur(sh) || '';
+      f.shopId = sh.proShopId || f.shopId;
+    }
+    return f;
+  }).sort((a, b) => new Date(b.lastMsg.createdAt) - new Date(a.lastMsg.createdAt));
+}
+
+function listerFilsBoutiqueVendeur() {
+  const uid = uidCompteActif();
+  const map = new Map();
+  (shopMessagesCache || []).forEach(m => {
+    if (m.shopOwnerId !== uid) return;
+    const key = m.buyerId;
+    const cur = map.get(key) || { buyerId: key, buyerName: m.buyerName || 'Client', shopOwnerId: uid, shopId: m.shopId || uid, lastMsg: m, unread: 0 };
+    if (new Date(m.createdAt) >= new Date(cur.lastMsg.createdAt)) cur.lastMsg = m;
+    if (!m.readByShop && m.senderRole === 'buyer') cur.unread++;
+    if (m.buyerName && m.buyerName !== 'Client') cur.buyerName = m.buyerName;
+    map.set(key, cur);
+  });
+  return Array.from(map.values()).sort((a, b) => new Date(b.lastMsg.createdAt) - new Date(a.lastMsg.createdAt));
+}
+
 function actualiserBadgeMessagesBoutiquesClient() {
   const b = document.getElementById('badgeMessagesBoutiquesClient');
   if (!b) return;
-  const unread = listerChatsBoutiquesClient().reduce((acc, it) => acc + (Number(it.c?.nonLus) || 0), 0);
+  const unread = listerFilsBoutiqueClient().reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
   b.textContent = String(unread);
   b.classList.toggle('cache', unread <= 0);
 }
-function ouvrirMessagesBoutiquesClient() {
-  const modal = document.getElementById('popupMessagesBoutiquesClient');
+
+function renderListeMessagesBoutiquesClient() {
   const box = document.getElementById('listeMessagesBoutiquesClient');
-  if (!modal || !box) return;
-  const items = listerChatsBoutiquesClient();
-  if (!items.length) {
-    box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">storefront</span><b>Aucun message boutique</b><small>Tes discussions avec les vendeurs et clients apparaîtront ici, séparées de tes chats privés.</small></div>';
-  } else {
-    box.innerHTML = items.map(({ c, index }) => {
-      const nom = c.nom || 'Boutique';
-      const nonLus = Number(c.nonLus) || 0;
-      return `<article class="carte-commande-pro carte-msg-pro ${nonLus > 0 ? 'non-lu' : ''}" onclick="fermerMessagesBoutiquesClient();ouvrirDiscussion(${index})">
-        <div class="msg-pro-ligne">
-          ${avatarHTML(c, nom, 'avatar-msg-pro')}
-          <div class="msg-pro-infos">
-            <div class="msg-pro-entete"><b>${echapperHTML(nom)}</b><small>${echapperHTML(c.heure || '')}</small></div>
-            <p class="msg-pro-extrait">${echapperHTML(c.dernier || 'Discussion boutique')}</p>
-          </div>
-          ${nonLus > 0 ? `<span class="badge-cmd-pro">${nonLus}</span>` : '<span class="material-icons msg-pro-chevron">chevron_right</span>'}
-        </div>
-      </article>`;
-    }).join('');
+  if (!box) return;
+  const fils = listerFilsBoutiqueClient();
+  if (!fils.length) {
+    box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">storefront</span><b>Aucun message boutique</b><small>Tes échanges avec les boutiques apparaîtront ici, 100 % séparés de tes discussions privées.</small></div>';
+    return;
   }
-  actualiserBadgeMessagesBoutiquesClient();
+  box.innerHTML = fils.map(f => {
+    const heure = new Date(f.lastMsg.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const av = f.shopAvatar
+      ? `<img class="avatar avatar-msg-pro" src="${echapperHTML(f.shopAvatar)}" alt="${echapperHTML(f.shopName)}"/>`
+      : `<div class="avatar avatar-msg-pro" style="background:${couleurPour(f.shopName)}">${echapperHTML(f.shopName.charAt(0).toUpperCase())}</div>`;
+    return `<article class="carte-commande-pro carte-msg-pro ${f.unread > 0 ? 'non-lu' : ''}" onclick="ouvrirFilBoutiqueClient('${echapperHTML(f.shopOwnerId)}')">
+      <div class="msg-pro-ligne">
+        ${av}
+        <div class="msg-pro-infos">
+          <div class="msg-pro-entete"><b>${echapperHTML(f.shopName)} ${badgeProHTML({ isPro: true })}</b><small>${echapperHTML(heure)}</small></div>
+          <p class="msg-pro-extrait">${echapperHTML(f.lastMsg.text || '')}</p>
+        </div>
+        ${f.unread > 0 ? `<span class="badge-cmd-pro">${f.unread}</span>` : '<span class="material-icons msg-pro-chevron">chevron_right</span>'}
+      </div>
+    </article>`;
+  }).join('');
+}
+
+async function ouvrirMessagesBoutiquesClient() {
+  const modal = document.getElementById('popupMessagesBoutiquesClient');
+  if (!modal) return;
   modal.classList.remove('cache');
+  renderListeMessagesBoutiquesClient();
+  await chargerMessagesBoutiquesCloud(true);
+  renderListeMessagesBoutiquesClient();
+  actualiserBadgeMessagesBoutiquesClient();
 }
 function fermerMessagesBoutiquesClient() {
   document.getElementById('popupMessagesBoutiquesClient')?.classList.add('cache');
 }
+function ouvrirFilBoutiqueClient(shopOwnerId) {
+  const f = listerFilsBoutiqueClient().find(x => x.shopOwnerId === shopOwnerId);
+  if (!f) return;
+  ouvrirBoiteDiscussionBoutique({
+    shopOwnerId: f.shopOwnerId,
+    shopId: f.shopId,
+    shopName: f.shopName,
+    shopAvatar: f.shopAvatar || '',
+    buyerId: uidCompteActif(),
+    buyerName: monNom || 'Client',
+    role: 'buyer'
+  });
+}
 window.ouvrirMessagesBoutiquesClient = ouvrirMessagesBoutiquesClient;
 window.fermerMessagesBoutiquesClient = fermerMessagesBoutiquesClient;
+window.ouvrirFilBoutiqueClient = ouvrirFilBoutiqueClient;
 
-function listerChatsBoutiquePro() {
-  if (!estMonCompteProActif()) return [];
-  const idsSet = lireIdsChatsBoutiquePro();
-  const achatsSet = lireIdsAchatsBoutiquePro();
-  const buyersSet = new Set((typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : []).map(o => String(o?.buyerId || '').trim()).filter(Boolean));
-  return (mesChats || [])
-    .map((c, index) => ({ c, index }))
-    .filter(({ c }) => estChatBoutiquePro(c, idsSet, achatsSet, buyersSet))
-    .sort((a, b) => (Number(b.c.updatedAt) || 0) - (Number(a.c.updatedAt) || 0));
+function renderMessagesBoiteBoutique() {
+  const box = document.getElementById('boiteBoutiqueMessages');
+  if (!box || !boiteBoutiqueActive) return;
+  const { shopOwnerId, buyerId, role } = boiteBoutiqueActive;
+  const msgs = (shopMessagesCache || []).filter(m => m.shopOwnerId === shopOwnerId && m.buyerId === buyerId);
+  if (!msgs.length) {
+    box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">chat_bubble_outline</span><b>Démarre la discussion</b><small>Cet échange reste uniquement dans l’espace Boutique, séparé de tes chats privés.</small></div>';
+    return;
+  }
+  box.innerHTML = msgs.map(m => {
+    const estMoi = (role === 'shop' && m.senderRole === 'shop') || (role === 'buyer' && m.senderRole === 'buyer');
+    const h = new Date(m.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="boite-msg-bulle ${estMoi ? 'moi' : 'autre'}">${echapperHTML(m.text)}<small>${echapperHTML(h)}</small></div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
 }
+
+async function ouvrirBoiteDiscussionBoutique(ctx) {
+  const modal = document.getElementById('popupBoiteDiscussionBoutique');
+  if (!modal || !ctx?.shopOwnerId || !ctx?.buyerId) return;
+  boiteBoutiqueActive = { ...ctx };
+  const titreEl = document.getElementById('boiteBoutiqueTitre');
+  const sousEl = document.getElementById('boiteBoutiqueSousTitre');
+  const avEl = document.getElementById('boiteBoutiqueAvatar');
+  const btnVit = document.getElementById('btnVoirVitrineDepuisBoite');
+  const inp = document.getElementById('boiteBoutiqueInput');
+
+  const isShopSide = ctx.role === 'shop';
+  const nomAffiche = isShopSide ? (ctx.buyerName || 'Client') : (ctx.shopName || 'Boutique Pro');
+  if (titreEl) titreEl.innerHTML = echapperHTML(nomAffiche) + (!isShopSide ? badgeProHTML({ isPro: true }) : '');
+  if (sousEl) sousEl.textContent = isShopSide ? 'Client de ta boutique' : 'Boutique Pro · Espace séparé';
+  if (avEl) appliquerAvatar(avEl, isShopSide ? (ctx.buyerAvatar || '') : (ctx.shopAvatar || ''), nomAffiche, couleurPour(nomAffiche));
+  if (btnVit) btnVit.classList.toggle('cache', isShopSide);
+  if (inp) inp.placeholder = isShopSide ? 'Répondre au client…' : 'Écrire à la boutique…';
+
+  modal.classList.remove('cache');
+  await chargerMessagesBoutiquesCloud(true);
+  (shopMessagesCache || []).forEach(m => {
+    if (m.shopOwnerId === ctx.shopOwnerId && m.buyerId === ctx.buyerId) {
+      if (isShopSide) m.readByShop = true;
+      else m.readByBuyer = true;
+    }
+  });
+  sauverShopMessagesLocaux(uidCompteActif(), shopMessagesCache);
+  renderMessagesBoiteBoutique();
+  if (window.ivoireDataSync?.markShopThreadRead) {
+    window.ivoireDataSync.markShopThreadRead(ctx.shopOwnerId, ctx.buyerId, ctx.role).catch(() => {});
+  }
+  actualiserCompteurBoutiquePro();
+}
+function fermerBoiteDiscussionBoutique() {
+  document.getElementById('popupBoiteDiscussionBoutique')?.classList.add('cache');
+  if (boiteBoutiqueActive?.role === 'buyer' && !document.getElementById('popupMessagesBoutiquesClient')?.classList.contains('cache')) {
+    renderListeMessagesBoutiquesClient();
+  }
+  if (boiteBoutiqueActive?.role === 'shop' && !document.getElementById('proPanneauMessages')?.classList.contains('cache')) {
+    chargerMessagesClientsPro();
+  }
+  boiteBoutiqueActive = null;
+}
+function ouvrirVitrineDepuisBoiteBoutique() {
+  if (!boiteBoutiqueActive) return;
+  const cible = boiteBoutiqueActive.shopId || boiteBoutiqueActive.shopOwnerId;
+  fermerBoiteDiscussionBoutique();
+  ouvrirBoutiquePro(cible);
+}
+async function envoyerMessageBoiteBoutique() {
+  if (!boiteBoutiqueActive) return;
+  const inp = document.getElementById('boiteBoutiqueInput');
+  const txt = String(inp?.value || '').trim();
+  if (!txt) return;
+  inp.value = '';
+  try {
+    await envoyerMessageBoutiqueDirect({
+      shopOwnerId: boiteBoutiqueActive.shopOwnerId,
+      shopId: boiteBoutiqueActive.shopId,
+      shopName: boiteBoutiqueActive.shopName,
+      buyerId: boiteBoutiqueActive.buyerId,
+      buyerName: boiteBoutiqueActive.buyerName,
+      senderRole: boiteBoutiqueActive.role,
+      text: txt
+    });
+    renderMessagesBoiteBoutique();
+  } catch (e) {
+    alert('Envoi impossible : ' + (e?.message || 'vérifie le script SQL boutique'));
+  }
+}
+window.ouvrirBoiteDiscussionBoutique = ouvrirBoiteDiscussionBoutique;
+window.fermerBoiteDiscussionBoutique = fermerBoiteDiscussionBoutique;
+window.ouvrirVitrineDepuisBoiteBoutique = ouvrirVitrineDepuisBoiteBoutique;
+window.envoyerMessageBoiteBoutique = envoyerMessageBoiteBoutique;
 
 function actualiserCompteurBoutiquePro() {
   const pendingOrders = (typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : []).filter(o => o.status === 'pending').length;
-  const boutiqueChats = listerChatsBoutiquePro();
-  const unreadMsgs = boutiqueChats.reduce((acc, item) => acc + (Number(item.c?.nonLus) || 0), 0);
+  const unreadMsgs = listerFilsBoutiqueVendeur().reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
   const total = pendingOrders + unreadMsgs;
 
   const badgeMsgs = document.getElementById('badgeMessagesPro');
@@ -6081,39 +6330,53 @@ function actualiserCompteurBoutiquePro() {
 }
 window.actualiserCompteurBoutiquePro = actualiserCompteurBoutiquePro;
 
-function chargerMessagesClientsPro() {
+async function chargerMessagesClientsPro() {
   const box = document.getElementById('listeMessagesClientsPro');
   actualiserCompteurBoutiquePro();
   if (!box) return;
   if (!estMonCompteProActif()) {
-    box.innerHTML = '<p class="reglage-sous-texte">Active ton Compte Pro dans l’onglet <b>Ma boutique</b> pour recevoir ici les messages de tes clients.</p>';
+    box.innerHTML = '<p class="reglage-sous-texte">Active ton Compte Pro dans l’onglet <b>⚙️ Boutique</b> pour recevoir ici les messages de tes clients.</p>';
     return;
   }
-  const items = listerChatsBoutiquePro();
+  await chargerMessagesBoutiquesCloud(true);
+  const items = listerFilsBoutiqueVendeur();
   if (!items.length) {
     box.innerHTML = '<p class="reglage-sous-texte">Aucun message client reçu pour ta boutique pour le moment.</p>';
     return;
   }
-  box.innerHTML = items.map(({ c, index }) => {
-    const nom = c.nom || 'Client';
-    const nonLus = Number(c.nonLus) || 0;
-    const extrait = c.dernier || 'Nouvelle discussion';
-    const heure = c.heure || '';
-    return `<article class="carte-commande-pro carte-msg-pro ${nonLus > 0 ? 'non-lu' : ''}" onclick="ouvrirChatClientDepuisPro(${index})">
+  box.innerHTML = items.map(f => {
+    const nom = f.buyerName || 'Client';
+    const heure = new Date(f.lastMsg.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return `<article class="carte-commande-pro carte-msg-pro ${f.unread > 0 ? 'non-lu' : ''}" onclick="ouvrirFilBoutiqueVendeur('${echapperHTML(f.buyerId)}')">
       <div class="msg-pro-ligne">
-        ${avatarHTML(c, nom, 'avatar-msg-pro')}
+        <div class="avatar avatar-msg-pro" style="background:${couleurPour(nom)}">${echapperHTML(nom.charAt(0).toUpperCase())}</div>
         <div class="msg-pro-infos">
           <div class="msg-pro-entete">
             <b>${echapperHTML(nom)}</b>
             <small>${echapperHTML(heure)}</small>
           </div>
-          <p class="msg-pro-extrait">${echapperHTML(extrait)}</p>
+          <p class="msg-pro-extrait">${echapperHTML(f.lastMsg.text || '')}</p>
         </div>
-        ${nonLus > 0 ? `<span class="badge-cmd-pro">${nonLus}</span>` : '<span class="material-icons msg-pro-chevron">chevron_right</span>'}
+        ${f.unread > 0 ? `<span class="badge-cmd-pro">${f.unread}</span>` : '<span class="material-icons msg-pro-chevron">chevron_right</span>'}
       </div>
     </article>`;
   }).join('');
 }
+function ouvrirFilBoutiqueVendeur(buyerId) {
+  const f = listerFilsBoutiqueVendeur().find(x => x.buyerId === buyerId);
+  if (!f) return;
+  const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+  ouvrirBoiteDiscussionBoutique({
+    shopOwnerId: uidCompteActif(),
+    shopId: moi.proShopId || uidCompteActif(),
+    shopName: nomBoutiqueAffiche(moi),
+    shopAvatar: moi.proShopAvatar || '',
+    buyerId: f.buyerId,
+    buyerName: f.buyerName || 'Client',
+    role: 'shop'
+  });
+}
+window.ouvrirFilBoutiqueVendeur = ouvrirFilBoutiqueVendeur;
 window.chargerMessagesClientsPro = chargerMessagesClientsPro;
 
 function ouvrirChatClientDepuisPro(chatIndex) {
@@ -7212,10 +7475,31 @@ async function demanderRetraitCreateur() {
 }
 window.demanderRetraitCreateur = demanderRetraitCreateur;
 
-function executerDestinationPub(ad) {
+function extraireClefBoutiquePub(ad) {
+  if (!ad) return '';
+  if (ad.shopOwnerId) return String(ad.shopOwnerId).trim();
+  const urlStr = String(ad.targetUrl || '').trim();
+  if (urlStr) {
+    try {
+      const parsed = new URL(urlStr, window.location.origin);
+      const bq = parsed.searchParams.get('boutique');
+      if (bq) return String(bq).trim();
+    } catch (_) {}
+  }
+  return String(ad.ownerId || '').trim();
+}
+function trouverBoutiquePourPub(ad) {
+  const clef = extraireClefBoutiquePub(ad);
+  if (!clef) return null;
+  return (boutiquesProCache || []).find(b => b.proShopId === clef || b.uid === clef || b.uidLocal === clef)
+    || (utilisateurs || []).find(u => u.isPro && (u.proShopId === clef || u.uid === clef || u.uidLocal === clef))
+    || null;
+}
+
+async function executerDestinationPub(ad) {
   if (!ad) return;
   if (ad.shopOwnerId) {
-    ouvrirBoutiquePro(ad.shopOwnerId);
+    await ouvrirBoutiquePro(ad.shopOwnerId);
     return;
   }
   const urlStr = String(ad.targetUrl || '').trim();
@@ -7223,7 +7507,7 @@ function executerDestinationPub(ad) {
     try {
       const parsed = new URL(urlStr, window.location.origin);
       const bq = parsed.searchParams.get('boutique');
-      if (bq) { ouvrirBoutiquePro(bq); return; }
+      if (bq) { await ouvrirBoutiquePro(bq); return; }
       const cn = parsed.searchParams.get('canal');
       if (cn && typeof ouvrirDetailCanal === 'function') {
         if (typeof basculerOngletChats === 'function') basculerOngletChats('vip');
@@ -7235,6 +7519,10 @@ function executerDestinationPub(ad) {
       window.open(urlStr, '_blank', 'noopener,noreferrer');
       return;
     }
+  }
+  if (ad.ownerId) {
+    await ouvrirBoutiquePro(ad.ownerId);
+    return;
   }
   alert(ad.title + (ad.subtitle ? '\n' + ad.subtitle : ''));
 }

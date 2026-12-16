@@ -1226,6 +1226,89 @@
     return data?.[0] ? adapterProfil(data[0]) : null;
   };
 
+  function adapterMessageBoutique(m) {
+    return {
+      id: m.id,
+      shopOwnerId: m.shop_owner_id,
+      shopId: m.shop_id || m.shop_owner_id,
+      buyerId: m.buyer_id,
+      senderId: m.sender_id,
+      senderRole: m.sender_role || "buyer",
+      buyerName: m.buyer_name || "",
+      shopName: m.shop_name || "",
+      text: m.text || "",
+      isOrder: !!m.is_order,
+      readByBuyer: !!m.read_by_buyer,
+      readByShop: !!m.read_by_shop,
+      createdAt: m.created_at || new Date().toISOString()
+    };
+  }
+
+  s.listMyShopMessages = async function (uid) {
+    if (!uid) return [];
+    const sb = client();
+    const { data, error } = await sb
+      .from("shop_messages")
+      .select("*")
+      .or(`shop_owner_id.eq.${uid},buyer_id.eq.${uid}`)
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (error) throw error;
+    return (data || []).map(adapterMessageBoutique);
+  };
+
+  s.sendShopMessage = async function (msg) {
+    if (!msg?.shopOwnerId || !msg?.buyerId || !msg?.senderId || !msg?.text) {
+      throw new Error("Message boutique incomplet.");
+    }
+    const sb = client();
+    const role = msg.senderRole === "shop" ? "shop" : "buyer";
+    const row = {
+      shop_owner_id: msg.shopOwnerId,
+      shop_id: String(msg.shopId || msg.shopOwnerId),
+      buyer_id: msg.buyerId,
+      sender_id: msg.senderId,
+      sender_role: role,
+      buyer_name: String(msg.buyerName || "").slice(0, 80),
+      shop_name: String(msg.shopName || "").slice(0, 80),
+      text: String(msg.text || "").slice(0, 2000),
+      is_order: !!msg.isOrder,
+      read_by_buyer: role === "buyer",
+      read_by_shop: role === "shop"
+    };
+    const { data, error } = await sb.from("shop_messages").insert(row).select("*").single();
+    if (error) throw error;
+    return adapterMessageBoutique(data);
+  };
+
+  s.markShopThreadRead = async function (shopOwnerId, buyerId, role) {
+    if (!shopOwnerId || !buyerId) return;
+    const sb = client();
+    const patch = role === "shop" ? { read_by_shop: true } : { read_by_buyer: true };
+    const { error } = await sb
+      .from("shop_messages")
+      .update(patch)
+      .eq("shop_owner_id", shopOwnerId)
+      .eq("buyer_id", buyerId);
+    if (error) throw error;
+  };
+
+  s.subscribeShopMessages = function (uid, onNewMessage) {
+    if (!uid) return () => {};
+    const sb = client();
+    const ch = sb
+      .channel("shop-messages-" + uid)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "shop_messages" }, (payload) => {
+        const m = payload?.new;
+        if (!m) return;
+        if (m.shop_owner_id === uid || m.buyer_id === uid) {
+          onNewMessage?.(adapterMessageBoutique(m));
+        }
+      })
+      .subscribe();
+    return () => { try { sb.removeChannel(ch); } catch (_) {} };
+  };
+
   s.listShopProducts = async function (ownerUid) {
     if (!ownerUid) return [];
     const sb = client();

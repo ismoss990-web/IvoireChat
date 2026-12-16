@@ -2771,3 +2771,156 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
   cursor: pointer;
 }
 .btn-rejoindre-live .material-icons { font-size: 14px; }
+
+
+/* ===== V20261215K : BOITE DISCUSSION BOUTIQUE SEPAREE, Z-INDEX & LECTEUR AUDIO COMPACT ===== */
+#popupBoutiquePro { z-index: 10020 !important; }
+#popupPanierBoutique { z-index: 10030 !important; }
+#popupMessagesBoutiquesClient { z-index: 10035 !important; }
+#popupBoiteDiscussionBoutique { z-index: 10050 !important; }
+
+.boite-boutique-modale {
+  display: flex;
+  flex-direction: column;
+  height: min(88vh, 680px);
+  padding: 12px !important;
+}
+.boite-boutique-header {
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(128,128,128,0.16);
+}
+.boite-boutique-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.boite-boutique-titre-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.boite-boutique-titre-wrap b {
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.boite-boutique-titre-wrap small {
+  font-size: 11px;
+  color: #FF7A00;
+  font-weight: 600;
+}
+.btn-mini-vitrine {
+  border: 1px solid rgba(255,122,0,0.4);
+  background: rgba(255,122,0,0.1);
+  color: #FF7A00;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.boite-boutique-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.boite-msg-bulle {
+  max-width: 84%;
+  padding: 8px 11px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.boite-msg-bulle.moi {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #FF7A00, #8A2BE2);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.boite-msg-bulle.autre {
+  align-self: flex-start;
+  background: rgba(128,128,128,0.12);
+  color: var(--texte);
+  border-bottom-left-radius: 4px;
+}
+.boite-msg-bulle small {
+  display: block;
+  font-size: 10px;
+  opacity: 0.72;
+  margin-top: 4px;
+  text-align: right;
+}
+.boite-boutique-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(128,128,128,0.16);
+}
+.boite-boutique-form input {
+  flex: 1;
+  border-radius: 999px;
+  border: 1px solid rgba(128,128,128,0.25);
+  padding: 9px 14px;
+  font-size: 13.5px;
+  background: var(--fond);
+  color: var(--texte);
+}
+.boite-boutique-send {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #FF7A00, #8A2BE2);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.boite-boutique-send .material-icons { font-size: 18px; }
+
+/* Lecteur audio compact style Telegram */
+.msg:has(.wa-vocal-player) {
+  padding: 6px 9px 5px !important;
+  min-width: 210px;
+  max-width: 260px;
+}
+.wa-vocal-player {
+  min-width: 190px !important;
+  gap: 8px !important;
+  padding: 1px 0 !important;
+}
+.wa-vocal-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+}
+.wa-vocal-btn .material-icons {
+  font-size: 18px !important;
+}
+.wa-vocal-ondes {
+  height: 18px !important;
+  gap: 2px !important;
+}
+.wa-vocal-footer {
+  margin-top: 2px !important;
+}
+.wa-vocal-duree {
+  font-size: 10.5px !important;
+}
+.wa-speed-btn {
+  padding: 1px 6px !important;
+  font-size: 10px !important;
+}
