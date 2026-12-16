@@ -2924,3 +2924,94 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
   padding: 1px 6px !important;
   font-size: 10px !important;
 }
+
+/* Étape 1 : Variantes produits, Avis vérifiés & Modération */
+.boutique-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.boutique-note-resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+  font-size: 12px;
+  font-weight: 700;
+}
+.produit-variantes-tag {
+  font-size: 11px;
+  color: var(--texte-secondaire, #6b7280);
+  background: rgba(128, 128, 128, 0.09);
+  border-radius: 7px;
+  padding: 2px 7px;
+  margin: 2px 0 4px;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boutique-avis-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.boutique-avis-carte {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.07);
+  border: 1px solid rgba(128, 128, 128, 0.12);
+}
+.boutique-avis-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.boutique-avis-etoiles {
+  color: #f59e0b;
+  letter-spacing: 1px;
+  font-size: 13px;
+}
+.boutique-avis-comment {
+  margin: 5px 0 2px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.boutique-avis-date {
+  font-size: 11px;
+  color: var(--texte-secondaire, #6b7280);
+}
+.noter-etoiles-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 14px;
+}
+.noter-etoile-btn {
+  border: none;
+  background: rgba(128, 128, 128, 0.12);
+  color: #9ca3af;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 22px;
+  cursor: pointer;
+  transition: transform .12s ease, color .12s ease, background .12s ease;
+}
+.noter-etoile-btn.actif {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.18);
+  transform: scale(1.04);
+}
+#popupNoterBoutique,
+#popupSignalement {
+  z-index: 10035;
+}

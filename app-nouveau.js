@@ -5303,7 +5303,7 @@ async function chargerMesProduitsPro() {
       <div class="mes-produits-infos">
         <b>${echapperHTML(p.title)}</b>
         <span class="mes-produits-prix">${echapperHTML(formaterPrixDevise(p.price, devise))}</span>
-        <small>${p.inStock ? 'En stock' : 'Épuisé'}${p.description ? ' · ' + echapperHTML(p.description) : ''}</small>
+        <small>${p.inStock ? 'En stock' : 'Épuisé'}${p.variants ? ' · 🏷️ ' + echapperHTML(p.variants) : ''}${p.description ? ' · ' + echapperHTML(p.description) : ''}</small>
       </div>
       <div class="mes-produits-actions">
         <button type="button" class="btn-mini-action" onclick="editerProduitBoutiquePro('${echapperHTML(p.id)}')" aria-label="Modifier"><span class="material-icons">edit</span></button>
@@ -5322,6 +5322,8 @@ function editerProduitBoutiquePro(productId) {
   document.getElementById('proProduitTitre').value = p.title || '';
   document.getElementById('proProduitPrix').value = p.price || 0;
   document.getElementById('proProduitDesc').value = p.description || '';
+  const varEl = document.getElementById('proProduitVariantes');
+  if (varEl) varEl.value = p.variants || '';
   document.getElementById('lblBtnProduitPro').textContent = 'Enregistrer la modification';
   document.getElementById('btnAnnulerEditProduitPro')?.classList.remove('cache');
   document.getElementById('proProduitTitre')?.focus();
@@ -5329,7 +5331,7 @@ function editerProduitBoutiquePro(productId) {
 window.editerProduitBoutiquePro = editerProduitBoutiquePro;
 
 function annulerEditionProduitPro() {
-  ['proProduitEditId', 'proProduitTitre', 'proProduitPrix', 'proProduitDesc', 'proProduitPhotoInput'].forEach(id => {
+  ['proProduitEditId', 'proProduitTitre', 'proProduitPrix', 'proProduitDesc', 'proProduitVariantes', 'proProduitPhotoInput'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -5348,6 +5350,7 @@ async function ajouterProduitBoutiquePro() {
   const title = String(document.getElementById('proProduitTitre')?.value || '').trim();
   const price = parserPrixSaisi(document.getElementById('proProduitPrix')?.value || 0);
   const description = String(document.getElementById('proProduitDesc')?.value || '').trim();
+  const variants = String(document.getElementById('proProduitVariantes')?.value || '').trim();
   const etat = document.getElementById('etatProduitPro');
   const btn = document.getElementById('btnAjouterProduitPro');
 
@@ -5365,23 +5368,23 @@ async function ajouterProduitBoutiquePro() {
     }
     if (editId) {
       if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.updateShopProduct === 'function') {
-        const patch = { title, price, description };
+        const patch = { title, price, description, variants };
         if (imageUrl !== undefined) patch.imageUrl = imageUrl;
         await window.ivoireDataSync.updateShopProduct(editId, uid, patch);
       } else {
         const list = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + uid) || '[]') || [];
         const target = list.find(x => String(x.id) === editId);
-        if (target) { target.title = title; target.price = price; target.description = description; }
+        if (target) { target.title = title; target.price = price; target.description = description; target.variants = variants; }
         localStorage.setItem('ivoirechat-mes-produits:' + uid, JSON.stringify(list));
       }
       annulerEditionProduitPro();
       if (etat) etat.textContent = 'Article modifié !';
     } else {
       if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createShopProduct === 'function') {
-        await window.ivoireDataSync.createShopProduct(uid, { title, price, description, imageUrl: imageUrl || '', inStock: true });
+        await window.ivoireDataSync.createShopProduct(uid, { title, price, description, variants, imageUrl: imageUrl || '', inStock: true });
       } else {
         const list = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + uid) || '[]') || [];
-        list.unshift({ id: 'prod-' + Date.now(), ownerUid: uid, title, price, description, imageUrl: imageUrl || '', inStock: true });
+        list.unshift({ id: 'prod-' + Date.now(), ownerUid: uid, title, price, description, variants, imageUrl: imageUrl || '', inStock: true });
         localStorage.setItem('ivoirechat-mes-produits:' + uid, JSON.stringify(list));
       }
       annulerEditionProduitPro();
@@ -5554,6 +5557,7 @@ async function ouvrirBoutiquePro(shopIdOrUid) {
   if (compteur) compteur.textContent = String(produits.length);
   renderGrilleProduitsBoutique();
   majBarrePanierBoutique();
+  chargerAvisBoutiquePro(uid);
 }
 window.ouvrirBoutiquePro = ouvrirBoutiquePro;
 
@@ -5594,6 +5598,7 @@ function renderGrilleProduitsBoutique() {
       <div class="produit-body">
         <b>${echapperHTML(p.title)}</b>
         <span class="produit-prix">${echapperHTML(formaterPrixDevise(p.price, devise))}</span>
+        ${p.variants ? `<div class="produit-variantes-tag">🏷️ ${echapperHTML(p.variants)}</div>` : ''}
         ${p.description ? `<small>${echapperHTML(p.description)}</small>` : ''}
         ${actionHtml}
       </div>
@@ -5765,6 +5770,16 @@ async function validerCommandePanier() {
         paymentMethod,
         buyerNote
       });
+      if (typeof window.ivoireDataSync.createNotification === 'function') {
+        try {
+          await window.ivoireDataSync.createNotification(
+            shopUid,
+            'shop_order',
+            '🛒 Nouvelle commande reçue',
+            `${monNom || 'Un client'} a commandé ${count} article(s) (${formaterPrixDevise(total, devise)}).`
+          );
+        } catch (_) {}
+      }
     }
     if (shopUid !== uidCompteActif()) marquerAchatBoutiquePro(shopUid);
     delete panierBoutiqueMap[shopUid];
@@ -5867,8 +5882,26 @@ window.chargerCommandesRecuesPro = chargerCommandesRecuesPro;
 
 async function changerStatutCommandePro(orderId, status) {
   try {
+    const ord = (commandesRecuesCache || []).find(o => String(o.id) === String(orderId));
     if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.updateShopOrderStatus === 'function') {
       await window.ivoireDataSync.updateShopOrderStatus(orderId, status);
+      if (ord?.buyerId && typeof window.ivoireDataSync.createNotification === 'function') {
+        const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+        const shopNm = nomBoutiqueAffiche(moi);
+        const msgMap = {
+          confirmed: `Ta commande chez ${shopNm} a été confirmée ✅`,
+          delivered: `Ta commande chez ${shopNm} est livrée 📦 Tu peux laisser un avis !`,
+          cancelled: `Ta commande chez ${shopNm} a été annulée ❌`
+        };
+        try {
+          await window.ivoireDataSync.createNotification(
+            ord.buyerId,
+            'shop_order_status',
+            '📦 Mise à jour de commande',
+            msgMap[status] || `Statut de commande mis à jour : ${status}`
+          );
+        } catch (_) {}
+      }
     }
     await chargerCommandesRecuesPro();
   } catch (_) {}
@@ -5932,6 +5965,7 @@ async function ouvrirMesCommandesClient() {
       </div>
       <div class="cmd-actions">
         <button type="button" class="btn-cmd-repondre" onclick="fermerMesCommandesClient();ouvrirBoutiquePro('${echapperHTML(o.shopOwnerId)}')"><span class="material-icons">storefront</span> Voir la boutique</button>
+        ${o.status === 'delivered' ? `<button type="button" class="btn-mini-action" onclick="ouvrirNoterBoutique('${echapperHTML(o.id)}','${echapperHTML(o.shopOwnerId)}','${echapperHTML(shopName).replace(/'/g, "\\'")}')">⭐ Noter</button>` : ''}
       </div>
     </article>`;
   }).join('');
@@ -5942,6 +5976,188 @@ function fermerMesCommandesClient() {
   document.getElementById('popupMesCommandesClient')?.classList.add('cache');
 }
 window.fermerMesCommandesClient = fermerMesCommandesClient;
+
+// ===== AVIS BOUTIQUES VÉRIFIÉS & SIGNALEMENTS =====
+var avisCibleData = null;
+var noteBoutiqueChoisie = 5;
+var signalementCibleData = null;
+
+async function chargerAvisBoutiquePro(shopOwnerId) {
+  const resumeEl = document.getElementById('boutiqueProNoteResume');
+  const listeEl = document.getElementById('boutiqueProAvisListe');
+  if (resumeEl) { resumeEl.classList.add('cache'); resumeEl.textContent = ''; }
+  if (listeEl) listeEl.innerHTML = '<p class="reglage-sous-texte">Chargement des avis…</p>';
+  if (!shopOwnerId || !window.ivoireDataSync?.enabled || typeof window.ivoireDataSync.listShopReviews !== 'function') {
+    if (listeEl) listeEl.innerHTML = '<p class="reglage-sous-texte">Aucun avis client pour le moment.</p>';
+    return;
+  }
+  try {
+    const reviews = await window.ivoireDataSync.listShopReviews(shopOwnerId);
+    if (!reviews.length) {
+      if (listeEl) listeEl.innerHTML = '<p class="reglage-sous-texte">Aucun avis client pour le moment. Les avis sont publiés après livraison.</p>';
+      return;
+    }
+    const avg = (reviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1);
+    if (resumeEl) {
+      resumeEl.innerHTML = `⭐ ${avg} <span>(${reviews.length} avis)</span>`;
+      resumeEl.classList.remove('cache');
+    }
+    if (listeEl) {
+      listeEl.innerHTML = reviews.map(r => {
+        const n = Math.min(5, Math.max(1, Number(r.rating) || 5));
+        const stars = '★'.repeat(n) + '☆'.repeat(5 - n);
+        const dt = r.created_at ? new Date(r.created_at).toLocaleDateString('fr-FR') : '';
+        return `<div class="boutique-avis-carte">
+          <div class="boutique-avis-entete">
+            <b>${echapperHTML(r.buyer_name || 'Client vérifié')}</b>
+            <span class="boutique-avis-etoiles">${stars}</span>
+          </div>
+          ${r.comment ? `<p class="boutique-avis-comment">${echapperHTML(r.comment)}</p>` : ''}
+          <span class="boutique-avis-date">Achat vérifié · ${echapperHTML(dt)}</span>
+        </div>`;
+      }).join('');
+    }
+  } catch (_) {
+    if (listeEl) listeEl.innerHTML = '<p class="reglage-sous-texte">Impossible de charger les avis.</p>';
+  }
+}
+
+function selectionnerNoteBoutique(stars) {
+  noteBoutiqueChoisie = Math.min(5, Math.max(1, Number(stars) || 5));
+  document.querySelectorAll('#noterEtoilesBar .noter-etoile-btn').forEach(btn => {
+    btn.classList.toggle('actif', Number(btn.dataset.star) <= noteBoutiqueChoisie);
+  });
+}
+window.selectionnerNoteBoutique = selectionnerNoteBoutique;
+
+function ouvrirNoterBoutique(orderId, shopOwnerId, shopName) {
+  avisCibleData = { orderId, shopOwnerId, shopName };
+  selectionnerNoteBoutique(5);
+  const sub = document.getElementById('noterBoutiqueSousTitre');
+  if (sub) sub.textContent = `Ton avis pour ${shopName || 'cette boutique'} (achat livré).`;
+  const com = document.getElementById('noterBoutiqueComment');
+  if (com) com.value = '';
+  const etat = document.getElementById('etatNoterBoutique');
+  if (etat) etat.textContent = '';
+  document.getElementById('popupNoterBoutique')?.classList.remove('cache');
+}
+window.ouvrirNoterBoutique = ouvrirNoterBoutique;
+
+function fermerNoterBoutique() {
+  document.getElementById('popupNoterBoutique')?.classList.add('cache');
+}
+window.fermerNoterBoutique = fermerNoterBoutique;
+
+async function soumettreAvisBoutique() {
+  if (!avisCibleData) return;
+  const uid = uidCompteActif();
+  const comment = String(document.getElementById('noterBoutiqueComment')?.value || '').trim();
+  const etat = document.getElementById('etatNoterBoutique');
+  const btn = document.getElementById('btnEnvoyerAvisBoutique');
+  if (!window.ivoireDataSync?.enabled || typeof window.ivoireDataSync.createShopReview !== 'function') {
+    if (etat) etat.textContent = 'Service indisponible hors ligne.';
+    return;
+  }
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = 'Publication en cours…';
+  try {
+    await window.ivoireDataSync.createShopReview({
+      shopOwnerId: avisCibleData.shopOwnerId,
+      buyerId: uid,
+      orderId: avisCibleData.orderId,
+      buyerName: monNom || 'Client',
+      rating: noteBoutiqueChoisie,
+      comment
+    });
+    if (typeof window.ivoireDataSync.createNotification === 'function') {
+      try {
+        await window.ivoireDataSync.createNotification(
+          avisCibleData.shopOwnerId,
+          'shop_review',
+          '⭐ Nouvel avis client',
+          `${monNom || 'Un client'} a attribué ${noteBoutiqueChoisie}/5 à ta boutique.`
+        );
+      } catch (_) {}
+    }
+    if (etat) etat.textContent = 'Merci ! Ton avis vérifié a été publié.';
+    setTimeout(() => { fermerNoterBoutique(); }, 900);
+  } catch (e) {
+    const msg = String(e?.message || '').toLowerCase();
+    if (etat) {
+      etat.textContent = (msg.includes('duplicate') || msg.includes('unique'))
+        ? 'Tu as déjà noté cette commande.'
+        : 'Impossible de publier cet avis.';
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.soumettreAvisBoutique = soumettreAvisBoutique;
+
+function ouvrirSignalement(targetType, targetId, targetName) {
+  if (!targetId) return;
+  signalementCibleData = { targetType: targetType || 'shop', targetId: String(targetId), targetName: targetName || '' };
+  const txt = document.getElementById('signalementCibleTxt');
+  if (txt) txt.textContent = `Cible : ${targetName || targetId}`;
+  const det = document.getElementById('signalementDetails');
+  if (det) det.value = '';
+  const etat = document.getElementById('etatSignalement');
+  if (etat) etat.textContent = '';
+  document.getElementById('popupSignalement')?.classList.remove('cache');
+}
+window.ouvrirSignalement = ouvrirSignalement;
+
+function fermerSignalement() {
+  document.getElementById('popupSignalement')?.classList.add('cache');
+}
+window.fermerSignalement = fermerSignalement;
+
+function signalerBoutiqueActive() {
+  if (!boutiqueActiveData) return;
+  const uid = boutiqueActiveData.uid || boutiqueActiveData.uidLocal || '';
+  ouvrirSignalement('shop', uid, nomBoutiqueAffiche(boutiqueActiveData));
+}
+window.signalerBoutiqueActive = signalerBoutiqueActive;
+
+function signalerCanalActif() {
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+  if (!canalActifData) return;
+  ouvrirSignalement('channel', canalActifData.id, canalActifData.title || 'Canal');
+}
+window.signalerCanalActif = signalerCanalActif;
+
+async function soumettreSignalement() {
+  if (!signalementCibleData) return;
+  const uid = uidCompteActif();
+  const reason = String(document.getElementById('signalementMotif')?.value || '').trim();
+  const details = String(document.getElementById('signalementDetails')?.value || '').trim();
+  const etat = document.getElementById('etatSignalement');
+  const btn = document.getElementById('btnEnvoyerSignalement');
+  if (!uid || !window.ivoireDataSync?.enabled || typeof window.ivoireDataSync.createModerationReport !== 'function') {
+    if (etat) etat.textContent = 'Connecte-toi pour envoyer un signalement.';
+    return;
+  }
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = 'Envoi en cours…';
+  try {
+    await window.ivoireDataSync.createModerationReport({
+      reporterId: uid,
+      reporterName: monNom || 'Utilisateur',
+      targetType: signalementCibleData.targetType,
+      targetId: signalementCibleData.targetId,
+      targetName: signalementCibleData.targetName,
+      reason,
+      details
+    });
+    if (etat) etat.textContent = 'Signalement envoyé à la modération. Merci !';
+    setTimeout(() => { fermerSignalement(); }, 950);
+  } catch (_) {
+    if (etat) etat.textContent = 'Erreur lors de l’envoi du signalement.';
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.soumettreSignalement = soumettreSignalement;
 
 function fermerBoutiquePro() {
   document.getElementById('popupBoutiquePro')?.classList.add('cache');

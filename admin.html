@@ -110,6 +110,7 @@
         <button type="button" class="tab" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes Pubs (<span id="tabPendingCount">0</span>)</button>
         <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer &amp; Gérer Pubs</button>
         <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits Créateurs</button>
+        <button type="button" class="tab" data-tab="reports" onclick="changerOngletAdmin('reports')">🚩 Signalements (<span id="tabReportsCount">0</span>)</button>
       </div>
 
       <div id="tab-revenue">
@@ -150,16 +151,17 @@
       </div>
 
       <div id="tab-payouts" class="cache"></div>
+      <div id="tab-reports" class="cache"></div>
     </section>
   </main>
 
-  <script src="supabase-config.js?v=20261215e"></script>
+  <script src="supabase-config.js?v=20261215r"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261215e"></script>
-  <script src="supabase-sync.js?v=20261215e"></script>
+  <script src="supabase-client.js?v=20261215r"></script>
+  <script src="supabase-sync.js?v=20261215r"></script>
   <script>
     const OWNER_EMAIL = 'ismoss990@gmail.com';
-    let allAds = [], allPayouts = [], revenueEvents = [], revFilter = 'all', currentUser = null;
+    let allAds = [], allPayouts = [], allReports = [], revenueEvents = [], revFilter = 'all', currentUser = null;
 
     function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
     function fmtF(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' F'; }
@@ -234,7 +236,7 @@
 
     function changerOngletAdmin(tab) {
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
-      ['revenue', 'pending', 'manage', 'payouts'].forEach(t => document.getElementById('tab-' + t).classList.toggle('cache', t !== tab));
+      ['revenue', 'pending', 'manage', 'payouts', 'reports'].forEach(t => document.getElementById('tab-' + t).classList.toggle('cache', t !== tab));
     }
 
     function filtrerRevenusAdmin(src) {
@@ -248,6 +250,7 @@
         const sb = await attendreSupabase();
         allAds = await window.ivoireDataSync.listSponsoredAds('all');
         allPayouts = window.ivoireDataSync.listAllPayoutRequests ? await window.ivoireDataSync.listAllPayoutRequests() : [];
+        allReports = window.ivoireDataSync.listModerationReports ? await window.ivoireDataSync.listModerationReports() : [];
         const txs = window.ivoireDataSync.listAllWalletTransactions ? await window.ivoireDataSync.listAllWalletTransactions(200) : [];
 
         let shopOrders = [];
@@ -343,6 +346,10 @@
         renderPending(pendingAds);
         renderAllAds(allAds);
         renderPayouts(allPayouts);
+        const openRep = allReports.filter(r => r.status === 'open').length;
+        const repBadge = document.getElementById('tabReportsCount');
+        if (repBadge) repBadge.textContent = openRep;
+        renderReports(allReports);
       } catch (e) {
         console.error(e);
       }
@@ -435,6 +442,40 @@
 
     async function actionRetrait(id, status) {
       await window.ivoireDataSync.processPayoutRequest(id, status);
+      chargerDonneesAdmin();
+    }
+
+    function renderReports(list) {
+      const box = document.getElementById('tab-reports');
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucun signalement enregistré.</p></div>';
+        return;
+      }
+      const typeLbl = { shop: '🛍️ Boutique', channel: '📣 Canal', user: '👤 Utilisateur' };
+      const stLbl = { open: 'À traiter', resolved: 'Traité', dismissed: 'Ignoré' };
+      const stCls = { open: 'st-pending', resolved: 'st-active', dismissed: 'st-paused' };
+      box.innerHTML = list.map(r => `<div class="card">
+        <div class="row">
+          <div>
+            <b>${typeLbl[r.target_type] || esc(r.target_type)} : ${esc(r.target_name || r.target_id)}</b>
+            <span class="badge ${stCls[r.status] || 'st-pending'}" style="margin-left:6px">${stLbl[r.status] || esc(r.status)}</span>
+            <div style="font-size:13px;color:#fbbf24;margin-top:4px">Motif : <b>${esc(r.reason)}</b></div>
+            ${r.details ? `<div style="font-size:12.5px;color:#e5e7eb;margin-top:4px">${esc(r.details)}</div>` : ''}
+            <div style="font-size:11.5px;color:#9ca3af;margin-top:4px">Signalé par ${esc(r.reporter_name || 'Utilisateur')} • ${r.created_at ? new Date(r.created_at).toLocaleString('fr-FR') : ''}</div>
+          </div>
+          ${r.status === 'open' ? `<div class="row">
+            <button type="button" class="btn btn-ok" onclick="actionSignalement('${r.id}','resolved')">Marquer traité</button>
+            <button type="button" class="btn btn-ghost" onclick="actionSignalement('${r.id}','dismissed')">Ignorer</button>
+          </div>` : ''}
+        </div>
+      </div>`).join('');
+    }
+
+    async function actionSignalement(id, status) {
+      if (window.ivoireDataSync?.updateModerationReportStatus) {
+        await window.ivoireDataSync.updateModerationReportStatus(id, status);
+      }
       chargerDonneesAdmin();
     }
 

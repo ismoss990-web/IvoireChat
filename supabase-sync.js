@@ -1280,6 +1280,11 @@
     };
     const { data, error } = await sb.from("shop_messages").insert(row).select("*").single();
     if (error) throw error;
+    const destUid = role === "shop" ? msg.buyerId : msg.shopOwnerId;
+    if (destUid && destUid !== msg.senderId && typeof s.createNotification === "function") {
+      const titre = role === "shop" ? (msg.shopName || "Boutique Pro") : (msg.buyerName || "Client boutique");
+      s.createNotification(destUid, "message", `🛍️ ${titre}`, String(msg.text || "").slice(0, 120));
+    }
     return adapterMessageBoutique(data);
   };
 
@@ -1332,7 +1337,8 @@
       price: Math.max(0, Math.round(Number(product.price) || 0)),
       description: String(product.description || "").trim().slice(0, 300),
       image_url: String(product.imageUrl || "").trim(),
-      in_stock: product.inStock !== false
+      in_stock: product.inStock !== false,
+      variants: String(product.variants || "").trim().slice(0, 140)
     };
     const { data, error } = await sb.from("shop_products").insert(row).select("*").single();
     if (error) throw error;
@@ -1347,6 +1353,7 @@
     if (patch.price !== undefined) row.price = Math.max(0, Math.round(Number(patch.price) || 0));
     if (patch.description !== undefined) row.description = String(patch.description || "").trim().slice(0, 300);
     if (patch.inStock !== undefined) row.in_stock = !!patch.inStock;
+    if (patch.variants !== undefined) row.variants = String(patch.variants || "").trim().slice(0, 140);
     if (patch.imageUrl !== undefined) row.image_url = String(patch.imageUrl || "").trim();
     const { error } = await sb.from("shop_products").update(row).eq("id", productId).eq("owner_id", ownerUid);
     if (error) throw error;
@@ -2000,3 +2007,74 @@
     };
   };
 })();
+
+
+  // ===== AVIS BOUTIQUES & SIGNALEMENTS =====
+  s.listShopReviews = async function (shopOwnerId) {
+    if (!shopOwnerId) return [];
+    const sb = client();
+    const { data, error } = await sb
+      .from("shop_reviews")
+      .select("*")
+      .eq("shop_owner_id", shopOwnerId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data || [];
+  };
+
+  s.createShopReview = async function (rev) {
+    if (!rev?.shopOwnerId || !rev?.buyerId || !rev?.orderId) {
+      throw new Error("Données d'avis incomplètes.");
+    }
+    const sb = client();
+    const row = {
+      shop_owner_id: rev.shopOwnerId,
+      buyer_id: rev.buyerId,
+      order_id: rev.orderId,
+      buyer_name: String(rev.buyerName || "Client").slice(0, 80),
+      rating: Math.min(5, Math.max(1, Math.round(Number(rev.rating) || 5))),
+      comment: String(rev.comment || "").trim().slice(0, 400)
+    };
+    const { data, error } = await sb.from("shop_reviews").insert(row).select("*").single();
+    if (error) throw error;
+    return data;
+  };
+
+  s.createModerationReport = async function (rep) {
+    if (!rep?.reporterId || !rep?.targetId || !rep?.reason) {
+      throw new Error("Motif de signalement requis.");
+    }
+    const sb = client();
+    const row = {
+      reporter_id: rep.reporterId,
+      reporter_name: String(rep.reporterName || "Utilisateur").slice(0, 80),
+      target_type: String(rep.targetType || "shop"),
+      target_id: String(rep.targetId),
+      target_name: String(rep.targetName || "").slice(0, 120),
+      reason: String(rep.reason).slice(0, 120),
+      details: String(rep.details || "").trim().slice(0, 500),
+      status: "open"
+    };
+    const { data, error } = await sb.from("moderation_reports").insert(row).select("*").single();
+    if (error) throw error;
+    return data;
+  };
+
+  s.listModerationReports = async function () {
+    const sb = client();
+    const { data, error } = await sb
+      .from("moderation_reports")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    return data || [];
+  };
+
+  s.updateModerationReportStatus = async function (reportId, status) {
+    if (!reportId) return;
+    const sb = client();
+    const { error } = await sb.from("moderation_reports").update({ status }).eq("id", reportId);
+    if (error) throw error;
+  };
