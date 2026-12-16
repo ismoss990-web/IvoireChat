@@ -3010,67 +3010,13 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
        media=document.createElement('img');media.src=message.mediaUrl;media.alt='Photo';media.loading='lazy';
        media.onclick=(ev)=>{ev.stopPropagation();if(typeof ouvrirApercuPhotoModal==='function')ouvrirApercuPhotoModal(message.mediaUrl,message.mediaName||'Photo');};
       }
-      else if(message.mediaType==='video'){media=document.createElement('video');media.src=message.mediaUrl;media.controls=true;}
+      else if(message.mediaType==='video'){
+        const wrap=creerLecteurVideoIvoire({url:message.mediaUrl,isCanal:false});
+        element.insertBefore(wrap,element.querySelector('.meta-message'));
+        return;
+      }
       else if(message.mediaType==='audio'){
-        const bloc=document.createElement('div');bloc.className='wa-vocal-player';
-        const aud=document.createElement('audio');aud.preload='metadata';aud.src=message.mediaUrl;
-        const btn=document.createElement('button');btn.type='button';btn.className='wa-vocal-btn';btn.setAttribute('aria-label','Lire le message vocal');
-        btn.innerHTML='<span class="material-icons">play_arrow</span>';
-        const centre=document.createElement('div');centre.className='wa-vocal-centre';
-        const wave=document.createElement('div');wave.className='wa-waveform';
-        const svgNS='http://www.w3.org/2000/svg';
-        const svg=document.createElementNS(svgNS,'svg');
-        svg.setAttribute('class','wa-waveform-svg');
-        svg.setAttribute('viewBox','0 0 224 34');
-        svg.setAttribute('preserveAspectRatio','none');
-        const heights=[28,52,80,44,68,95,60,36,74,88,50,32,66,92,70,42,84,56,38,76,90,48,64,82,40,58,72,34,78,46,62,38];
-        const seed=(String(message.id||'').split('').reduce((a,ch)=>a+ch.charCodeAt(0),0))%heights.length;
-        const bars=[];
-        for(let bi=0;bi<32;bi++){
-          const pct=heights[(bi+seed)%heights.length];
-          const bh=Math.max(4,Math.round((pct/100)*28));
-          const by=Math.round((34-bh)/2);
-          const rect=document.createElementNS(svgNS,'rect');
-          rect.setAttribute('x',String(bi*7+1));
-          rect.setAttribute('y',String(by));
-          rect.setAttribute('width','4');
-          rect.setAttribute('height',String(bh));
-          rect.setAttribute('rx','2');
-          rect.setAttribute('class','wa-svg-bar');
-          svg.appendChild(rect);
-          bars.push(rect);
-        }
-        wave.appendChild(svg);
-        const footer=document.createElement('div');footer.className='wa-vocal-footer';
-        const duree=document.createElement('small');duree.className='wa-vocal-duree';
-        let totalSec=Number(message.durationSeconds)||0;
-        duree.textContent=formaterDureeAudio(totalSec);
-        const speedBtn=document.createElement('button');speedBtn.type='button';speedBtn.className='wa-speed-btn';speedBtn.textContent='1x';
-        const speeds=[1,1.5,2];let spIdx=0;
-        speedBtn.onclick=(ev)=>{ev.stopPropagation();spIdx=(spIdx+1)%speeds.length;aud.playbackRate=speeds[spIdx];speedBtn.textContent=speeds[spIdx]+'x';};
-        const majBars=(ratio)=>{
-          const lim=Math.round(Math.max(0,Math.min(1,ratio))*bars.length);
-          bars.forEach((b,idx)=>b.classList.toggle('played',idx<lim));
-        };
-        aud.addEventListener('loadedmetadata',()=>{if(Number.isFinite(aud.duration)&&aud.duration>0){totalSec=aud.duration;if(aud.paused)duree.textContent=formaterDureeAudio(totalSec);}});
-        aud.addEventListener('timeupdate',()=>{
-          const d=(Number.isFinite(aud.duration)&&aud.duration>0)?aud.duration:(totalSec||1);
-          majBars(aud.currentTime/d);
-          duree.textContent=formaterDureeAudio(aud.currentTime);
-        });
-        aud.addEventListener('ended',()=>{btn.innerHTML='<span class="material-icons">play_arrow</span>';majBars(0);duree.textContent=formaterDureeAudio(totalSec);});
-        aud.addEventListener('pause',()=>{btn.innerHTML='<span class="material-icons">play_arrow</span>';});
-        wave.addEventListener('click',(ev)=>{
-          ev.stopPropagation();
-          const rect=wave.getBoundingClientRect();
-          const ratio=Math.max(0,Math.min(1,(ev.clientX-rect.left)/Math.max(1,rect.width)));
-          const d=(Number.isFinite(aud.duration)&&aud.duration>0)?aud.duration:totalSec;
-          if(d>0){aud.currentTime=ratio*d;majBars(ratio);duree.textContent=formaterDureeAudio(aud.currentTime);}
-        });
-        btn.onclick=(ev)=>{ev.stopPropagation();if(aud.paused){document.querySelectorAll('audio').forEach(a=>{if(a!==aud&&!a.paused)a.pause();});aud.play().catch(()=>{});btn.innerHTML='<span class="material-icons">pause</span>';}else{aud.pause();btn.innerHTML='<span class="material-icons">play_arrow</span>';}};
-        footer.append(duree,speedBtn);
-        centre.append(wave,footer);
-        bloc.append(btn,centre,aud);
+        const bloc=creerLecteurVocalIvoire({url:message.mediaUrl,id:message.id,durationSeconds:message.durationSeconds,isCanal:false});
         element.insertBefore(bloc,element.querySelector('.meta-message'));
         return;
       }
@@ -7393,11 +7339,11 @@ function renderPostsCanal(filtre = '') {
       const mt = String(p.mediaType || '').toLowerCase();
       const mediaHtml = p.mediaUrl
         ? (mt.startsWith('video')
-          ? `<video class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" controls playsinline></video>`
+          ? `<div class="ic-canal-media-slot" data-kind="video" data-url="${echapperHTML(p.mediaUrl)}" data-id="${echapperHTML(p.id || '')}"></div>`
           : mt.startsWith('audio')
-            ? `<audio class="canal-post-audio" src="${echapperHTML(p.mediaUrl)}" controls></audio>`
+            ? `<div class="ic-canal-media-slot" data-kind="audio" data-url="${echapperHTML(p.mediaUrl)}" data-id="${echapperHTML(p.id || '')}"></div>`
             : (mt.startsWith('image') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(p.mediaUrl))
-              ? `<img class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" alt="Média canal" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.mediaUrl)}','${echapperHTML(ch.title)}')"/>`
+              ? `<img class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" alt="Média canal" loading="lazy" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.mediaUrl)}','${echapperHTML(ch.title)}')"/>`
               : `<a class="canal-post-doc" href="${echapperHTML(p.mediaUrl)}" target="_blank" rel="noopener noreferrer"><span class="material-icons">description</span><span>Ouvrir le document</span></a>`)
         : '';
       const estCom = p.postType === 'comment';
@@ -7416,6 +7362,14 @@ function renderPostsCanal(filtre = '') {
     if (idx === 0 && adsFeed[0]) itemsHtml.push(cartePubSponsoriseeHTML(adsFeed[0], 'feed'));
   });
   feed.innerHTML = itemsHtml.join('');
+  feed.querySelectorAll('.ic-canal-media-slot').forEach((slot) => {
+    const kind = slot.getAttribute('data-kind');
+    const url = slot.getAttribute('data-url') || '';
+    const pid = slot.getAttribute('data-id') || '';
+    if (!url) return;
+    if (kind === 'video') slot.replaceWith(creerLecteurVideoIvoire({ url, isCanal: true }));
+    else if (kind === 'audio') slot.replaceWith(creerLecteurVocalIvoire({ url, id: pid, isCanal: true }));
+  });
   feed.scrollTop = feed.scrollHeight;
 }
 
@@ -7524,32 +7478,293 @@ async function enregistrerVocalCanal() {
 }
 window.enregistrerVocalCanal = enregistrerVocalCanal;
 
-async function publierSondageCanalPrompt() {
+
+function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = false } = {}) {
+  const bloc = document.createElement('div');
+  bloc.className = 'wa-vocal-player' + (isCanal ? ' canal-vocal-player' : '');
+  const aud = document.createElement('audio');
+  aud.preload = 'none';
+  aud.setAttribute('data-src', url || '');
+  let startedLoad = false;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'wa-vocal-btn';
+  btn.setAttribute('aria-label', 'Lire le message vocal');
+  btn.innerHTML = '<span class="material-icons">play_arrow</span>';
+
+  const setLoading = (loading) => {
+    btn.classList.toggle('is-loading', !!loading);
+  };
+  const assurerChargement = () => {
+    if (startedLoad || !url) return;
+    startedLoad = true;
+    setLoading(true);
+    aud.src = url;
+    aud.preload = 'auto';
+    try { aud.load(); } catch (_) {}
+  };
+
+  const centre = document.createElement('div');
+  centre.className = 'wa-vocal-centre';
+  const wave = document.createElement('div');
+  wave.className = 'wa-waveform';
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('class', 'wa-waveform-svg');
+  svg.setAttribute('viewBox', '0 0 224 34');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const heights = [28,52,80,44,68,95,60,36,74,88,50,32,66,92,70,42,84,56,38,76,90,48,64,82,40,58,72,34,78,46,62,38];
+  const seed = (String(id || url || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0)) % heights.length;
+  const bars = [];
+  for (let bi = 0; bi < 32; bi++) {
+    const pct = heights[(bi + seed) % heights.length];
+    const bh = Math.max(4, Math.round((pct / 100) * 28));
+    const by = Math.round((34 - bh) / 2);
+    const rect = document.createElementNS(svgNS, 'rect');
+    rect.setAttribute('x', String(bi * 7 + 1));
+    rect.setAttribute('y', String(by));
+    rect.setAttribute('width', '4');
+    rect.setAttribute('height', String(bh));
+    rect.setAttribute('rx', '2');
+    rect.setAttribute('class', 'wa-svg-bar');
+    svg.appendChild(rect);
+    bars.push(rect);
+  }
+  wave.appendChild(svg);
+
+  const footer = document.createElement('div');
+  footer.className = 'wa-vocal-footer';
+  const duree = document.createElement('small');
+  duree.className = 'wa-vocal-duree';
+  let totalSec = Number(durationSeconds) || 0;
+  duree.textContent = formaterDureeAudio(totalSec);
+
+  const speedBtn = document.createElement('button');
+  speedBtn.type = 'button';
+  speedBtn.className = 'wa-speed-btn';
+  speedBtn.textContent = '1x';
+  const speeds = [1, 1.5, 2];
+  let spIdx = 0;
+  speedBtn.onclick = (ev) => {
+    ev.stopPropagation();
+    spIdx = (spIdx + 1) % speeds.length;
+    aud.playbackRate = speeds[spIdx];
+    speedBtn.textContent = speeds[spIdx] + 'x';
+  };
+
+  const majBars = (ratio) => {
+    const lim = Math.round(Math.max(0, Math.min(1, ratio)) * bars.length);
+    bars.forEach((b, idx) => b.classList.toggle('played', idx < lim));
+  };
+
+  aud.addEventListener('loadstart', () => setLoading(true));
+  aud.addEventListener('waiting', () => setLoading(true));
+  aud.addEventListener('stalled', () => setLoading(true));
+  aud.addEventListener('canplay', () => setLoading(false));
+  aud.addEventListener('canplaythrough', () => setLoading(false));
+  aud.addEventListener('loadeddata', () => setLoading(false));
+  aud.addEventListener('playing', () => {
+    setLoading(false);
+    btn.innerHTML = '<span class="material-icons">pause</span>';
+  });
+  aud.addEventListener('error', () => setLoading(false));
+  aud.addEventListener('loadedmetadata', () => {
+    if (Number.isFinite(aud.duration) && aud.duration > 0) {
+      totalSec = aud.duration;
+      if (aud.paused) duree.textContent = formaterDureeAudio(totalSec);
+    }
+  });
+  aud.addEventListener('timeupdate', () => {
+    const d = (Number.isFinite(aud.duration) && aud.duration > 0) ? aud.duration : (totalSec || 1);
+    majBars(aud.currentTime / d);
+    duree.textContent = formaterDureeAudio(aud.currentTime);
+  });
+  aud.addEventListener('ended', () => {
+    setLoading(false);
+    btn.innerHTML = '<span class="material-icons">play_arrow</span>';
+    majBars(0);
+    duree.textContent = formaterDureeAudio(totalSec);
+  });
+  aud.addEventListener('pause', () => {
+    setLoading(false);
+    btn.innerHTML = '<span class="material-icons">play_arrow</span>';
+  });
+
+  wave.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    assurerChargement();
+    const rect = wave.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+    const d = (Number.isFinite(aud.duration) && aud.duration > 0) ? aud.duration : totalSec;
+    if (d > 0) {
+      aud.currentTime = ratio * d;
+      majBars(ratio);
+      duree.textContent = formaterDureeAudio(aud.currentTime);
+    }
+  });
+
+  btn.onclick = (ev) => {
+    ev.stopPropagation();
+    assurerChargement();
+    if (aud.paused) {
+      document.querySelectorAll('audio').forEach((a) => { if (a !== aud && !a.paused) a.pause(); });
+      if (aud.readyState < 3) setLoading(true);
+      aud.play().catch(() => setLoading(false));
+    } else {
+      aud.pause();
+      btn.innerHTML = '<span class="material-icons">play_arrow</span>';
+    }
+  };
+
+  footer.append(duree, speedBtn);
+  centre.append(wave, footer);
+  bloc.append(btn, centre, aud);
+
+  // Ne démarre le chargement qu'une fois la discussion/le canal ouvert (zéro données en arrière-plan)
+  requestAnimationFrame(() => {
+    if (bloc.isConnected) assurerChargement();
+  });
+
+  return bloc;
+}
+
+function creerLecteurVideoIvoire({ url, isCanal = false } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'ic-video-wrap' + (isCanal ? ' is-canal' : '');
+  const vid = document.createElement('video');
+  vid.playsInline = true;
+  vid.preload = 'none';
+  vid.setAttribute('data-src', url || '');
+  vid.controls = false;
+  let startedLoad = false;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'ic-video-overlay';
+  const playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'ic-video-play-btn';
+  playBtn.setAttribute('aria-label', 'Lire la vidéo');
+  playBtn.innerHTML = '<span class="material-icons">play_arrow</span>';
+  overlay.appendChild(playBtn);
+
+  const setLoading = (loading) => {
+    playBtn.classList.toggle('is-loading', !!loading);
+  };
+  const assurerChargement = () => {
+    if (startedLoad || !url) return;
+    startedLoad = true;
+    setLoading(true);
+    vid.src = url;
+    vid.preload = 'metadata';
+    try { vid.load(); } catch (_) {}
+  };
+
+  vid.addEventListener('loadstart', () => setLoading(true));
+  vid.addEventListener('waiting', () => { overlay.classList.remove('cache'); setLoading(true); });
+  vid.addEventListener('stalled', () => setLoading(true));
+  vid.addEventListener('canplay', () => setLoading(false));
+  vid.addEventListener('loadeddata', () => setLoading(false));
+  vid.addEventListener('error', () => setLoading(false));
+  vid.addEventListener('playing', () => {
+    setLoading(false);
+    vid.controls = true;
+    overlay.classList.add('cache');
+  });
+  vid.addEventListener('pause', () => {
+    if (vid.readyState >= 2 && !vid.ended) return;
+    overlay.classList.remove('cache');
+  });
+  vid.addEventListener('ended', () => {
+    overlay.classList.remove('cache');
+    playBtn.innerHTML = '<span class="material-icons">replay</span>';
+  });
+
+  overlay.onclick = (ev) => {
+    ev.stopPropagation();
+    assurerChargement();
+    if (vid.readyState < 3) setLoading(true);
+    playBtn.innerHTML = '<span class="material-icons">play_arrow</span>';
+    vid.play().then(() => {
+      setLoading(false);
+      vid.controls = true;
+      overlay.classList.add('cache');
+    }).catch(() => setLoading(false));
+  };
+
+  wrap.append(vid, overlay);
+
+  // Ne démarre le chargement qu'une fois la discussion/le canal ouvert
+  requestAnimationFrame(() => {
+    if (wrap.isConnected) assurerChargement();
+  });
+
+  return wrap;
+}
+window.creerLecteurVocalIvoire = creerLecteurVocalIvoire;
+window.creerLecteurVideoIvoire = creerLecteurVideoIvoire;
+
+function publierSondageCanalPrompt() {
   basculerMenuPlusCanal(false);
+  const modal = document.getElementById('popupSondageCanal');
+  if (!modal) return;
+  const qEl = document.getElementById('sondageCanalQuestion');
+  const o1 = document.getElementById('sondageCanalOpt1');
+  const o2 = document.getElementById('sondageCanalOpt2');
+  const o3 = document.getElementById('sondageCanalOpt3');
+  const o4 = document.getElementById('sondageCanalOpt4');
+  const err = document.getElementById('sondageCanalErreur');
+  if (qEl) qEl.value = '';
+  if (o1) o1.value = '';
+  if (o2) o2.value = '';
+  if (o3) o3.value = '';
+  if (o4) o4.value = '';
+  if (err) { err.textContent = ''; err.classList.add('cache'); }
+  modal.classList.remove('cache');
+  setTimeout(() => qEl?.focus(), 60);
+}
+window.publierSondageCanalPrompt = publierSondageCanalPrompt;
+
+function fermerSondageCanal() {
+  document.getElementById('popupSondageCanal')?.classList.add('cache');
+}
+window.fermerSondageCanal = fermerSondageCanal;
+
+async function validerSondageCanal() {
   const ch = canalActifData;
   const uid = uidCompteActif();
-  if (!ch || !uid || !window.ivoireDataSync?.createChannelPost) return;
-  const question = prompt('Question du sondage :');
-  if (!question || !question.trim()) return;
-  const opt1 = prompt('Option 1 :', 'Oui');
-  const opt2 = prompt('Option 2 :', 'Non');
-  const text = `📊 Sondage : ${question.trim()}
-• ${opt1 || 'Oui'}
-• ${opt2 || 'Non'}
-(Réagis avec un emoji ci-dessous !)`;
+  const err = document.getElementById('sondageCanalErreur');
+  const showErr = (msg) => {
+    if (err) { err.textContent = msg; err.classList.remove('cache'); }
+  };
+  if (!ch || !uid || !window.ivoireDataSync?.createChannelPost) {
+    showErr('Impossible de publier ce sondage pour le moment.');
+    return;
+  }
+  const question = (document.getElementById('sondageCanalQuestion')?.value || '').trim();
+  if (!question) {
+    showErr('Merci de saisir la question du sondage.');
+    return;
+  }
+  const opts = ['sondageCanalOpt1','sondageCanalOpt2','sondageCanalOpt3','sondageCanalOpt4']
+    .map(id => (document.getElementById(id)?.value || '').trim())
+    .filter(Boolean);
+  const finalOpts = opts.length >= 2 ? opts : (opts.length === 1 ? [opts[0], 'Non'] : ['Oui', 'Non']);
+  const text = `📊 Sondage : ${question}\n` + finalOpts.map(o => `• ${o}`).join('\n') + `\n(Réagis avec un emoji ci-dessous !)`;
   try {
     await window.ivoireDataSync.createChannelPost(ch.id, uid, {
       authorName: monNom || 'Créateur',
       postType: 'post',
       text
     });
+    fermerSondageCanal();
     canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
     renderPostsCanal();
-  } catch (err) {
-    alert('Publication du sondage impossible : ' + (err?.message || 'erreur'));
+  } catch (e) {
+    showErr('Publication impossible : ' + (e?.message || 'erreur'));
   }
 }
-window.publierSondageCanalPrompt = publierSondageCanalPrompt;
+window.validerSondageCanal = validerSondageCanal;
 
 async function publierDansCanal() {
   const ch = canalActifData;
