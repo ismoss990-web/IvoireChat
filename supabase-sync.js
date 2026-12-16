@@ -2010,7 +2010,6 @@
       }
     };
   };
-})();
 
 
   // ===== AVIS BOUTIQUES & SIGNALEMENTS =====
@@ -2125,3 +2124,4 @@
       return 0;
     }
   };
+})();
