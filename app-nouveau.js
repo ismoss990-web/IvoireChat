@@ -6043,9 +6043,9 @@ function listerChatsBoutiquesClient() {
     .filter(({ c }) => estDiscussionBoutique(c))
     .sort((a, b) => (Number(b.c.updatedAt) || 0) - (Number(a.c.updatedAt) || 0));
 }
-let shopMessagesCache = [];
-let boiteBoutiqueActive = null;
-let shopMessagesUnsub = null;
+var shopMessagesCache = [];
+var boiteBoutiqueActive = null;
+var shopMessagesUnsub = null;
 
 function lireShopMessagesLocaux(uid) {
   try { return JSON.parse(localStorage.getItem('ivoirechat-shop-messages:' + (uid || 'guest')) || '[]') || []; } catch (_) { return []; }
