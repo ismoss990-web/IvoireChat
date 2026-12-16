@@ -1057,17 +1057,28 @@
     if (error) throw error;
     return true;
   };
-  s.createNotification = async function (userId, type, title, body) {
+  s.createNotification = async function (userId, type, title, body, chatId = "") {
     const sb = client();
     if (!sb || !userId) return;
+    const payload = {
+      p_user_id: userId,
+      p_type: type || "message",
+      p_title: String(title || "Activité").slice(0, 90),
+      p_body: String(body || "").slice(0, 180),
+      p_chat_id: String(chatId || "")
+    };
     try {
-      await sb.from("notifications").insert({
-        user_id: userId,
-        type: type || "message",
-        title: String(title || "Activité").slice(0, 90),
-        body: String(body || "").slice(0, 180),
-        read: false
-      });
+      const { error } = await sb.rpc("send_user_notification", payload);
+      if (error) {
+        await sb.from("notifications").insert({
+          user_id: userId,
+          type: payload.p_type,
+          title: payload.p_title,
+          body: payload.p_body,
+          chat_id: payload.p_chat_id,
+          read: false
+        });
+      }
     } catch (_) {}
   };
   s.listenToNotifications = function (uid, onUpdate) {

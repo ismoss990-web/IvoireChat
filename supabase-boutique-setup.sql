@@ -301,3 +301,33 @@ BEGIN
   RETURN TRUE;
 END;
 $$;
+
+-- 10. Fonction sécurisée d'envoi de notifications inter-utilisateurs (Boutiques, Canaux, Appels)
+CREATE OR REPLACE FUNCTION public.send_user_notification(
+  p_user_id UUID,
+  p_type TEXT DEFAULT 'message',
+  p_title TEXT DEFAULT 'Activité',
+  p_body TEXT DEFAULT '',
+  p_chat_id TEXT DEFAULT ''
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR p_user_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.notifications (user_id, type, title, body, chat_id, read)
+  VALUES (
+    p_user_id,
+    COALESCE(NULLIF(BTRIM(p_type), ''), 'message'),
+    LEFT(COALESCE(p_title, 'Activité'), 90),
+    LEFT(COALESCE(p_body, ''), 180),
+    COALESCE(p_chat_id, ''),
+    FALSE
+  );
+END;
+$$;
