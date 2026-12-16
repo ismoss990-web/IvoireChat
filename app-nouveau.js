@@ -86,7 +86,7 @@ function avatarHTML(c,nom,extra=''){const photo=photoPourAvatar(c);const initial
 function badgeProHTML(u){return u?.isPro?'<span class="badge-pro-verifie" title="Compte Pro vérifié"><span class="material-icons">verified</span></span>':'';}
 function appliquerAvatar(element,photo,nom,couleur){if(!element)return;element.style.background=couleur||couleurPour(nom||'?');element.replaceChildren();if(photo){const img=document.createElement('img');img.src=photo;img.alt='Photo de '+(nom||'profil');img.className='avatar-photo-affichee';element.appendChild(img);}else element.textContent=(nom||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();}
 function photoUtilisateur(u){return u?.photoURL||u?.photo||'';}
-function estMonCompteUtilisateur(u){if(!u)return false;const uid=uidCompteActif().toLowerCase();const email=String(localStorage.getItem('ivoirechat-email')||'').trim().toLowerCase();const tel=String(localStorage.getItem('ivoirechat-tel')||'').replace(/\D/g,'');const uids=[u.uidLocal,u.uid,u.identifiant,u.userId].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);const emails=[u.email,u.emailLower].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);const tels=[u.tel,u.phone,u.numero].map(v=>String(v||'').replace(/\D/g,'')).filter(Boolean);return (!!uid&&uids.includes(uid))||(!!email&&emails.includes(email))||(!!tel&&tels.includes(tel));}
+function estMonCompteUtilisateur(u){if(!u)return false;const uid=uidCompteActif().toLowerCase();const uids=[u.uidLocal,u.uid,u.identifiant,u.userId].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);if(uid&&uids.length)return uids.includes(uid);const email=String(localStorage.getItem('ivoirechat-email')||'').trim().toLowerCase();const emails=[u.email,u.emailLower].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);return !!email&&emails.includes(email);}
 function contactsSelectionnables(){return utilisateurs.map((u,i)=>({u,i})).filter(({u})=>!estMonCompteUtilisateur(u)&&(u.email||u.tel||u.uidLocal||u.uid));}
 function actualiserPhotoDansContacts(photo){const compte=utilisateurs.find(u=>estMonCompteUtilisateur(u));if(compte){compte.photoURL=photo||'';compte.photo=photo||'';localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}mesChats.forEach(c=>{if(c.estNotePerso)c.photoURL=photo||'';});sauvegarderChats();}
 function lireValeurCompteParUid(cle,uid,def=''){if(!uid)return def;const v=localStorage.getItem(cle+':'+uid);return v===null?def:v;}
@@ -5119,6 +5119,8 @@ async function chargerRubriqueBoutiquePro() {
   setVal('proNomBoutiqueInput', moi.proShopName || local.proShopName || '');
   setVal('proTelephoneInput', moi.proShopPhone || local.proShopPhone || '');
   proAvatarFileTemp = null;
+  const avInpReset = document.getElementById('proAvatarInput');
+  if (avInpReset) avInpReset.value = '';
   const avPreview = document.getElementById('proAvatarApercu');
   const avUrl = moi.proShopAvatar || local.proShopAvatar || '';
   if (avPreview) {
@@ -5882,6 +5884,7 @@ async function repondreCommandeClient(orderId) {
     shopAvatar: photoBoutiqueSeule(moi),
     buyerId: ord.buyerId,
     buyerName: ord.buyerName || 'Client',
+    buyerAvatar: photoUtilisateur((utilisateurs || []).find(u => (u.uid || u.uidLocal) === ord.buyerId) || {}),
     role: 'shop'
   });
   const inp = document.getElementById('boiteBoutiqueInput');
@@ -6364,12 +6367,27 @@ async function chargerMessagesClientsPro() {
     box.innerHTML = '<p class="reglage-sous-texte">Aucun message client reçu pour ta boutique pour le moment.</p>';
     return;
   }
+  const missingIds = items.map(f => f.buyerId).filter(id => id && !(utilisateurs || []).some(u => (u.uid || u.uidLocal) === id && u.photoURL));
+  if (missingIds.length && window.ivoireDataSync?.getPublicProfiles) {
+    try {
+      const profs = await window.ivoireDataSync.getPublicProfiles(missingIds);
+      (profs || []).forEach(p => {
+        const ex = (utilisateurs || []).find(u => (u.uid || u.uidLocal) === p.uid);
+        if (ex) { if (p.photoURL) ex.photoURL = p.photoURL; if (p.displayName) ex.nom = p.displayName; }
+        else utilisateurs.push({ uid: p.uid, uidLocal: p.uid, nom: p.displayName || 'Client', photoURL: p.photoURL || '' });
+      });
+    } catch (_) {}
+  }
   box.innerHTML = items.map(f => {
-    const nom = f.buyerName || 'Client';
+    const uCli = (utilisateurs || []).find(u => (u.uid || u.uidLocal) === f.buyerId) || {};
+    const nom = f.buyerName || uCli.nom || 'Client';
+    const avCli = photoUtilisateur(uCli)
+      ? `<img class="avatar avatar-msg-pro" src="${echapperHTML(photoUtilisateur(uCli))}" alt="${echapperHTML(nom)}"/>`
+      : `<div class="avatar avatar-msg-pro" style="background:${couleurPour(nom)}">${echapperHTML(nom.charAt(0).toUpperCase())}</div>`;
     const heure = new Date(f.lastMsg.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     return `<article class="carte-commande-pro carte-msg-pro ${f.unread > 0 ? 'non-lu' : ''}" onclick="ouvrirFilBoutiqueVendeur('${echapperHTML(f.buyerId)}')">
       <div class="msg-pro-ligne">
-        <div class="avatar avatar-msg-pro" style="background:${couleurPour(nom)}">${echapperHTML(nom.charAt(0).toUpperCase())}</div>
+        ${avCli}
         <div class="msg-pro-infos">
           <div class="msg-pro-entete">
             <b>${echapperHTML(nom)}</b>
@@ -6386,13 +6404,15 @@ function ouvrirFilBoutiqueVendeur(buyerId) {
   const f = listerFilsBoutiqueVendeur().find(x => x.buyerId === buyerId);
   if (!f) return;
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+  const uCli = (utilisateurs || []).find(u => (u.uid || u.uidLocal) === f.buyerId) || {};
   ouvrirBoiteDiscussionBoutique({
     shopOwnerId: uidCompteActif(),
     shopId: moi.proShopId || uidCompteActif(),
     shopName: nomBoutiqueAffiche(moi),
-    shopAvatar: moi.proShopAvatar || '',
+    shopAvatar: photoBoutiqueSeule(moi),
     buyerId: f.buyerId,
-    buyerName: f.buyerName || 'Client',
+    buyerName: f.buyerName || uCli.nom || 'Client',
+    buyerAvatar: photoUtilisateur(uCli),
     role: 'shop'
   });
 }
