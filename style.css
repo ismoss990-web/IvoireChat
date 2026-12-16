@@ -3104,3 +3104,301 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
   margin-bottom: 4px;
   cursor: pointer;
 }
+
+/* =====================================================================
+   IVOIRECHAT — REFONTE GLOBALE SAKO
+   Couleurs de marque conservées : orange, vert et violet.
+   Couche de présentation uniquement : IDs, actions et logique Supabase
+   d'origine sont préservés.
+   ===================================================================== */
+:root{
+  --ic-orange:#FF7A00;--ic-orange-deep:#F06400;--ic-green:#0b5d3b;--ic-violet:#7B2FF7;
+  --ic-ink:#202720;--ic-muted:#778078;--ic-line:#e9eee9;--ic-paper:#f5f7f5;--ic-card:#fff;
+  --ic-shadow:0 8px 26px rgba(28,45,34,.07);
+}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(255,122,0,.08),transparent 32%),radial-gradient(ellipse at 92% 20%,rgba(123,47,247,.055),transparent 30%),#eef2ef;color:var(--ic-ink)}
+#app.ecran.actif{max-width:520px;background:var(--ic-paper);box-shadow:0 18px 70px rgba(24,43,31,.13);border-left:1px solid rgba(11,93,59,.06);border-right:1px solid rgba(11,93,59,.06)}
+#app #topBar{height:66px;padding:9px 17px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--ic-line);box-shadow:0 3px 14px rgba(28,45,34,.035);backdrop-filter:blur(16px)}
+#app .header-gauche{gap:11px;color:#202820;font-size:19px;font-weight:850;letter-spacing:-.45px}
+#app .avatar-moi{width:39px;height:39px;background:linear-gradient(145deg,var(--ic-orange),var(--ic-violet));box-shadow:0 4px 12px rgba(255,122,0,.2)}
+#app .btn-icone{width:40px;height:40px;border-radius:13px;display:grid;place-items:center}
+#app .btn-icone:active{background:#fff1e4}
+#app .btn-icone .material-icons{color:#38433b}
+#app .page{background:var(--ic-paper)}
+#app .zone-scroll{padding-bottom:112px;scrollbar-width:thin;scrollbar-color:#d5ddd7 transparent}
+#app .chats-onglets-ligne{position:sticky;top:0;z-index:20;display:flex;gap:5px;margin:0;padding:10px 13px 9px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--ic-line);backdrop-filter:blur(14px)}
+#app .chats-onglet-tab{position:relative;flex:1;min-width:0;min-height:41px;padding:8px 7px;border:1px solid transparent;border-radius:13px;background:transparent;color:#737d75;font-size:13px;font-weight:800;transition:.18s ease}
+#app .chats-onglet-tab.actif{background:linear-gradient(120deg,rgba(255,122,0,.13),rgba(123,47,247,.08));border-color:rgba(255,122,0,.19);color:#bd5900}
+#app .chats-onglet-tab.actif:after{content:"";position:absolute;left:25%;right:25%;bottom:-10px;height:3px;border-radius:9px;background:linear-gradient(90deg,var(--ic-orange),var(--ic-violet))}
+#app .wrap-recherche{height:60px}
+#app .barre-recherche{margin:9px 13px 5px;padding:0 14px;border:1px solid #e7ece8;border-radius:15px;background:#fff;box-shadow:0 2px 8px rgba(30,45,34,.025)}
+#app .barre-recherche input{padding:13px 0;color:#27332b}
+#app .barre-recherche .material-icons{color:var(--ic-green)}
+#app .stories{height:112px;padding:11px 14px 8px;gap:13px;background:#fff;border-bottom:1px solid #eff2ef}
+#app .cercle-story{width:61px;height:61px;border:2px solid var(--ic-orange);background:#fff;box-shadow:0 2px 8px rgba(30,45,34,.06)}
+#app .cercle-story.moi{border:2px dashed var(--ic-orange);background:#fff4e9}
+#app .story small{font-size:10.5px;color:#68736b;font-weight:650}
+#app .chat{min-height:78px;padding:9px 15px;background:#fff;border-bottom:1px solid #f0f2f0;gap:12px;transition:background .15s}
+#app .chat:active{background:#fff8f1}
+#app .chat .avatar{width:51px;height:51px;flex-basis:51px;box-shadow:0 2px 8px rgba(25,40,30,.08)}
+#app .chat b{font-size:14px;color:#263129;font-weight:800}
+#app .chat small{font-size:12px;color:#7c867e}
+#app .heure{color:#929b94}
+#app .badge-nb,#app .badge-chat{background:var(--ic-green);border-radius:9px}
+#app .vide{margin:18px 13px;padding:30px 18px;border:1px dashed #dce5de;border-radius:20px;background:#fff;color:#6f7b72}
+#app .grand-vide{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:20px;background:#fff1e4;color:var(--ic-orange);font-size:32px}
+#app .vide p{margin:12px 0 5px;color:#354239;font-weight:800}
+#app .vide small{color:#879188}
+#app .fab{right:19px;bottom:100px;width:58px;height:58px;border-radius:19px;background:linear-gradient(140deg,var(--ic-orange),var(--ic-violet));box-shadow:0 9px 22px rgba(218,94,0,.28)}
+#app #navBas{left:13px;right:13px;bottom:10px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));border:1px solid rgba(223,231,225,.9);border-radius:21px;background:rgba(255,255,255,.94);box-shadow:0 8px 28px rgba(22,42,29,.13)}
+#app #navBas button{height:49px;border-radius:14px}
+#app #navBas button.nav-actif{background:linear-gradient(140deg,rgba(255,122,0,.12),rgba(123,47,247,.07))}
+#app #navBas button .material-icons{color:#8b968e}
+#app #navBas button.nav-actif .material-icons,#app #navBas button.nav-actif small{color:var(--ic-orange-deep);font-weight:850}
+#app #navBas button small{font-size:10.5px;font-weight:650}
+#app h3,#app .titre-page{margin:17px 15px 11px;color:#26332a;font-size:19px;font-weight:850;letter-spacing:-.4px}
+#app .titre-section{margin:17px 15px 9px;color:#657269;font-size:12px;font-weight:850;text-transform:uppercase;letter-spacing:.55px}
+#app .acces-contacts{margin:8px 13px;border-radius:14px}
+#app .param,#app .ligne-reglage,#app .champ-reglage,#app .historique-appels,#app .carte-groupe{border:1px solid var(--ic-line);border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(26,45,31,.035)}
+#app .param{margin:8px 13px;padding:15px}
+#app .param .material-icons{color:var(--ic-orange)}
+#app .profil-scroll{padding:0 13px 120px}
+#app #page-profil .profil-scroll>h3{margin:18px 2px 13px}
+#app .profil-carte-principale{position:relative;display:flex;align-items:center;gap:13px;padding:17px 14px;border:1px solid rgba(255,122,0,.17);border-radius:21px;background:linear-gradient(125deg,#fff 45%,#fff7ef);box-shadow:var(--ic-shadow)}
+#app .profil-avatar-grand{width:76px;height:76px;border:3px solid #fff;box-shadow:0 0 0 2px rgba(255,122,0,.35),0 5px 15px rgba(30,40,30,.1)}
+#app .profil-identite h2{font-size:17px;font-weight:850;color:#263129}
+#app .profil-identite p{font-size:11.5px;color:#758078;line-height:1.45}
+#app .profil-modifier{border-radius:12px;background:#fff0e3;color:#bd5900;font-weight:800}
+#app .profil-infos-rapides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:11px 0}
+#app .profil-infos-rapides>div,#app .profil-infos-rapides>button{min-width:0;padding:12px 7px;border:1px solid var(--ic-line);border-radius:15px;background:#fff;text-align:center}
+#app .profil-infos-rapides .material-icons{display:block;margin:0 auto 5px;color:var(--ic-orange)}
+#app .profil-infos-rapides b{display:block;overflow:hidden;text-overflow:ellipsis;font-size:10.5px}
+#app .profil-infos-rapides small{font-size:9.5px;color:#7c877f}
+#app .profil-menu-liste{display:grid;gap:7px}
+#app .profil-menu-liste button{min-height:51px;padding:10px 12px;border:1px solid var(--ic-line);border-radius:14px;background:#fff;color:#354138;font-weight:700}
+#app .profil-menu-liste button .material-icons{color:var(--ic-green)}
+#app .historique-appels{margin:0 13px;padding:15px}
+#app .ligne-appel{border-bottom:1px solid #edf1ed}
+#app .tete-discussion{min-height:64px;padding:8px 11px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--ic-line);box-shadow:0 3px 12px rgba(30,45,34,.045)}
+#app .tete-discussion>b,#app .tete-discussion small{color:#27332b}
+#app .btn-disc-icone{border-radius:12px}
+#app .btn-disc-icone:active{background:#fff0e3}
+#app .popup .popup-carte{border-radius:23px 23px 0 0;border:1px solid rgba(20,40,25,.08);box-shadow:0 -12px 45px rgba(20,35,25,.18)}
+#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{accent-color:var(--ic-orange)}
+#app .btn-gradient,#app .btn-orange{border-radius:13px;background:linear-gradient(110deg,var(--ic-orange),var(--ic-violet));box-shadow:0 5px 14px rgba(220,95,0,.17);font-weight:850}
+#app .btn-blanc{border-radius:13px;border-color:#e5ebe6;background:#fff;color:#354138}
+#app .liste-canaux-vip{border-top:1px solid var(--ic-line)}
+#app #vueCanauxVipApercu:before{content:"Découvrir les chaînes";display:block;margin:9px 1px 4px;color:#28352c;font-size:18px;font-weight:900;letter-spacing:-.35px}
+#app #vueCanauxVipApercu:after{content:"Suis les créateurs, les communautés et les contenus qui t'intéressent.";display:block;margin:0 1px 12px;color:#7b867e;font-size:11.5px;line-height:1.45}
+#app #vueBoutiquesPro:before{content:"Les boutiques à découvrir";display:block;margin:9px 1px 4px;color:#28352c;font-size:18px;font-weight:900;letter-spacing:-.35px}
+#app #vueBoutiquesPro:after{content:"Explore les vitrines, découvre les produits et échange avec les commerçants.";display:block;margin:0 1px 12px;color:#7b867e;font-size:11.5px;line-height:1.45}
+#app #canauxFiltresBar .cat-pill,#app #boutiquesFiltresCat .cat-pill{border:1px solid #e5ebe6;border-radius:999px;background:#fff;color:#66736a;font-weight:800}
+#app #canauxFiltresBar .cat-pill.actif,#app #boutiquesFiltresCat .cat-pill.actif{border-color:var(--ic-orange);background:var(--ic-orange);color:#fff}
+#app .canal-row-item{min-height:82px;padding:12px 9px;border-bottom:1px solid #eaf0eb;background:#fff}
+#app .canal-row-item:active{background:#fff7ef}
+#app .avatar-canal-row{width:53px;height:53px;border-radius:17px}
+#app .canal-row-titre b{font-size:14px;font-weight:850;color:#27332b}
+#app .canal-row-extrait{color:#77837a;font-size:11.5px}
+#app .carte-boutique-pro{border:1px solid #e6ece7;border-radius:18px;background:#fff;box-shadow:0 4px 15px rgba(25,45,31,.045)}
+#app .avatar-boutique-liste{border-radius:15px}
+#app .carte-boutique-titre{color:#26332a;font-weight:850}
+#app .carte-boutique-cta{border-radius:10px;background:#fff0e3;color:#bd5900;font-weight:850}
+#app .boutiques-raccourcis-client .btn-mes-commandes-client{border:1px solid #e7ece8;border-radius:15px;background:#fff;box-shadow:0 3px 10px rgba(25,45,31,.035);font-weight:800}
+#app .boutiques-raccourcis-client .material-icons{color:var(--ic-orange)}
+#app .canal-topbar,#app .boutique-pro-topbar{background:#fff;border-bottom:1px solid var(--ic-line)}
+#app .canal-post-card,#app .boutique-pro-fiche-carte,#app .reglage-carte,#app .carte-commande-pro{border:1px solid #e7ece8;border-radius:17px;background:#fff;box-shadow:0 4px 15px rgba(25,45,31,.04)}
+#app .canal-post-card{padding:14px}
+#app .canal-post-media{border-radius:14px}
+#app .canal-vip-tab.actif{background:#fff0e3;color:#bd5900}
+#app .canal-composer-bar{background:#fff;border-top:1px solid var(--ic-line)}
+#app .canal-composer-bar input{background:#f3f6f3}
+#app .reglage-champ>span,#app .reglage-groupe-label{color:#657269}
+#app .reglage-champ input,#app .reglage-champ select,#app .reglage-champ textarea{border:1px solid #e1e9e2;border-radius:12px;background:#fbfcfb}
+#app .menu-principal,#app .menu-nouveau-chat,#app .menu-contacts-plus{border:1px solid #e5ebe6;border-radius:17px;background:#fff;box-shadow:0 12px 35px rgba(24,40,29,.16)}
+#app .menu-principal button,#app .menu-contacts-plus button{border-radius:11px}
+/* Connexion : carte plus nette, sans modifier les formulaires */
+#login{background:radial-gradient(circle at 12% 8%,rgba(255,122,0,.15),transparent 34%),radial-gradient(circle at 90% 85%,rgba(123,47,247,.12),transparent 34%),#f6f8f6}
+#login .auth-carte{border:1px solid rgba(255,255,255,.8);border-radius:25px;box-shadow:0 18px 55px rgba(34,52,39,.12)}
+#login .btn-gradient{min-height:49px;border-radius:14px}
+#login .champ-icone{border-radius:13px}
+/* Pages secondaires et petits écrans */
+@media(min-width:700px){
+ body{padding:18px 0}
+ #app.ecran.actif{height:calc(100dvh - 36px);min-height:620px;border-radius:27px;overflow:hidden}
+ #app #topBar{border-radius:27px 27px 0 0}
+}
+@media(max-width:380px){
+ #app .chats-onglet-tab{font-size:11.5px;padding-inline:4px}
+ #app .profil-carte-principale{gap:9px;padding:13px 10px}
+ #app .profil-avatar-grand{width:65px;height:65px}
+ #app .profil-modifier{font-size:10px;padding:7px}
+ #app .profil-infos-rapides{gap:5px}
+ #app .profil-infos-rapides>div,#app .profil-infos-rapides>button{padding:10px 4px}
+}
+body.sombre{background:#0d120f}
+body.sombre #app.ecran.actif,body.sombre #app .page{background:#111713;color:#edf2ee}
+body.sombre #app #topBar,body.sombre #app .chats-onglets-ligne,body.sombre #app .stories,body.sombre #app .chat,body.sombre #app #navBas,body.sombre #app .barre-recherche,body.sombre #app .param,body.sombre #app .ligne-reglage,body.sombre #app .champ-reglage,body.sombre #app .historique-appels,body.sombre #app .carte-groupe,body.sombre #app .profil-menu-liste button,body.sombre #app .profil-infos-rapides>div,body.sombre #app .profil-infos-rapides>button,body.sombre #app .canal-row-item,body.sombre #app .carte-boutique-pro,body.sombre #app .boutiques-raccourcis-client .btn-mes-commandes-client,body.sombre #app .canal-post-card,body.sombre #app .boutique-pro-fiche-carte,body.sombre #app .reglage-carte,body.sombre #app .carte-commande-pro,body.sombre #app .canal-topbar,body.sombre #app .boutique-pro-topbar{background:#1a231d;color:#edf2ee;border-color:#303d33}
+body.sombre #app .header-gauche,body.sombre #app .btn-icone .material-icons,body.sombre #app h3,body.sombre #app .titre-page,body.sombre #app .chat b,body.sombre #app .canal-row-titre b,body.sombre #app .carte-boutique-titre,body.sombre #app .profil-identite h2,body.sombre #app .profil-menu-liste button{color:#edf2ee}
+body.sombre #app .chat small,body.sombre #app .canal-row-extrait,body.sombre #app .heure,body.sombre #app .profil-identite p{color:#aab7ad}
+body.sombre #app .vide{background:#1a231d;border-color:#354439;color:#b8c4bb}
+body.sombre #app .vide p{color:#edf2ee}
+body.sombre #app .profil-carte-principale{background:linear-gradient(125deg,#1a231d,#28251f);border-color:rgba(255,122,0,.25)}
+body.sombre #app .barre-recherche input{color:#edf2ee}
+body.sombre #app .btn-blanc{background:#202a23;color:#edf2ee;border-color:#39463c}
+body.sombre #app #vueCanauxVipApercu:before,body.sombre #app #vueBoutiquesPro:before{color:#edf2ee}
+body.sombre #app #vueCanauxVipApercu:after,body.sombre #app #vueBoutiquesPro:after{color:#aab7ad}
+body.sombre #app #canauxFiltresBar .cat-pill,body.sombre #app #boutiquesFiltresCat .cat-pill{background:#202a23;border-color:#39463c;color:#c2ccc5}
+body.sombre #app .canal-composer-bar{background:#1a231d;border-color:#303d33}
+
+/* ==========================================================
+   IVOIRECHAT — REFONTE STRUCTURELLE DES ÉCRANS (Sako)
+   Couches de présentation : conserve IDs et actions métier.
+   ========================================================== */
+:root{--ic-orange:#ff7a00;--ic-orange-deep:#d85e00;--ic-green:#0b5d3b;--ic-violet:#7b2ff7;--ic-ink:#17251d;--ic-muted:#738078;--ic-line:#e8eee9;--ic-paper:#f7f9f7;--ic-shadow:0 12px 34px rgba(26,49,34,.075)}
+#app.ecran.actif{background:#f7f9f7;max-width:520px;box-shadow:0 18px 60px rgba(24,45,31,.10)}
+#app #topBar{height:66px;padding:9px 17px;background:rgba(255,255,255,.97);border-bottom:1px solid #edf1ed}
+#app .header-gauche{gap:11px;font-size:20px;letter-spacing:-.6px}
+#app .avatar-moi{width:39px;height:39px;border:2px solid #fff;box-shadow:0 0 0 2px rgba(255,122,0,.18);background:linear-gradient(145deg,#ff9a32,#7b2ff7)}
+#app .header-icons .btn-icone{width:40px;height:40px;border-radius:14px;background:#f5f7f5}
+#app .page{background:#f7f9f7}
+#app .zone-scroll{padding:0 0 112px}
+#app .chats-onglets-ligne{position:sticky;top:0;z-index:25;margin:0;padding:9px 13px 10px;background:rgba(255,255,255,.96);border-bottom:1px solid #edf1ed;backdrop-filter:blur(14px)}
+#app .chats-onglet-tab{min-height:40px;border-radius:13px;font-weight:800;letter-spacing:-.1px}
+#app .chats-onglet-tab.actif{background:linear-gradient(110deg,#fff0e2,#f3eaff);color:#a94c00;box-shadow:inset 0 0 0 1px rgba(255,122,0,.12)}
+#app .ic-discovery-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:190px;margin:14px 13px 17px;padding:19px 17px;overflow:hidden;border-radius:24px;color:#fff;box-shadow:0 14px 30px rgba(93,62,28,.15)}
+#app .ic-channel-hero{background:linear-gradient(115deg,#0b5d3b 0%,#167b55 52%,#7b2ff7 125%)}
+#app .ic-shop-hero{background:linear-gradient(115deg,#ff7a00 0%,#ed6500 48%,#7b2ff7 125%)}
+#app .ic-hero-copy{position:relative;z-index:2;max-width:76%}
+#app .ic-eyebrow{display:block;margin-bottom:7px;font-size:9px;font-weight:900;letter-spacing:1.15px;opacity:.78}
+#app .ic-discovery-hero h2,#app .ic-chat-welcome h2{margin:0 0 7px;font-size:21px;line-height:1.13;font-weight:900;letter-spacing:-.65px;color:inherit}
+#app .ic-discovery-hero p,#app .ic-chat-welcome p{margin:0;color:rgba(255,255,255,.86);font-size:11.5px;line-height:1.5}
+#app .ic-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+#app .ic-hero-actions button,#app .ic-chat-welcome button{display:inline-flex;align-items:center;gap:6px;min-height:35px;padding:0 12px;border:0;border-radius:11px;background:#fff;color:#a74e00;font-size:11px;font-weight:900;box-shadow:0 5px 14px rgba(25,30,25,.12)}
+#app .ic-hero-actions button .material-icons,#app .ic-chat-welcome button .material-icons{font-size:17px}
+#app .ic-hero-note{display:inline-flex;align-items:center;gap:4px;color:rgba(255,255,255,.9);font-size:9px;font-weight:700}
+#app .ic-hero-note .material-icons{font-size:14px}
+#app .ic-hero-art{position:absolute;right:-5px;top:0;width:37%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#app .ic-orbit{position:absolute;width:112px;height:112px;border:1px solid rgba(255,255,255,.22);border-radius:50%}
+#app .ic-orbit-two{width:82px;height:82px;border-style:dashed;transform:rotate(25deg)}
+#app .ic-hero-main-icon{display:grid;place-items:center;width:61px;height:61px;border:1px solid rgba(255,255,255,.3);border-radius:21px;background:rgba(255,255,255,.17);font-size:34px;color:#fff;transform:rotate(-8deg);box-shadow:0 10px 28px rgba(0,0,0,.12)}
+#app .ic-hero-mini{position:absolute;display:grid;place-items:center;width:25px;height:25px;border-radius:9px;background:#fff;color:#7b2ff7;font-size:15px;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.15)}
+#app .ic-mini-one{top:29px;right:19px}#app .ic-mini-two{bottom:26px;left:12px;color:#0b5d3b}
+#app .ic-section-heading{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:0 15px 9px}
+#app .ic-section-heading h3{margin:0;color:#1c2b21;font-size:17px;font-weight:900;letter-spacing:-.45px}
+#app .ic-section-heading .ic-eyebrow{margin-bottom:3px;color:#87928a;font-size:8px}
+#app .ic-section-caption{max-width:110px;color:#89948c;font-size:9px;text-align:right}
+#app #vueCanauxVipApercu:before,#app #vueBoutiquesPro:before,#app #vueCanauxVipApercu:after,#app #vueBoutiquesPro:after{content:none}
+#app #vueCanauxVipApercu .boutiques-client-toolbar{margin:0 13px 8px;padding:0;background:transparent}
+#app #canauxFiltresBar,#app #boutiquesFiltresCat{gap:7px;padding:3px 0 8px;scrollbar-width:none}
+#app #canauxFiltresBar .cat-pill,#app #boutiquesFiltresCat .cat-pill{flex:0 0 auto;min-height:34px;padding:0 13px;border-radius:11px;background:#fff;font-size:10px}
+#app .liste-canaux-vip{margin:0 13px 15px;padding:5px 11px;border:1px solid #e9eee9;border-radius:19px;background:#fff;box-shadow:0 5px 18px rgba(24,45,31,.035)}
+#app .canal-row-item{min-height:86px;padding:12px 3px;border-bottom:1px solid #f0f3f0;background:transparent}
+#app .canal-row-item:last-child{border-bottom:0}
+#app .avatar-canal-row{width:55px;height:55px;border-radius:18px;box-shadow:0 3px 10px rgba(30,50,35,.09)}
+#app .canal-row-titre b{font-size:13px}
+#app .canal-row-extrait{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:10.5px;line-height:1.4}
+#app #vueBoutiquesPro .boutiques-raccourcis-client{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 13px 12px}
+#app #vueBoutiquesPro .boutiques-raccourcis-client .btn-mes-commandes-client{display:flex;min-width:0;min-height:67px;flex-direction:column;justify-content:center;gap:5px;padding:8px 4px;text-align:center;font-size:9px;line-height:1.2}
+#app #vueBoutiquesPro .boutiques-raccourcis-client .material-icons{font-size:21px}
+#app #vueBoutiquesPro .boutiques-client-toolbar{margin:0 13px 8px;padding:0;background:transparent}
+#app #listeBoutiquesPro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 13px 16px}
+#app .carte-boutique-pro{min-width:0;margin:0;overflow:hidden;border-radius:18px;box-shadow:0 6px 18px rgba(25,45,31,.055)}
+#app .carte-boutique-pro .carte-boutique-titre{font-size:12px;line-height:1.3}
+#app .carte-boutique-cta{min-height:32px;padding:7px 9px;font-size:10px}
+#app .ic-chat-welcome{position:relative;display:flex;align-items:center;min-height:145px;margin:13px 13px 8px;padding:17px 16px;overflow:hidden;border-radius:22px;background:linear-gradient(115deg,#fff2e5,#f2ebff);border:1px solid rgba(255,122,0,.10)}
+#app .ic-chat-welcome>div:first-child{position:relative;z-index:2;max-width:76%}
+#app .ic-chat-welcome .ic-eyebrow{color:#bd650f}
+#app .ic-chat-welcome h2{color:#1e3025;font-size:18px}
+#app .ic-chat-welcome p{color:#69776d;font-size:10.5px}
+#app .ic-chat-welcome button{margin-top:11px;background:linear-gradient(110deg,#ff7a00,#7b2ff7);color:#fff}
+#app .ic-chat-welcome-art{position:absolute;right:9px;top:0;width:28%;height:100%;display:grid;place-items:center;color:#fff}
+#app .ic-chat-welcome-art:before{content:"";position:absolute;width:87px;height:87px;border-radius:28px;background:linear-gradient(145deg,#ff9b37,#7b2ff7);transform:rotate(13deg);box-shadow:0 9px 20px rgba(123,47,247,.2)}
+#app .ic-chat-welcome-art .material-icons{position:relative;font-size:42px;z-index:1}
+#app .ic-chat-welcome-art i,#app .ic-chat-welcome-art b{position:absolute;z-index:2;width:12px;height:12px;border-radius:50%;background:#0b5d3b;top:23px;right:8px}
+#app .ic-chat-welcome-art b{width:8px;height:8px;top:auto;right:auto;bottom:21px;left:4px;background:#ff7a00}
+#app .ic-inline-section-title{display:flex;align-items:center;justify-content:space-between;margin:12px 16px 2px;color:#26352b}
+#app .ic-inline-section-title b{font-size:13px;font-weight:900}
+#app .ic-inline-section-title span{font-size:9px;color:#87928a}
+#app #vueChatsNormaux .stories{height:99px;padding:8px 13px 5px}
+#app #vueChatsNormaux #listeChats{margin:0 10px;border:1px solid #edf1ed;border-radius:19px;background:#fff;overflow:hidden}
+#app #vueChatsNormaux .chat{min-height:76px;padding:8px 11px;border-bottom:1px solid #f0f3f0}
+#app #vueChatsNormaux .chat:last-child{border-bottom:0}
+#app #vueChatsNormaux .avatar{width:49px;height:49px;flex-basis:49px}
+#app .ic-page-intro{margin:14px 13px 11px;padding:18px;border-radius:20px;background:linear-gradient(120deg,#0b5d3b,#167b55 65%,#7b2ff7);color:#fff}
+#app .ic-page-intro .ic-eyebrow{color:rgba(255,255,255,.7)}
+#app .ic-page-intro h2{margin:0 0 5px;font-size:21px;font-weight:900;letter-spacing:-.5px}
+#app .ic-page-intro p{margin:0;color:rgba(255,255,255,.85);font-size:11px;line-height:1.5}
+#app #page-contacts .wrap-recherche,#app #page-appels .wrap-recherche{margin-top:4px}
+#app #page-contacts .titre-section{margin:17px 16px 8px;color:#69766d;font-size:10px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
+#app #page-appels .historique-appels{margin:0 13px;padding:14px;border-radius:19px}
+#app #page-profil .profil-scroll{padding:0 13px 120px}
+#app #page-profil .profil-carte-principale{margin:0 0 11px}
+#app #page-profil .profil-menu-liste{gap:8px}
+#app #page-profil .profil-menu-liste button{min-height:55px;padding:11px 13px}
+#app #navBas{left:13px;right:13px;bottom:10px;padding:7px;border:1px solid rgba(226,234,227,.9);border-radius:20px;background:rgba(255,255,255,.91);box-shadow:0 8px 30px rgba(21,43,28,.13)}
+#app #navBas button{height:50px;border-radius:14px}
+#app #navBas button.nav-actif{background:linear-gradient(140deg,#fff0e2,#f3eaff)}
+#app #navBas button.nav-actif .material-icons,#app #navBas button.nav-actif small{color:#d85e00}
+#app .fab{right:17px;bottom:87px;width:54px;height:54px;background:linear-gradient(145deg,#ff8a19,#7b2ff7);box-shadow:0 8px 22px rgba(123,47,247,.23)}
+body.sombre #app .ic-chat-welcome{background:linear-gradient(115deg,#29231c,#282137);border-color:#45392d}
+body.sombre #app .ic-chat-welcome h2{color:#f2f5f2}
+body.sombre #app .ic-chat-welcome p{color:#b6c1b8}
+body.sombre #app .ic-inline-section-title{color:#eaf0eb}
+body.sombre #app .liste-canaux-vip,body.sombre #app #vueChatsNormaux #listeChats{background:#1a231d;border-color:#303d33}
+body.sombre #app .canal-row-item,body.sombre #app #vueChatsNormaux .chat{background:transparent;border-color:#303d33}
+body.sombre #app .ic-section-heading h3{color:#edf2ee}
+body.sombre #app .ic-section-caption{color:#aab7ad}
+@media(max-width:390px){#app .ic-discovery-hero{min-height:205px;margin:11px 10px 14px;padding:16px 13px}#app .ic-hero-copy{max-width:80%}#app .ic-discovery-hero h2{font-size:18px}#app .ic-hero-note{font-size:8px}#app #listeBoutiquesPro{gap:7px;margin-inline:10px}#app .ic-chat-welcome{margin-inline:10px}}
+@media(min-width:700px){#app.ecran.actif{max-width:520px;border-radius:28px}#app #topBar{border-radius:28px 28px 0 0}}
+
+/* Finition des vues de détail et des espaces de gestion */
+#app .tete-discussion{min-height:68px;padding:9px 12px;gap:9px;background:rgba(255,255,255,.97);border-bottom:1px solid #e8eee9;box-shadow:0 4px 16px rgba(25,45,31,.045)}
+#app .tete-discussion>button:first-child{width:38px;height:38px;border:0;border-radius:12px;background:#f3f6f3;color:#344238}
+#app .tete-discussion .avatar{width:42px;height:42px;flex-basis:42px}
+#app .tete-discussion #nomDisc{font-size:13px;font-weight:900;color:#203027}
+#app .tete-discussion #statutDisc{font-size:10px;color:#829087}
+#app .btn-disc-icone{width:37px;height:37px;border:0;border-radius:12px;background:#f4f7f4;color:#0b5d3b}
+#app .messages{padding:15px 12px 18px;background-color:#f4f7f4;background-image:radial-gradient(rgba(11,93,59,.045) .7px,transparent .7px);background-size:14px 14px}
+#app .messages .message{max-width:84%;margin:5px 0}
+#app .messages .bulle-message{border-radius:16px;box-shadow:0 2px 7px rgba(20,40,25,.045)}
+#app .canal-topbar{min-height:66px;padding:9px 13px;background:rgba(255,255,255,.97);box-shadow:0 4px 16px rgba(25,45,31,.045)}
+#app .canal-topbar-avatar{width:44px;height:44px;border-radius:15px}
+#app .canal-topbar-titre{font-size:14px;font-weight:900}
+#app .canal-vip-onglets{position:sticky;top:0;z-index:15;padding:8px 12px;background:rgba(255,255,255,.96);border-bottom:1px solid #edf1ed}
+#app .canal-vip-tab{min-height:37px;border-radius:11px;font-size:11px;font-weight:800}
+#app .canal-pinned-banner{margin:10px 12px;border:1px solid #e6eee7;border-radius:15px;background:#fff;box-shadow:0 4px 14px rgba(25,45,31,.035)}
+#app .canal-posts-liste{padding:5px 12px 20px}
+#app .canal-post-card{margin:10px 0;padding:14px;border-radius:18px;box-shadow:0 5px 18px rgba(25,45,31,.045)}
+#app .canal-composer-bar{padding:9px 11px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px rgba(20,40,25,.045)}
+#app .boutique-pro-topbar{min-height:62px;padding:9px 12px;background:rgba(255,255,255,.97);box-shadow:0 4px 16px rgba(25,45,31,.04)}
+#app .boutique-pro-hero{overflow:hidden;border-radius:0 0 23px 23px}
+#app .boutique-pro-avatar{width:68px;height:68px;border:3px solid #fff;border-radius:21px;box-shadow:0 5px 15px rgba(20,40,25,.12)}
+#app .boutique-client-tabs{position:sticky;top:0;z-index:12;padding:8px 11px;background:rgba(255,255,255,.97);border-bottom:1px solid #edf1ed}
+#app .pro-sous-tab{min-height:38px;border-radius:11px;font-size:11px;font-weight:850}
+#app .grille-produits-boutique{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+#app .grille-produits-boutique>*{min-width:0;border:1px solid #e8eee9;border-radius:17px;background:#fff;overflow:hidden;box-shadow:0 5px 16px rgba(25,45,31,.045)}
+#app .liste-commandes-pro{display:grid;gap:9px;padding:10px 13px}
+#app .carte-commande-pro{margin:0;padding:13px;border-radius:16px}
+#app .boite-boutique-header{background:#fff;border-bottom:1px solid #e8eee9}
+#app .boite-boutique-messages{background:#f5f7f5}
+#app .boite-boutique-form{padding:9px;background:#fff;border-top:1px solid #e8eee9}
+#app .profil-rubrique-detail{padding-bottom:105px}
+#app .reglage-header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-bottom:1px solid #e8eee9}
+#app .reglage-groupe-label{margin:17px 15px 8px;font-size:9px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#849087}
+#app .reglage-carte{margin:8px 13px;border-radius:17px;box-shadow:0 4px 15px rgba(25,45,31,.035)}
+#app .profil-menu-liste button{display:flex;align-items:center;gap:11px;text-align:left}
+#app .profil-menu-liste button>span:first-child{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#eff7f1}
+#app .profil-menu-liste button>span:nth-child(2){flex:1;min-width:0}
+#app .profil-menu-liste button>span:nth-child(2) b{display:block;font-size:12px}
+#app .profil-menu-liste button>span:nth-child(2) small{display:block;margin-top:3px;color:#849087;font-size:9.5px;font-weight:500}
+#app .popup-carte{max-height:min(88dvh,760px);overflow:auto;border-radius:23px 23px 0 0}
+#app .popup{align-items:flex-end;padding:0}
+#app .popup .popup-carte{width:100%;max-width:520px;margin:0 auto}
+body.sombre #app .tete-discussion,body.sombre #app .canal-topbar,body.sombre #app .canal-vip-onglets,body.sombre #app .canal-pinned-banner,body.sombre #app .boutique-pro-topbar,body.sombre #app .boutique-client-tabs,body.sombre #app .reglage-header,body.sombre #app .boite-boutique-header,body.sombre #app .boite-boutique-form{background:#1a231d;border-color:#303d33}
+body.sombre #app .messages,body.sombre #app .boite-boutique-messages{background-color:#141c17}
+body.sombre #app .tete-discussion #nomDisc{color:#edf2ee}
+body.sombre #app .tete-discussion>button:first-child,body.sombre #app .btn-disc-icone{background:#263229;color:#e6eee8}
+body.sombre #app .grille-produits-boutique>*{background:#1a231d;border-color:#303d33}
+body.sombre #app .profil-menu-liste button>span:first-child{background:#26372b}
+body.sombre #app .profil-menu-liste button>span:nth-child(2) small{color:#aab7ad}
