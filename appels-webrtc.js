@@ -623,6 +623,15 @@
       }
 
       activeCallId = row.id;
+      if (window.ivoireDataSync?.createNotification && calleeUid) {
+        const monNomTxt = (typeof window.monNom === 'string' && window.monNom.trim()) ? window.monNom.trim() : 'Un contact';
+        window.ivoireDataSync.createNotification(
+          calleeUid,
+          'appel_entrant',
+          '📞 Appel entrant',
+          `${monNomTxt} t’appelle (${type === 'video' ? 'vidéo' : 'vocal'})…`
+        ).catch(() => {});
+      }
       subscribeCallUpdates(activeCallId, "caller");
     },
 

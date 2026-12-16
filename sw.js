@@ -20,11 +20,13 @@ self.addEventListener("push", (event) => {
   const tag = payload.tag || ("ivoirechat-" + (payload.type || "notif"));
   const targetUrl = payload.url || "./";
 
+  const isIncomingCall = payload.type === "appel_entrant";
   const options = {
     body,
     tag,
     renotify: true,
-    vibrate: [180, 90, 180],
+    requireInteraction: isIncomingCall,
+    vibrate: isIncomingCall ? [500, 200, 500, 200, 500] : [180, 90, 180],
     data: { url: targetUrl, type: payload.type || "message", chatId: payload.chatId || "" }
   };
 
