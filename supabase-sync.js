@@ -1239,6 +1239,8 @@
       buyerName: m.buyer_name || "",
       shopName: m.shop_name || "",
       text: m.text || "",
+      mediaUrl: m.media_url || "",
+      mediaType: m.media_type || "",
       isOrder: !!m.is_order,
       readByBuyer: !!m.read_by_buyer,
       readByShop: !!m.read_by_shop,
@@ -1260,7 +1262,7 @@
   };
 
   s.sendShopMessage = async function (msg) {
-    if (!msg?.shopOwnerId || !msg?.buyerId || !msg?.senderId || !msg?.text) {
+    if (!msg?.shopOwnerId || !msg?.buyerId || !msg?.senderId || (!msg?.text && !msg?.mediaUrl)) {
       throw new Error("Message boutique incomplet.");
     }
     const sb = client();
@@ -1274,6 +1276,8 @@
       buyer_name: String(msg.buyerName || "").slice(0, 80),
       shop_name: String(msg.shopName || "").slice(0, 80),
       text: String(msg.text || "").slice(0, 2000),
+      media_url: String(msg.mediaUrl || "").slice(0, 1000),
+      media_type: String(msg.mediaType || "").slice(0, 40),
       is_order: !!msg.isOrder,
       read_by_buyer: role === "buyer",
       read_by_shop: role === "shop"
@@ -1283,7 +1287,7 @@
     const destUid = role === "shop" ? msg.buyerId : msg.shopOwnerId;
     if (destUid && destUid !== msg.senderId && typeof s.createNotification === "function") {
       const titre = role === "shop" ? (msg.shopName || "Boutique Pro") : (msg.buyerName || "Client boutique");
-      s.createNotification(destUid, "message", `🛍️ ${titre}`, String(msg.text || "").slice(0, 120));
+      s.createNotification(destUid, "message", `🛍️ ${titre}`, String(msg.text || (msg.mediaUrl ? "📷 Photo envoyée" : "")).slice(0, 120));
     }
     return adapterMessageBoutique(data);
   };
@@ -2077,4 +2081,47 @@
     const sb = client();
     const { error } = await sb.from("moderation_reports").update({ status }).eq("id", reportId);
     if (error) throw error;
+  };
+
+
+  // ===== ÉTAPE 2 : PARRAINAGE & NETTOYAGE STORIES EXPIRÉES =====
+  s.claimReferralBonus = async function (referrerUid) {
+    if (!referrerUid) return false;
+    try {
+      const sb = client();
+      const { data, error } = await sb.rpc("claim_referral_bonus", { referrer_uid: referrerUid });
+      if (error) return false;
+      return !!data;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  s.cleanupExpiredStories = async function (ownerUid) {
+    if (!ownerUid) return 0;
+    try {
+      const sb = client();
+      const nowIso = new Date().toISOString();
+      const { data: expired, error } = await sb
+        .from("stories")
+        .select("id, media_url")
+        .eq("user_id", ownerUid)
+        .lt("expires_at", nowIso)
+        .limit(50);
+      if (error || !expired || !expired.length) return 0;
+      const paths = [];
+      expired.forEach(st => {
+        const u = String(st.media_url || "");
+        const m = u.match(/\/storage\/v1\/object\/public\/ivoirechat-media\/(.+)$/);
+        if (m && m[1]) paths.push(decodeURIComponent(m[1].split("?")[0]));
+      });
+      if (paths.length) {
+        try { await sb.storage.from("ivoirechat-media").remove(paths); } catch (_) {}
+      }
+      const ids = expired.map(st => st.id);
+      await sb.from("stories").delete().in("id", ids);
+      return ids.length;
+    } catch (_) {
+      return 0;
+    }
   };

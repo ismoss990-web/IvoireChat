@@ -4134,6 +4134,15 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         };
         if (!utilisateurs.some(u => u.uid === mapped.uid)) utilisateurs.push(mapped);
         await window.ivoireDataSync.addContact(myUid, mapped.uid).catch(() => {});
+        if (myUid && window.ivoireDataSync?.claimReferralBonus) {
+          const bonusOk = await window.ivoireDataSync.claimReferralBonus(mapped.uid);
+          if (bonusOk) {
+            if (typeof window.ivoireDataSync.createNotification === 'function') {
+              window.ivoireDataSync.createNotification(mapped.uid, 'referral', '🎁 Bonus parrainage', 'Tu as reçu +100 pièces grâce à ton invitation !').catch(() => {});
+            }
+            alert('🎁 Bienvenue ! +100 pièces ajoutées à ton portefeuille et à celui de ton parrain.');
+          }
+        }
         if (typeof fermerScannerQR === 'function') fermerScannerQR();
         if (typeof fermerInvitationAmis === 'function') fermerInvitationAmis();
         await window.ouvrirDiscussionParNom(mapped.nom, true, mapped);
@@ -4151,6 +4160,10 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     setTimeout(async () => {
       const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
       if (!uid || !window.ivoireDataSync?.saveProfile) return;
+      if (!window.__ivoireStoriesCleaned && window.ivoireDataSync?.cleanupExpiredStories) {
+        window.__ivoireStoriesCleaned = true;
+        window.ivoireDataSync.cleanupExpiredStories(uid).catch(() => {});
+      }
       if (typeof codeInvitationPersonnel === 'function') {
         window.ivoireDataSync.saveProfile(uid, {
           displayName: (typeof monNom !== 'undefined' && monNom) ? monNom : 'Utilisateur',
@@ -6333,21 +6346,22 @@ async function chargerMessagesBoutiquesCloud(force = false) {
 }
 window.chargerMessagesBoutiquesCloud = chargerMessagesBoutiquesCloud;
 
-async function envoyerMessageBoutiqueDirect({ shopOwnerId, shopId, shopName, buyerId, buyerName, senderRole, text, isOrder = false }) {
+async function envoyerMessageBoutiqueDirect({ shopOwnerId, shopId, shopName, buyerId, buyerName, senderRole, text, mediaUrl = '', mediaType = '', isOrder = false }) {
   const uid = uidCompteActif();
   const cleanText = String(text || '').trim();
-  if (!uid || !shopOwnerId || !buyerId || !cleanText) return null;
+  const cleanMedia = String(mediaUrl || '').trim();
+  if (!uid || !shopOwnerId || !buyerId || (!cleanText && !cleanMedia)) return null;
   let saved = null;
   if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.sendShopMessage === 'function') {
     saved = await window.ivoireDataSync.sendShopMessage({
       shopOwnerId, shopId: shopId || shopOwnerId, buyerId, senderId: uid,
-      senderRole, buyerName, shopName, text: cleanText, isOrder
+      senderRole, buyerName, shopName, text: cleanText, mediaUrl: cleanMedia, mediaType, isOrder
     });
   } else {
     saved = {
       id: 'sm-' + Date.now(),
-      shopOwnerId, shopId: shopId || shopOwnerId, buyerId, senderId: uid,
-      senderRole, buyerName, shopName, text: cleanText, isOrder,
+      shopOwnerId, shopId: shopOwnerId, buyerId, senderId: uid,
+      senderRole, buyerName, shopName, text: cleanText, mediaUrl: cleanMedia, mediaType, isOrder,
       readByBuyer: senderRole === 'buyer', readByShop: senderRole === 'shop',
       createdAt: new Date().toISOString()
     };
@@ -6424,7 +6438,7 @@ function renderListeMessagesBoutiquesClient() {
         ${av}
         <div class="msg-pro-infos">
           <div class="msg-pro-entete"><b>${echapperHTML(f.shopName)} ${badgeProHTML({ isPro: true })}</b><small>${echapperHTML(heure)}</small></div>
-          <p class="msg-pro-extrait">${echapperHTML(f.lastMsg.text || '')}</p>
+          <p class="msg-pro-extrait">${echapperHTML(f.lastMsg.text || (f.lastMsg.mediaUrl ? '📷 Photo' : ''))}</p>
         </div>
         ${f.unread > 0 ? `<span class="badge-cmd-pro">${f.unread}</span>` : '<span class="material-icons msg-pro-chevron">chevron_right</span>'}
       </div>
@@ -6473,7 +6487,9 @@ function renderMessagesBoiteBoutique() {
   box.innerHTML = msgs.map(m => {
     const estMoi = (role === 'shop' && m.senderRole === 'shop') || (role === 'buyer' && m.senderRole === 'buyer');
     const h = new Date(m.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    return `<div class="boite-msg-bulle ${estMoi ? 'moi' : 'autre'}">${echapperHTML(m.text)}<small>${echapperHTML(h)}</small></div>`;
+    const imgHtml = m.mediaUrl ? `<img class="boite-msg-img" src="${echapperHTML(m.mediaUrl)}" alt="Photo" onclick="ouvrirApercuPhotoModal('${echapperHTML(m.mediaUrl)}','Photo boutique')"/>` : '';
+    const txtHtml = m.text ? `<div>${echapperHTML(m.text)}</div>` : '';
+    return `<div class="boite-msg-bulle ${estMoi ? 'moi' : 'autre'}">${imgHtml}${txtHtml}<small>${echapperHTML(h)}</small></div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -6495,6 +6511,11 @@ async function ouvrirBoiteDiscussionBoutique(ctx) {
   if (avEl) appliquerAvatar(avEl, isShopSide ? (ctx.buyerAvatar || '') : (ctx.shopAvatar || ''), nomAffiche, couleurPour(nomAffiche));
   if (btnVit) btnVit.classList.toggle('cache', isShopSide);
   if (inp) inp.placeholder = isShopSide ? 'Répondre au client…' : 'Écrire à la boutique…';
+  document.getElementById('boiteBoutiquePlusMenu')?.classList.add('cache');
+  document.getElementById('boiteBoutiqueProduitsPicker')?.classList.add('cache');
+  const moiPro = isShopSide ? (utilisateurs.find(u => estMonCompteUtilisateur(u)) || {}) : {};
+  document.getElementById('btnBoiteBoutiquePartagerProduit')?.classList.toggle('cache', !isShopSide);
+  document.getElementById('btnBoiteBoutiqueLienPaiement')?.classList.toggle('cache', !isShopSide || !(moiPro.proPaymentLink && /^https?:\/\//i.test(moiPro.proPaymentLink)));
 
   modal.classList.remove('cache');
   await chargerMessagesBoutiquesCloud(true);
@@ -6552,6 +6573,127 @@ window.ouvrirBoiteDiscussionBoutique = ouvrirBoiteDiscussionBoutique;
 window.fermerBoiteDiscussionBoutique = fermerBoiteDiscussionBoutique;
 window.ouvrirVitrineDepuisBoiteBoutique = ouvrirVitrineDepuisBoiteBoutique;
 window.envoyerMessageBoiteBoutique = envoyerMessageBoiteBoutique;
+
+function basculerMenuPlusBoiteBoutique() {
+  document.getElementById('boiteBoutiqueProduitsPicker')?.classList.add('cache');
+  document.getElementById('boiteBoutiquePlusMenu')?.classList.toggle('cache');
+}
+window.basculerMenuPlusBoiteBoutique = basculerMenuPlusBoiteBoutique;
+
+function ouvrirPhotoBoiteBoutique(mode) {
+  document.getElementById('boiteBoutiquePlusMenu')?.classList.add('cache');
+  const id = mode === 'camera' ? 'boiteBoutiqueCamInput' : 'boiteBoutiqueImageInput';
+  const el = document.getElementById(id);
+  if (el) { el.value = ''; el.click(); }
+}
+window.ouvrirPhotoBoiteBoutique = ouvrirPhotoBoiteBoutique;
+
+async function envoyerImageBoiteBoutique(event) {
+  const file = event?.target?.files?.[0];
+  if (!file || !boiteBoutiqueActive) return;
+  const uid = uidCompteActif();
+  const inp = document.getElementById('boiteBoutiqueInput');
+  const caption = String(inp?.value || '').trim();
+  if (inp) inp.value = '';
+  try {
+    let mediaUrl = '';
+    if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.uploadMedia === 'function') {
+      const up = await window.ivoireDataSync.uploadMedia(uid, file, 'shop-chat');
+      mediaUrl = up?.url || '';
+    } else {
+      mediaUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result || ''));
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+    if (!mediaUrl) return;
+    await envoyerMessageBoutiqueDirect({
+      shopOwnerId: boiteBoutiqueActive.shopOwnerId,
+      shopId: boiteBoutiqueActive.shopId,
+      shopName: boiteBoutiqueActive.shopName,
+      buyerId: boiteBoutiqueActive.buyerId,
+      buyerName: boiteBoutiqueActive.buyerName,
+      senderRole: boiteBoutiqueActive.role,
+      text: caption,
+      mediaUrl,
+      mediaType: 'image'
+    });
+    renderMessagesBoiteBoutique();
+  } catch (e) {
+    alert('Envoi de la photo impossible : ' + (e?.message || 'erreur réseau'));
+  }
+}
+window.envoyerImageBoiteBoutique = envoyerImageBoiteBoutique;
+
+async function ouvrirSelecteurProduitBoiteBoutique() {
+  document.getElementById('boiteBoutiquePlusMenu')?.classList.add('cache');
+  const box = document.getElementById('boiteBoutiqueProduitsPicker');
+  if (!box || !boiteBoutiqueActive) return;
+  box.classList.remove('cache');
+  if (!mesProduitsProCache?.length && window.ivoireDataSync?.listShopProducts) {
+    try { mesProduitsProCache = await window.ivoireDataSync.listShopProducts(uidCompteActif()); } catch (_) {}
+  }
+  const items = mesProduitsProCache || [];
+  if (!items.length) {
+    box.innerHTML = '<small class="reglage-sous-texte">Aucun article dans ton catalogue.</small>';
+    return;
+  }
+  const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+  const dev = deviseBoutiqueUtilisateur(moi);
+  box.innerHTML = items.map(p => `<button type="button" class="boite-picker-item" onclick="envoyerProduitDansBoiteBoutique('${echapperHTML(p.id)}')">
+    <div><b>${echapperHTML(p.title)}</b><small>${echapperHTML(formaterPrixDevise(p.price, dev))}${p.variants ? ' · ' + echapperHTML(p.variants) : ''}</small></div>
+    <span class="material-icons">send</span>
+  </button>`).join('');
+}
+window.ouvrirSelecteurProduitBoiteBoutique = ouvrirSelecteurProduitBoiteBoutique;
+
+async function envoyerProduitDansBoiteBoutique(productId) {
+  document.getElementById('boiteBoutiqueProduitsPicker')?.classList.add('cache');
+  if (!boiteBoutiqueActive) return;
+  const p = (mesProduitsProCache || []).find(x => String(x.id) === String(productId));
+  if (!p) return;
+  const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+  const dev = deviseBoutiqueUtilisateur(moi);
+  const txt = `🛍️ ${p.title}
+💰 ${formaterPrixDevise(p.price, dev)}${p.variants ? `
+🏷️ ${p.variants}` : ''}${p.description ? `
+${p.description}` : ''}`;
+  await envoyerMessageBoutiqueDirect({
+    shopOwnerId: boiteBoutiqueActive.shopOwnerId,
+    shopId: boiteBoutiqueActive.shopId,
+    shopName: boiteBoutiqueActive.shopName,
+    buyerId: boiteBoutiqueActive.buyerId,
+    buyerName: boiteBoutiqueActive.buyerName,
+    senderRole: boiteBoutiqueActive.role,
+    text: txt,
+    mediaUrl: p.imageUrl || '',
+    mediaType: p.imageUrl ? 'image' : ''
+  });
+  renderMessagesBoiteBoutique();
+}
+window.envoyerProduitDansBoiteBoutique = envoyerProduitDansBoiteBoutique;
+
+async function envoyerLienPaiementBoiteBoutique() {
+  document.getElementById('boiteBoutiquePlusMenu')?.classList.add('cache');
+  if (!boiteBoutiqueActive) return;
+  const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+  const link = String(moi.proPaymentLink || '').trim();
+  if (!link) return;
+  await envoyerMessageBoutiqueDirect({
+    shopOwnerId: boiteBoutiqueActive.shopOwnerId,
+    shopId: boiteBoutiqueActive.shopId,
+    shopName: boiteBoutiqueActive.shopName,
+    buyerId: boiteBoutiqueActive.buyerId,
+    buyerName: boiteBoutiqueActive.buyerName,
+    senderRole: boiteBoutiqueActive.role,
+    text: `💳 Lien de paiement de la boutique :
+${link}`
+  });
+  renderMessagesBoiteBoutique();
+}
+window.envoyerLienPaiementBoiteBoutique = envoyerLienPaiementBoiteBoutique;
 
 function actualiserCompteurBoutiquePro() {
   const pendingOrders = (typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : []).filter(o => o.status === 'pending').length;
@@ -7553,7 +7695,23 @@ async function basculerLiveCanalActif() {
   document.getElementById('btnArreterLiveCanal')?.classList.toggle('cache', !next);
   const lbl = document.getElementById('lblCanalToggleLive');
   if (lbl) lbl.textContent = next ? 'Arrêter le Direct (Live)' : 'Démarrer un Direct (Live)';
-  if (next) await demarrerDiffusionLiveCanal(ch.id);
+  if (next) {
+    await demarrerDiffusionLiveCanal(ch.id);
+    if (window.ivoireDataSync?.listChannelMembers && window.ivoireDataSync?.createNotification) {
+      window.ivoireDataSync.listChannelMembers(ch.id).then(members => {
+        const subs = (members || []).filter(m => m.userId && m.userId !== uid);
+        if (!subs.length) return;
+        Promise.allSettled(subs.map(m =>
+          window.ivoireDataSync.createNotification(
+            m.userId,
+            'channel_live',
+            '🔴 Direct démarré !',
+            `${ch.title || 'Un canal'} est actuellement en direct.`
+          )
+        ));
+      }).catch(() => {});
+    }
+  }
   else arreterLiveWebRTCCanal();
 }
 window.basculerLiveCanalActif = basculerLiveCanalActif;

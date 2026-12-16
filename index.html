@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#FF6B00"/>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FF9820'/%3E%3Cstop offset='100%25' stop-color='%23FF5100'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cpath d='M22 46c0-13 11.5-23.5 26.5-23.5S75 33 75 46 63.5 69.5 48.5 69.5c-4.2 0-8.2-.8-11.8-2.2L23 73l4.1-11.6C23.8 57.1 22 51.8 22 46z' fill='%23fff'/%3E%3Ccircle cx='37' cy='46' r='3.8' fill='%23FF6A00'/%3E%3Ccircle cx='49' cy='46' r='3.8' fill='%23FF6A00'/%3E%3Ccircle cx='61' cy='46' r='3.8' fill='%23FF6A00'/%3E%3C/svg%3E"/>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
-<link href="style.css?v=20261215r" rel="stylesheet"/>
+<link href="style.css?v=20261215s" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -250,7 +250,17 @@
       <button type="button" class="btn-mini-vitrine" id="btnVoirVitrineDepuisBoite" onclick="ouvrirVitrineDepuisBoiteBoutique()">Vitrine</button>
     </div>
     <div id="boiteBoutiqueMessages" class="boite-boutique-messages"></div>
+    <div id="boiteBoutiqueProduitsPicker" class="boite-boutique-produits-picker cache"></div>
+    <div id="boiteBoutiquePlusMenu" class="boite-boutique-plus-menu cache">
+      <button type="button" onclick="ouvrirPhotoBoiteBoutique('gallery')"><span class="material-icons">photo_library</span><span>Photo / Reçu de paiement</span></button>
+      <button type="button" onclick="ouvrirPhotoBoiteBoutique('camera')"><span class="material-icons">photo_camera</span><span>Prendre une photo</span></button>
+      <button type="button" id="btnBoiteBoutiquePartagerProduit" class="cache" onclick="ouvrirSelecteurProduitBoiteBoutique()"><span class="material-icons">inventory_2</span><span>Partager un article</span></button>
+      <button type="button" id="btnBoiteBoutiqueLienPaiement" class="cache" onclick="envoyerLienPaiementBoiteBoutique()"><span class="material-icons">payments</span><span>Envoyer lien de paiement</span></button>
+    </div>
+    <input type="file" id="boiteBoutiqueImageInput" accept="image/*" hidden onchange="envoyerImageBoiteBoutique(event)"/>
+    <input type="file" id="boiteBoutiqueCamInput" accept="image/*" capture="environment" hidden onchange="envoyerImageBoiteBoutique(event)"/>
     <form class="boite-boutique-form" onsubmit="event.preventDefault();envoyerMessageBoiteBoutique()">
+      <button type="button" class="boite-boutique-plus" onclick="basculerMenuPlusBoiteBoutique()" aria-label="Plus d'options"><span class="material-icons">add</span></button>
       <input id="boiteBoutiqueInput" type="text" placeholder="Écrire à la boutique…" maxlength="1500" autocomplete="off"/>
       <button type="submit" class="boite-boutique-send" aria-label="Envoyer"><span class="material-icons">send</span></button>
     </form>
@@ -950,12 +960,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261215r"></script>
+<script src="supabase-config.js?v=20261215s"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261215r"></script>
-<script src="supabase-sync.js?v=20261215r"></script>
-<script src="appels-webrtc.js?v=20261215r"></script>
-<script src="app-nouveau.js?v=20261215r"></script>
+<script src="supabase-client.js?v=20261215s"></script>
+<script src="supabase-sync.js?v=20261215s"></script>
+<script src="appels-webrtc.js?v=20261215s"></script>
+<script src="app-nouveau.js?v=20261215s"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

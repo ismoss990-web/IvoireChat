@@ -3015,3 +3015,92 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
 #popupSignalement {
   z-index: 10035;
 }
+
+/* Bouton + et images dans la messagerie Boutique */
+.boite-boutique-modale {
+  position: relative;
+}
+.boite-boutique-plus {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  background: rgba(128, 128, 128, 0.08);
+  color: var(--texte);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.boite-boutique-plus .material-icons { font-size: 20px; }
+.boite-boutique-plus-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--carte, var(--fond));
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.boite-boutique-plus-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--texte);
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.boite-boutique-plus-menu button:hover {
+  background: rgba(255, 122, 0, 0.12);
+}
+.boite-boutique-plus-menu .material-icons {
+  font-size: 18px;
+  color: #FF7A00;
+}
+.boite-boutique-produits-picker {
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.08);
+  border: 1px solid rgba(128, 128, 128, 0.18);
+}
+.boite-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--fond);
+  border: 1px solid rgba(128, 128, 128, 0.14);
+  cursor: pointer;
+  text-align: left;
+  color: var(--texte);
+}
+.boite-picker-item b { font-size: 13px; display: block; }
+.boite-picker-item small { font-size: 11.5px; color: #FF7A00; font-weight: 700; }
+.boite-msg-img {
+  display: block;
+  max-width: 210px;
+  max-height: 230px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}

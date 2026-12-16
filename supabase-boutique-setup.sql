@@ -252,3 +252,52 @@ CREATE POLICY "Mise a jour signalements admin"
   ON public.moderation_reports FOR UPDATE TO authenticated
   USING (lower(coalesce(auth.jwt() ->> 'email', '')) = 'ismoss990@gmail.com')
   WITH CHECK (lower(coalesce(auth.jwt() ->> 'email', '')) = 'ismoss990@gmail.com');
+
+-- 8. Médias (images / reçus / photos produits) dans la messagerie Boutique
+ALTER TABLE public.shop_messages
+  ADD COLUMN IF NOT EXISTS media_url TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT '';
+
+-- 9. Bonus parrainage (?invite=) sécurisé (+100 pièces parrain & filleul, 1 seule fois)
+CREATE OR REPLACE FUNCTION public.claim_referral_bonus(referrer_uid UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_already INTEGER;
+BEGIN
+  IF v_uid IS NULL OR referrer_uid IS NULL OR v_uid = referrer_uid THEN
+    RETURN FALSE;
+  END IF;
+
+  SELECT COUNT(*) INTO v_already
+  FROM public.wallet_transactions
+  WHERE user_id = v_uid AND tx_type = 'referral_bonus';
+
+  IF v_already > 0 THEN
+    RETURN FALSE;
+  END IF;
+
+  INSERT INTO public.wallets (user_id, coins_balance)
+  VALUES (v_uid, 100)
+  ON CONFLICT (user_id) DO UPDATE
+    SET coins_balance = public.wallets.coins_balance + 100,
+        updated_at = now();
+
+  INSERT INTO public.wallets (user_id, coins_balance)
+  VALUES (referrer_uid, 100)
+  ON CONFLICT (user_id) DO UPDATE
+    SET coins_balance = public.wallets.coins_balance + 100,
+        updated_at = now();
+
+  INSERT INTO public.wallet_transactions (user_id, tx_type, amount_fcfa, commission_fcfa, net_fcfa, coins_delta, reference, provider, status, meta)
+  VALUES
+    (v_uid, 'referral_bonus', 100, 0, 100, 100, 'REF-' || substr(v_uid::text, 1, 8), 'referral', 'completed', jsonb_build_object('referrer_id', referrer_uid)),
+    (referrer_uid, 'referral_bonus', 100, 0, 100, 100, 'REF-' || substr(v_uid::text, 1, 8), 'referral', 'completed', jsonb_build_object('invited_id', v_uid));
+
+  RETURN TRUE;
+END;
+$$;
