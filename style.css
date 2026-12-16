@@ -3762,3 +3762,126 @@ body.sombre #app .vedette-prix-now {
 body.sombre #app .vedette-boutique {
   color: #9aa8a1;
 }
+
+/* ===== TABLEAUX DE BORD INTERNES BOUTIQUE PRO & MES CANAUX (20261216c) ===== */
+#app .ic-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 13px 10px;
+}
+@media (max-width: 430px) {
+  #app .ic-dash-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#app .ic-dash-kpi {
+  background: #ffffff;
+  border: 1px solid #e6ece7;
+  border-radius: 16px;
+  padding: 11px 12px;
+  box-shadow: 0 4px 14px rgba(25, 45, 31, 0.04);
+}
+#app .ic-dash-kpi small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6b7870;
+}
+#app .ic-dash-kpi b {
+  display: block;
+  font-size: 17px;
+  font-weight: 900;
+  color: #18231c;
+  margin: 3px 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#app .ic-dash-kpi span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ff6b00;
+}
+#app .ic-dash-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 13px 12px;
+  flex-wrap: wrap;
+}
+#app .ic-dash-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#app .ic-dash-pill {
+  border: 1px solid #e2e8e4;
+  background: #f4f7f5;
+  color: #536058;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#app .ic-dash-pill.actif {
+  background: linear-gradient(135deg, #ff7a00, #7b2ff7);
+  border-color: transparent;
+  color: #ffffff;
+}
+#app .ic-dash-cta {
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  min-height: 36px !important;
+}
+#app #reglage-boutique .pro-sous-onglets {
+  margin: 0 13px 10px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #f1f5f2;
+  border: 1px solid #e2e8e4;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#app #reglage-boutique .pro-sous-tab {
+  border-radius: 999px !important;
+  padding: 8px 12px !important;
+  white-space: nowrap;
+  flex: 1;
+}
+#app #reglage-boutique .pro-sous-tab.actif {
+  background: linear-gradient(135deg, rgba(255, 122, 0, 0.16), rgba(123, 47, 247, 0.14)) !important;
+  color: #d95e00 !important;
+  border: 1px solid rgba(255, 122, 0, 0.35) !important;
+}
+body.sombre #app .ic-dash-kpi {
+  background: #1a231d;
+  border-color: #303d33;
+}
+body.sombre #app .ic-dash-kpi small {
+  color: #9aa8a1;
+}
+body.sombre #app .ic-dash-kpi b {
+  color: #edf2ee;
+}
+body.sombre #app .ic-dash-pill {
+  background: #1a231d;
+  border-color: #303d33;
+  color: #aab7ad;
+}
+body.sombre #app #reglage-boutique .pro-sous-onglets {
+  background: #1a231d;
+  border-color: #303d33;
+}
+body.sombre #app #reglage-boutique .pro-sous-tab.actif {
+  color: #ffb36b !important;
+}

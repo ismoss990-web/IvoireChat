@@ -64,13 +64,29 @@
     .btn{border-radius:12px;min-height:42px}.btn-grad{background:linear-gradient(120deg,#FF7A00,#7B2FF7);box-shadow:0 7px 18px rgba(255,122,0,.18)}
     .banner{border-radius:15px;line-height:1.55}.badge{letter-spacing:.2px}
     @media(max-width:520px){.container{padding:17px 13px 36px}.card{padding:16px;border-radius:17px}.topbar{padding:13px 14px}.brand{font-size:15px}}
+
+    .adm-mode-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);color:#fcd34d}
+    .adm-priority-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+    @media(max-width:640px){.adm-priority-grid{grid-template-columns:1fr}}
+    .adm-priority-card{background:#181e1b;border:1px solid #2a332d;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:transform .12s ease}
+    .adm-priority-card:hover{transform:translateY(-1px);border-color:rgba(255,122,0,.45)}
+    .adm-priority-card small{display:block;font-size:11px;color:#9ca3af}
+    .adm-priority-card b{font-size:14px;color:#fff}
+    .adm-p-count{min-width:30px;height:30px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:800;padding:0 8px}
+    .p-orange{background:rgba(255,122,0,.2);color:#fb923c}
+    .p-green{background:rgba(16,185,129,.2);color:#34d399}
+    .p-red{background:rgba(239,68,68,.2);color:#f87171}
+    .tabs{background:#181e1b;border:1px solid #262e29;border-radius:999px;padding:5px;margin-bottom:16px}
+    .tab{border-radius:999px !important}
+    .kpi-total{grid-column:1 / -1;background:linear-gradient(135deg,rgba(255,122,0,.18),rgba(123,47,247,.16)) !important;border-color:rgba(255,122,0,.4) !important}
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>IvoireChat • Espace Propriétaire</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>IvoireChat • Espace Propriétaire</span><span class="adm-mode-badge">Mode Pré-branchement</span></div>
     <div class="row">
       <span id="ownerEmailBadge" style="font-size:12px;color:#9ca3af"></span>
+      <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()">Actualiser</button>
       <button type="button" id="btnLogoutAdmin" class="btn btn-ghost cache" onclick="deconnexionAdmin()">Déconnexion</button>
     </div>
   </header>
@@ -86,8 +102,19 @@
     </section>
 
     <section id="adminApp" class="cache">
-      <div class="banner">
-        <b>Mode Paiement :</b> Pré-branchement (agrégateur CinetPay / PayDunya / FedaPay en attente de clé API). Tes revenus sont séparés ci-dessous par source : <b>Cadeaux (30 %)</b>, <b>Canaux VIP (15 %)</b>, <b>Publicités (100 %)</b> et <b>Boutiques Pro</b>.
+      <div class="adm-priority-grid">
+        <div class="adm-priority-card" onclick="changerOngletAdmin('pending')">
+          <div><small>À valider</small><b>Demandes Pubs</b></div>
+          <span class="adm-p-count p-orange" id="topPendingCount">0</span>
+        </div>
+        <div class="adm-priority-card" onclick="changerOngletAdmin('payouts')">
+          <div><small>À traiter</small><b>Retraits Créateurs</b></div>
+          <span class="adm-p-count p-green" id="topPayoutsCount">0</span>
+        </div>
+        <div class="adm-priority-card" onclick="changerOngletAdmin('reports')">
+          <div><small>Modération</small><b>Signalements</b></div>
+          <span class="adm-p-count p-red" id="topReportsCount">0</span>
+        </div>
       </div>
 
       <div class="kpis">
@@ -303,6 +330,7 @@
         document.getElementById('kpiShopVol').textContent = fmtF(shopVol);
         document.getElementById('kpiShopSub').textContent = `${shopOrders.length} commande(s) • paiement direct vendeur`;
         document.getElementById('tabPendingCount').textContent = pendingAds.length;
+        const tpc = document.getElementById('topPendingCount'); if (tpc) tpc.textContent = pendingAds.length;
 
         // Construction du journal unifié mais clairement étiqueté par source
         revenueEvents = [];
@@ -360,6 +388,7 @@
         renderAllAds(allAds);
         renderPayouts(allPayouts);
         const openRep = allReports.filter(r => r.status === 'open').length;
+        const trc = document.getElementById('topReportsCount'); if (trc) trc.textContent = openReps;
         const repBadge = document.getElementById('tabReportsCount');
         if (repBadge) repBadge.textContent = openRep;
         renderReports(allReports);

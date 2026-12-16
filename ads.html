@@ -45,6 +45,17 @@
     .btn{border-radius:12px;min-height:42px}.btn-grad{background:linear-gradient(120deg,#FF7A00,#7B2FF7);box-shadow:0 7px 18px rgba(255,122,0,.18)}
     .banner{border-radius:15px;line-height:1.55}.badge{letter-spacing:.2px}
     @media(max-width:520px){.container{padding:17px 13px 36px}.card{padding:16px;border-radius:17px}.topbar{padding:13px 14px}.brand{font-size:15px}}
+
+    .ads-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+    @media(max-width:640px){.ads-kpis{grid-template-columns:repeat(2,1fr)}}
+    .ads-kpi{background:#181e1b;border:1px solid #262e29;border-radius:14px;padding:12px}
+    .ads-kpi small{display:block;font-size:11px;color:#9ca3af}
+    .ads-kpi b{display:block;font-size:19px;margin:4px 0 2px;color:#fff}
+    .ads-kpi span{font-size:11px;color:#fb923c;font-weight:700}
+    .ads-tabs{display:flex;gap:6px;padding:5px;background:#181e1b;border:1px solid #262e29;border-radius:999px;margin-bottom:14px}
+    .ads-tab{flex:1;border:0;background:transparent;color:#9ca3af;padding:9px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer}
+    .ads-tab.actif{background:linear-gradient(135deg,#FF7A00,#7B2FF7);color:#fff}
+    .ads-badge-mode{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);color:#fcd34d}
   </style>
 </head>
 <body>
@@ -64,10 +75,28 @@
     </section>
 
     <section id="adsApp" class="cache">
-      <div class="banner">
-        <b>Paiement intégré prêt (mode pré-branchement) :</b> tu peux soumettre ta campagne dès maintenant. Elle passera en statut <b>En attente</b> et sera diffusée dès validation par l’équipe IvoireChat.
+      <div class="row" style="margin-bottom:12px">
+        <div><h2 style="margin:0;font-size:18px">Tableau de bord Annonceur</h2><small style="color:#9ca3af">Pilote tes campagnes et ton budget publicitaire</small></div>
+        <span class="ads-badge-mode">Mode Pré-branchement</span>
       </div>
 
+      <div class="ads-kpis">
+        <div class="ads-kpi"><small>Campagnes actives</small><b id="adsKpiActive">0</b><span id="adsKpiPending">0 en attente</span></div>
+        <div class="ads-kpi"><small>Vues totales</small><b id="adsKpiViews">0</b><span>Stories + Canaux</span></div>
+        <div class="ads-kpi"><small>Clics obtenus</small><b id="adsKpiClicks">0</b><span id="adsKpiCtr">CTR 0 %</span></div>
+        <div class="ads-kpi"><small>Budget engagé</small><b id="adsKpiBudget">0 F</b><span>Mobile Money</span></div>
+      </div>
+
+      <div class="ads-tabs">
+        <button type="button" class="ads-tab actif" id="tabAdsList" onclick="basculerOngletAds('list')">📢 Mes campagnes (<span id="adsTabCount">0</span>)</button>
+        <button type="button" class="ads-tab" id="tabAdsCreate" onclick="basculerOngletAds('create')">➕ Nouvelle campagne</button>
+      </div>
+
+      <div id="panelAdsList">
+        <div id="myAdsList"></div>
+      </div>
+
+      <div id="panelAdsCreate" class="cache">
       <div class="card">
         <h3 style="margin-top:0">1. Choisis ton emplacement &amp; forfait</h3>
         <div class="packs" id="packsGrid">
@@ -105,15 +134,14 @@
         <p id="adsSubmitStatus" style="font-size:13px;color:#4ade80;margin-bottom:0"></p>
       </div>
 
-      <h3>Mes campagnes soumises</h3>
-      <div id="myAdsList"></div>
+      </div>
     </section>
   </main>
 
-  <script src="supabase-config.js?v=20261215d"></script>
+  <script src="supabase-config.js?v=20261216c"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261215d"></script>
-  <script src="supabase-sync.js?v=20261215d"></script>
+  <script src="supabase-client.js?v=20261216c"></script>
+  <script src="supabase-sync.js?v=20261216c"></script>
   <script>
     let currentUser = null, packPlacement = 'both', packBudget = 5000;
     function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -247,11 +275,33 @@
       } catch (_) {}
     }
 
+    function basculerOngletAds(mode) {
+      const isCreate = mode === 'create';
+      document.getElementById('tabAdsList')?.classList.toggle('actif', !isCreate);
+      document.getElementById('tabAdsCreate')?.classList.toggle('actif', isCreate);
+      document.getElementById('panelAdsList')?.classList.toggle('cache', isCreate);
+      document.getElementById('panelAdsCreate')?.classList.toggle('cache', !isCreate);
+    }
+
     async function chargerMesCampagnes() {
       const box = document.getElementById('myAdsList');
       try {
         const all = await window.ivoireDataSync.listSponsoredAds('all');
         const mine = all.filter(a => a.ownerId === currentUser.id);
+        const activeCount = mine.filter(a => a.status === 'active').length;
+        const pendingCount = mine.filter(a => a.status === 'pending').length;
+        const views = mine.reduce((s, a) => s + (Number(a.viewsCount) || 0), 0);
+        const clicks = mine.reduce((s, a) => s + (Number(a.clicksCount) || 0), 0);
+        const budget = mine.reduce((s, a) => s + (Number(a.budgetFcfa) || 0), 0);
+        const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : '0';
+        const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setT('adsKpiActive', String(activeCount));
+        setT('adsKpiPending', pendingCount + ' en attente');
+        setT('adsKpiViews', views.toLocaleString('fr-FR'));
+        setT('adsKpiClicks', clicks.toLocaleString('fr-FR'));
+        setT('adsKpiCtr', 'CTR ' + ctr + ' %');
+        setT('adsKpiBudget', budget.toLocaleString('fr-FR') + ' F');
+        setT('adsTabCount', String(mine.length));
         if (!mine.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Tu n’as encore soumis aucune campagne.</p></div>'; return; }
         const labels = { pending: 'En attente', active: 'Active', paused: 'En pause', rejected: 'Refusée' };
         box.innerHTML = mine.map(a => `<div class="card">

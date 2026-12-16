@@ -5135,6 +5135,33 @@ function allerMaBoutiquePro() {
 }
 window.allerMaBoutiquePro = allerMaBoutiquePro;
 
+
+function majKpisBoutiquePro() {
+  const artEl = document.getElementById('proKpiArticles');
+  const cmdEl = document.getElementById('proKpiCommandes');
+  const venEl = document.getElementById('proKpiVentes');
+  const stEl = document.getElementById('proKpiStatut');
+  const sw = document.getElementById('proActifSwitch');
+  if (artEl) artEl.textContent = String((mesProduitsProCache || []).length);
+  if (cmdEl) cmdEl.textContent = String((commandesRecuesProCache || []).length);
+  if (venEl) {
+    const total = (commandesRecuesProCache || []).reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
+    const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+    const dev = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
+    venEl.textContent = typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F');
+  }
+  if (stEl && sw) stEl.textContent = sw.checked ? 'Vérifiée' : 'En pause';
+}
+window.majKpisBoutiquePro = majKpisBoutiquePro;
+
+let filtreMesCanauxDashMode = 'tous';
+function filtrerMesCanauxDash(mode, btn) {
+  filtreMesCanauxDashMode = mode || 'tous';
+  document.querySelectorAll('#canauxDashFiltres .ic-dash-pill').forEach(b => b.classList.toggle('actif', b === btn));
+  if (typeof chargerMesCanauxProfil === 'function') chargerMesCanauxProfil(true);
+}
+window.filtrerMesCanauxDash = filtrerMesCanauxDash;
+
 function basculerSousOngletPro(onglet) {
   const mode = ['catalogue', 'commandes', 'messages'].includes(onglet) ? onglet : 'infos';
   document.getElementById('tabProInfos')?.classList.toggle('actif', mode === 'infos');
@@ -5366,6 +5393,7 @@ async function chargerMesProduitsPro() {
     try { items = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + uid) || '[]') || []; } catch (_) { items = []; }
   }
   mesProduitsProCache = items;
+  majKpisBoutiquePro();
   if (!items.length) {
     box.innerHTML = '<p class="reglage-sous-texte">Aucun article publié pour le moment. Ajoute ton premier produit ci-dessus.</p>';
     return;
@@ -7841,14 +7869,28 @@ async function rejoindreLiveCanal(channelId) {
 }
 
 // ===== GESTION PROFIL : MES CANAUX & PUBLICITÉS SPONSORISÉES =====
-async function chargerMesCanauxProfil() {
+async function chargerMesCanauxProfil(skipFetch = false) {
   const box = document.getElementById('listeMesCanauxProfil');
   const uid = uidCompteActif();
   if (!box) return;
-  await chargerCanauxPublicsEtVip();
-  const miens = (canauxListeCache || []).filter(c => c.ownerId === uid);
+  if (!skipFetch) await chargerCanauxPublicsEtVip();
+  const tousMiens = (canauxListeCache || []).filter(c => c.ownerId === uid);
+  const kpiTotal = document.getElementById('canauxKpiTotal');
+  const kpiAbonnes = document.getElementById('canauxKpiAbonnes');
+  const kpiPublics = document.getElementById('canauxKpiPublics');
+  const kpiVip = document.getElementById('canauxKpiVip');
+  if (kpiTotal) kpiTotal.textContent = String(tousMiens.length);
+  if (kpiAbonnes) kpiAbonnes.textContent = String(tousMiens.reduce((s, c) => s + (Number(c.membersCount) || 1), 0));
+  if (kpiPublics) kpiPublics.textContent = String(tousMiens.filter(c => c.accessType !== 'vip').length);
+  if (kpiVip) kpiVip.textContent = String(tousMiens.filter(c => c.accessType === 'vip').length);
+
+  const miens = tousMiens.filter(c => {
+    if (filtreMesCanauxDashMode === 'public') return c.accessType !== 'vip';
+    if (filtreMesCanauxDashMode === 'vip') return c.accessType === 'vip';
+    return true;
+  });
   if (!miens.length) {
-    box.innerHTML = '<p class="reglage-sous-texte">Tu n’as pas encore créé de canal. Clique sur « Créer un nouveau canal » ci-dessus.</p>';
+    box.innerHTML = `<p class="reglage-sous-texte">${tousMiens.length ? 'Aucun canal dans cette catégorie.' : 'Tu n’as pas encore créé de canal. Clique sur « Créer un canal » ci-dessus.'}</p>`;
     return;
   }
   box.innerHTML = miens.map(c => `<article class="carte-commande-pro">
