@@ -4975,10 +4975,11 @@ async function chargerBoutiquesPro() {
   });
   if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.listProShops === 'function') {
     try {
-      const [remoteShops, recentProds] = await Promise.all([
+      const [shopsRes, prodsRes] = await Promise.allSettled([
         window.ivoireDataSync.listProShops(60),
-        typeof window.ivoireDataSync.listRecentShopProducts === 'function' ? window.ivoireDataSync.listRecentShopProducts(18) : Promise.resolve([])
+        typeof window.ivoireDataSync.listRecentShopProducts === 'function' ? window.ivoireDataSync.listRecentShopProducts(24) : Promise.resolve([])
       ]);
+      const remoteShops = shopsRes.status === 'fulfilled' && Array.isArray(shopsRes.value) ? shopsRes.value : [];
       remoteShops.forEach(p => {
         map.set(p.uid, {
           uid: p.uid,
@@ -5004,8 +5005,26 @@ async function chargerBoutiquesPro() {
           proSalesTerms: p.proSalesTerms || ''
         });
       });
-      articlesRecentsCache = Array.isArray(recentProds) ? recentProds : [];
+      let recentProds = prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value) ? prodsRes.value : [];
+      if (!recentProds.length && map.size && typeof window.ivoireDataSync.listShopProducts === 'function') {
+        const shopIds = Array.from(map.keys()).slice(0, 10);
+        const perShop = await Promise.allSettled(shopIds.map(id => window.ivoireDataSync.listShopProducts(id)));
+        recentProds = perShop
+          .filter(r => r.status === 'fulfilled' && Array.isArray(r.value))
+          .flatMap(r => r.value)
+          .filter(p => p && p.inStock !== false);
+      }
+      articlesRecentsCache = recentProds;
     } catch (_) {}
+  } else if (map.size) {
+    const localProds = [];
+    map.forEach((_, id) => {
+      try {
+        const arr = JSON.parse(localStorage.getItem('ivoirechat-mes-produits:' + id) || '[]') || [];
+        arr.forEach(p => { if (p && p.inStock !== false) localProds.push(p); });
+      } catch (_) {}
+    });
+    articlesRecentsCache = localProds;
   }
   boutiquesProCache = Array.from(map.values());
   const q = document.getElementById('rechChats')?.value || '';
@@ -5030,9 +5049,17 @@ function afficherApercuArticlesRecents(filtre = '') {
       .some(v => String(v || '').toLowerCase().includes(q));
   }).slice(0, 16);
   if (!items.length) {
-    wrap.innerHTML = '';
-    wrap.classList.add('cache');
+    wrap.classList.remove('cache');
     vue?.classList.remove('avec-produits');
+    wrap.innerHTML = `<div class="ic-section-heading apercu-titre">
+        <div><span class="ic-eyebrow">SÉLECTION DU MOMENT</span><h3>Articles à découvrir</h3></div>
+        <span class="ic-section-caption">Touchez pour voir la boutique</span>
+      </div>
+      <div class="boutiques-vide" style="margin:0 13px 12px;padding:18px 14px;border-radius:16px;background:rgba(255,122,0,.06);border:1px dashed rgba(255,122,0,.28);">
+        <span class="material-icons">shopping_bag</span>
+        <b>${catF || q ? 'Aucun article trouvé pour ce filtre' : 'Aucun article en stock pour le moment'}</b>
+        <small>${catF || q ? 'Essaie une autre catégorie ou recherche.' : 'Les vendeurs n’ont pas encore publié d’articles en stock. Tu peux explorer les boutiques ci-dessous.'}</small>
+      </div>`;
     return;
   }
   wrap.classList.remove('cache');

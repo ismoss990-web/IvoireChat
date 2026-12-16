@@ -1386,7 +1386,7 @@
     const { data, error } = await sb
       .from("shop_products")
       .select("*")
-      .eq("in_stock", true)
+      .neq("in_stock", false)
       .order("created_at", { ascending: false })
       .limit(limit);
     if (error) throw error;
