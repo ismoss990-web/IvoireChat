@@ -5471,7 +5471,7 @@ async function ouvrirBoutiquePro(shopIdOrUid) {
       }
     } catch (_) {}
   }
-  if (!shop) return;
+  if (!shop) return false;
   const uid = shop.uid || shop.uidLocal;
   basculerOngletClientBoutique('catalogue');
   const devise = deviseBoutiqueUtilisateur(shop);
@@ -7542,15 +7542,18 @@ function trouverBoutiquePourPub(ad) {
 async function executerDestinationPub(ad) {
   if (!ad) return;
   if (ad.shopOwnerId) {
-    await ouvrirBoutiquePro(ad.shopOwnerId);
-    return;
+    const ok = await ouvrirBoutiquePro(ad.shopOwnerId);
+    if (ok !== false) return;
   }
   const urlStr = String(ad.targetUrl || '').trim();
   if (urlStr) {
     try {
       const parsed = new URL(urlStr, window.location.origin);
       const bq = parsed.searchParams.get('boutique');
-      if (bq) { await ouvrirBoutiquePro(bq); return; }
+      if (bq) {
+        const okBq = await ouvrirBoutiquePro(bq);
+        if (okBq !== false) return;
+      }
       const cn = parsed.searchParams.get('canal');
       if (cn && typeof ouvrirDetailCanal === 'function') {
         if (typeof basculerOngletChats === 'function') basculerOngletChats('vip');
@@ -7564,10 +7567,10 @@ async function executerDestinationPub(ad) {
     }
   }
   if (ad.ownerId) {
-    await ouvrirBoutiquePro(ad.ownerId);
-    return;
+    const okOwn = await ouvrirBoutiquePro(ad.ownerId);
+    if (okOwn !== false) return;
   }
-  alert(ad.title + (ad.subtitle ? '\n' + ad.subtitle : ''));
+  alert((ad.title || 'Offre sponsorisée') + (ad.subtitle ? '\n' + ad.subtitle : ''));
 }
 
 function partagerPubDepuisStory(adId) {
@@ -7582,8 +7585,21 @@ function partagerPubDepuisStory(adId) {
 }
 window.partagerPubDepuisStory = partagerPubDepuisStory;
 
+function trouverPubParIdPartout(adId) {
+  const id = String(adId || '');
+  let ad = (storiesAdsCache || []).find(a => String(a.id) === id)
+    || (pubsSponsoriseesCache || []).find(a => String(a.id) === id);
+  if (!ad) {
+    try {
+      const loc = JSON.parse(localStorage.getItem('ivoirechat-stories-ads-cache') || '[]');
+      if (Array.isArray(loc)) ad = loc.find(a => String(a.id) === id);
+    } catch (_) {}
+  }
+  return ad || null;
+}
+
 function ouvrirPubDepuisStory(adId) {
-  const ad = (storiesAdsCache || []).find(a => String(a.id) === String(adId)) || (pubsSponsoriseesCache || []).find(a => String(a.id) === String(adId));
+  const ad = trouverPubParIdPartout(adId);
   if (!ad) return;
   if (window.ivoireDataSync?.trackAdClick) window.ivoireDataSync.trackAdClick(ad.id);
   fermerStoryViewer();
@@ -7592,7 +7608,7 @@ function ouvrirPubDepuisStory(adId) {
 window.ouvrirPubDepuisStory = ouvrirPubDepuisStory;
 
 function ouvrirActionPubSponsorisee(adId) {
-  const ad = (pubsSponsoriseesCache || []).find(a => String(a.id) === String(adId)) || (storiesAdsCache || []).find(a => String(a.id) === String(adId));
+  const ad = trouverPubParIdPartout(adId);
   if (!ad) return;
   if (window.ivoireDataSync?.trackAdClick) window.ivoireDataSync.trackAdClick(ad.id);
   executerDestinationPub(ad);

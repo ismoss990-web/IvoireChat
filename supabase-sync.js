@@ -1216,6 +1216,8 @@
   s.getProShopById = async function (shopOrOwnerId) {
     const id = String(shopOrOwnerId || "").trim();
     if (!id) return null;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isUuid) return null;
     const sb = client();
     const { data, error } = await sb
       .from("profiles")
