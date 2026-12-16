@@ -3402,3 +3402,176 @@ body.sombre #app .tete-discussion>button:first-child,body.sombre #app .btn-disc-
 body.sombre #app .grille-produits-boutique>*{background:#1a231d;border-color:#303d33}
 body.sombre #app .profil-menu-liste button>span:first-child{background:#26372b}
 body.sombre #app .profil-menu-liste button>span:nth-child(2) small{color:#aab7ad}
+
+/* ===== CORRECTIFS VISUELS & THEME SOMBRE (20261215x) ===== */
+/* 1. Stories au défilement : plus de trou blanc */
+#app #vueChatsNormaux .stories.cache-stories {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  border-bottom: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+}
+
+/* 2. Espace en bas de Chats pour que le + ne cache plus l'heure / coches */
+#app #vueChatsNormaux #listeChats {
+  margin-bottom: 86px !important;
+}
+
+/* 3. Bandeau d'accueil Chats plus compact sur mobile */
+#app .ic-chat-welcome {
+  padding: 12px 14px !important;
+  margin: 8px 10px 6px !important;
+  border-radius: 18px !important;
+}
+#app .ic-chat-welcome h2 {
+  font-size: 16px !important;
+  margin: 2px 0 4px !important;
+}
+#app .ic-chat-welcome p {
+  font-size: 12px !important;
+  margin-bottom: 8px !important;
+}
+
+/* 4. Barre du haut (Chats / Canaux VIP / Boutiques) arrondie en pilule comme le bas, sans trait décalé */
+#app .chats-onglets-ligne {
+  margin: 8px 13px 6px !important;
+  padding: 5px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(226, 234, 227, 0.9) !important;
+  box-shadow: 0 4px 16px rgba(21, 43, 28, 0.08) !important;
+  gap: 4px !important;
+}
+#app .chats-onglet-tab {
+  border-radius: 999px !important;
+  padding: 9px 10px !important;
+}
+#app .chats-onglet-tab.actif:after {
+  display: none !important;
+}
+
+/* 5. Barre de navigation du bas (#navBas) arrondie en pilule comme avant */
+#app #navBas {
+  border-radius: 999px !important;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+}
+#app #navBas button {
+  border-radius: 999px !important;
+}
+
+/* 6. Canaux VIP pleine largeur horizontale */
+#app #vueCanauxVip {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+#app .liste-canaux-vip {
+  margin: 0 6px 86px !important;
+  padding: 4px 10px !important;
+  border-radius: 18px !important;
+}
+#app .canal-row-item {
+  padding: 12px 6px !important;
+}
+
+/* 7. Cartes Boutiques en 2 colonnes propres (disposition verticale sans chevauchement) */
+#app #vueBoutiquesPro {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+#app #listeBoutiquesPro {
+  margin: 0 10px 86px !important;
+  gap: 10px !important;
+}
+#app #listeBoutiquesPro .carte-boutique-pro {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  padding: 14px 10px !important;
+  gap: 8px !important;
+  border-radius: 18px !important;
+}
+#app #listeBoutiquesPro .carte-boutique-infos {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#app #listeBoutiquesPro .carte-boutique-titre {
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+}
+#app #listeBoutiquesPro .carte-boutique-cat,
+#app #listeBoutiquesPro .carte-boutique-lieu {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+#app #listeBoutiquesPro .btn-voir-boutique {
+  width: 100% !important;
+  justify-content: center !important;
+  margin-top: 2px !important;
+}
+
+/* 8. Correctifs Thème Sombre (Cloche, 3 points, champs input, cartes profil, nav actif) */
+body.sombre #app .btn-icone,
+body.sombre #app #topBar .btn-icone {
+  background: #243028 !important;
+  border: 1px solid #354439 !important;
+  color: #edf2ee !important;
+}
+body.sombre #app .btn-icone .material-icons {
+  color: #edf2ee !important;
+}
+body.sombre #app .chats-onglets-ligne {
+  background: #1a231d !important;
+  border-color: #303d33 !important;
+}
+body.sombre #app .chats-onglet-tab {
+  color: #aab7ad !important;
+}
+body.sombre #app .chats-onglet-tab.actif {
+  background: linear-gradient(140deg, rgba(255, 122, 0, 0.22), rgba(123, 47, 247, 0.18)) !important;
+  color: #ffb36b !important;
+}
+body.sombre #app #navBas button.nav-actif {
+  background: linear-gradient(140deg, rgba(255, 122, 0, 0.22), rgba(123, 47, 247, 0.18)) !important;
+}
+body.sombre #app #navBas button.nav-actif .material-icons,
+body.sombre #app #navBas button.nav-actif small {
+  color: #ff9a3c !important;
+}
+body.sombre #app .profil-infos-rapides {
+  background: transparent !important;
+}
+body.sombre #app .reglage-carte input,
+body.sombre #app .reglage-carte textarea,
+body.sombre #app .reglage-carte select,
+body.sombre #app .reglage-champ input,
+body.sombre #app .reglage-champ textarea,
+body.sombre #app .reglage-champ select {
+  background: #121814 !important;
+  color: #edf2ee !important;
+  border: 1px solid #303d33 !important;
+}
+body.sombre #app .reglage-carte input::placeholder,
+body.sombre #app .reglage-carte textarea::placeholder {
+  color: #7d8b81 !important;
+}
+
+/* Transparence effet verre sur les barres de navigation haut et bas (20261215y) */
+#app .chats-onglets-ligne,
+#app #navBas {
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+body.sombre #app .chats-onglets-ligne,
+body.sombre #app #navBas {
+  background: rgba(26, 35, 29, 0.72) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
