@@ -3018,7 +3018,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         if(me.photoURL){sauverValeurCompte('ivoirechat-photo',me.photoURL);}
         if(me.tel){localStorage.setItem('ivoirechat-tel',me.tel);}
         const otherUids=[...new Set([...contactRefs.map(c=>c.uid),...chatDocs.flatMap(c=>c.members||[])])].filter(id=>id&&id!==uid);
-        utilisateurs=[{uid,uidLocal:uid,nom:me.displayName||monNom,email:me.email||'',tel:me.tel||'',pseudo:me.pseudo||'',photoURL:me.photoURL||'',bio:me.bio||'',codeInvitation:me.codeInvitation||'',privacySettings:me.privacySettings||lirePreferences(),statut:me.statut||'enligne',isPro:!!me.isPro,proCategory:me.proCategory||'',proLocation:me.proLocation||'',proHours:me.proHours||'',proDescription:me.proDescription||'',proCurrency:me.proCurrency||'XOF',proPaymentMethods:Array.isArray(me.proPaymentMethods)?me.proPaymentMethods:[],proPaymentLink:me.proPaymentLink||'',proShopName:me.proShopName||'',proSalesTerms:me.proSalesTerms||''},...otherUids.map(cid=>{const pr=profileMap.get(cid)||{};return {uid:cid,uidLocal:cid,nom:pr.displayName||'Utilisateur',email:pr.email||'',tel:pr.tel||'',pseudo:pr.pseudo||'',photoURL:pr.photoURL||'',bio:pr.bio||'',codeInvitation:pr.codeInvitation||'',privacySettings:pr.privacySettings||{},statut:pr.statut||'horsligne',isPro:!!pr.isPro,proCategory:pr.proCategory||'',proLocation:pr.proLocation||'',proHours:pr.proHours||'',proDescription:pr.proDescription||'',proCurrency:pr.proCurrency||'XOF',proPaymentMethods:Array.isArray(pr.proPaymentMethods)?pr.proPaymentMethods:[],proPaymentLink:pr.proPaymentLink||'',proShopName:pr.proShopName||'',proSalesTerms:pr.proSalesTerms||''};})];
+        utilisateurs=[{uid,uidLocal:uid,nom:me.displayName||monNom,email:me.email||'',tel:me.tel||'',pseudo:me.pseudo||'',photoURL:me.photoURL||'',bio:me.bio||'',codeInvitation:me.codeInvitation||'',privacySettings:me.privacySettings||lirePreferences(),statut:me.statut||'enligne',isPro:!!me.isPro,proCategory:me.proCategory||'',proLocation:me.proLocation||'',proHours:me.proHours||'',proDescription:me.proDescription||'',proCurrency:me.proCurrency||'XOF',proPaymentMethods:Array.isArray(me.proPaymentMethods)?me.proPaymentMethods:[],proPaymentLink:me.proPaymentLink||'',proShopName:me.proShopName||'',proSalesTerms:me.proSalesTerms||'',proShopId:me.proShopId||'',proShopAvatar:me.proShopAvatar||'',proShopPhone:me.proShopPhone||''},...otherUids.map(cid=>{const pr=profileMap.get(cid)||{};return {uid:cid,uidLocal:cid,nom:pr.displayName||'Utilisateur',email:pr.email||'',tel:pr.tel||'',pseudo:pr.pseudo||'',photoURL:pr.photoURL||'',bio:pr.bio||'',codeInvitation:pr.codeInvitation||'',privacySettings:pr.privacySettings||{},statut:pr.statut||'horsligne',isPro:!!pr.isPro,proCategory:pr.proCategory||'',proLocation:pr.proLocation||'',proHours:pr.proHours||'',proDescription:pr.proDescription||'',proCurrency:pr.proCurrency||'XOF',proPaymentMethods:Array.isArray(pr.proPaymentMethods)?pr.proPaymentMethods:[],proPaymentLink:pr.proPaymentLink||'',proShopName:pr.proShopName||'',proSalesTerms:pr.proSalesTerms||'',proShopId:pr.proShopId||'',proShopAvatar:pr.proShopAvatar||'',proShopPhone:pr.proShopPhone||''};})];
         mesChats=chatDocs.map(d=>cloudChatFromDoc(d,profileMap));
         mesGroupes=mesChats.filter(c=>c.estGroupe).map(c=>({id:c.id,nom:c.nom,membres:(c.members||[]).map(memberUid=>({uid:memberUid,nom:profileMap.get(memberUid)?.displayName||'Utilisateur'})),admins:c.admins||[],createurUid:c.groupOwnerUid||'',ownerUid:c.groupOwnerUid||'',messages:[]}));
         chargerProfil();afficherContacts();afficherGroupes();afficherChats();
@@ -4968,7 +4968,10 @@ async function chargerBoutiquesPro() {
           uid: p.uid,
           uidLocal: p.uid,
           nom: p.displayName || 'Boutique Pro',
+          proShopId: p.proShopId || p.uid,
           proShopName: p.proShopName || '',
+          proShopAvatar: p.proShopAvatar || '',
+          proShopPhone: p.proShopPhone || '',
           pseudo: p.pseudo || '',
           photoURL: p.photoURL || '',
           bio: p.bio || '',
@@ -5219,7 +5222,7 @@ async function sauverBoutiquePro(silent = false) {
     moi.proPaymentLink = proPaymentLink;
     localStorage.setItem('ivoirechat-users', JSON.stringify(utilisateurs));
   }
-  const shopAvFinal = moi?.proShopAvatar || (lireBoutiqueLocale(uid) || {}).proShopAvatar || '';
+  const shopAvFinal = proShopAvatar;
   sauverBoutiqueLocale(uid, { isPro, proShopId, proShopName, proShopPhone, proShopAvatar: shopAvFinal, proCategory, proLocation, proHours, proDescription, proSalesTerms, proCurrency, proPaymentMethods, proPaymentLink });
   majLienBoutiqueProInput();
   majLibelleDevisePro();
