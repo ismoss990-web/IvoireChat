@@ -11,6 +11,14 @@ var boutiqueActiveData = null;
 var boutiquesProCache = [];
 var articlesRecentsCache = [];
 var categorieBoutiqueFiltre = '';
+var filtrePromosBoutiquesActif = false;
+function basculerFiltrePromosBoutiques() {
+  filtrePromosBoutiquesActif = !filtrePromosBoutiquesActif;
+  document.getElementById('btnBoutiquesPromos')?.classList.toggle('actif', filtrePromosBoutiquesActif);
+  const q = document.getElementById('rechChats')?.value || '';
+  if (typeof afficherApercuArticlesRecents === 'function') afficherApercuArticlesRecents(q);
+}
+window.basculerFiltrePromosBoutiques = basculerFiltrePromosBoutiques;
 var boutiqueActiveProduits = [];
 var proProduitPhotoFile = null;
 var mesProduitsProCache = [];
@@ -7291,10 +7299,15 @@ function renderPostsCanal(filtre = '') {
         const actif = arr.includes(uid);
         return `<button type="button" class="canal-rx-pill ${actif ? 'actif' : ''}" onclick="reagirPostCanal('${echapperHTML(p.id)}','${em}')">${em}${arr.length ? ` <span>${arr.length}</span>` : ''}</button>`;
       }).join('');
+      const mt = String(p.mediaType || '').toLowerCase();
       const mediaHtml = p.mediaUrl
-        ? (String(p.mediaType || '').startsWith('video')
+        ? (mt.startsWith('video')
           ? `<video class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" controls playsinline></video>`
-          : `<img class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" alt="Média canal" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.mediaUrl)}','${echapperHTML(ch.title)}')"/>`)
+          : mt.startsWith('audio')
+            ? `<audio class="canal-post-audio" src="${echapperHTML(p.mediaUrl)}" controls></audio>`
+            : (mt.startsWith('image') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(p.mediaUrl))
+              ? `<img class="canal-post-media" src="${echapperHTML(p.mediaUrl)}" alt="Média canal" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.mediaUrl)}','${echapperHTML(ch.title)}')"/>`
+              : `<a class="canal-post-doc" href="${echapperHTML(p.mediaUrl)}" target="_blank" rel="noopener noreferrer"><span class="material-icons">description</span><span>Ouvrir le document</span></a>`)
         : '';
       const estCom = p.postType === 'comment';
       const estRes = p.postType === 'resource';
@@ -7331,14 +7344,121 @@ function basculerRechercheCanal(force) {
 }
 window.basculerRechercheCanal = basculerRechercheCanal;
 
+function surSaisiePostCanal() {
+  const inp = document.getElementById('canalPostInput');
+  const hasContent = Boolean((inp?.value || '').trim() || canalPostMediaFile);
+  document.getElementById('btnCanalMic')?.classList.toggle('cache', hasContent);
+  document.getElementById('btnCanalSend')?.classList.toggle('cache', !hasContent);
+}
+window.surSaisiePostCanal = surSaisiePostCanal;
+
+function basculerMenuPlusCanal(force) {
+  const m = document.getElementById('menuPlusCanal');
+  if (!m) return;
+  const open = typeof force === 'boolean' ? force : m.classList.contains('cache');
+  m.classList.toggle('cache', !open);
+}
+window.basculerMenuPlusCanal = basculerMenuPlusCanal;
+
+function choisirMediaCanal(kind) {
+  basculerMenuPlusCanal(false);
+  const map = {
+    media: 'canalPostMediaInput',
+    camera: 'canalPostCameraInput',
+    doc: 'canalPostDocInput',
+    audio: 'canalPostAudioInput'
+  };
+  document.getElementById(map[kind] || 'canalPostMediaInput')?.click();
+}
+window.choisirMediaCanal = choisirMediaCanal;
+
 function selectionnerMediaPostCanal(e) {
   canalPostMediaFile = e?.target?.files?.[0] || null;
   if (canalPostMediaFile) {
     const inp = document.getElementById('canalPostInput');
-    if (inp && !inp.value.trim()) inp.placeholder = `Média prêt : ${canalPostMediaFile.name}`;
+    if (inp && !inp.value.trim()) inp.placeholder = `Fichier prêt : ${canalPostMediaFile.name}`;
   }
+  surSaisiePostCanal();
 }
 window.selectionnerMediaPostCanal = selectionnerMediaPostCanal;
+
+let canalVoiceRecorder = null;
+let canalVoiceChunks = [];
+async function enregistrerVocalCanal() {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  const btn = document.getElementById('btnCanalMic');
+  if (!ch || !uid) return;
+  if (canalVoiceRecorder && canalVoiceRecorder.state === 'recording') {
+    canalVoiceRecorder.stop();
+    btn?.classList.remove('recording');
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    alert('Enregistrement vocal non supporté sur ce navigateur.');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    canalVoiceChunks = [];
+    const rec = new MediaRecorder(stream);
+    canalVoiceRecorder = rec;
+    rec.ondataavailable = (ev) => { if (ev.data?.size) canalVoiceChunks.push(ev.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(canalVoiceChunks, { type: rec.mimeType || 'audio/webm' });
+      const file = new File([blob], 'vocal-canal-' + Date.now() + '.webm', { type: blob.type || 'audio/webm' });
+      if (window.ivoireDataSync?.uploadMedia && window.ivoireDataSync?.createChannelPost) {
+        try {
+          const up = await window.ivoireDataSync.uploadMedia(uid, file, 'channels');
+          await window.ivoireDataSync.createChannelPost(ch.id, uid, {
+            authorName: monNom || 'Créateur',
+            postType: 'post',
+            text: '🎙️ Note vocale',
+            mediaUrl: up?.url || '',
+            mediaType: file.type || 'audio/webm'
+          });
+          canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+          renderPostsCanal();
+        } catch (err) {
+          alert('Envoi vocal impossible : ' + (err?.message || 'erreur'));
+        }
+      }
+    };
+    rec.start();
+    btn?.classList.add('recording');
+  } catch (err) {
+    alert('Accès au micro refusé ou indisponible.');
+  }
+}
+window.enregistrerVocalCanal = enregistrerVocalCanal;
+
+async function publierSondageCanalPrompt() {
+  basculerMenuPlusCanal(false);
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  if (!ch || !uid || !window.ivoireDataSync?.createChannelPost) return;
+  const question = prompt('Question du sondage :');
+  if (!question || !question.trim()) return;
+  const opt1 = prompt('Option 1 :', 'Oui');
+  const opt2 = prompt('Option 2 :', 'Non');
+  const text = `📊 Sondage : ${question.trim()}
+• ${opt1 || 'Oui'}
+• ${opt2 || 'Non'}
+(Réagis avec un emoji ci-dessous !)`;
+  try {
+    await window.ivoireDataSync.createChannelPost(ch.id, uid, {
+      authorName: monNom || 'Créateur',
+      postType: 'post',
+      text
+    });
+    canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+    renderPostsCanal();
+  } catch (err) {
+    alert('Publication du sondage impossible : ' + (err?.message || 'erreur'));
+  }
+}
+window.publierSondageCanalPrompt = publierSondageCanalPrompt;
 
 async function publierDansCanal() {
   const ch = canalActifData;
@@ -7483,6 +7603,81 @@ function filtrerCadeauxParPalier(palier) {
   renderGrilleCadeaux();
 }
 window.filtrerCadeauxParPalier = filtrerCadeauxParPalier;
+
+
+var cadeauContexteActif = 'canal';
+async function ouvrirCadeauDiscussionNormale() {
+  document.getElementById('menuPlus')?.classList.add('cache');
+  const c = mesChats[discussionActive];
+  if (!c) return;
+  cadeauContexteActif = 'discussion';
+  // Reuse the gift picker modal cleanly in normal chat by moving it to body temporarily or opening a lightweight overlay
+  let picker = document.getElementById('discussionCadeauxModal');
+  if (!picker) {
+    picker = document.createElement('div');
+    picker.id = 'discussionCadeauxModal';
+    picker.className = 'popup';
+    picker.onclick = (e) => { if (e.target === picker) picker.classList.add('cache'); };
+    picker.innerHTML = `<div class="popup-carte" style="max-height:78dvh;overflow:auto;">
+      <div class="cadeaux-picker-head">
+        <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 F • 70% pour ton contact</small></div>
+        <button type="button" class="btn-fermer-cadeaux" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache')">×</button>
+      </div>
+      <div id="discCadeauxGrid" class="cadeaux-svg-grid"></div>
+    </div>`;
+    document.body.appendChild(picker);
+  }
+  picker.classList.remove('cache');
+  const uid = uidCompteActif();
+  if (uid && window.ivoireDataSync?.getMyWallet) {
+    try { monPortefeuilleCache = await window.ivoireDataSync.getMyWallet(uid); } catch (_) {}
+  }
+  const soldeEl = document.getElementById('discCadeauxSoldeLbl');
+  if (soldeEl) soldeEl.textContent = `Solde : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F • 70% pour ${c.nom || 'le contact'}`;
+  const grid = document.getElementById('discCadeauxGrid');
+  if (grid && typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined') {
+    grid.innerHTML = CATALOGUE_CADEAUX_IVOIRECHAT.slice(0, 24).map(g => {
+      const tierClass = g.price >= 1500 ? 'tier-luxe' : (g.price >= 500 ? 'tier-or' : '');
+      return `<button type="button" class="cadeau-svg-card ${tierClass}" onclick="envoyerCadeauDiscussion('${g.id}')">
+        <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
+        <b>${echapperHTML(g.label)}</b>
+        <small>${g.price.toLocaleString('fr-FR')} F</small>
+      </button>`;
+    }).join('');
+  }
+}
+window.ouvrirCadeauDiscussionNormale = ouvrirCadeauDiscussionNormale;
+
+async function envoyerCadeauDiscussion(giftId) {
+  const c = mesChats[discussionActive];
+  const uid = uidCompteActif();
+  const g = trouverCadeauCatalogue(giftId) || CATALOGUE_CADEAUX_IVOIRECHAT[0];
+  document.getElementById('discussionCadeauxModal')?.classList.add('cache');
+  if (!c || !uid) return;
+  const destUid = c.destinataireUid || c.uid || '';
+  if (window.ivoireDataSync?.spendCoinsAndCreditCreator && destUid) {
+    try {
+      const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, destUid, g.price, 'gift_received', g.label);
+      monPortefeuilleCache.coins_balance = res.coins_balance;
+      actualiserBadgeWalletProfil();
+    } catch (e) {
+      if (e?.code === 'SOLDE_INSUFFISANT') {
+        if (confirm(`Solde insuffisant (${monPortefeuilleCache?.coins_balance || 0} F). Recharger tes Pièces IvoireChat ?`)) {
+          aller('profil');
+          ouvrirRubriqueProfil('wallet');
+        }
+        return;
+      }
+    }
+  }
+  const inp = document.getElementById('inputMsg');
+  if (inp) {
+    inp.value = `🎁 Cadeau envoyé : ${g.label} (${g.price.toLocaleString('fr-FR')} F)`;
+    if (typeof envoyerMsg === 'function') envoyerMsg();
+  }
+  animerCadeauRecu(g);
+}
+window.envoyerCadeauDiscussion = envoyerCadeauDiscussion;
 
 async function ouvrirMenuCadeauCanal() {
   const picker = document.getElementById('canalCadeauxPicker');

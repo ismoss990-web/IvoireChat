@@ -3958,11 +3958,7 @@ body.sombre #app #reglage-boutique .pro-sous-tab.actif {
 }
 
 /* Contacts & Appels : marge droite pour que le FAB ne masque plus les icônes */
-#app #page-contacts .contact-ligne,
-#app #page-contacts .contact-item,
-#app #page-appels .ligne-appel {
-  padding-right: 62px !important;
-}
+/* Icônes Contacts/Appels gardées alignées à droite */
 #app #page-contacts .fab,
 #app #page-appels .fab {
   width: 46px !important;
@@ -3975,4 +3971,67 @@ body.sombre #app #reglage-boutique .pro-sous-tab.actif {
   background: linear-gradient(135deg, #ff7a00, #7b2ff7) !important;
   color: #ffffff !important;
   border-color: transparent !important;
+}
+
+/* ===== CORRECTIFS FINAUX (20261216f) ===== */
+/* 1. Canaux VIP : bloc vert du haut plus compact */
+#app #vueCanauxVipApercu .ic-channel-hero {
+  min-height: 138px !important;
+  margin: 8px 13px 10px !important;
+  padding: 14px 15px !important;
+}
+#app #vueCanauxVipApercu .ic-channel-hero h2 {
+  font-size: 17px !important;
+  margin-bottom: 4px !important;
+}
+#app #vueCanauxVipApercu .ic-channel-hero p {
+  font-size: 11px !important;
+}
+#app #vueCanauxVipApercu .ic-channel-hero .ic-hero-actions {
+  margin-top: 10px !important;
+}
+
+/* 2. Boutiques : centrer les messages vides/chargement sur 2 colonnes */
+#app #listeBoutiquesPro .boutiques-vide {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+
+/* 3. Appels : vraie couleur orange/violet sur le filtre actif "Tous" */
+#app .filtres-historique-appels button.actif {
+  background: linear-gradient(135deg, #ff7a00, #7b2ff7) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+/* 4. Canaux : menu + et enregistrement vocal / audio / document */
+#app .menu-plus-canal {
+  bottom: 66px;
+  left: 12px;
+  z-index: 40;
+}
+#app .canal-mic-btn.recording {
+  background: #ef4444 !important;
+  animation: pulse 1s infinite;
+}
+#app .canal-post-audio {
+  width: 100%;
+  margin: 8px 0 4px;
+  height: 38px;
+}
+#app .canal-post-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 0 4px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: rgba(255, 122, 0, 0.12);
+  color: #d95e00;
+  font-size: 12.5px;
+  font-weight: 750;
+  text-decoration: none;
+}
+body.sombre #app .canal-post-doc {
+  color: #ffb36b;
 }
