@@ -3575,3 +3575,190 @@ body.sombre #app #navBas {
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
 }
+
+/* ===== STORIES FIXES AU DEFILEMENT & VITRINE ARTICLES 2 COLONNES (20261216a) ===== */
+#app .ic-stories-sticky-wrap {
+  position: sticky;
+  top: 53px;
+  z-index: 18;
+  background: var(--ic-paper, #f7f9f7);
+  border-bottom: 1px solid #edf1ed;
+  padding-top: 2px;
+}
+body.sombre #app .ic-stories-sticky-wrap {
+  background: #141c17;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+#app #vueChatsNormaux .ic-stories-sticky-wrap .ic-inline-section-title {
+  margin: 6px 16px 2px !important;
+}
+#app #vueChatsNormaux .stories,
+#app #vueChatsNormaux .stories.cache-stories {
+  height: 99px !important;
+  min-height: 99px !important;
+  padding: 6px 13px 6px !important;
+  opacity: 1 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  border-bottom: 0 !important;
+  background: transparent !important;
+}
+#app #vueChatsNormaux #listeChats {
+  position: relative;
+  z-index: 1;
+  margin-top: 10px !important;
+}
+
+/* Grille 2 colonnes d'articles en vedette dans Boutiques */
+#app #apercuArticlesRecents {
+  margin: 4px 0 14px !important;
+}
+#app #apercuArticlesRecents .apercu-titre {
+  margin: 4px 13px 10px !important;
+}
+#app #apercuArticlesRecents .apercu-boutiques-titre {
+  margin: 16px 13px 8px !important;
+}
+#app .apercu-grille-produits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 13px;
+}
+#app .carte-article-vedette {
+  background: #ffffff;
+  border: 1px solid #e8eee9;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(25, 45, 31, 0.045);
+  transition: transform 0.14s ease;
+}
+#app .carte-article-vedette:active {
+  transform: scale(0.98);
+}
+#app .vedette-img-wrap {
+  position: relative;
+  height: 132px;
+  background: #f3f6f4;
+  overflow: hidden;
+}
+#app .vedette-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#app .vedette-img-vide {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: #ff7a00;
+}
+#app .vedette-img-vide .material-icons {
+  font-size: 40px;
+}
+#app .vedette-promo-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
+}
+#app .vedette-infos {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+#app .vedette-titre {
+  font-size: 12.5px;
+  font-weight: 750;
+  line-height: 1.3;
+  color: #1c2b21;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#app .vedette-prix-ligne {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#app .vedette-prix-now {
+  font-size: 13.5px;
+  font-weight: 850;
+  color: #ff6b00;
+}
+#app .vedette-prix-ancien {
+  font-size: 11px;
+  color: #87928a;
+  text-decoration: line-through;
+}
+#app .vedette-boutique {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #69766d;
+  margin-top: 2px;
+}
+#app .vedette-boutique .material-icons {
+  font-size: 13px;
+  color: #ff7a00;
+  flex-shrink: 0;
+}
+#app .vedette-boutique span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quand les articles sont affichés, la liste des boutiques devient une bande horizontale compacte en dessous */
+#app #vueBoutiquesPro.avec-produits #listeBoutiquesPro {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 10px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  margin: 0 13px 16px !important;
+  padding-bottom: 4px !important;
+}
+#app #vueBoutiquesPro.avec-produits #listeBoutiquesPro::-webkit-scrollbar {
+  display: none;
+}
+#app #vueBoutiquesPro.avec-produits #listeBoutiquesPro .carte-boutique-pro {
+  min-width: 152px !important;
+  max-width: 152px !important;
+  flex-shrink: 0 !important;
+  padding: 12px 10px !important;
+}
+
+body.sombre #app .carte-article-vedette {
+  background: #1a231d;
+  border-color: #303d33;
+}
+body.sombre #app .vedette-img-wrap {
+  background: #222d26;
+}
+body.sombre #app .vedette-titre {
+  color: #edf2ee;
+}
+body.sombre #app .vedette-prix-now {
+  color: #fb923c;
+}
+body.sombre #app .vedette-boutique {
+  color: #9aa8a1;
+}

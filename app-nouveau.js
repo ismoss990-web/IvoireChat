@@ -330,8 +330,8 @@ function afficherAppelsManques(){const l=document.getElementById('listeHistoriqu
 
 function ouvrirMenuDiscussion(){ouvrirMenuContextuel('discussion');}
 function focusRecherche(){const inp=document.querySelector('.page.actif .barre-recherche input');if(inp)inp.focus();}
-function appliquerScrollUI(){document.querySelectorAll('.wrap-recherche:not(.wrap-recherche-depliable)').forEach(w=>w.classList.toggle('cache-recherche',!showSearch));document.getElementById('storiesRow')?.classList.toggle('cache-stories',!showStories);document.querySelectorAll('.fab').forEach(f=>f.classList.toggle('cache-fab',!showFab));}
-function gererScroll(el){const offset=el.scrollTop;const delta=offset-dernierScroll;if(Math.abs(delta)<8)return;if(delta>0&&offset>80){showFab=false;showStories=false;}else if(delta<0){showFab=true;showStories=true;}showSearch=offset<=5;scrolled=offset>80;appliquerScrollUI();dernierScroll=offset;}
+function appliquerScrollUI(){document.querySelectorAll('.wrap-recherche:not(.wrap-recherche-depliable)').forEach(w=>w.classList.toggle('cache-recherche',!showSearch));document.getElementById('storiesRow')?.classList.remove('cache-stories');document.querySelectorAll('.fab').forEach(f=>f.classList.toggle('cache-fab',!showFab));}
+function gererScroll(el){const offset=el.scrollTop;const delta=offset-dernierScroll;if(Math.abs(delta)<8)return;if(delta>0&&offset>80){showFab=false;}else if(delta<0){showFab=true;}showStories=true;showSearch=offset<=5;scrolled=offset>80;appliquerScrollUI();dernierScroll=offset;}
 // ===== NOTIFICATIONS =====
 function cleNotifsLues(){return 'ivoirechat-notifs-lues:'+(uidCompteActif()||'local');}
 function lireIdsNotifsLues(){try{return new Set(JSON.parse(localStorage.getItem(cleNotifsLues())||'[]'));}catch(_){return new Set();}}
@@ -4939,6 +4939,7 @@ window.basculerOngletChats = basculerOngletChats;
 const origRechercherChatsBoutique = rechercherChats;
 rechercherChats = function (txt) {
   if (ongletChatsActif === 'boutiques') {
+    afficherApercuArticlesRecents(txt);
     afficherListeBoutiquesPro(txt);
     return;
   }
@@ -4954,7 +4955,9 @@ function filtrerBoutiquesCategorie(cat) {
   document.querySelectorAll('#boutiquesFiltresCat .cat-pill').forEach(b => {
     b.classList.toggle('actif', b.dataset.cat === categorieBoutiqueFiltre);
   });
-  afficherListeBoutiquesPro(document.getElementById('rechChats')?.value || '');
+  const q = document.getElementById('rechChats')?.value || '';
+  afficherApercuArticlesRecents(q);
+  afficherListeBoutiquesPro(q);
 }
 window.filtrerBoutiquesCategorie = filtrerBoutiquesCategorie;
 
@@ -5005,34 +5008,64 @@ async function chargerBoutiquesPro() {
     } catch (_) {}
   }
   boutiquesProCache = Array.from(map.values());
-  afficherApercuArticlesRecents();
-  afficherListeBoutiquesPro(document.getElementById('rechChats')?.value || '');
+  const q = document.getElementById('rechChats')?.value || '';
+  afficherApercuArticlesRecents(q);
+  afficherListeBoutiquesPro(q);
 }
 window.chargerBoutiquesPro = chargerBoutiquesPro;
 
-function afficherApercuArticlesRecents() {
+function afficherApercuArticlesRecents(filtre = '') {
   const wrap = document.getElementById('apercuArticlesRecents');
+  const vue = document.getElementById('vueBoutiquesPro');
   if (!wrap) return;
+  const q = String(filtre || '').trim().toLowerCase();
+  const catF = String(categorieBoutiqueFiltre || '').toLowerCase();
   const shopMap = new Map((boutiquesProCache || []).map(b => [b.uid || b.uidLocal, b]));
-  const items = (articlesRecentsCache || []).filter(p => shopMap.has(p.ownerUid)).slice(0, 10);
+  const items = (articlesRecentsCache || []).filter(p => {
+    const sh = shopMap.get(p.ownerUid);
+    if (!sh) return false;
+    if (catF && !String(sh.proCategory || '').toLowerCase().includes(catF)) return false;
+    if (!q) return true;
+    return [p.title, p.description, nomBoutiqueAffiche(sh), sh.proCategory]
+      .some(v => String(v || '').toLowerCase().includes(q));
+  }).slice(0, 16);
   if (!items.length) {
     wrap.innerHTML = '';
     wrap.classList.add('cache');
+    vue?.classList.remove('avec-produits');
     return;
   }
   wrap.classList.remove('cache');
-  wrap.innerHTML = `<div class="apercu-titre"><b>Articles récents</b></div><div class="apercu-strip">${items.map(p => {
-    const sh = shopMap.get(p.ownerUid);
-    const devise = deviseBoutiqueUtilisateur(sh);
-    return `<article class="carte-article-recent" onclick="ouvrirBoutiquePro('${echapperHTML(p.ownerUid)}')">
-      ${p.imageUrl ? `<img src="${echapperHTML(p.imageUrl)}" alt="${echapperHTML(p.title)}"/>` : '<div class="recent-img-vide"><span class="material-icons">shopping_bag</span></div>'}
-      <div class="recent-infos">
-        <b>${echapperHTML(p.title)}</b>
-        <span>${echapperHTML(formaterPrixDevise(p.price, devise))}</span>
-        <small>${echapperHTML(nomBoutiqueAffiche(sh))}</small>
-      </div>
-    </article>`;
-  }).join('')}</div>`;
+  vue?.classList.add('avec-produits');
+  wrap.innerHTML = `<div class="ic-section-heading apercu-titre">
+      <div><span class="ic-eyebrow">SÉLECTION DU MOMENT</span><h3>Articles à découvrir</h3></div>
+      <span class="ic-section-caption">Touchez pour voir la boutique</span>
+    </div>
+    <div class="apercu-grille-produits">${items.map(p => {
+      const sh = shopMap.get(p.ownerUid);
+      const devise = deviseBoutiqueUtilisateur(sh);
+      const oldP = Number(p.oldPrice || p.comparePrice || 0);
+      const nowP = Number(p.price || 0);
+      const pct = oldP > nowP && nowP > 0 ? Math.round((1 - nowP / oldP) * 100) : 0;
+      return `<article class="carte-article-vedette" onclick="ouvrirBoutiquePro('${echapperHTML(p.ownerUid)}')">
+        <div class="vedette-img-wrap">
+          ${pct > 0 ? `<span class="vedette-promo-badge">-${pct}%</span>` : ''}
+          ${p.imageUrl ? `<img src="${echapperHTML(p.imageUrl)}" alt="${echapperHTML(p.title)}" loading="lazy"/>` : '<div class="vedette-img-vide"><span class="material-icons">shopping_bag</span></div>'}
+        </div>
+        <div class="vedette-infos">
+          <b class="vedette-titre">${echapperHTML(p.title)}</b>
+          <div class="vedette-prix-ligne">
+            <span class="vedette-prix-now">${echapperHTML(formaterPrixDevise(nowP, devise))}</span>
+            ${oldP > nowP ? `<span class="vedette-prix-ancien">${echapperHTML(formaterPrixDevise(oldP, devise))}</span>` : ''}
+          </div>
+          <div class="vedette-boutique"><span class="material-icons">verified</span><span>${echapperHTML(nomBoutiqueAffiche(sh))}</span></div>
+        </div>
+      </article>`;
+    }).join('')}</div>
+    <div class="ic-section-heading apercu-boutiques-titre">
+      <div><span class="ic-eyebrow">VENDEURS PARTENAIRES</span><h3>Boutiques vérifiées</h3></div>
+      <span class="ic-section-caption">${boutiquesProCache.length} boutique${boutiquesProCache.length > 1 ? 's' : ''}</span>
+    </div>`;
 }
 
 function afficherListeBoutiquesPro(filtre = '') {
