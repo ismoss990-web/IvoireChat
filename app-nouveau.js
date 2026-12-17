@@ -8809,6 +8809,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
     const sync = window.ivoireDataSync;
     const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
     if (!sync || !uid) return;
+    const withTimeout = (p, ms = 6000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
     try {
       const openChat = document.getElementById('page-discussion')?.classList.contains('actif') ? mesChats[discussionActive] : null;
       const openId = openChat?.id || '';
@@ -8948,6 +8949,19 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
           if (posts.length !== (canalPostsCache?.length || 0) || prevLastId !== newLastId) {
             canalPostsCache = posts;
             renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+          }
+        }
+      }
+      // 4. Rafraîchir les compteurs de messages non lus Boutique (vendeur & client)
+      if (typeof sync.listMyShopMessages === 'function' && typeof shopMessagesCache !== 'undefined') {
+        const sMsgs = await withTimeout(sync.listMyShopMessages(uid), 6000);
+        if (Array.isArray(sMsgs)) {
+          const prevUnread = (shopMessagesCache || []).filter(m => (!m.readByShop && m.senderRole === 'buyer' && m.shopOwnerId === uid) || (!m.readByBuyer && m.senderRole === 'shop' && m.buyerId === uid)).length;
+          const nextUnread = sMsgs.filter(m => (!m.readByShop && m.senderRole === 'buyer' && m.shopOwnerId === uid) || (!m.readByBuyer && m.senderRole === 'shop' && m.buyerId === uid)).length;
+          if (sMsgs.length !== (shopMessagesCache || []).length || prevUnread !== nextUnread) {
+            shopMessagesCache = sMsgs;
+            if (typeof actualiserCompteurBoutiquePro === 'function') actualiserCompteurBoutiquePro();
+            if (typeof actualiserBadgeMessagesBoutiquesClient === 'function') actualiserBadgeMessagesBoutiquesClient();
           }
         }
       }

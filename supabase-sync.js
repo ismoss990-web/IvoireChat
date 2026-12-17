@@ -1373,9 +1373,21 @@
     const { data, error } = await sb.from("shop_messages").insert(row).select("*").single();
     if (error) throw error;
     const destUid = role === "shop" ? msg.buyerId : msg.shopOwnerId;
-    if (destUid && destUid !== msg.senderId && typeof s.createNotification === "function") {
+    if (destUid && destUid !== msg.senderId) {
       const titre = role === "shop" ? (msg.shopName || "Boutique Pro") : (msg.buyerName || "Client boutique");
-      s.createNotification(destUid, "message", `🛍️ ${titre}`, String(msg.text || (msg.mediaUrl ? "📷 Photo envoyée" : "")).slice(0, 120));
+      const corps = String(msg.text || (msg.mediaUrl ? "📷 Photo envoyée" : "")).slice(0, 120);
+      if (typeof s.createNotification === "function") {
+        s.createNotification(destUid, "message", `🛍️ ${titre}`, corps).catch(() => {});
+      }
+      if (typeof s.sendPushNotification === "function") {
+        s.sendPushNotification(destUid, {
+          title: `🛍️ ${titre}`,
+          body: corps,
+          type: "boutique",
+          chatId: String(msg.shopId || ""),
+          tag: "ivoirechat-shop-" + String(msg.shopId || destUid)
+        }).catch(() => {});
+      }
     }
     return adapterMessageBoutique(data);
   };
@@ -1805,9 +1817,20 @@
           const excerpt = row.text
             ? row.text.slice(0, 110)
             : (String(row.media_type || "").startsWith("audio") ? "🎙️ Note vocale" : String(row.media_type || "").startsWith("video") ? "🎬 Vidéo" : "Nouvelle publication");
-          await Promise.allSettled(targets.map(uidTarget =>
-            s.createNotification(uidTarget, "canal", `📢 ${chTitle}`, excerpt).catch(() => {})
-          ));
+          await Promise.allSettled(targets.map(async (uidTarget) => {
+            if (typeof s.createNotification === "function") {
+              await s.createNotification(uidTarget, "canal", `📢 ${chTitle}`, excerpt).catch(() => {});
+            }
+            if (typeof s.sendPushNotification === "function") {
+              await s.sendPushNotification(uidTarget, {
+                title: `📢 ${chTitle}`,
+                body: excerpt,
+                type: "canal",
+                chatId: String(channelId),
+                tag: "ivoirechat-canal-" + channelId
+              }).catch(() => {});
+            }
+          }));
         } catch (_) {}
       })();
     }
