@@ -8752,3 +8752,78 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
   });
   window.addEventListener('focus', () => rafraichirChatsEtDiscussionActive());
 })();
+
+
+// Filet de sécurité temps réel en premier plan (toutes les 3,5 s quand l'app est visible)
+(function(){
+  let busy = false;
+  setInterval(async () => {
+    if (busy || document.visibilityState !== 'visible') return;
+    const sync = window.ivoireDataSync;
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (!sync || !uid || !document.getElementById('app')?.classList.contains('actif')) return;
+    busy = true;
+    try {
+      const openChat = document.getElementById('page-discussion')?.classList.contains('actif') ? mesChats[discussionActive] : null;
+      const openId = openChat?.id || '';
+
+      // 1. Rafraîchir les messages de la discussion ouverte
+      if (openChat?.id && !openChat.bloque && /^[0-9a-f-]{36}$/i.test(openChat.id) && typeof sync.loadMessages === 'function' && typeof mapperMessagesCloud === 'function') {
+        const docs = await sync.loadMessages(openChat.id);
+        if (Array.isArray(docs)) {
+          const prevLast = openChat.messages?.[openChat.messages.length - 1]?.id || '';
+          const newLast = docs[docs.length - 1]?.id || '';
+          if (docs.length !== (openChat.messages?.length || 0) || prevLast !== newLast) {
+            openChat.messages = mapperMessagesCloud(openChat, docs);
+            openChat._loadingMessages = false;
+            openChat._messagesLoaded = true;
+            if (typeof afficherMessages === 'function') afficherMessages();
+            const unread = docs.filter(d => d.author_id !== uid && !(Array.isArray(d.read_by) && d.read_by.includes(uid))).map(d => d.id);
+            if (unread.length && typeof sync.markMessagesRead === 'function') {
+              sync.markMessagesRead(openChat.id, unread, uid).catch(() => {});
+            }
+          }
+        }
+      }
+
+      // 2. Rafraîchir l'aperçu dernier message et les compteurs nonLus dans la liste Chats
+      if (typeof sync.listMyChats === 'function') {
+        const rows = await sync.listMyChats(uid);
+        let listChanged = false;
+        if (Array.isArray(rows)) {
+          rows.forEach(raw => {
+            const c = mesChats.find(x => x && x.id === raw.id);
+            if (!c) return;
+            const lm = raw.lastMessage || '';
+            const lmt = raw.lastMessageType || 'text';
+            const up = Number(raw.updatedAtMillis) || 0;
+            if ((lm && lm !== c.dernier) || (up > (Number(c.updatedAt) || 0))) {
+              if (lm) c.dernier = lm;
+              c.dernierType = lmt;
+              if (up) c.updatedAt = up;
+              listChanged = true;
+            }
+          });
+        }
+        if (typeof sync.getUnreadCounts === 'function' && mesChats.length) {
+          const ids = mesChats.map(x => x?.id).filter(id => id && /^[0-9a-f-]{36}$/i.test(id));
+          if (ids.length) {
+            const counts = await sync.getUnreadCounts(uid, ids);
+            mesChats.forEach(c => {
+              if (!c?.id) return;
+              const nextVal = c.id === openId ? 0 : (counts[c.id] || 0);
+              if (Number(c.nonLus || 0) !== nextVal) {
+                c.nonLus = nextVal;
+                listChanged = true;
+              }
+            });
+          }
+        }
+        if (listChanged && typeof afficherChats === 'function') {
+          afficherChats();
+        }
+      }
+    } catch (_) {}
+    finally { busy = false; }
+  }, 3500);
+})();

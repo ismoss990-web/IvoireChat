@@ -202,6 +202,7 @@
       const channel = sb
         .channel("user-chats-" + uid + "-" + Math.random().toString(36).slice(2, 7))
         .on("postgres_changes", { event: "*", schema: "public", table: "chats" }, trigger)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, trigger)
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, trigger)
         .subscribe();
       return () => { clearTimeout(timer); sb.removeChannel(channel); };
@@ -408,12 +409,19 @@
       }
       if (error) throw error;
 
-      // Diffusion instantanée (<100 ms) sans attendre le délai Postgres WAL
+      // Diffusion instantanée (<100 ms) en attendant le statut SUBSCRIBED
       try {
-        const ch = sb.channel("fast-chat-" + chatId);
-        await ch.subscribe();
+        const ch = sb.channel("fast-chat-" + chatId, { config: { broadcast: { ack: true } } });
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => { if (!done) { done = true; resolve(); } };
+          setTimeout(finish, 900);
+          ch.subscribe((status) => {
+            if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT") finish();
+          });
+        });
         await ch.send({ type: "broadcast", event: "new-msg", payload: { msg: inserted } });
-        setTimeout(() => { try { sb.removeChannel(ch); } catch (_) {} }, 1200);
+        setTimeout(() => { try { sb.removeChannel(ch); } catch (_) {} }, 1500);
       } catch (_) {}
 
       const preview =
@@ -432,20 +440,35 @@
       // Notification Web Push en arrière-plan (sans bloquer l'envoi du message)
       (async () => {
         try {
+          const sendFn = window.ivoireDataSync?.sendPushNotification;
+          if (typeof sendFn !== "function") return;
           const { data: chatRow } = await sb.from("chats").select("members,title,type").eq("id", chatId).maybeSingle();
           const isGroup = chatRow?.type === "group";
           const others = (chatRow?.members || []).filter((id) => id && id !== payload.authorUid);
           if (!others.length) return;
-          const titre = isGroup ? (chatRow.title || "Nouveau message") : (payload.authorName || "IvoireChat");
-          const corps = isGroup && payload.authorName ? (payload.authorName + " : " + preview.slice(0, 100)) : preview.slice(0, 120);
-          await Promise.allSettled(others.map((targetId) => s.sendPushNotification(targetId, {
+          let senderName = String(payload.authorName || "").trim();
+          if (!senderName && payload.authorUid) {
+            try {
+              const { data: prof } = await sb.from("profiles").select("display_name,full_name,name").eq("id", payload.authorUid).maybeSingle();
+              senderName = String(prof?.display_name || prof?.full_name || prof?.name || "").trim();
+            } catch (_) {}
+          }
+          if (!senderName) {
+            try { senderName = String(localStorage.getItem("ivoirechat-nom") || "").trim(); } catch (_) {}
+          }
+          if (!senderName) senderName = "IvoireChat";
+          const titre = isGroup ? (chatRow.title || "Nouveau message") : senderName;
+          const corps = isGroup ? (senderName + " : " + preview.slice(0, 100)) : preview.slice(0, 120);
+          await Promise.allSettled(others.map((targetId) => sendFn(targetId, {
             title: titre,
             body: corps,
             type: "message",
             chatId: String(chatId),
             tag: "ivoirechat-msg-" + chatId
           })));
-        } catch (_) {}
+        } catch (pushErr) {
+          console.warn("[IvoireChat push message]", pushErr);
+        }
       })();
     },
 

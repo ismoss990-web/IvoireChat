@@ -4680,3 +4680,33 @@ body.sombre #app .wa-vocal-player.wa-v2 .wa-vocal-btn {
 .etat-formulaire.etat-fade-out {
   opacity: 0 !important;
 }
+
+/* === Contraste net des boutons d'appel en communication === */
+#ecranAppel #btnMicroAppel,
+#ecranAppel #btnHautParleur,
+#ecranAppel #btnCameraAppel {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  opacity: 1 !important;
+}
+#ecranAppel #btnMicroAppel .svg-etat-appel,
+#ecranAppel #btnHautParleur .svg-etat-appel,
+#ecranAppel #btnCameraAppel .svg-etat-appel {
+  stroke: #ffffff !important;
+}
+#ecranAppel #btnMicroAppel.etat-coupe,
+#ecranAppel #btnHautParleur.etat-coupe,
+#ecranAppel #btnCameraAppel.etat-coupe {
+  background: #e6e8eb !important;
+  color: #20262e !important;
+}
+#ecranAppel #btnMicroAppel.etat-coupe .svg-etat-appel,
+#ecranAppel #btnHautParleur.etat-coupe .svg-etat-appel,
+#ecranAppel #btnCameraAppel.etat-coupe .svg-etat-appel {
+  stroke: #20262e !important;
+}
+#ecranAppel #btnMicroAppel.cache,
+#ecranAppel #btnHautParleur.cache,
+#ecranAppel #btnCameraAppel.cache {
+  display: none !important;
+}

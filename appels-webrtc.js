@@ -146,7 +146,7 @@
     const mic = document.getElementById("btnMicroAppel");
     const hp = document.getElementById("btnHautParleur");
     const cam = document.getElementById("btnCameraAppel");
-    const showInCallControls = state === "active" || state === "outgoing";
+    const showInCallControls = state === "active" || state === "connected" || state === "outgoing";
     if (acc) {
       acc.disabled = state !== "incoming";
       acc.classList.toggle("cache", state !== "incoming");
@@ -622,9 +622,12 @@
       ringTimeoutId = setTimeout(() => {
         if (activeCallId && isCaller && !callAccepted) {
           if (currentCalleeId && window.ivoireDataSync?.sendPushNotification) {
+            let nomAppelant = "";
+            try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
+            const labelAppelant = nomAppelant ? (" de " + nomAppelant) : " sur IvoireChat";
             window.ivoireDataSync.sendPushNotification(currentCalleeId, {
-              title: "Appel manqué",
-              body: "Tu as manqué un appel " + (currentCallType === "video" ? "vidéo" : "vocal") + " sur IvoireChat.",
+              title: nomAppelant ? ("Appel manqué • " + nomAppelant) : "Appel manqué",
+              body: "Tu as manqué un appel " + (currentCallType === "video" ? "vidéo" : "vocal") + labelAppelant + ".",
               type: "appel_manque",
               chatId: String(currentChatId || ""),
               tag: "ivoirechat-call-missed-" + activeCallId
@@ -657,9 +660,10 @@
 
       activeCallId = row.id;
       if (calleeUid && window.ivoireDataSync?.sendPushNotification) {
-        const monNomPush = (window.monNom || document.getElementById("nomProfil")?.textContent || "IvoireChat").trim();
+        let monNomPush = "";
+        try { monNomPush = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "IvoireChat").trim(); } catch (_) { monNomPush = "IvoireChat"; }
         window.ivoireDataSync.sendPushNotification(calleeUid, {
-          title: type === "video" ? "Appel vidéo entrant" : "Appel vocal entrant",
+          title: (type === "video" ? "Appel vidéo entrant" : "Appel vocal entrant") + (monNomPush && monNomPush !== "IvoireChat" ? " • " + monNomPush : ""),
           body: monNomPush + " t'appelle sur IvoireChat…",
           type: "appel_entrant",
           chatId: String(chatId || ""),
