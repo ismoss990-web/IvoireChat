@@ -51,6 +51,28 @@
     }
   });
   const loggedCallIds = new Set();
+  const missedNotifSentIds = new Set();
+  async function fermerNotifsAppelEntrant(targetCallId = "") {
+    try {
+      if (!("serviceWorker" in navigator)) return;
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg || typeof reg.getNotifications !== "function") return;
+      const list = await reg.getNotifications();
+      for (const n of list) {
+        const t = String(n?.data?.type || "");
+        const cid = String(n?.data?.callId || "");
+        if (t === "appel_entrant" && (!targetCallId || !cid || cid === String(targetCallId))) {
+          n.close();
+        }
+      }
+    } catch (_) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !activeCallId) {
+      fermerNotifsAppelEntrant("");
+    }
+  });
+
 
   let ringCtx = null;
   let ringTimer = null;
@@ -474,6 +496,7 @@
   }
 
   async function cleanupCall(reason = "") {
+    fermerNotifsAppelEntrant(activeCallId || "");
     clearRingTimeout();
     clearReconnectTimers();
     stopRingtone();
@@ -643,7 +666,8 @@
       clearRingTimeout();
       ringTimeoutId = setTimeout(() => {
         if (activeCallId && isCaller && !callAccepted) {
-          if (currentCalleeId && window.ivoireDataSync?.sendPushNotification) {
+          if (currentCalleeId && !missedNotifSentIds.has(String(activeCallId)) && window.ivoireDataSync?.sendPushNotification) {
+            missedNotifSentIds.add(String(activeCallId));
             let nomAppelant = "";
             try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
             const labelAppelant = nomAppelant ? (" de " + nomAppelant) : " sur IvoireChat";
@@ -739,6 +763,7 @@
         }
 
         callAccepted = true;
+        fermerNotifsAppelEntrant(activeCallId);
         timerStarted = false;
         callSeconds = 0;
         setButtonsState("connected");
@@ -769,6 +794,11 @@
       const id = activeCallId;
       const dur = callSeconds;
       const callerSide = isCaller;
+      const wasAccepted = callAccepted;
+      const targetOther = callerSide ? currentCalleeId : (currentCalleeId || "");
+      const callKindNow = currentCallType || "vocal";
+      const chatIdNow = currentChatId || "";
+      fermerNotifsAppelEntrant(id || "");
       if (sb && id) {
         let row = null;
         try {
@@ -791,6 +821,38 @@
             status: row?.status === "rejected" ? "rejected" : finalStatus,
             duration_seconds: dur
           };
+          if (callerSide && !wasAccepted && updatedRow.callee_id && !missedNotifSentIds.has(String(id))) {
+            missedNotifSentIds.add(String(id));
+            let nomAppelant = "";
+            try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
+            const missTitle = "Appel manqué" + (nomAppelant ? (" • " + nomAppelant) : "");
+            const missBody = "Tu as manqué un appel " + (callKindNow === "video" ? "vidéo" : "vocal") + (nomAppelant ? (" de " + nomAppelant) : "") + ".";
+            if (window.ivoireDataSync?.sendPushNotification) {
+              window.ivoireDataSync.sendPushNotification(updatedRow.callee_id, {
+                title: missTitle,
+                body: missBody,
+                type: "appel_manque",
+                chatId: String(chatIdNow || updatedRow.chat_id || ""),
+                callId: String(id),
+                tag: "ivoirechat-missed-" + id
+              }).catch(() => {});
+            }
+            if (window.ivoireDataSync?.createNotification) {
+              window.ivoireDataSync.createNotification(updatedRow.callee_id, "appel_manque", missTitle, missBody, String(chatIdNow || updatedRow.chat_id || "")).catch(() => {});
+            }
+          } else if (wasAccepted) {
+            const otherUid = updatedRow.caller_id === getMyUid() ? updatedRow.callee_id : updatedRow.caller_id;
+            if (otherUid && window.ivoireDataSync?.sendPushNotification) {
+              window.ivoireDataSync.sendPushNotification(otherUid, {
+                title: "Appel terminé",
+                body: "",
+                type: "appel_termine",
+                chatId: String(chatIdNow || updatedRow.chat_id || ""),
+                callId: String(id),
+                tag: "ivoirechat-call-" + id
+              }).catch(() => {});
+            }
+          }
           await journaliserAppelTerminal(updatedRow);
         }
       }

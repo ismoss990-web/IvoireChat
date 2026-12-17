@@ -742,21 +742,21 @@ function afficherMessages(filtre=''){
     if((m.mediaId||m.mediaUrl)&&!m.storyCard)chargerApercuMediaMessage(d,m);
     const meta=document.createElement('span');
     meta.className='meta-message';
+    meta.appendChild(document.createTextNode((m.favori?'★ ':'')+(m.modifie?'Modifié · ':'')+(m.heure||heureMaintenant())));
     if(m.moi){
       const sp=document.createElement('span');
       if(m.enCours){
         sp.className='etat-message';
         sp.title='Envoi en cours';
-        sp.textContent='Envoi… ';
+        sp.textContent=' …';
       }else{
         const st=etatLectureCoche(c,m);
         sp.className='etat-message '+st.cls;
         sp.title=st.title;
-        sp.textContent=st.text+(c.estGroupe&&m.lecteursTotal>1?' '+m.lecteursLus+'/'+m.lecteursTotal:'')+' ';
+        sp.textContent=' '+st.text+(c.estGroupe&&m.lecteursTotal>1?' '+m.lecteursLus+'/'+m.lecteursTotal:'');
       }
       meta.appendChild(sp);
     }
-    meta.appendChild(document.createTextNode((m.favori?'★ ':'')+(m.modifie?'Modifié · ':'')+(m.heure||heureMaintenant())));
     d.appendChild(meta);
     box.appendChild(d);
     }catch(msgErr){console.warn('Message ignoré (erreur rendu):',m?.id,msgErr);}
@@ -7341,7 +7341,7 @@ async function ouvrirDetailCanal(channelId) {
   composer?.classList.toggle('cache', !peutEcrire);
   footerSub?.classList.toggle('cache', peutEcrire);
   if (giftInComp) giftInComp.classList.toggle('cache', estProprio);
-  document.getElementById('canalPostInput').placeholder = estProprio ? 'Publier dans le canal...' : 'Ajouter un commentaire...';
+  const _cpInp = document.getElementById('canalPostInput'); if (_cpInp) _cpInp.placeholder = estProprio ? 'Publier dans le canal...' : 'Ajouter un commentaire...'; if (typeof surSaisiePostCanal === 'function') surSaisiePostCanal();
 
   // Auto-join public channel silently if not yet member
   if (ch.accessType === 'public' && !estProprio && !mem && window.ivoireDataSync?.joinOrRequestChannel) {
@@ -7513,15 +7513,85 @@ function selectionnerMediaPostCanal(e) {
 window.selectionnerMediaPostCanal = selectionnerMediaPostCanal;
 
 let canalVoiceRecorder = null;
+let canalVoiceStream = null;
 let canalVoiceChunks = [];
+let canalVoiceTimer = null;
+let canalVoiceSeconds = 0;
+let canalVoiceCancel = false;
+let canalVoicePaused = false;
+
+function majInterfaceVocalCanal(active) {
+  const barre = document.getElementById('barreEnregistrementVocalCanal');
+  const comp = document.getElementById('canalComposer');
+  const btn = document.getElementById('btnCanalMic');
+  barre?.classList.toggle('cache', !active);
+  comp?.classList.toggle('cache', !!active);
+  if (!active) {
+    barre?.classList.remove('en-pause');
+    btn?.classList.remove('recording');
+    clearInterval(canalVoiceTimer);
+    canalVoiceTimer = null;
+    canalVoiceSeconds = 0;
+    canalVoicePaused = false;
+    const dEl = document.getElementById('dureeEnregCanalLive');
+    if (dEl) dEl.textContent = '0:00';
+    const pBtn = document.getElementById('btnVocalCanalPause');
+    if (pBtn) pBtn.innerHTML = '<span class="material-icons">pause</span>';
+    if (typeof surSaisiePostCanal === 'function') surSaisiePostCanal();
+  } else {
+    btn?.classList.add('recording');
+  }
+}
+function demarrerChronoVocalCanal() {
+  clearInterval(canalVoiceTimer);
+  canalVoiceTimer = setInterval(() => {
+    if (canalVoicePaused) return;
+    canalVoiceSeconds += 1;
+    const dEl = document.getElementById('dureeEnregCanalLive');
+    if (dEl) dEl.textContent = Math.floor(canalVoiceSeconds / 60) + ':' + String(canalVoiceSeconds % 60).padStart(2, '0');
+  }, 1000);
+}
+function basculerPauseVocalCanal() {
+  if (!canalVoiceRecorder) return;
+  const barre = document.getElementById('barreEnregistrementVocalCanal');
+  const pBtn = document.getElementById('btnVocalCanalPause');
+  try {
+    if (canalVoiceRecorder.state === 'recording') {
+      canalVoiceRecorder.pause();
+      canalVoicePaused = true;
+      barre?.classList.add('en-pause');
+      if (pBtn) pBtn.innerHTML = '<span class="material-icons">play_arrow</span>';
+    } else if (canalVoiceRecorder.state === 'paused') {
+      canalVoiceRecorder.resume();
+      canalVoicePaused = false;
+      barre?.classList.remove('en-pause');
+      if (pBtn) pBtn.innerHTML = '<span class="material-icons">pause</span>';
+    }
+  } catch (_) {}
+}
+function annulerEnregistrementVocalCanal() {
+  canalVoiceCancel = true;
+  try { if (canalVoiceRecorder && canalVoiceRecorder.state !== 'inactive') canalVoiceRecorder.stop(); } catch (_) {}
+  try { canalVoiceStream?.getTracks?.().forEach(t => t.stop()); } catch (_) {}
+  canalVoiceStream = null;
+  canalVoiceRecorder = null;
+  canalVoiceChunks = [];
+  majInterfaceVocalCanal(false);
+}
+function envoyerEnregistrementVocalCanal() {
+  canalVoiceCancel = false;
+  if (canalVoiceRecorder && canalVoiceRecorder.state !== 'inactive') {
+    try { canalVoiceRecorder.stop(); } catch (_) {}
+  } else {
+    majInterfaceVocalCanal(false);
+  }
+}
 async function enregistrerVocalCanal() {
   const ch = canalActifData;
   const uid = uidCompteActif();
-  const btn = document.getElementById('btnCanalMic');
   if (!ch || !uid) return;
-  if (canalVoiceRecorder && canalVoiceRecorder.state === 'recording') {
-    canalVoiceRecorder.stop();
-    btn?.classList.remove('recording');
+  if (canalVoiceRecorder && canalVoiceRecorder.state !== 'inactive') {
+    envoyerEnregistrementVocalCanal();
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -7530,7 +7600,11 @@ async function enregistrerVocalCanal() {
   }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    canalVoiceStream = stream;
     canalVoiceChunks = [];
+    canalVoiceCancel = false;
+    canalVoicePaused = false;
+    canalVoiceSeconds = 0;
     const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported?.(t));
     let rec;
     try { rec = new MediaRecorder(stream, preferredMime ? { mimeType: preferredMime, audioBitsPerSecond: 24000 } : undefined); }
@@ -7538,10 +7612,18 @@ async function enregistrerVocalCanal() {
     canalVoiceRecorder = rec;
     rec.ondataavailable = (ev) => { if (ev.data?.size) canalVoiceChunks.push(ev.data); };
     rec.onstop = async () => {
-      stream.getTracks().forEach(t => t.stop());
-      const outMime = (rec.mimeType || preferredMime || 'audio/webm').toLowerCase();
+      try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+      const shouldSend = !canalVoiceCancel && canalVoiceChunks.length > 0;
+      const chunksCopy = canalVoiceChunks.slice();
+      const recMime = rec.mimeType || preferredMime || 'audio/webm';
+      canalVoiceRecorder = null;
+      canalVoiceStream = null;
+      canalVoiceChunks = [];
+      majInterfaceVocalCanal(false);
+      if (!shouldSend) return;
+      const outMime = recMime.toLowerCase();
       const ext = outMime.includes('mp4') ? 'mp4' : (outMime.includes('ogg') ? 'ogg' : 'webm');
-      const blob = new Blob(canalVoiceChunks, { type: rec.mimeType || preferredMime || 'audio/webm' });
+      const blob = new Blob(chunksCopy, { type: recMime });
       const file = new File([blob], 'vocal-canal-' + Date.now() + '.' + ext, { type: blob.type || outMime });
       if (window.ivoireDataSync?.uploadMedia && window.ivoireDataSync?.createChannelPost) {
         try {
@@ -7560,13 +7642,18 @@ async function enregistrerVocalCanal() {
         }
       }
     };
-    rec.start();
-    btn?.classList.add('recording');
+    rec.start(250);
+    majInterfaceVocalCanal(true);
+    demarrerChronoVocalCanal();
   } catch (err) {
+    majInterfaceVocalCanal(false);
     alert('Accès au micro refusé ou indisponible.');
   }
 }
 window.enregistrerVocalCanal = enregistrerVocalCanal;
+window.basculerPauseVocalCanal = basculerPauseVocalCanal;
+window.annulerEnregistrementVocalCanal = annulerEnregistrementVocalCanal;
+window.envoyerEnregistrementVocalCanal = envoyerEnregistrementVocalCanal;
 
 
 function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = false, isSent = false, avatarUrl = '', authorName = '' } = {}) {
@@ -8770,7 +8857,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
     if (busy || document.visibilityState !== 'visible') return;
     const sync = window.ivoireDataSync;
     const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
-    if (!sync || !uid || !document.getElementById('app')?.classList.contains('actif')) return;
+    if (!sync || !uid) return;
     busy = true;
     try {
       const openChat = document.getElementById('page-discussion')?.classList.contains('actif') ? mesChats[discussionActive] : null;
@@ -8782,11 +8869,20 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
         if (Array.isArray(docs)) {
           const prevLast = openChat.messages?.[openChat.messages.length - 1]?.id || '';
           const newLast = docs[docs.length - 1]?.id || '';
-          if (docs.length !== (openChat.messages?.length || 0) || prevLast !== newLast) {
-            openChat.messages = mapperMessagesCloud(openChat, docs);
+          const prevReadSig = (openChat.messages || []).slice(-15).map(m => (m?.lu ? '1' : '0')).join('');
+          const newMappedPreview = mapperMessagesCloud(openChat, docs);
+          const newReadSig = (newMappedPreview || []).slice(-15).map(m => (m?.lu ? '1' : '0')).join('');
+          if (docs.length !== (openChat.messages?.length || 0) || prevLast !== newLast || prevReadSig !== newReadSig) {
+            const mb = document.getElementById('messagesBox');
+            const nearBottom = !mb || (mb.scrollHeight - mb.scrollTop - mb.clientHeight < 140) || prevLast !== newLast;
+            const prevTop = mb ? mb.scrollTop : 0;
+            openChat.messages = newMappedPreview;
             openChat._loadingMessages = false;
             openChat._messagesLoaded = true;
-            if (typeof afficherMessages === 'function') afficherMessages();
+            if (typeof afficherMessages === 'function') {
+              afficherMessages();
+              if (mb && !nearBottom) mb.scrollTop = prevTop;
+            }
             const unread = docs.filter(d => d.author_id !== uid && !(Array.isArray(d.read_by) && d.read_by.includes(uid))).map(d => d.id);
             if (unread.length && typeof sync.markMessagesRead === 'function') {
               sync.markMessagesRead(openChat.id, unread, uid).catch(() => {});
@@ -8873,3 +8969,16 @@ window.descendreBasMessages = descendreBasMessages;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
   else attach();
 })();
+
+
+// Actions directes depuis les notifications push (Décrocher / Raccrocher / Ouvrir discussion)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (ev) => {
+    const d = ev?.data || {};
+    if (d.type === 'ivoirechat_call_reject' && d.callId && window.ivoireCalls?.hangUp) {
+      window.ivoireCalls.hangUp().catch(() => {});
+    } else if (d.type === 'ivoirechat_call_accept' && d.callId && window.ivoireCalls?.acceptCall) {
+      window.ivoireCalls.acceptCall().catch(() => {});
+    }
+  });
+}

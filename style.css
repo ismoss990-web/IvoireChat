@@ -5158,3 +5158,164 @@ body.sombre #app .msg::after {
   display: none !important;
   content: none !important;
 }
+
+/* === ALIGNEMENT WHATSAPP FINAL 20261217m === */
+/* Coins plus sobres et espacement vertical serré entre bulles comme WhatsApp */
+#app #page-discussion #messagesBox {
+  gap: 4px !important;
+}
+#app #page-discussion #messagesBox .msg {
+  border-radius: 12px !important;
+  margin-top: 0 !important;
+  margin-bottom: 1px !important;
+}
+#app #page-discussion #messagesBox .msg.msg-avec-media {
+  border-radius: 14px !important;
+}
+
+/* Bulle vocale : pied sur 1 SEULE LIGNE (durée à gauche sous l'onde, heure+coches à droite sous l'onde) */
+#app .wa-vocal-player.wa-v2 {
+  min-width: 248px !important;
+  max-width: min(300px, 78vw) !important;
+  padding: 5px 6px 1px !important;
+  gap: 6px !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-av-slot {
+  width: 46px !important;
+  height: 46px !important;
+  flex: 0 0 46px !important;
+}
+#app .msg .wa-av-wrap,
+#app .wa-av-wrap,
+#app .msg .wa-av-img,
+#app .wa-av-img {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  max-width: 46px !important;
+  max-height: 46px !important;
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1 !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  margin-top: -2px !important;
+  padding-bottom: 2px !important;
+  height: 15px !important;
+}
+#app .msg:has(.wa-vocal-player.wa-v2) .meta-message {
+  position: absolute !important;
+  right: 10px !important;
+  bottom: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+#app .msg.recu:has(.wa-vocal-player.wa-v2) .meta-message {
+  right: 60px !important;
+  left: auto !important;
+  bottom: 6px !important;
+}
+#app .msg:has(.wa-vocal-player.wa-v2) {
+  position: relative !important;
+  padding: 4px 6px 4px !important;
+}
+
+/* Barre d'enregistrement vocal des CANAUX (blanche, onde SVG gris foncé) */
+#app #barreEnregistrementVocalCanal:not(.cache) {
+  display: grid !important;
+  grid-template-columns: 44px 1fr 48px !important;
+  grid-template-rows: auto auto !important;
+  grid-template-areas:
+    "info info info"
+    "suppr pause send" !important;
+  align-items: center !important;
+  gap: 10px 12px !important;
+  padding: 12px 14px max(12px, env(safe-area-inset-bottom)) !important;
+  border-radius: 20px 20px 0 0 !important;
+  background: #ffffff !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+body.sombre #app #barreEnregistrementVocalCanal:not(.cache) {
+  background: #1f2326 !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
+}
+#app #barreEnregistrementVocalCanal .vocal-live-info {
+  grid-area: info !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+#app #barreEnregistrementVocalCanal .duree-enreg-live {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  min-width: 44px !important;
+  color: #1f2937 !important;
+}
+body.sombre #app #barreEnregistrementVocalCanal .duree-enreg-live {
+  color: #f3f4f6 !important;
+}
+#app #barreEnregistrementVocalCanal .ondes-enreg-live {
+  flex: 1 !important;
+  height: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+#app #barreEnregistrementVocalCanal .ondes-enreg-svg {
+  width: 100% !important;
+  height: 28px !important;
+  display: block !important;
+}
+#app #barreEnregistrementVocalCanal .ondes-svg-bar {
+  fill: #3a3f45 !important;
+  transform-origin: center !important;
+  transform-box: fill-box !important;
+  animation: icWavePulse 1.15s ease-in-out infinite !important;
+}
+#app #barreEnregistrementVocalCanal.en-pause .ondes-svg-bar {
+  animation-play-state: paused !important;
+  opacity: 0.45 !important;
+}
+#app #barreEnregistrementVocalCanal .btn-vocal-suppr {
+  grid-area: suppr !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: #dc2626 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#app #barreEnregistrementVocalCanal .btn-vocal-pause {
+  grid-area: pause !important;
+  width: 100% !important;
+  height: 44px !important;
+  border-radius: 999px !important;
+  background: #f3f4f6 !important;
+  color: #1f2937 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#app #barreEnregistrementVocalCanal .btn-vocal-envoyer {
+  grid-area: send !important;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  background: #3a3f45 !important;
+  color: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
