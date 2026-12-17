@@ -703,6 +703,14 @@ function afficherMessages(filtre=''){
       card.className='msg-cadeau-carte';
       card.innerHTML='<span class="msg-cadeau-ico">'+(gObj&&typeof cadeauSvgMarkup==='function'?cadeauSvgMarkup(gObj):'🎁')+'</span><div class="msg-cadeau-infos"><b>'+echapperHTML(giftMatch[1])+'</b><small>Cadeau envoyé • '+echapperHTML(giftMatch[2])+'</small></div>';
       d.appendChild(card);
+    }else if(/^(?:📞|🎥)?\s*Appel\s+(vocal|vidéo)/i.test(txtBrut.trim())){
+      const isVid=/vidéo/i.test(txtBrut);
+      const isMissed=/manqu/i.test(txtBrut);
+      const callCard=document.createElement('div');
+      callCard.className='msg-appel-carte'+(isMissed?' is-missed':'');
+      callCard.innerHTML='<span class="msg-appel-ico"><span class="material-icons">'+(isMissed?'call_missed':(isVid?'videocam':'call'))+'</span></span><div class="msg-appel-txt"><b>'+echapperHTML(txtBrut.replace(/^[📞🎥]\s*/,''))+'</b><small>Appuyez pour rappeler</small></div>';
+      callCard.onclick=(ev)=>{ev.stopPropagation();if(typeof lancerAppel==='function')lancerAppel(isVid?'video':'vocal');};
+      d.appendChild(callCard);
     }else if(txtBrut.trim()&&(!m.storyCard||!m.storyOnly)){
       const contenu=document.createElement('span');
       contenu.className='contenu-message';
@@ -2799,6 +2807,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       localStorage.setItem(cleCacheMessagesCloud(),JSON.stringify(all));
     }catch(_){}
   }
+  window.mapperMessagesCloud = mapperMessagesCloud;
   function mapperMessagesCloud(chat,docs){
     let _delSet=new Set();
     try{_delSet=new Set([...(JSON.parse(localStorage.getItem('ivoirechat-deleted-msgs:'+String(uidCompteActif()||'local'))||[])),...(JSON.parse(localStorage.getItem('ivoirechat-hidden-msgs-cloud:'+String(uidCompteActif()||'local'))||[]))]);}catch(_){}
@@ -3904,7 +3913,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       const i = arr.indexOf(uid);
       if (i >= 0) arr.splice(i, 1); else arr.push(uid);
       if (arr.length) m.reactions[emoji] = arr; else delete m.reactions[emoji];
-      if (typeof afficherMessages === 'function') afficherMessages();
+      if (typeof afficherMessages === 'function') { afficherMessages(); const mb = document.getElementById('messagesBox'); if (mb && mb.scrollHeight - mb.scrollTop - mb.clientHeight < 180) mb.scrollTop = mb.scrollHeight; }
     }
     if (typeof fermerMenuContextuel === 'function') fermerMenuContextuel();
     try {
@@ -8735,7 +8744,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
       if (openChat?.id && !openChat.bloque && typeof sync.loadMessages === 'function' && typeof mapperMessagesCloud === 'function') {
         const docs = await sync.loadMessages(openChat.id);
         if (Array.isArray(docs) && docs.length >= (openChat.messages?.length || 0)) {
-          openChat.messages = mapperMessagesCloud(openChat, docs);
+          openChat.messages = window.mapperMessagesCloud(openChat, docs);
           openChat._loadingMessages = false;
           openChat._messagesLoaded = true;
           if (typeof afficherMessages === 'function') afficherMessages();
@@ -8768,7 +8777,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
       const openId = openChat?.id || '';
 
       // 1. Rafraîchir les messages de la discussion ouverte
-      if (openChat?.id && !openChat.bloque && /^[0-9a-f-]{36}$/i.test(openChat.id) && typeof sync.loadMessages === 'function' && typeof mapperMessagesCloud === 'function') {
+      if (openChat?.id && !openChat.bloque && /^[0-9a-f-]{36}$/i.test(openChat.id) && typeof sync.loadMessages === 'function' && typeof window.mapperMessagesCloud === 'function') {
         const docs = await sync.loadMessages(openChat.id);
         if (Array.isArray(docs)) {
           const prevLast = openChat.messages?.[openChat.messages.length - 1]?.id || '';
@@ -8823,7 +8832,44 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
           afficherChats();
         }
       }
+      // 3. Rafraîchir les posts du canal actuellement ouvert
+      if (typeof canalActifData !== 'undefined' && canalActifData?.id && document.getElementById('vueCanal')?.classList.contains('actif') && typeof sync.listChannelPosts === 'function' && typeof renderPostsCanal === 'function') {
+        const posts = await sync.listChannelPosts(canalActifData.id, 80);
+        if (Array.isArray(posts)) {
+          const prevLastId = (typeof canalPostsCache !== 'undefined' && canalPostsCache.length) ? canalPostsCache[canalPostsCache.length - 1]?.id : '';
+          const newLastId = posts.length ? posts[posts.length - 1]?.id : '';
+          if (posts.length !== (canalPostsCache?.length || 0) || prevLastId !== newLastId) {
+            canalPostsCache = posts;
+            renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+          }
+        }
+      }
     } catch (_) {}
     finally { busy = false; }
-  }, 3500);
+  }, 2000);
+})();
+
+
+// Bouton flottant ⌵ pour revenir aux derniers messages
+function descendreBasMessages() {
+  const mb = document.getElementById('messagesBox');
+  if (mb) mb.scrollTo({ top: mb.scrollHeight, behavior: 'smooth' });
+  document.getElementById('btnDescendreMessages')?.classList.add('cache');
+}
+window.descendreBasMessages = descendreBasMessages;
+(function(){
+  const attach = () => {
+    const mb = document.getElementById('messagesBox');
+    const btn = document.getElementById('btnDescendreMessages');
+    if (!mb || !btn || mb.__icScrollBtnHook) return;
+    mb.__icScrollBtnHook = true;
+    const maj = () => {
+      const dist = mb.scrollHeight - mb.scrollTop - mb.clientHeight;
+      btn.classList.toggle('cache', dist < 160);
+    };
+    mb.addEventListener('scroll', maj, { passive: true });
+    maj();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+  else attach();
 })();

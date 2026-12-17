@@ -625,13 +625,18 @@
             let nomAppelant = "";
             try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
             const labelAppelant = nomAppelant ? (" de " + nomAppelant) : " sur IvoireChat";
+            const missTitle = nomAppelant || "Appel manqué";
+            const missBody = "Appel " + (currentCallType === "video" ? "vidéo" : "vocal") + " manqué";
             window.ivoireDataSync.sendPushNotification(currentCalleeId, {
-              title: nomAppelant ? ("Appel manqué • " + nomAppelant) : "Appel manqué",
-              body: "Tu as manqué un appel " + (currentCallType === "video" ? "vidéo" : "vocal") + labelAppelant + ".",
+              title: missTitle,
+              body: missBody,
               type: "appel_manque",
               chatId: String(currentChatId || ""),
               tag: "ivoirechat-call-missed-" + activeCallId
             }).catch(() => {});
+            if (window.ivoireDataSync?.createNotification) {
+              window.ivoireDataSync.createNotification(currentCalleeId, "appel_manque", missTitle, missBody).catch(() => {});
+            }
           }
           callsApi.hangUp().catch(() => {});
         }
@@ -659,24 +664,33 @@
       }
 
       activeCallId = row.id;
+      let monNomPush = "";
+      try {
+        monNomPush = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim();
+      } catch (_) {}
+      if (!monNomPush) {
+        try {
+          const { data: myProf } = await sb.from("profiles").select("display_name,full_name,name").eq("id", myUid).maybeSingle();
+          monNomPush = String(myProf?.display_name || myProf?.full_name || myProf?.name || "").trim();
+        } catch (_) {}
+      }
+      const incTitle = monNomPush || "Appel entrant";
+      const incBody = type === "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…";
       if (calleeUid && window.ivoireDataSync?.sendPushNotification) {
-        let monNomPush = "";
-        try { monNomPush = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "IvoireChat").trim(); } catch (_) { monNomPush = "IvoireChat"; }
         window.ivoireDataSync.sendPushNotification(calleeUid, {
-          title: (type === "video" ? "Appel vidéo entrant" : "Appel vocal entrant") + (monNomPush && monNomPush !== "IvoireChat" ? " • " + monNomPush : ""),
-          body: monNomPush + " t'appelle sur IvoireChat…",
+          title: incTitle,
+          body: incBody,
           type: "appel_entrant",
           chatId: String(chatId || ""),
           tag: "ivoirechat-call-" + row.id
         }).catch(() => {});
       }
       if (window.ivoireDataSync?.createNotification && calleeUid) {
-        const monNomTxt = (typeof window.monNom === 'string' && window.monNom.trim()) ? window.monNom.trim() : 'Un contact';
         window.ivoireDataSync.createNotification(
           calleeUid,
-          'appel_entrant',
-          '📞 Appel entrant',
-          `${monNomTxt} t’appelle (${type === 'video' ? 'vidéo' : 'vocal'})…`
+          "appel_entrant",
+          incTitle,
+          incBody
         ).catch(() => {});
       }
       subscribeCallUpdates(activeCallId, "caller");

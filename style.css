@@ -4710,3 +4710,227 @@ body.sombre #app .wa-vocal-player.wa-v2 .wa-vocal-btn {
 #ecranAppel #btnCameraAppel.cache {
   display: none !important;
 }
+
+/* === 1. Bulles de texte compactes (heure sur la même ligne pour messages courts) === */
+#app #page-discussion #messagesBox .msg:not(.msg-avec-media):not(:has(.wa-vocal-player)):not(:has(.ic-video-wrap)):not(:has(.msg-cadeau-carte)):not(:has(.story-card)):not(:has(.carte-localisation-msg)):not(:has(.msg-appel-carte)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 9px;
+  row-gap: 2px;
+  padding: 7px 11px 6px !important;
+}
+#app #page-discussion #messagesBox .msg:not(.msg-avec-media):not(:has(.wa-vocal-player)) .contenu-message {
+  flex: 0 1 auto;
+  max-width: 100%;
+  line-height: 1.38;
+}
+#app #page-discussion #messagesBox .msg:not(.msg-avec-media):not(:has(.wa-vocal-player)):not(:has(.ic-video-wrap)) .meta-message {
+  margin-top: 0 !important;
+  margin-left: auto !important;
+  font-size: 10.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-bottom: 1px;
+}
+
+/* === 2. Bulles photo bord à bord avec heure en surimpression === */
+#app #page-discussion #messagesBox .msg.msg-avec-media {
+  padding: 3px !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  position: relative;
+}
+#app #page-discussion #messagesBox .msg.msg-avec-media .apercu-media-message {
+  display: block;
+  width: 100%;
+  max-width: min(275px, 74vw);
+  max-height: 310px;
+  object-fit: cover;
+  border-radius: 13px !important;
+  margin: 0 !important;
+}
+#app #page-discussion #messagesBox .msg.msg-avec-media .meta-message {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  margin: 0 !important;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.48);
+  color: #ffffff !important;
+  opacity: 1 !important;
+  font-size: 10.5px;
+  line-height: 1.25;
+  backdrop-filter: blur(2px);
+}
+
+/* === 3. Bulles vocales légèrement plus compactes === */
+#app #page-discussion #messagesBox .msg:has(.wa-vocal-player.wa-v2) {
+  padding: 5px 8px 4px !important;
+}
+
+/* === 4. Barre d'enregistrement vocal en 2 lignes aérées (couleurs IvoireChat) === */
+#app #barreEnregistrementVocal:not(.cache) {
+  display: grid !important;
+  grid-template-columns: 44px 1fr 48px !important;
+  grid-template-rows: auto auto !important;
+  grid-template-areas:
+    "info info info"
+    "suppr pause send" !important;
+  align-items: center !important;
+  gap: 10px 12px !important;
+  padding: 12px 14px max(12px, env(safe-area-inset-bottom)) !important;
+  border-radius: 22px 22px 0 0 !important;
+  background: #ffffff !important;
+  box-shadow: 0 -6px 22px rgba(24, 30, 26, 0.12) !important;
+}
+body.sombre #app #barreEnregistrementVocal:not(.cache) {
+  background: #232624 !important;
+}
+#app #barreEnregistrementVocal .vocal-live-info {
+  grid-area: info !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  background: transparent !important;
+  padding: 2px 4px !important;
+}
+#app #barreEnregistrementVocal .duree-enreg-live {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+}
+#app #barreEnregistrementVocal .ondes-enreg-live {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  height: 28px !important;
+}
+#app #barreEnregistrementVocal .ondes-enreg-live span {
+  flex: 1 !important;
+  max-width: 4px !important;
+  height: 18px !important;
+  border-radius: 999px !important;
+  background: #ff6b00 !important;
+}
+#app #barreEnregistrementVocal .btn-vocal-suppr {
+  grid-area: suppr !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: #dc2626 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#app #barreEnregistrementVocal .btn-vocal-pause {
+  grid-area: pause !important;
+  width: 100% !important;
+  height: 44px !important;
+  border-radius: 999px !important;
+  background: #f3f4f6 !important;
+  color: #1f2937 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  font-weight: 700 !important;
+}
+body.sombre #app #barreEnregistrementVocal .btn-vocal-pause {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f3f4f6 !important;
+}
+#app #barreEnregistrementVocal .btn-vocal-envoyer {
+  grid-area: send !important;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #ff8a00, #ff5e00) !important;
+  color: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.35) !important;
+}
+#app #barreEnregistrementVocal .btn-vocal-envoyer .material-icons {
+  color: #ffffff !important;
+}
+
+/* === 5. Cartes d'appel dans la discussion === */
+#app .msg-appel-carte {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 210px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+#app .msg-appel-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 107, 0, 0.14);
+  color: #ff6b00;
+  flex-shrink: 0;
+}
+#app .msg-appel-carte.is-missed .msg-appel-ico {
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+}
+#app .msg.envoye .msg-appel-ico {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+#app .msg-appel-txt b {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+#app .msg-appel-txt small {
+  display: block;
+  font-size: 11.5px;
+  opacity: 0.82;
+}
+
+/* === 6. Bouton flottant descendre en bas des messages === */
+#app #page-discussion {
+  position: relative;
+}
+#app .btn-descendre-msgs {
+  position: absolute;
+  right: 14px;
+  bottom: 84px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+  color: #4b5563;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 19;
+}
+#app .btn-descendre-msgs.cache {
+  display: none !important;
+}
+#app .btn-descendre-msgs .material-icons {
+  font-size: 20px;
+}
+body.sombre #app .btn-descendre-msgs {
+  background: #2c312e;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f3f4f6;
+}

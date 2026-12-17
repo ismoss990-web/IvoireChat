@@ -459,13 +459,18 @@
           if (!senderName) senderName = "IvoireChat";
           const titre = isGroup ? (chatRow.title || "Nouveau message") : senderName;
           const corps = isGroup ? (senderName + " : " + preview.slice(0, 100)) : preview.slice(0, 120);
-          await Promise.allSettled(others.map((targetId) => sendFn(targetId, {
-            title: titre,
-            body: corps,
-            type: "message",
-            chatId: String(chatId),
-            tag: "ivoirechat-msg-" + chatId
-          })));
+          await Promise.allSettled(others.map(async (targetId) => {
+            if (typeof window.ivoireDataSync?.createNotification === "function") {
+              await window.ivoireDataSync.createNotification(targetId, "message", titre, corps).catch(() => {});
+            }
+            return sendFn(targetId, {
+              title: titre,
+              body: corps,
+              type: "message",
+              chatId: String(chatId),
+              tag: "ivoirechat-msg-" + chatId
+            });
+          }));
         } catch (pushErr) {
           console.warn("[IvoireChat push message]", pushErr);
         }
@@ -1545,8 +1550,24 @@
       updated_at: new Date().toISOString()
     };
     if (sellerNote !== undefined) patch.seller_note = String(sellerNote || "").slice(0, 300);
-    const { error } = await sb.from("shop_orders").update(patch).eq("id", orderId);
+    const { data: ord, error } = await sb.from("shop_orders").update(patch).eq("id", orderId).select("buyer_id,shop_name,status").maybeSingle();
     if (error) throw error;
+    if (ord?.buyer_id && typeof s.createNotification === "function") {
+      const labels = {
+        pending: "En attente",
+        confirmed: "Confirmée",
+        shipped: "En livraison",
+        delivered: "Livrée",
+        cancelled: "Annulée"
+      };
+      const stLabel = labels[ord.status] || ord.status || "mise à jour";
+      s.createNotification(
+        ord.buyer_id,
+        "boutique",
+        ord.shop_name || "Boutique Pro",
+        `Statut de ta commande : ${stLabel}` + (sellerNote ? ` • ${String(sellerNote).slice(0, 80)}` : "")
+      ).catch(() => {});
+    }
   };
 
   // ===== CANAUX PUBLICS & VIP + PUBLICITÉS SPONSORISÉES =====
@@ -1771,6 +1792,24 @@
     try {
       await sb.from("channels").update({ updated_at: new Date().toISOString() }).eq("id", channelId);
     } catch (_) {}
+    // Notification push aux abonnés du canal (sans bloquer la publication)
+    if (row.post_type === "post" || row.post_type === "resource") {
+      (async () => {
+        try {
+          const { data: chRow } = await sb.from("channels").select("title").eq("id", channelId).maybeSingle();
+          const { data: subs } = await sb.from("channel_members").select("user_id").eq("channel_id", channelId).limit(200);
+          const targets = (subs || []).map(x => x.user_id).filter(id => id && id !== authorId);
+          if (!targets.length || typeof s.createNotification !== "function") return;
+          const chTitle = chRow?.title || row.author_name || "Canal";
+          const excerpt = row.text
+            ? row.text.slice(0, 110)
+            : (String(row.media_type || "").startsWith("audio") ? "🎙️ Note vocale" : String(row.media_type || "").startsWith("video") ? "🎬 Vidéo" : "Nouvelle publication");
+          await Promise.allSettled(targets.map(uidTarget =>
+            s.createNotification(uidTarget, "canal", `📢 ${chTitle}`, excerpt).catch(() => {})
+          ));
+        } catch (_) {}
+      })();
+    }
     return adapterPostCanal(data);
   };
 
