@@ -2184,7 +2184,8 @@ function basculerHautParleur(){
  hautParleurOn=!hautParleurOn;
  actualiserEtatCommandesAppel();
  const aud=document.getElementById('audioDistantAppel');
- if(aud)aud.volume=hautParleurOn?1:0.55;
+ if(aud){aud.muted=!hautParleurOn;aud.volume=hautParleurOn?1:0;}
+ document.querySelectorAll('#audioGroupeContainer audio').forEach(a=>{a.muted=!hautParleurOn;a.volume=hautParleurOn?1:0;});
 }
 function basculerCameraAppel(){
  if(!window.ivoireCalls?.enabled)return;

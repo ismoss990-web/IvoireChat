@@ -421,6 +421,24 @@
         last_message_type: payload.type || "text",
         updated_at: new Date().toISOString()
       }).eq("id", chatId);
+
+      // Notification Web Push en arrière-plan (sans bloquer l'envoi du message)
+      (async () => {
+        try {
+          const { data: chatRow } = await sb.from("chats").select("participants,title,is_group").eq("id", chatId).maybeSingle();
+          const others = (chatRow?.participants || []).filter((id) => id && id !== payload.authorUid);
+          if (!others.length) return;
+          const titre = chatRow?.is_group ? (chatRow.title || "Nouveau message") : (payload.authorName || "IvoireChat");
+          const corps = chatRow?.is_group && payload.authorName ? (payload.authorName + " : " + preview.slice(0, 100)) : preview.slice(0, 120);
+          await Promise.allSettled(others.map((targetId) => s.sendPushNotification(targetId, {
+            title: titre,
+            body: corps,
+            type: "message",
+            chatId: String(chatId),
+            tag: "ivoirechat-msg-" + chatId
+          })));
+        } catch (_) {}
+      })();
     },
 
     async updateMessage(chatId, msgId, newText) {
@@ -1189,6 +1207,28 @@
     const sb = client();
     if (!sb || !uid || !endpoint) return;
     await sb.from("push_subscriptions").delete().eq("user_id", uid).eq("endpoint", endpoint);
+  };
+
+  s.sendPushNotification = async function (targetUserId, payload = {}) {
+    const sb = client();
+    if (!sb || !targetUserId) return { ok: false };
+    try {
+      const { data, error } = await sb.functions.invoke("send-push", {
+        body: {
+          user_id: targetUserId,
+          title: payload.title || "IvoireChat",
+          body: payload.body || "Nouvelle activité",
+          type: payload.type || "message",
+          chatId: payload.chatId || "",
+          tag: payload.tag || ("ivoirechat-" + (payload.type || "notif")),
+          url: payload.url || "./"
+        }
+      });
+      if (error) return { ok: false, error: error.message };
+      return data || { ok: true };
+    } catch (err) {
+      return { ok: false, error: err?.message || "push unavailable" };
+    }
   };
 
   s.deleteNotifications = async function (uid) {

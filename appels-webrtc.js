@@ -166,7 +166,7 @@
       localStream = await navigator.mediaDevices.getUserMedia(constraints);
     } catch (err) {
       if (type === "video") {
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       } else {
         throw err;
       }
@@ -505,9 +505,13 @@
     currentCallType = row.call_type || "vocal";
 
     let callerName = "Contact";
+    let callerPhoto = "";
     try {
       const profiles = await window.ivoireDataSync?.getPublicProfiles?.([row.caller_id]);
-      if (profiles?.[0]) callerName = profiles[0].displayName || callerName;
+      if (profiles?.[0]) {
+        callerName = profiles[0].displayName || callerName;
+        callerPhoto = profiles[0].photoURL || profiles[0].photoUrl || profiles[0].avatarUrl || profiles[0].photo || "";
+      }
     } catch (_) {}
 
     const ecr = document.getElementById("ecranAppel");
@@ -517,6 +521,16 @@
     }
     const nom = document.getElementById("nomAppel");
     if (nom) nom.textContent = callerName;
+    const av = document.getElementById("avatarAppel");
+    if (av) {
+      if (typeof window.appliquerAvatar === "function") {
+        window.appliquerAvatar(av, callerPhoto, callerName, typeof window.couleurPour === "function" ? window.couleurPour(callerName) : "#ff7a00");
+      } else if (callerPhoto) {
+        av.innerHTML = `<img src="${String(callerPhoto).replace(/"/g, '&quot;')}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+      } else {
+        av.textContent = callerName.trim().slice(0, 2).toUpperCase() || "IC";
+      }
+    }
     uiSetStatus(currentCallType === "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…");
     uiSetTimer(0);
     document.getElementById("btnCameraAppel")?.classList.toggle("cache", currentCallType !== "video");
@@ -597,6 +611,15 @@
       clearRingTimeout();
       ringTimeoutId = setTimeout(() => {
         if (activeCallId && isCaller && !callAccepted) {
+          if (currentCalleeId && window.ivoireDataSync?.sendPushNotification) {
+            window.ivoireDataSync.sendPushNotification(currentCalleeId, {
+              title: "Appel manqué",
+              body: "Tu as manqué un appel " + (currentCallType === "video" ? "vidéo" : "vocal") + " sur IvoireChat.",
+              type: "appel_manque",
+              chatId: String(currentChatId || ""),
+              tag: "ivoirechat-call-missed-" + activeCallId
+            }).catch(() => {});
+          }
           callsApi.hangUp().catch(() => {});
         }
       }, 50000);
@@ -623,6 +646,16 @@
       }
 
       activeCallId = row.id;
+      if (calleeUid && window.ivoireDataSync?.sendPushNotification) {
+        const monNomPush = (window.monNom || document.getElementById("nomProfil")?.textContent || "IvoireChat").trim();
+        window.ivoireDataSync.sendPushNotification(calleeUid, {
+          title: type === "video" ? "Appel vidéo entrant" : "Appel vocal entrant",
+          body: monNomPush + " t'appelle sur IvoireChat…",
+          type: "appel_entrant",
+          chatId: String(chatId || ""),
+          tag: "ivoirechat-call-" + row.id
+        }).catch(() => {});
+      }
       if (window.ivoireDataSync?.createNotification && calleeUid) {
         const monNomTxt = (typeof window.monNom === 'string' && window.monNom.trim()) ? window.monNom.trim() : 'Un contact';
         window.ivoireDataSync.createNotification(
@@ -671,6 +704,7 @@
         }
         processedCandidatesCount = cands.length;
         subscribeCallUpdates(activeCallId, "callee");
+        demarrerVerifStatutAppel();
       } catch (err) {
         console.error("[IvoireChat appels] Impossible de décrocher :", err);
         uiSetStatus(err?.message || "Accès micro/caméra refusé.");
@@ -731,6 +765,37 @@
   callsApi._stopRing = stopRingtone;
   callsApi._setButtonsState = setButtonsState;
   callsApi._uiSetTimer = uiSetTimer;
+
+  // Resynchronisation de fin d'appel au retour d'arrière-plan (Samsung Browser / Chrome mobile)
+  let callStatusPollTimer = null;
+  async function verifierStatutAppelActif() {
+    const sb = getSb();
+    const id = activeCallId;
+    if (!sb || !id) return;
+    try {
+      const { data: row } = await sb.from("call_signals").select("status").eq("id", id).maybeSingle();
+      if (!row) return;
+      if (["ended", "rejected", "missed", "cancelled"].includes(row.status)) {
+        await cleanupCall(row.status === "rejected" ? "Appel refusé" : "Appel terminé");
+      }
+    } catch (_) {}
+  }
+  function demarrerVerifStatutAppel() {
+    if (callStatusPollTimer) clearInterval(callStatusPollTimer);
+    callStatusPollTimer = setInterval(() => {
+      if (activeCallId) verifierStatutAppelActif();
+      else if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
+    }, 4000);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && activeCallId) {
+      verifierStatutAppelActif();
+    }
+  });
+  window.addEventListener("focus", () => {
+    if (activeCallId) verifierStatutAppelActif();
+  });
+
   window.ivoireCalls = callsApi;
   let authListenerStarted = false;
   function initialiserEcouteAppels() {
@@ -829,7 +894,7 @@
 
   async function initGroupMedia(type) {
     groupStream = await navigator.mediaDevices.getUserMedia({
-      audio: true,
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: type === "video" ? { width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 20 } } : false
     });
     const lv = document.getElementById("videoLocalAppel");
@@ -1036,6 +1101,10 @@
           ecr.classList.toggle("appel-video-actif", payload.callType === "video");
         }
         document.getElementById("nomAppel").textContent = `${payload.hostName || "Contact"} (Groupe)`;
+        const avGrp = document.getElementById("avatarAppel");
+        if (avGrp && typeof window.appliquerAvatar === "function") {
+          window.appliquerAvatar(avGrp, payload.hostPhoto || "", payload.hostName || "Groupe", typeof window.couleurPour === "function" ? window.couleurPour(payload.hostName || "Groupe") : "#ff7a00");
+        }
         const st = document.getElementById("texteAppel");
         if (st) st.textContent = payload.callType === "video" ? "Appel vidéo de groupe entrant…" : "Appel vocal de groupe entrant…";
         api._setButtonsState?.("incoming");
