@@ -105,6 +105,12 @@
       clearInterval(ringTimer);
       ringTimer = null;
     }
+    if (ringCtx) {
+      const ctx = ringCtx;
+      ringCtx = null;
+      try { ctx.suspend?.(); } catch (_) {}
+      try { ctx.close?.(); } catch (_) {}
+    }
     try { navigator.vibrate?.(0); } catch (_) {}
   }
 
@@ -592,6 +598,10 @@
     document.getElementById("zoneVideoAppel")?.classList.toggle("cache", currentCallType !== "video");
     setButtonsState("incoming");
     startRingtone("incoming", callerName);
+    if (activeCallId) {
+      subscribeCallUpdates(activeCallId, "callee");
+      demarrerVerifStatutAppel();
+    }
   }
 
   const callsApi = {
@@ -681,9 +691,7 @@
               callId: String(activeCallId || ""),
               tag: "ivoirechat-missed-" + activeCallId
             }).catch(() => {});
-            if (window.ivoireDataSync?.createNotification) {
-              window.ivoireDataSync.createNotification(currentCalleeId, "appel_manque", missTitle, missBody).catch(() => {});
-            }
+
           }
           callsApi.hangUp().catch(() => {});
         }
@@ -837,9 +845,7 @@
                 tag: "ivoirechat-missed-" + id
               }).catch(() => {});
             }
-            if (window.ivoireDataSync?.createNotification) {
-              window.ivoireDataSync.createNotification(updatedRow.callee_id, "appel_manque", missTitle, missBody, String(chatIdNow || updatedRow.chat_id || "")).catch(() => {});
-            }
+
           } else if (wasAccepted) {
             const otherUid = updatedRow.caller_id === getMyUid() ? updatedRow.callee_id : updatedRow.caller_id;
             if (otherUid && window.ivoireDataSync?.sendPushNotification) {

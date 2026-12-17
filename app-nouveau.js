@@ -8829,7 +8829,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
         }
       }
       if (openChat?.id && !openChat.bloque && typeof sync.loadMessages === 'function' && typeof mapperMessagesCloud === 'function') {
-        const docs = await sync.loadMessages(openChat.id);
+        const docs = await withTimeout(sync.loadMessages(openChat.id), 6000);
         if (Array.isArray(docs) && docs.length >= (openChat.messages?.length || 0)) {
           openChat.messages = window.mapperMessagesCloud(openChat, docs);
           openChat._loadingMessages = false;
@@ -8850,15 +8850,20 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
 })();
 
 
-// Filet de sécurité temps réel en premier plan (toutes les 3,5 s quand l'app est visible)
+// Synchronisation temps réel permanente (toutes les 2 s, anti-blocage réseau 4G)
 (function(){
-  let busy = false;
-  setInterval(async () => {
-    if (busy || document.visibilityState !== 'visible') return;
+  let busySince = 0;
+  const withTimeout = (p, ms = 6000) => Promise.race([
+    p,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
+  ]);
+  const runSyncTick = async () => {
+    if (document.visibilityState !== 'visible') return;
+    if (busySince && (Date.now() - busySince) < 8000) return;
     const sync = window.ivoireDataSync;
     const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
     if (!sync || !uid) return;
-    busy = true;
+    busySince = Date.now();
     try {
       const openChat = document.getElementById('page-discussion')?.classList.contains('actif') ? mesChats[discussionActive] : null;
       const openId = openChat?.id || '';
@@ -8893,7 +8898,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
 
       // 2. Rafraîchir l'aperçu dernier message et les compteurs nonLus dans la liste Chats
       if (typeof sync.listMyChats === 'function') {
-        const rows = await sync.listMyChats(uid);
+        const rows = await withTimeout(sync.listMyChats(uid), 6000);
         let listChanged = false;
         if (Array.isArray(rows)) {
           rows.forEach(raw => {
@@ -8905,7 +8910,13 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
             if ((lm && lm !== c.dernier) || (up > (Number(c.updatedAt) || 0))) {
               if (lm) c.dernier = lm;
               c.dernierType = lmt;
-              if (up) c.updatedAt = up;
+              if (up) {
+                c.updatedAt = up;
+                try {
+                  const dt = new Date(up);
+                  c.heure = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+                } catch (_) {}
+              }
               listChanged = true;
             }
           });
@@ -8913,7 +8924,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
         if (typeof sync.getUnreadCounts === 'function' && mesChats.length) {
           const ids = mesChats.map(x => x?.id).filter(id => id && /^[0-9a-f-]{36}$/i.test(id));
           if (ids.length) {
-            const counts = await sync.getUnreadCounts(uid, ids);
+            const counts = await withTimeout(sync.getUnreadCounts(uid, ids), 6000);
             mesChats.forEach(c => {
               if (!c?.id) return;
               const nextVal = c.id === openId ? 0 : (counts[c.id] || 0);
@@ -8941,8 +8952,13 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
         }
       }
     } catch (_) {}
-    finally { busy = false; }
-  }, 2000);
+    finally { busySince = 0; }
+  };
+  setInterval(runSyncTick, 2000);
+  window.addEventListener('online', () => setTimeout(runSyncTick, 300));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') setTimeout(runSyncTick, 150);
+  });
 })();
 
 
