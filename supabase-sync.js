@@ -432,11 +432,12 @@
       // Notification Web Push en arrière-plan (sans bloquer l'envoi du message)
       (async () => {
         try {
-          const { data: chatRow } = await sb.from("chats").select("participants,title,is_group").eq("id", chatId).maybeSingle();
-          const others = (chatRow?.participants || []).filter((id) => id && id !== payload.authorUid);
+          const { data: chatRow } = await sb.from("chats").select("members,title,type").eq("id", chatId).maybeSingle();
+          const isGroup = chatRow?.type === "group";
+          const others = (chatRow?.members || []).filter((id) => id && id !== payload.authorUid);
           if (!others.length) return;
-          const titre = chatRow?.is_group ? (chatRow.title || "Nouveau message") : (payload.authorName || "IvoireChat");
-          const corps = chatRow?.is_group && payload.authorName ? (payload.authorName + " : " + preview.slice(0, 100)) : preview.slice(0, 120);
+          const titre = isGroup ? (chatRow.title || "Nouveau message") : (payload.authorName || "IvoireChat");
+          const corps = isGroup && payload.authorName ? (payload.authorName + " : " + preview.slice(0, 100)) : preview.slice(0, 120);
           await Promise.allSettled(others.map((targetId) => s.sendPushNotification(targetId, {
             title: titre,
             body: corps,

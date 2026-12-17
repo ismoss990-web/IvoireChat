@@ -3001,11 +3001,11 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           return converted;
         });
         next.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-        const openId=document.body.classList.contains('en-discussion')?(mesChats[discussionActive]?.id||''):'';
+        const openId=(document.getElementById('app')?.classList.contains('en-discussion')||document.getElementById('page-discussion')?.classList.contains('actif'))?(mesChats[discussionActive]?.id||''):'';
         const prefsMap=lirePreferencesChatsCloud();
         (docs||[]).forEach(raw=>{
           const prevAt=prevChatUpdated.get(raw.id)||0;
-          const curAt=Number(raw.updatedAt)||0;
+          const curAt=Number(raw.updatedAtMillis||raw.updatedAt)||0;
           const converted=next.find(x=>x.id===raw.id);
           const p=prefsMap[raw.id]||{};
           const lastOpened=Number(p.lastOpenedAt)||0;
@@ -3021,7 +3021,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           if(converted&&raw.id===openId){converted.nonLus=0;}
         });
         sauverPreferencesChatsCloud(next);
-        (docs||[]).forEach(raw=>prevChatUpdated.set(raw.id,Number(raw.updatedAt)||0));
+        (docs||[]).forEach(raw=>prevChatUpdated.set(raw.id,Number(raw.updatedAtMillis||raw.updatedAt)||0));
         initialChatsLoaded=true;
         if(typeof sync.getUnreadCounts==='function'&&next.length){
           try{
@@ -8667,3 +8667,88 @@ function ouvrirActionPubSponsorisee(adId) {
   executerDestinationPub(ad);
 }
 window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
+
+
+// Auto-disparition (4 s) de tous les messages de statut / succès / erreur (.etat-formulaire)
+(function(){
+  const timers = new WeakMap();
+  const planClear = (el) => {
+    if (!el || !el.classList || !el.classList.contains('etat-formulaire')) return;
+    const txt = (el.textContent || '').trim();
+    if (!txt) return;
+    clearTimeout(timers.get(el));
+    el.classList.remove('etat-fade-out');
+    const t = setTimeout(() => {
+      el.classList.add('etat-fade-out');
+      setTimeout(() => {
+        if ((el.textContent || '').trim() === txt) {
+          el.textContent = '';
+          el.classList.remove('etat-fade-out');
+        }
+      }, 320);
+    }, 4000);
+    timers.set(el, t);
+  };
+  const initObserver = () => {
+    const obs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        const target = m.target.nodeType === 3 ? m.target.parentElement : m.target;
+        const etat = target?.closest?.('.etat-formulaire');
+        if (etat) planClear(etat);
+      }
+    });
+    obs.observe(document.body, { childList: true, characterData: true, subtree: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initObserver);
+  else initObserver();
+})();
+
+// Rafraîchissement instantané des messages et compteurs non lus au retour d'arrière-plan
+(function(){
+  let lastRefreshMs = 0;
+  async function rafraichirChatsEtDiscussionActive() {
+    const now = Date.now();
+    if (now - lastRefreshMs < 1200) return;
+    lastRefreshMs = now;
+    const sync = window.ivoireDataSync;
+    const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    if (!sync || !uid) return;
+    try {
+      const openChat = document.getElementById('page-discussion')?.classList.contains('actif') ? mesChats[discussionActive] : null;
+      const openId = openChat?.id || '';
+      if (typeof sync.getUnreadCounts === 'function' && mesChats.length) {
+        const ids = mesChats.map(x => x?.id).filter(Boolean);
+        if (ids.length) {
+          const counts = await sync.getUnreadCounts(uid, ids);
+          let changed = false;
+          mesChats.forEach(c => {
+            if (!c?.id) return;
+            const nextVal = c.id === openId ? 0 : (counts[c.id] || 0);
+            if (Number(c.nonLus || 0) !== nextVal) {
+              c.nonLus = nextVal;
+              changed = true;
+            }
+          });
+          if (changed && typeof afficherChats === 'function') afficherChats();
+        }
+      }
+      if (openChat?.id && !openChat.bloque && typeof sync.loadMessages === 'function' && typeof mapperMessagesCloud === 'function') {
+        const docs = await sync.loadMessages(openChat.id);
+        if (Array.isArray(docs) && docs.length >= (openChat.messages?.length || 0)) {
+          openChat.messages = mapperMessagesCloud(openChat, docs);
+          openChat._loadingMessages = false;
+          openChat._messagesLoaded = true;
+          if (typeof afficherMessages === 'function') afficherMessages();
+          const unread = docs.filter(d => d.author_id !== uid && !(Array.isArray(d.read_by) && d.read_by.includes(uid))).map(d => d.id);
+          if (unread.length && typeof sync.markMessagesRead === 'function') {
+            sync.markMessagesRead(openChat.id, unread, uid).catch(() => {});
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') rafraichirChatsEtDiscussionActive();
+  });
+  window.addEventListener('focus', () => rafraichirChatsEtDiscussionActive());
+})();

@@ -4663,3 +4663,20 @@ body.sombre #app .wa-vocal-player.wa-v2 .wa-vocal-btn {
 #app #boiteBoutiqueInput {
   font-size: 16px !important;
 }
+
+/* === Transitions fluides entre rubriques === */
+@keyframes icPageFadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#app .page.actif {
+  animation: icPageFadeSlide 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* === Disparition douce des messages d'état / d'erreur === */
+.etat-formulaire {
+  transition: opacity 0.3s ease;
+}
+.etat-formulaire.etat-fade-out {
+  opacity: 0 !important;
+}

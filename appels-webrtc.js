@@ -146,13 +146,23 @@
     const mic = document.getElementById("btnMicroAppel");
     const hp = document.getElementById("btnHautParleur");
     const cam = document.getElementById("btnCameraAppel");
+    const showInCallControls = state === "active" || state === "outgoing";
     if (acc) {
       acc.disabled = state !== "incoming";
       acc.classList.toggle("cache", state !== "incoming");
     }
-    if (mic) mic.disabled = state === "idle";
-    if (hp) hp.disabled = state === "idle";
-    if (cam) cam.disabled = state === "idle";
+    if (mic) {
+      mic.disabled = !showInCallControls;
+      mic.classList.toggle("cache", state === "incoming" || state === "idle");
+    }
+    if (hp) {
+      hp.disabled = !showInCallControls;
+      hp.classList.toggle("cache", state === "incoming" || state === "idle");
+    }
+    if (cam) {
+      cam.disabled = !showInCallControls;
+      if (state === "incoming" || state === "idle") cam.classList.add("cache");
+    }
   }
 
   async function initMedia(type) {
