@@ -525,7 +525,16 @@ function ouvrirDiscussion(i){const c=mesChats[i];if(!c|| (c.ownerUid&&c.ownerUid
    n.lue=true;readIds.push(n.id);
   }
  });
- if(readIds.length){marquerIdsNotifsLues(readIds);sauverNotifications();mettreCompteurNotifications();}if(typeof sauverPreferencesChatsCloud==='function')sauverPreferencesChatsCloud(mesChats);sauvegarderChats();afficherChats();const nom=c.nom||'Contact';const nomDiscEl=document.getElementById('nomDisc');if(nomDiscEl){nomDiscEl.innerHTML=echapperHTML(nom);}const av=document.getElementById('avatarDisc');if(av)appliquerAvatar(av,photoPourAvatar(c),nom,c.couleur||couleurPour(nom));const compteDest=trouverComptePourChat(c);const statutReel=compteDest?statutCompte(compteDest):(c.statut||'horsligne');const stEl=document.getElementById('statutDisc');if(stEl){stEl.textContent=libelleStatut(statutReel);stEl.className='statut-'+(statutReel||'enligne');}afficherMessages();aller('discussion');}
+ try{if(readIds.length){marquerIdsNotifsLues(readIds);sauverNotifications();mettreCompteurNotifications();}}catch(e){console.warn('notif read',e);}
+ try{if(typeof sauverPreferencesChatsCloud==='function')sauverPreferencesChatsCloud(mesChats);}catch(e){}
+ try{sauvegarderChats();afficherChats();}catch(e){console.warn('afficherChats',e);}
+ const nom=c.nom||'Contact';
+ const nomDiscEl=document.getElementById('nomDisc');if(nomDiscEl){nomDiscEl.innerHTML=echapperHTML(nom);}
+ try{const av=document.getElementById('avatarDisc');if(av)appliquerAvatar(av,photoPourAvatar(c),nom,c.couleur||couleurPour(nom));}catch(e){console.warn('avatarDisc',e);}
+ try{const compteDest=trouverComptePourChat(c);const statutReel=compteDest?statutCompte(compteDest):(c.statut||'horsligne');const stEl=document.getElementById('statutDisc');if(stEl){stEl.textContent=libelleStatut(statutReel);stEl.className='statut-'+(statutReel||'enligne');}}catch(e){console.warn('statutDisc',e);}
+ aller('discussion');
+ try{afficherMessages();}catch(e){console.error('Erreur affichage messages discussion:',c?.id,e);}
+}
 function assurerDiscussionPersonnelle(){const uid=uidCompteActif();if(!uid)return;let c=mesChats.find(x=>x.estDiscussionPersonnelle&&x.ownerUid===uid);if(!c){c={nom:'Vous',ownerUid:uid,uid:'self-chat:'+uid,estDiscussionPersonnelle:true,dernier:'Message à vous-même',heure:'',updatedAt:Date.now(),nonLus:0,couleur:'#0b5d3b',photoURL:lireValeurCompte('ivoirechat-photo',''),messages:[]};mesChats.unshift(c);}c.nom='Vous';c.photoURL=lireValeurCompte('ivoirechat-photo','')||c.photoURL||'';c.epingle=false;}
 function ouvrirMessageMoiMeme(){ouvrirEspaceNotes();}
 const CLE_NOTES_PERSO='ivoirechat-notes-personnelles-v1';let notePersoEnEdition=null;
@@ -659,6 +668,7 @@ function afficherMessages(filtre=''){
     const scTxt=(m.storyCard?.texte||m.storyCard?.question||m.storyCard?.caption||'').toLowerCase();
     return !f||txt.includes(f)||scTxt.includes(f);
   }).forEach((m)=>{
+    try{
     const ts=Number(m.timestamp||m.date||0);
     if(ts>0){const jour=cleJourDate(ts);if(jour&&jour!==dernierJour){dernierJour=jour;const sep=document.createElement('div');sep.className='separateur-date-msg';const sp=document.createElement('span');sp.textContent=libelleDateDiscussion(ts);sep.appendChild(sp);box.appendChild(sep);}}
     if(!m.id)m.id='msg-'+genererIdentifiantLocal();
@@ -741,6 +751,7 @@ function afficherMessages(filtre=''){
     meta.appendChild(document.createTextNode((m.favori?'★ ':'')+(m.modifie?'Modifié · ':'')+(m.heure||heureMaintenant())));
     d.appendChild(meta);
     box.appendChild(d);
+    }catch(msgErr){console.warn('Message ignoré (erreur rendu):',m?.id,msgErr);}
   });
   box.scrollTop=box.scrollHeight;
 }
@@ -7511,13 +7522,18 @@ async function enregistrerVocalCanal() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     canalVoiceChunks = [];
-    const rec = new MediaRecorder(stream);
+    const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported?.(t));
+    let rec;
+    try { rec = new MediaRecorder(stream, preferredMime ? { mimeType: preferredMime, audioBitsPerSecond: 24000 } : undefined); }
+    catch (_) { rec = new MediaRecorder(stream, preferredMime ? { mimeType: preferredMime } : undefined); }
     canalVoiceRecorder = rec;
     rec.ondataavailable = (ev) => { if (ev.data?.size) canalVoiceChunks.push(ev.data); };
     rec.onstop = async () => {
       stream.getTracks().forEach(t => t.stop());
-      const blob = new Blob(canalVoiceChunks, { type: rec.mimeType || 'audio/webm' });
-      const file = new File([blob], 'vocal-canal-' + Date.now() + '.webm', { type: blob.type || 'audio/webm' });
+      const outMime = (rec.mimeType || preferredMime || 'audio/webm').toLowerCase();
+      const ext = outMime.includes('mp4') ? 'mp4' : (outMime.includes('ogg') ? 'ogg' : 'webm');
+      const blob = new Blob(canalVoiceChunks, { type: rec.mimeType || preferredMime || 'audio/webm' });
+      const file = new File([blob], 'vocal-canal-' + Date.now() + '.' + ext, { type: blob.type || outMime });
       if (window.ivoireDataSync?.uploadMedia && window.ivoireDataSync?.createChannelPost) {
         try {
           const up = await window.ivoireDataSync.uploadMedia(uid, file, 'channels');
