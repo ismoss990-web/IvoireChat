@@ -788,6 +788,14 @@ function emettreEtatSaisie(etat){
   window.ivoireDataSync.setTypingStatus(c.id,uid,etat,monNom||'');
  }
 }
+function autoAjusterChamp(inp,maxPx=140){
+ if(!inp)return;
+ inp.style.height='auto';
+ if(!inp.value){inp.style.height='';return;}
+ inp.style.height=Math.min(Math.max(inp.scrollHeight,44),maxPx)+'px';
+ inp.scrollTop=inp.scrollHeight;
+}
+window.autoAjusterChamp=autoAjusterChamp;
 function surSaisieMessage(){
  const inp=document.getElementById('inputMsg');
  if(inp&&inp.value.trim().length>0){
@@ -797,7 +805,31 @@ function surSaisieMessage(){
  }else{
   clearTimeout(_typingEmitTimer);
   emettreEtatSaisie(false);
- }const mic=document.getElementById('btnMic'),env=document.getElementById('btnEnvoi');const aTexte=inp&&inp.value.trim().length>0;if(mic)mic.style.display=aTexte?'none':'flex';if(env)env.style.display=aTexte?'flex':'none';if(inp){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px';}}
+ }
+ const mic=document.getElementById('btnMic'),env=document.getElementById('btnEnvoi');
+ const aTexte=inp&&inp.value.trim().length>0;
+ if(mic)mic.style.display=aTexte?'none':'flex';
+ if(env)env.style.display=aTexte?'flex':'none';
+ autoAjusterChamp(inp,140);
+}
+// Réajuste automatiquement #inputMsg même quand un texte prérempli est injecté par script
+(function(){
+ const hook=()=>{
+  const inp=document.getElementById('inputMsg');
+  if(!inp||inp.__icAutoHook)return;
+  inp.__icAutoHook=true;
+  const desc=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+  if(desc&&desc.set&&desc.get){
+   Object.defineProperty(inp,'value',{
+    get(){return desc.get.call(this);},
+    set(v){desc.set.call(this,v);requestAnimationFrame(()=>surSaisieMessage());}
+   });
+  }
+  inp.addEventListener('focus',()=>autoAjusterChamp(inp,140));
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);
+ else hook();
+})();
 function envoyerMsg(){const chatCur=mesChats[discussionActive];if(chatCur?.bloque){afficherMessageAuth('Contact bloqué. Débloque-le dans le menu pour lui écrire.','info');return;}const inp=document.getElementById('inputMsg');if(!inp||!inp.value.trim())return;const texte=inp.value.trim();if(discussionActive<0||!mesChats[discussionActive]){alert('Ouvre une discussion d’abord.');return;}const c=mesChats[discussionActive];if(c.bloque){alert('Cette discussion est bloquée.');return;}if(!c.messages)c.messages=[];c.messages.push({id:'msg-'+genererIdentifiantLocal(),texte,moi:true,auteurUid:uidCompteActif(),heure:heureMaintenant(),timestamp:Date.now(),lu:false});c.dernier=texte;c.dernierMoi=true;c.dernierType='texte';c.heure=heureMaintenant();c.updatedAt=Date.now();sauvegarderChats();afficherChats();afficherMessages();inp.value='';surSaisieMessage();}
 function basculerMenuPlus(){const m=document.getElementById('menuPlus');if(!m)return;m.classList.toggle('cache');}
 function fermerMenuPlus(){document.getElementById('menuPlus')?.classList.add('cache');}
@@ -3017,7 +3049,11 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         return;
       }
       else if(message.mediaType==='audio'){
-        const bloc=creerLecteurVocalIvoire({url:message.mediaUrl,id:message.id,durationSeconds:message.durationSeconds,isCanal:false});
+        const activeChatObj=mesChats[discussionActive]||{};
+        const sentByMe=!!message.moi;
+        const senderAv=sentByMe?(typeof maPhotoProfil==='string'?maPhotoProfil:(document.querySelector('#avatarProfil img')?.src||'')):(typeof photoPourAvatar==='function'?photoPourAvatar(activeChatObj):'');
+        const senderNm=sentByMe?(monNom||'Moi'):(activeChatObj.nom||'Contact');
+        const bloc=creerLecteurVocalIvoire({url:message.mediaUrl,id:message.id,durationSeconds:message.durationSeconds,isCanal:false,isSent:sentByMe,avatarUrl:senderAv,authorName:senderNm});
         element.insertBefore(bloc,element.querySelector('.meta-message'));
         return;
       }
@@ -7369,7 +7405,7 @@ function renderPostsCanal(filtre = '') {
     const pid = slot.getAttribute('data-id') || '';
     if (!url) return;
     if (kind === 'video') slot.replaceWith(creerLecteurVideoIvoire({ url, isCanal: true }));
-    else if (kind === 'audio') slot.replaceWith(creerLecteurVocalIvoire({ url, id: pid, isCanal: true }));
+    else if (kind === 'audio') slot.replaceWith(creerLecteurVocalIvoire({ url, id: pid, isCanal: true, isSent: false, avatarUrl: ch.avatarUrl || ch.photoUrl || '', authorName: ch.title || 'Canal' }));
   });
   feed.scrollTop = feed.scrollHeight;
 }
@@ -7395,6 +7431,7 @@ function surSaisiePostCanal() {
   const hasContent = Boolean((inp?.value || '').trim() || canalPostMediaFile);
   document.getElementById('btnCanalMic')?.classList.toggle('cache', hasContent);
   document.getElementById('btnCanalSend')?.classList.toggle('cache', !hasContent);
+  autoAjusterChamp(inp, 140);
 }
 window.surSaisiePostCanal = surSaisiePostCanal;
 
@@ -7480,19 +7517,59 @@ async function enregistrerVocalCanal() {
 window.enregistrerVocalCanal = enregistrerVocalCanal;
 
 
-function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = false } = {}) {
+function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = false, isSent = false, avatarUrl = '', authorName = '' } = {}) {
   const bloc = document.createElement('div');
-  bloc.className = 'wa-vocal-player' + (isCanal ? ' canal-vocal-player' : '');
+  bloc.className = 'wa-vocal-player wa-v2 ' + (isSent ? 'is-sent' : 'is-recv') + (isCanal ? ' canal-vocal-player' : '');
   const aud = document.createElement('audio');
   aud.preload = 'none';
   aud.setAttribute('data-src', url || '');
   let startedLoad = false;
 
+  // Avatar + badge micro (se transforme en pilule 1x/1.5x/2x pendant la lecture)
+  const avSlot = document.createElement('div');
+  avSlot.className = 'wa-av-slot';
+  const avWrap = document.createElement('div');
+  avWrap.className = 'wa-av-wrap';
+  const initials = String(authorName || (isSent ? (monNom || 'M') : 'C')).trim().slice(0, 2).toUpperCase() || 'IC';
+  if (avatarUrl) {
+    const img = document.createElement('img');
+    img.className = 'wa-av-img';
+    img.src = avatarUrl;
+    img.alt = '';
+    img.onerror = () => { img.remove(); avWrap.insertBefore(document.createTextNode(initials), micBadge); };
+    avWrap.appendChild(img);
+  } else {
+    avWrap.textContent = initials;
+  }
+  const micBadge = document.createElement('span');
+  micBadge.className = 'wa-mic-badge';
+  micBadge.innerHTML = '<span class="material-icons">mic</span>';
+  avWrap.appendChild(micBadge);
+
+  const speedBtn = document.createElement('button');
+  speedBtn.type = 'button';
+  speedBtn.className = 'wa-speed-pill';
+  speedBtn.textContent = '1x';
+  const speeds = [1, 1.5, 2];
+  let spIdx = 0;
+  speedBtn.onclick = (ev) => {
+    ev.stopPropagation();
+    spIdx = (spIdx + 1) % speeds.length;
+    aud.playbackRate = speeds[spIdx];
+    speedBtn.textContent = speeds[spIdx] + 'x';
+  };
+  avSlot.append(avWrap, speedBtn);
+
+  // Bouton Play/Pause épuré + anneau SVG net et parfaitement centré
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'wa-vocal-btn';
   btn.setAttribute('aria-label', 'Lire le message vocal');
-  btn.innerHTML = '<span class="material-icons">play_arrow</span>';
+  const ringSvg = '<svg class="wa-spin-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="wa-spin-track" cx="20" cy="20" r="17"></circle><circle class="wa-spin-arc" cx="20" cy="20" r="17"></circle></svg>';
+  const setPlayIcon = (name) => {
+    btn.innerHTML = ringSvg + `<span class="material-icons">${name}</span>`;
+  };
+  setPlayIcon('play_arrow');
 
   const setLoading = (loading) => {
     btn.classList.toggle('is-loading', !!loading);
@@ -7506,22 +7583,23 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
     try { aud.load(); } catch (_) {}
   };
 
+  // Onde + point curseur rond déplaçable
   const centre = document.createElement('div');
   centre.className = 'wa-vocal-centre';
-  const wave = document.createElement('div');
-  wave.className = 'wa-waveform';
+  const waveWrap = document.createElement('div');
+  waveWrap.className = 'wa-wave-wrap';
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('class', 'wa-waveform-svg');
-  svg.setAttribute('viewBox', '0 0 224 34');
+  svg.setAttribute('viewBox', '0 0 224 30');
   svg.setAttribute('preserveAspectRatio', 'none');
-  const heights = [28,52,80,44,68,95,60,36,74,88,50,32,66,92,70,42,84,56,38,76,90,48,64,82,40,58,72,34,78,46,62,38];
+  const heights = [26,52,82,42,68,94,58,34,74,88,48,30,66,92,70,42,84,56,36,76,90,46,64,82,38,58,72,34,78,46,62,36];
   const seed = (String(id || url || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0)) % heights.length;
   const bars = [];
   for (let bi = 0; bi < 32; bi++) {
     const pct = heights[(bi + seed) % heights.length];
-    const bh = Math.max(4, Math.round((pct / 100) * 28));
-    const by = Math.round((34 - bh) / 2);
+    const bh = Math.max(4, Math.round((pct / 100) * 24));
+    const by = Math.round((30 - bh) / 2);
     const rect = document.createElementNS(svgNS, 'rect');
     rect.setAttribute('x', String(bi * 7 + 1));
     rect.setAttribute('y', String(by));
@@ -7532,7 +7610,9 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
     svg.appendChild(rect);
     bars.push(rect);
   }
-  wave.appendChild(svg);
+  const dot = document.createElement('span');
+  dot.className = 'wa-scrub-dot';
+  waveWrap.append(svg, dot);
 
   const footer = document.createElement('div');
   footer.className = 'wa-vocal-footer';
@@ -7540,23 +7620,13 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
   duree.className = 'wa-vocal-duree';
   let totalSec = Number(durationSeconds) || 0;
   duree.textContent = formaterDureeAudio(totalSec);
+  footer.appendChild(duree);
 
-  const speedBtn = document.createElement('button');
-  speedBtn.type = 'button';
-  speedBtn.className = 'wa-speed-btn';
-  speedBtn.textContent = '1x';
-  const speeds = [1, 1.5, 2];
-  let spIdx = 0;
-  speedBtn.onclick = (ev) => {
-    ev.stopPropagation();
-    spIdx = (spIdx + 1) % speeds.length;
-    aud.playbackRate = speeds[spIdx];
-    speedBtn.textContent = speeds[spIdx] + 'x';
-  };
-
-  const majBars = (ratio) => {
-    const lim = Math.round(Math.max(0, Math.min(1, ratio)) * bars.length);
+  const majProgress = (ratio) => {
+    const clamped = Math.max(0, Math.min(1, ratio));
+    const lim = Math.round(clamped * bars.length);
     bars.forEach((b, idx) => b.classList.toggle('played', idx < lim));
+    dot.style.left = (clamped * 100) + '%';
   };
 
   aud.addEventListener('loadstart', () => setLoading(true));
@@ -7567,7 +7637,8 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
   aud.addEventListener('loadeddata', () => setLoading(false));
   aud.addEventListener('playing', () => {
     setLoading(false);
-    btn.innerHTML = '<span class="material-icons">pause</span>';
+    bloc.classList.add('is-playing');
+    setPlayIcon('pause');
   });
   aud.addEventListener('error', () => setLoading(false));
   aud.addEventListener('loadedmetadata', () => {
@@ -7578,32 +7649,36 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
   });
   aud.addEventListener('timeupdate', () => {
     const d = (Number.isFinite(aud.duration) && aud.duration > 0) ? aud.duration : (totalSec || 1);
-    majBars(aud.currentTime / d);
+    majProgress(aud.currentTime / d);
     duree.textContent = formaterDureeAudio(aud.currentTime);
   });
   aud.addEventListener('ended', () => {
     setLoading(false);
-    btn.innerHTML = '<span class="material-icons">play_arrow</span>';
-    majBars(0);
+    bloc.classList.remove('is-playing');
+    setPlayIcon('play_arrow');
+    majProgress(0);
     duree.textContent = formaterDureeAudio(totalSec);
   });
   aud.addEventListener('pause', () => {
     setLoading(false);
-    btn.innerHTML = '<span class="material-icons">play_arrow</span>';
+    bloc.classList.remove('is-playing');
+    setPlayIcon('play_arrow');
   });
 
-  wave.addEventListener('click', (ev) => {
-    ev.stopPropagation();
-    assurerChargement();
-    const rect = wave.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+  const seekFromEvent = (ev) => {
+    const rect = waveWrap.getBoundingClientRect();
+    const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     const d = (Number.isFinite(aud.duration) && aud.duration > 0) ? aud.duration : totalSec;
     if (d > 0) {
       aud.currentTime = ratio * d;
-      majBars(ratio);
+      majProgress(ratio);
       duree.textContent = formaterDureeAudio(aud.currentTime);
     }
-  });
+  };
+  waveWrap.addEventListener('click', (ev) => { ev.stopPropagation(); assurerChargement(); seekFromEvent(ev); });
+  waveWrap.addEventListener('touchstart', (ev) => { ev.stopPropagation(); assurerChargement(); seekFromEvent(ev); }, { passive: true });
+  waveWrap.addEventListener('touchmove', (ev) => { ev.stopPropagation(); seekFromEvent(ev); }, { passive: true });
 
   btn.onclick = (ev) => {
     ev.stopPropagation();
@@ -7614,93 +7689,17 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
       aud.play().catch(() => setLoading(false));
     } else {
       aud.pause();
-      btn.innerHTML = '<span class="material-icons">play_arrow</span>';
     }
   };
 
-  footer.append(duree, speedBtn);
-  centre.append(wave, footer);
-  bloc.append(btn, centre, aud);
+  centre.append(waveWrap, footer);
+  bloc.append(avSlot, btn, centre, aud);
 
-  // Ne démarre le chargement qu'une fois la discussion/le canal ouvert (zéro données en arrière-plan)
   requestAnimationFrame(() => {
     if (bloc.isConnected) assurerChargement();
   });
 
   return bloc;
-}
-
-function creerLecteurVideoIvoire({ url, isCanal = false } = {}) {
-  const wrap = document.createElement('div');
-  wrap.className = 'ic-video-wrap' + (isCanal ? ' is-canal' : '');
-  const vid = document.createElement('video');
-  vid.playsInline = true;
-  vid.preload = 'none';
-  vid.setAttribute('data-src', url || '');
-  vid.controls = false;
-  let startedLoad = false;
-
-  const overlay = document.createElement('div');
-  overlay.className = 'ic-video-overlay';
-  const playBtn = document.createElement('button');
-  playBtn.type = 'button';
-  playBtn.className = 'ic-video-play-btn';
-  playBtn.setAttribute('aria-label', 'Lire la vidéo');
-  playBtn.innerHTML = '<span class="material-icons">play_arrow</span>';
-  overlay.appendChild(playBtn);
-
-  const setLoading = (loading) => {
-    playBtn.classList.toggle('is-loading', !!loading);
-  };
-  const assurerChargement = () => {
-    if (startedLoad || !url) return;
-    startedLoad = true;
-    setLoading(true);
-    vid.src = url;
-    vid.preload = 'metadata';
-    try { vid.load(); } catch (_) {}
-  };
-
-  vid.addEventListener('loadstart', () => setLoading(true));
-  vid.addEventListener('waiting', () => { overlay.classList.remove('cache'); setLoading(true); });
-  vid.addEventListener('stalled', () => setLoading(true));
-  vid.addEventListener('canplay', () => setLoading(false));
-  vid.addEventListener('loadeddata', () => setLoading(false));
-  vid.addEventListener('error', () => setLoading(false));
-  vid.addEventListener('playing', () => {
-    setLoading(false);
-    vid.controls = true;
-    overlay.classList.add('cache');
-  });
-  vid.addEventListener('pause', () => {
-    if (vid.readyState >= 2 && !vid.ended) return;
-    overlay.classList.remove('cache');
-  });
-  vid.addEventListener('ended', () => {
-    overlay.classList.remove('cache');
-    playBtn.innerHTML = '<span class="material-icons">replay</span>';
-  });
-
-  overlay.onclick = (ev) => {
-    ev.stopPropagation();
-    assurerChargement();
-    if (vid.readyState < 3) setLoading(true);
-    playBtn.innerHTML = '<span class="material-icons">play_arrow</span>';
-    vid.play().then(() => {
-      setLoading(false);
-      vid.controls = true;
-      overlay.classList.add('cache');
-    }).catch(() => setLoading(false));
-  };
-
-  wrap.append(vid, overlay);
-
-  // Ne démarre le chargement qu'une fois la discussion/le canal ouvert
-  requestAnimationFrame(() => {
-    if (wrap.isConnected) assurerChargement();
-  });
-
-  return wrap;
 }
 window.creerLecteurVocalIvoire = creerLecteurVocalIvoire;
 window.creerLecteurVideoIvoire = creerLecteurVideoIvoire;

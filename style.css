@@ -4392,3 +4392,267 @@ body.sombre #popupSondageCanal input {
   gap: 10px;
   margin-top: 6px;
 }
+
+/* === Barre de saisie intelligente auto-extensible (Discussions & Canaux) === */
+#app #page-discussion .barre-ecrire {
+  align-items: flex-end !important;
+}
+#app #page-discussion .barre-ecrire textarea,
+#app .barre-ecrire textarea {
+  min-height: 44px !important;
+  max-height: 140px !important;
+  overflow-y: auto !important;
+  line-height: 1.4 !important;
+  box-sizing: border-box !important;
+  resize: none !important;
+}
+#app .canal-composer-bar {
+  align-items: flex-end !important;
+}
+#app #canalPostInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  max-height: 140px;
+  overflow-y: auto;
+  resize: none;
+  border: 0;
+  border-radius: 22px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.4;
+  box-sizing: border-box;
+  background: #f3f6f3;
+  color: #1f2937;
+}
+body.sombre #app #canalPostInput {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+}
+
+/* === Lecteur vocal disposition WhatsApp (couleurs IvoireChat) === */
+#app .wa-vocal-player.wa-v2 {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 235px !important;
+  max-width: min(295px, 76vw) !important;
+  padding: 4px 2px 0 !important;
+  position: relative;
+}
+#app .wa-vocal-player.wa-v2.canal-vocal-player {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 8px 10px !important;
+  border-radius: 14px;
+  background: #f5f7f6;
+  border: 1px solid #e4e9e6;
+  margin: 6px 0 8px;
+  box-sizing: border-box;
+}
+body.sombre #app .wa-vocal-player.wa-v2.canal-vocal-player {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+#app .wa-vocal-player.wa-v2.is-sent .wa-av-slot { order: 0; }
+#app .wa-vocal-player.wa-v2.is-sent .wa-vocal-btn { order: 1; }
+#app .wa-vocal-player.wa-v2.is-sent .wa-vocal-centre { order: 2; }
+
+#app .wa-vocal-player.wa-v2.is-recv .wa-vocal-btn { order: 0; }
+#app .wa-vocal-player.wa-v2.is-recv .wa-vocal-centre { order: 1; }
+#app .wa-vocal-player.wa-v2.is-recv .wa-av-slot { order: 2; }
+
+#app .wa-av-slot {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+#app .wa-av-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 107, 0, 0.18);
+  color: #ff6b00;
+  font-weight: 800;
+  font-size: 14px;
+  overflow: visible;
+}
+#app .msg.envoye .wa-av-wrap {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+#app .wa-av-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+#app .wa-mic-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  color: #ff6b00;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+#app .wa-mic-badge .material-icons {
+  font-size: 12px !important;
+  line-height: 1;
+}
+#app .wa-speed-pill {
+  display: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.12);
+  color: #1f2937;
+  min-width: 42px;
+  text-align: center;
+}
+#app .msg.envoye .wa-speed-pill {
+  background: rgba(0, 0, 0, 0.26);
+  color: #fff;
+}
+body.sombre #app .wa-speed-pill {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+#app .wa-vocal-player.wa-v2.is-playing .wa-av-wrap {
+  display: none;
+}
+#app .wa-vocal-player.wa-v2.is-playing .wa-speed-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-btn {
+  position: relative;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  border-radius: 50%;
+  border: 0;
+  background: transparent !important;
+  color: #555e65 !important;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+#app .msg.envoye .wa-vocal-player.wa-v2 .wa-vocal-btn {
+  color: #ffffff !important;
+}
+body.sombre #app .wa-vocal-player.wa-v2 .wa-vocal-btn {
+  color: #e5e7eb !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-btn .material-icons {
+  font-size: 30px !important;
+  line-height: 1;
+  position: relative;
+  z-index: 2;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-btn.is-loading::after {
+  display: none !important;
+}
+#app .wa-spin-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 1;
+}
+#app .wa-vocal-btn.is-loading .wa-spin-ring {
+  opacity: 1;
+  animation: icMediaSpin 0.85s linear infinite;
+}
+#app .wa-spin-track {
+  fill: none;
+  stroke: rgba(255, 107, 0, 0.22);
+  stroke-width: 3;
+}
+#app .wa-spin-arc {
+  fill: none;
+  stroke: #ff6b00;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 64 100;
+}
+#app .msg.envoye .wa-spin-track {
+  stroke: rgba(255, 255, 255, 0.28);
+}
+#app .msg.envoye .wa-spin-arc {
+  stroke: #ffffff;
+}
+#app .wa-wave-wrap {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+#app .wa-wave-wrap .wa-waveform-svg {
+  width: 100%;
+  height: 26px;
+  display: block;
+}
+#app .wa-scrub-dot {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #ff6b00;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+#app .msg.envoye .wa-scrub-dot {
+  background: #ffffff;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-duree {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+#app .msg:has(.wa-vocal-player.wa-v2) .meta-message {
+  margin-top: -12px !important;
+  padding-left: 52px;
+}
+#app .msg.recu:has(.wa-vocal-player.wa-v2) .meta-message {
+  padding-left: 0;
+  padding-right: 52px;
+}
