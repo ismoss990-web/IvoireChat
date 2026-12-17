@@ -271,6 +271,9 @@
     },
 
     async loadMessages(chatId) {
+      if (!chatId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(chatId))) {
+        return [];
+      }
       const sb = getClient();
       const limit = cfgQuotas().MAX_MESSAGES_PAR_CHARGEMENT || 40;
       const { data, error } = await sb
@@ -300,6 +303,10 @@
     },
 
     listenToMessages(chatId, onMessages, onError) {
+      if (!chatId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(chatId))) {
+        try { onMessages?.([]); } catch (_) {}
+        return () => {};
+      }
       const sb = getClient();
       let cache = [];
       let stopped = false;

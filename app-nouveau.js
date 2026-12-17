@@ -2880,6 +2880,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       afficherChats();
     },err=>{
       chat._loadingMessages=false;
+      chat._messagesLoaded=true;
       if(mesChats[discussionActive]?.id===chat.id)afficherMessages();
       cloudNotice('Impossible de charger les messages : '+(err?.message||'erreur Supabase'));
     });
@@ -3051,7 +3052,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       else if(message.mediaType==='audio'){
         const activeChatObj=mesChats[discussionActive]||{};
         const sentByMe=!!message.moi;
-        const senderAv=sentByMe?(typeof maPhotoProfil==='string'?maPhotoProfil:(document.querySelector('#avatarProfil img')?.src||'')):(typeof photoPourAvatar==='function'?photoPourAvatar(activeChatObj):'');
+        const senderAv=sentByMe?((typeof lireValeurCompte==='function'?lireValeurCompte('ivoirechat-photo',''):'')||(document.querySelector('#avatarProfil img,#photoProfil img,.profil-avatar img')?.src||'')):(typeof photoPourAvatar==='function'?photoPourAvatar(activeChatObj):'');
         const senderNm=sentByMe?(monNom||'Moi'):(activeChatObj.nom||'Contact');
         const bloc=creerLecteurVocalIvoire({url:message.mediaUrl,id:message.id,durationSeconds:message.durationSeconds,isCanal:false,isSent:sentByMe,avatarUrl:senderAv,authorName:senderNm});
         element.insertBefore(bloc,element.querySelector('.meta-message'));
@@ -3068,7 +3069,33 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   const originalAllerCloud=aller;
   aller=function(page){originalAllerCloud(page);if(page!=='discussion'){arreterEcouteMessagesActive();arreterEcoutePresenceActive();}};
   const originalOpenDiscussionCloud=ouvrirDiscussion;
-  ouvrirDiscussion=function(index){const cPre=mesChats[index];if(cPre?.id&&(!Array.isArray(cPre.messages)||!cPre.messages.length)&&!cPre._messagesLoaded){cPre._loadingMessages=true;}originalOpenDiscussionCloud(index);const c=mesChats[index];if(c?.id&&!c.bloque&&document.getElementById('page-discussion')?.classList.contains('actif')){ecouterMessagesCloud(c);ecouterPresenceCloud(c);ecouterLocalisationTempsReelChat(c);}};
+  ouvrirDiscussion=function(index){
+    const cPre=mesChats[index];
+    const targetId=cPre?.id||'';
+    if(cPre?.id&&!cPre.bloque&&(!Array.isArray(cPre.messages)||!cPre.messages.length)&&!cPre._messagesLoaded){
+      cPre._loadingMessages=true;
+    }else if(cPre){
+      cPre._loadingMessages=false;
+    }
+    originalOpenDiscussionCloud(index);
+    const c=(targetId?mesChats.find(x=>x&&x.id===targetId):mesChats[index])||cPre;
+    if(c&&c._loadingMessages){
+      setTimeout(()=>{
+        if(c._loadingMessages){
+          c._loadingMessages=false;
+          if(mesChats[discussionActive]?.id===c.id)afficherMessages();
+        }
+      },6000);
+    }
+    if(c?.id&&!c.bloque&&document.getElementById('page-discussion')?.classList.contains('actif')){
+      ecouterMessagesCloud(c);
+      ecouterPresenceCloud(c);
+      ecouterLocalisationTempsReelChat(c);
+    }else if(c){
+      c._loadingMessages=false;
+      if(mesChats[discussionActive]?.id===c.id)afficherMessages();
+    }
+  };
 
   function nettoyerEcoutesCloud(){cloudSessionVersion++;cloudLoadPromise=null;cloudLoadUid='';arreterEcouteMessagesActive();arreterEcoutePresenceActive();if(chatListUnsub){try{chatListUnsub();}catch(_){}chatListUnsub=null;}chatListVersion++;if(presenceWriterStop){presenceWriterStop().catch(()=>{});presenceWriterStop=null;}cloudUid='';sessionFinalisationUid='';sessionFinalisationPromise=null;}
   const originalLogoutCloud=confirmerDeconnexion;
