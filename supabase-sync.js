@@ -1065,9 +1065,10 @@
     try {
       const { data, error } = await sb
         .from("messages")
-        .select("chat_id, author_id, read_by")
+        .select("chat_id, author_id, read_by, created_at")
         .in("chat_id", chatIds)
         .neq("author_id", uid)
+        .order("created_at", { ascending: false })
         .limit(500);
       if (error || !Array.isArray(data)) return counts;
       data.forEach((m) => {
