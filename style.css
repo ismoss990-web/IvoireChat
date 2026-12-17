@@ -4934,3 +4934,227 @@ body.sombre #app .btn-descendre-msgs {
   border-color: rgba(255, 255, 255, 0.1);
   color: #f3f4f6;
 }
+
+/* === CORRECTIFS 20261217k : photos Chrome, vocaux blancs/gris alignés, barre SVG blanche === */
+
+/* 1. Empêcher l'écrasement vertical des bulles (notamment photos) dans Chrome flex column */
+#app #page-discussion #messagesBox .msg {
+  flex-shrink: 0 !important;
+}
+#app #page-discussion #messagesBox .msg.msg-avec-media {
+  flex-shrink: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: fit-content !important;
+  max-width: min(281px, 76vw) !important;
+}
+#app #page-discussion #messagesBox .msg.msg-avec-media .apercu-media-message {
+  display: block !important;
+  width: auto !important;
+  max-width: min(275px, 74vw) !important;
+  height: auto !important;
+  max-height: 310px !important;
+  object-fit: cover !important;
+}
+
+/* 2. Avatar des bulles vocales en CERCLE PARFAIT (surpasse #app .msg img border-radius: 12px) */
+#app .msg .wa-av-wrap,
+#app .wa-av-wrap {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1 !important;
+  background: #e5e7eb !important;
+  color: #4b5563 !important;
+  overflow: visible !important;
+  position: relative !important;
+}
+#app .msg.envoye .wa-av-wrap {
+  background: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+}
+#app .msg .wa-av-img,
+#app .wa-av-img {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  max-width: 42px !important;
+  max-height: 42px !important;
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: cover !important;
+  display: block !important;
+  margin: 0 !important;
+}
+#app .wa-mic-badge {
+  background: #ffffff !important;
+  color: #525860 !important;
+  border-radius: 50% !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* 3. Alignement horizontal strict : Play + curseur + onde SVG sur la même ligne droite */
+#app .wa-vocal-player.wa-v2 {
+  align-items: flex-start !important;
+  gap: 8px !important;
+  padding: 5px 4px 2px !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-av-slot {
+  align-self: center !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-btn {
+  align-self: flex-start !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #525860 !important;
+}
+#app .msg.envoye .wa-vocal-player.wa-v2 .wa-vocal-btn {
+  color: #ffffff !important;
+}
+body.sombre #app .msg.recu .wa-vocal-player.wa-v2 .wa-vocal-btn {
+  color: #e5e7eb !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-vocal-centre {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-wave-wrap {
+  height: 34px !important;
+  display: flex !important;
+  align-items: center !important;
+  position: relative !important;
+}
+#app .wa-vocal-player.wa-v2 .wa-waveform-svg {
+  width: 100% !important;
+  height: 28px !important;
+  display: block !important;
+}
+
+/* 4. Palette sobre blanc/gris sur les bulles vocales (retrait de l'orange vif) */
+#app .wa-waveform-svg .wa-svg-bar,
+#app .canal-vocal-player .wa-svg-bar {
+  fill: #cfd4da !important;
+}
+#app .wa-waveform-svg .wa-svg-bar.played,
+#app .canal-vocal-player .wa-svg-bar.played {
+  fill: #4b5563 !important;
+}
+#app .msg.envoye .wa-waveform-svg .wa-svg-bar {
+  fill: rgba(255, 255, 255, 0.44) !important;
+}
+#app .msg.envoye .wa-waveform-svg .wa-svg-bar.played {
+  fill: #ffffff !important;
+}
+body.sombre #app .msg.recu .wa-waveform-svg .wa-svg-bar {
+  fill: rgba(255, 255, 255, 0.28) !important;
+}
+body.sombre #app .msg.recu .wa-waveform-svg .wa-svg-bar.played {
+  fill: #e5e7eb !important;
+}
+#app .wa-scrub-dot {
+  background: #4b5563 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+}
+#app .msg.envoye .wa-scrub-dot {
+  background: #ffffff !important;
+}
+body.sombre #app .msg.recu .wa-scrub-dot {
+  background: #e5e7eb !important;
+}
+#app .wa-spin-track {
+  stroke: rgba(75, 85, 99, 0.22) !important;
+}
+#app .wa-spin-arc {
+  stroke: #4b5563 !important;
+}
+#app .msg.envoye .wa-spin-track {
+  stroke: rgba(255, 255, 255, 0.28) !important;
+}
+#app .msg.envoye .wa-spin-arc {
+  stroke: #ffffff !important;
+}
+
+/* 5. Barre d'enregistrement vocal BLANCHE avec onde SVG dense en gris foncé */
+@keyframes icWavePulse {
+  0%, 100% { transform: scaleY(0.55); opacity: 0.72; }
+  50% { transform: scaleY(1.0); opacity: 1; }
+}
+#app #barreEnregistrementVocal:not(.cache) {
+  background: #ffffff !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08) !important;
+}
+body.sombre #app #barreEnregistrementVocal:not(.cache) {
+  background: #1f2326 !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
+}
+#app #barreEnregistrementVocal .point-enreg-actif {
+  display: none !important;
+}
+#app #barreEnregistrementVocal .duree-enreg-live {
+  color: #1f2937 !important;
+}
+body.sombre #app #barreEnregistrementVocal .duree-enreg-live {
+  color: #f3f4f6 !important;
+}
+#app #barreEnregistrementVocal .ondes-enreg-live {
+  height: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+  overflow: hidden !important;
+}
+#app #barreEnregistrementVocal .ondes-enreg-svg {
+  width: 100% !important;
+  height: 28px !important;
+  display: block !important;
+}
+#app #barreEnregistrementVocal .ondes-svg-bar {
+  fill: #3a3f45 !important;
+  transform-origin: center !important;
+  transform-box: fill-box !important;
+  animation: icWavePulse 1.15s ease-in-out infinite !important;
+}
+body.sombre #app #barreEnregistrementVocal .ondes-svg-bar {
+  fill: #d1d5db !important;
+}
+#app #barreEnregistrementVocal.en-pause .ondes-svg-bar {
+  animation-play-state: paused !important;
+  opacity: 0.45 !important;
+}
+#app #barreEnregistrementVocal .btn-vocal-envoyer {
+  background: #3a3f45 !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16) !important;
+}
+body.sombre #app #barreEnregistrementVocal .btn-vocal-envoyer {
+  background: #e5e7eb !important;
+  color: #111827 !important;
+}
+body.sombre #app #barreEnregistrementVocal .btn-vocal-envoyer .material-icons {
+  color: #111827 !important;
+}
+
+/* 6. Meilleur contraste des coches "lu" sur les bulles envoyées */
+#app .msg.envoye .etat-message.etat-lu {
+  color: #9ceaff !important;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* 7. Suppression des triangles flottants / décalés en mode sombre */
+body.sombre #app .msg::before,
+body.sombre #app .msg::after {
+  display: none !important;
+  content: none !important;
+}

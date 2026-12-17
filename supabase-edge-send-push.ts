@@ -1,7 +1,5 @@
-// Supabase Edge Function : send-push
+// Supabase Edge Function : send-push (notifications Web Push renforcées)
 // À déployer dans Supabase -> Edge Functions -> "send-push"
-// Appelable soit par un Database Webhook sur public.notifications (INSERT),
-// soit directement depuis IvoireChat via supabase.functions.invoke("send-push", { body: ... }).
 // Secrets requis dans Supabase : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (ex: mailto:ismoss990@gmail.com)
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -55,21 +53,48 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: true, sent: 0 }, 200);
     }
 
+    const type = String(record.type || "message").toLowerCase();
+    const isIncomingCall = type === "appel_entrant" || type === "incoming_call";
+    const isMissedCall = type === "appel_manque" || type === "missed_call" || /manqu/i.test(String(record.title || "") + " " + String(record.body || ""));
+
+    const chatId = String(record.chatId || record.chat_id || "");
+    const callId = String(record.callId || record.call_id || "");
+    const eventId = String(record.id || Date.now());
+
+    const tag = record.tag || (
+      isMissedCall
+        ? `ivoirechat-missed-${callId || chatId || eventId}`
+        : isIncomingCall
+          ? `ivoirechat-call-${callId || chatId || eventId}`
+          : `ivoirechat-msg-${chatId || eventId}`
+    );
+
     const pushBody = JSON.stringify({
       title: record.title || "IvoireChat",
       body: record.body || "Nouvelle notification",
-      type: record.type || "message",
-      chatId: record.chatId || "",
-      tag: record.tag || ("ivoirechat-" + (record.type || "notif")),
-      url: record.url || "https://ismoss990-web.github.io/IvoireChat/"
+      type: isMissedCall ? "appel_manque" : (isIncomingCall ? "appel_entrant" : type),
+      chatId,
+      callId,
+      tag,
+      image: record.image || undefined,
+      url: record.url || (chatId ? `https://ismoss990-web.github.io/IvoireChat/?chat=${encodeURIComponent(chatId)}` : "https://ismoss990-web.github.io/IvoireChat/")
     });
+
+    // TTL élevé (24 h) pour que les messages, photos, vocaux et appels manqués
+    // attendent sur le serveur push et arrivent dès que la connexion est réactivée.
+    // TTL court (60 s) pour un appel entrant pour éviter qu'il sonne 2 heures plus tard.
+    const sendOptions = {
+      TTL: isIncomingCall ? 60 : 86400,
+      urgency: "high" as const
+    };
 
     let sent = 0;
     for (const sub of subs) {
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          pushBody
+          pushBody,
+          sendOptions
         );
         sent++;
       } catch (err) {

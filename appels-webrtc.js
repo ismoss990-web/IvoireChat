@@ -257,6 +257,11 @@
       if (!reconnectTimeoutId) {
         reconnectTimeoutId = setTimeout(() => {
           if (pc && pc.connectionState !== "connected" && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") {
+            const sbEnd = getSb();
+            const endId = activeCallId;
+            if (sbEnd && endId && isUuid(endId)) {
+              sbEnd.from("call_signals").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", endId).catch(() => {});
+            }
             cleanupCall("Connexion perdue • Appel terminé");
           }
         }, delaiMs);
@@ -272,8 +277,12 @@
         }
       } else if (pc.iceConnectionState === "disconnected" && callAccepted) {
         declencherGraceReconnexion(20000);
+      } else if (pc.iceConnectionState === "checking") {
+        if (!reconnectTimeoutId && callAccepted) {
+          declencherGraceReconnexion(20000);
+        }
       } else if (pc.iceConnectionState === "failed") {
-        declencherGraceReconnexion(callAccepted ? 20000 : 12000);
+        declencherGraceReconnexion(callAccepted ? 15000 : 10000);
       }
     };
 
@@ -298,6 +307,10 @@
         else declencherGraceReconnexion(12000);
       } else if (pc.connectionState === "failed") {
         declencherGraceReconnexion(callAccepted ? 15000 : 8000);
+      } else if (pc.connectionState === "connecting") {
+        if (!reconnectTimeoutId && callAccepted) {
+          declencherGraceReconnexion(20000);
+        }
       } else if (pc.connectionState === "closed") {
         cleanupCall("Appel terminé");
       }
@@ -479,8 +492,17 @@
     if (pc) {
       const closingPc = pc;
       pc = null;
-      await recordPeerCallData(closingPc, activeCallKind);
-      try { closingPc.close(); } catch (_) {}
+      const closingKind = activeCallKind;
+      try {
+        Promise.race([
+          recordPeerCallData(closingPc, closingKind),
+          new Promise((res) => setTimeout(res, 1500))
+        ]).catch(() => {}).finally(() => {
+          try { closingPc.close(); } catch (_) {}
+        });
+      } catch (_) {
+        try { closingPc.close(); } catch (_) {}
+      }
     }
     if (localStream) {
       localStream.getTracks().forEach((t) => t.stop());
@@ -625,14 +647,15 @@
             let nomAppelant = "";
             try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
             const labelAppelant = nomAppelant ? (" de " + nomAppelant) : " sur IvoireChat";
-            const missTitle = nomAppelant || "Appel manqué";
-            const missBody = "Appel " + (currentCallType === "video" ? "vidéo" : "vocal") + " manqué";
+            const missTitle = "Appel manqué" + (nomAppelant ? (" • " + nomAppelant) : "");
+            const missBody = "Tu as manqué un appel " + (currentCallType === "video" ? "vidéo" : "vocal") + (nomAppelant ? (" de " + nomAppelant) : "") + ".";
             window.ivoireDataSync.sendPushNotification(currentCalleeId, {
               title: missTitle,
               body: missBody,
               type: "appel_manque",
               chatId: String(currentChatId || ""),
-              tag: "ivoirechat-call-missed-" + activeCallId
+              callId: String(activeCallId || ""),
+              tag: "ivoirechat-missed-" + activeCallId
             }).catch(() => {});
             if (window.ivoireDataSync?.createNotification) {
               window.ivoireDataSync.createNotification(currentCalleeId, "appel_manque", missTitle, missBody).catch(() => {});
@@ -674,14 +697,15 @@
           monNomPush = String(myProf?.display_name || myProf?.full_name || myProf?.name || "").trim();
         } catch (_) {}
       }
-      const incTitle = monNomPush || "Appel entrant";
-      const incBody = type === "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…";
+      const incTitle = "Appel " + (type === "video" ? "vidéo" : "vocal") + " entrant" + (monNomPush ? (" • " + monNomPush) : "");
+      const incBody = (monNomPush ? monNomPush : "Un contact") + " t'appelle sur IvoireChat…";
       if (calleeUid && window.ivoireDataSync?.sendPushNotification) {
         window.ivoireDataSync.sendPushNotification(calleeUid, {
           title: incTitle,
           body: incBody,
           type: "appel_entrant",
           chatId: String(chatId || ""),
+          callId: String(row.id || ""),
           tag: "ivoirechat-call-" + row.id
         }).catch(() => {});
       }
