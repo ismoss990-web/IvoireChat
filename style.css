@@ -5365,3 +5365,70 @@ body.sombre #app #barreEnregistrementVocalCanal .duree-enreg-live {
   background: rgba(245, 158, 11, 0.16) !important;
   color: #d97706 !important;
 }
+
+/* === BADGES ONGLETS TEMPS REEL 20261217s === */
+#app .chats-onglet-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+}
+#app .ic-tab-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: #16a34a !important;
+  color: #ffffff !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+#app .ic-tab-badge.cache {
+  display: none !important;
+}
+#app #badgeMessagesBoutiquesClient,
+#app #badgeProfilBoutiqueTotal {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 11px !important;
+}
+#app #badgeMessagesBoutiquesClient.cache,
+#app #badgeProfilBoutiqueTotal.cache {
+  display: none !important;
+}
+
+/* === APERCUS & BADGES CANAUX 20261217t === */
+#app .canal-droite-bas {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  margin-top: 4px !important;
+}
+#app .canal-badge-nonlu {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  background: #16a34a !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}

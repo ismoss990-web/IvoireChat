@@ -307,7 +307,7 @@ function aller(page){
  if(page==='chats'&&typeof window.rafraichirStatutsChatsCloud==='function'){window.rafraichirStatutsChatsCloud();}
  if(page==='appels'){afficherHistoriqueAppels();if(typeof window.chargerHistoriqueAppelsCloud==='function')window.chargerHistoriqueAppelsCloud().catch(()=>{});}
  if(page==='notifications')afficherNotifications();
- if(page==='profil'){chargerProfil();fermerRubriqueProfil();try{if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();}catch(_){}}
+ if(page==='profil'){chargerProfil();fermerRubriqueProfil();try{if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();if(typeof actualiserTousLesBadges==='function')actualiserTousLesBadges();}catch(_){}}
 }
 function ouvrirMenu3Points(){fermerMenuNouveauChat();fermerMenuContactsPlus();const m=document.getElementById('menuPrincipal');if(!m)return;const dejaOuvert=!m.classList.contains('cache');m.classList.toggle('cache');if(dejaOuvert)return;const sec=(sectionMenuActive==='chats'&&typeof ongletChatsActif!=='undefined'&&ongletChatsActif!=='chats')?ongletChatsActif:sectionMenuActive;m.querySelectorAll('[data-menu-section]').forEach(el=>el.classList.toggle('cache',el.dataset.menuSection!==sec));}
 function fermerMenuPrincipal(){document.getElementById('menuPrincipal')?.classList.add('cache');}
@@ -5251,6 +5251,15 @@ function afficherListeBoutiquesPro(filtre = '') {
     return [nomBoutiqueAffiche(b), b.nom, b.proCategory, b.proLocation, b.proDescription, b.pseudo, b.proCurrency]
       .some(v => String(v || '').toLowerCase().includes(q));
   });
+  try {
+    const _seen = lireCanauxVus();
+    let _dirty = false;
+    (canauxListeCache || []).forEach(ch => {
+      if (ch?.id && !_seen[String(ch.id)]) { _seen[String(ch.id)] = Date.now(); _dirty = true; }
+    });
+    if (_dirty) localStorage.setItem(cleCanauxVus(), JSON.stringify(_seen));
+  } catch (_) {}
+  if (typeof actualiserTousLesBadges === 'function') actualiserTousLesBadges();
   if (!liste.length) {
     box.innerHTML = `<div class="boutiques-vide"><span class="material-icons">storefront</span><b>Aucune Boutique Pro disponible</b><small>${catF ? 'Aucun commerce dans cette catégorie pour le moment.' : 'Les Boutiques Pro vérifiées apparaîtront ici dès qu’elles seront publiées.'}</small></div>`;
     return;
@@ -7123,7 +7132,11 @@ function afficherListeCanaux(filtreTxt = '') {
     const statutPill = ch.isLive
       ? '<span class="canal-row-live-badge">🔴 EN DIRECT</span>'
       : (estProprio ? '<span class="canal-row-tag">Admin</span>' : (estAbonne ? '<span class="canal-row-tag ok">Abonné ✓</span>' : (estEnAttente ? '<span class="canal-row-tag wait">En attente</span>' : '')));
-    const extrait = ch.description || ch.pinnedMessage || (ch.accessType === 'vip' ? 'Canal VIP privé • Contacter l’admin' : 'Canal public gratuit');
+    const _apInfo = (typeof canauxApercusMap !== 'undefined' ? canauxApercusMap[String(ch.id)] : null);
+    const _seenMs = Number((typeof lireCanauxVus === 'function' ? lireCanauxVus()[String(ch.id)] : 0) || 0);
+    const _nbNonLusCanal = _apInfo && Array.isArray(_apInfo.times) ? _apInfo.times.filter(t => t > _seenMs).length : 0;
+    const extrait = (_apInfo && _apInfo.preview) ? _apInfo.preview : (ch.description || ch.pinnedMessage || (ch.accessType === 'vip' ? 'Canal VIP privé • Contacter l’admin' : 'Canal public gratuit'));
+    const badgeNonLuHtml = _nbNonLusCanal > 0 ? `<span class="badge-nb canal-badge-nonlu">${_nbNonLusCanal > 99 ? '99+' : _nbNonLusCanal}</span>` : '';
     const liveBtn = ch.isLive
       ? `<button type="button" class="btn-rejoindre-live" onclick="event.stopPropagation();ouvrirDetailCanal('${echapperHTML(ch.id)}')"><span class="material-icons">play_circle</span>Rejoindre le live</button>`
       : `<span class="canal-row-cat">${echapperHTML(ch.category || 'Général')}</span>`;
@@ -7135,7 +7148,7 @@ function afficherListeCanaux(filtreTxt = '') {
       </div>
       <div class="canal-row-droite">
         <small>${ch.membersCount || 1} ab.</small>
-        ${liveBtn}
+        <div class="canal-droite-bas">${badgeNonLuHtml}${liveBtn}</div>
       </div>
     </article>`);
     if (idx === 1 && adsListe[0]) {
@@ -7249,6 +7262,9 @@ async function ouvrirDetailCanal(channelId) {
   }
   if (!ch) return;
   canalActifData = ch;
+  if (typeof marquerCanalVu === 'function') marquerCanalVu(ch.id);
+  if (typeof afficherListeCanaux === 'function' && !document.getElementById('vueCanauxVipApercu')?.classList.contains('cache')) afficherListeCanaux(document.getElementById('rechCanaux')?.value || '');
+  if (typeof actualiserTousLesBadges === 'function') actualiserTousLesBadges();
   const uid = uidCompteActif();
   const estProprio = ch.ownerId === uid;
   const mem = mesAdhesionsCanauxMap[ch.id];
@@ -7904,8 +7920,11 @@ async function validerSondageCanal() {
       text
     });
     fermerSondageCanal();
-    canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
-    renderPostsCanal();
+    const _nextPosts = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+    canalPostsCache = Array.isArray(_nextPosts) ? _nextPosts : [];
+    if (typeof marquerCanalVu === 'function') marquerCanalVu(ch.id);
+    renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+    if (typeof rafraichirApercusCanaux === 'function') rafraichirApercusCanaux(true).catch(() => {});
   } catch (e) {
     showErr('Publication impossible : ' + (e?.message || 'erreur'));
   }
@@ -8584,8 +8603,8 @@ async function chargerMesCanauxProfil(skipFetch = false) {
     </div>
     <div class="cmd-actions">
       <button type="button" class="btn-cmd-repondre" onclick="ouvrirDetailCanal('${echapperHTML(c.id)}')">Ouvrir</button>
-      <button type="button" class="btn-mini-action" onclick="canalActifData=canauxListeCache.find(x=>x.id==='${echapperHTML(c.id)}');ouvrirGestionCanalActif()">Gérer accès</button>
-      <button type="button" class="btn-mini-action" onclick="ouvrirCreationCanal(canauxListeCache.find(x=>x.id==='${echapperHTML(c.id)}'))">Modifier</button>
+      <button type="button" class="btn-mini-action" onclick="canalActifData=(canauxListeCache||[]).find(x=>String(x.id)==='${echapperHTML(c.id)}');ouvrirGestionCanalActif()">Gérer accès</button>
+      <button type="button" class="btn-mini-action" onclick="ouvrirCreationCanal((canauxListeCache||[]).find(x=>String(x.id)==='${echapperHTML(c.id)}'))">Modifier</button>
     </div>
   </article>`).join('');
 }
@@ -8948,14 +8967,21 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
         }
       }
       // 3. Rafraîchir les posts du canal actuellement ouvert
-      if (typeof canalActifData !== 'undefined' && canalActifData?.id && document.getElementById('vueCanal')?.classList.contains('actif') && typeof sync.listChannelPosts === 'function' && typeof renderPostsCanal === 'function') {
-        const posts = await sync.listChannelPosts(canalActifData.id, 80);
+      const _canalModal = document.getElementById('popupCanalDetail');
+      if (typeof canalActifData !== 'undefined' && canalActifData?.id && _canalModal && !_canalModal.classList.contains('cache') && typeof sync.listChannelPosts === 'function' && typeof renderPostsCanal === 'function') {
+        const posts = await withTimeout(sync.listChannelPosts(canalActifData.id, 80), 6000);
         if (Array.isArray(posts)) {
-          const prevLastId = (typeof canalPostsCache !== 'undefined' && canalPostsCache.length) ? canalPostsCache[canalPostsCache.length - 1]?.id : '';
+          const prevArr = Array.isArray(canalPostsCache) ? canalPostsCache : [];
+          const prevLastId = prevArr.length ? prevArr[prevArr.length - 1]?.id : '';
           const newLastId = posts.length ? posts[posts.length - 1]?.id : '';
-          if (posts.length !== (canalPostsCache?.length || 0) || prevLastId !== newLastId) {
+          if (posts.length !== prevArr.length || prevLastId !== newLastId) {
+            const _feed = document.getElementById('canalPostsListe');
+            const _nearBottom = !_feed || (_feed.scrollHeight - _feed.scrollTop - _feed.clientHeight < 140) || prevLastId !== newLastId;
+            const _prevTop = _feed ? _feed.scrollTop : 0;
             canalPostsCache = posts;
             renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+            if (_feed && !_nearBottom) _feed.scrollTop = _prevTop;
+            if (typeof marquerCanalVu === 'function') marquerCanalVu(canalActifData.id);
           }
         }
       }
@@ -8972,6 +8998,8 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
           }
         }
       }
+      if (typeof rafraichirApercusCanaux === 'function') rafraichirApercusCanaux().catch(() => {});
+      if (typeof actualiserTousLesBadges === 'function') actualiserTousLesBadges();
     } catch (_) {}
     finally { busySince = 0; }
   };
@@ -9019,3 +9047,119 @@ if ('serviceWorker' in navigator) {
     }
   });
 }
+
+
+// === COMPTEURS TEMPS REEL UNIFIES (Chats, Canaux VIP, Boutiques, Profil) ===
+function cleCanauxVus() {
+  return 'ivoirechat-canal-seen:' + String((typeof uidCompteActif === 'function' ? uidCompteActif() : '') || 'local');
+}
+function lireCanauxVus() {
+  try { return JSON.parse(localStorage.getItem(cleCanauxVus()) || '{}') || {}; } catch (_) { return {}; }
+}
+function marquerCanalVu(channelId) {
+  if (!channelId) return;
+  try {
+    const map = lireCanauxVus();
+    map[String(channelId)] = Date.now();
+    localStorage.setItem(cleCanauxVus(), JSON.stringify(map));
+  } catch (_) {}
+}
+function compterCanauxNonLus() {
+  const seen = lireCanauxVus();
+  const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+  let total = 0;
+  (typeof canauxListeCache !== 'undefined' && Array.isArray(canauxListeCache) ? canauxListeCache : []).forEach(ch => {
+    if (!ch || !ch.id) return;
+    const seenMs = Number(seen[String(ch.id)] || 0);
+    const ap = typeof canauxApercusMap !== 'undefined' ? canauxApercusMap[String(ch.id)] : null;
+    if (ap && Array.isArray(ap.times)) {
+      total += ap.times.filter(t => t > seenMs).length;
+    } else if (ch.ownerId !== uid) {
+      const upMs = ch.updatedAt ? new Date(ch.updatedAt).getTime() : (Number(ch.updatedAtMillis) || 0);
+      if (upMs > seenMs) total += 1;
+    }
+  });
+  return total;
+}
+function actualiserTousLesBadges() {
+  try {
+    const setBadge = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const n = Math.max(0, Number(val) || 0);
+      el.textContent = n > 99 ? '99+' : String(n);
+      el.classList.toggle('cache', n <= 0);
+    };
+    const chatsUnread = (typeof mesChats !== 'undefined' && Array.isArray(mesChats) ? mesChats : [])
+      .filter(c => c && !c.archive && !(typeof estDiscussionBoutique === 'function' && estDiscussionBoutique(c)))
+      .reduce((acc, c) => acc + (Number(c.nonLus) || 0), 0);
+    setBadge('badgeTabChats', chatsUnread);
+
+    const shopClientUnread = (typeof listerFilsBoutiqueClient === 'function' ? listerFilsBoutiqueClient() : [])
+      .reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
+    const shopVendorUnread = (typeof listerFilsBoutiqueVendeur === 'function' ? listerFilsBoutiqueVendeur() : [])
+      .reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
+    const shopPendingOrders = (typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : [])
+      .filter(o => o && o.status === 'pending').length;
+    const shopTotal = shopClientUnread + shopVendorUnread;
+    setBadge('badgeTabBoutiques', shopTotal + shopPendingOrders);
+    setBadge('badgeMessagesBoutiquesClient', shopTotal);
+    setBadge('badgeProfilBoutiqueTotal', shopVendorUnread + shopPendingOrders);
+
+    const vipUnread = compterCanauxNonLus();
+    setBadge('badgeTabVip', vipUnread);
+  } catch (_) {}
+}
+window.actualiserTousLesBadges = actualiserTousLesBadges;
+
+
+var canauxApercusMap = {};
+var _lastCanalPreviewFetch = 0;
+var _lastCanalListBootstrap = 0;
+async function rafraichirApercusCanaux(force = false) {
+  const now = Date.now();
+  if (!force && (now - _lastCanalPreviewFetch < 4000)) return;
+  const sync = window.ivoireDataSync;
+  const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+  if (!sync || !uid || typeof sync.listChannelPosts !== 'function') return;
+  let list = (typeof canauxListeCache !== 'undefined' && Array.isArray(canauxListeCache) ? canauxListeCache : []).slice(0, 12);
+  if (!list.length && typeof chargerCanauxPublicsEtVip === 'function' && (force || now - _lastCanalListBootstrap > 15000)) {
+    _lastCanalListBootstrap = now;
+    try { await chargerCanauxPublicsEtVip(); } catch (_) {}
+    list = (typeof canauxListeCache !== 'undefined' && Array.isArray(canauxListeCache) ? canauxListeCache : []).slice(0, 12);
+  }
+  if (!list.length) return;
+  _lastCanalPreviewFetch = now;
+  const seen = typeof lireCanauxVus === 'function' ? lireCanauxVus() : {};
+  let changed = false;
+  await Promise.allSettled(list.map(async (ch) => {
+    if (!ch?.id) return;
+    try {
+      const posts = await sync.listChannelPosts(ch.id, 20);
+      if (!Array.isArray(posts) || !posts.length) return;
+      const last = posts[posts.length - 1];
+      const preview = last.text
+        ? String(last.text).slice(0, 64)
+        : (String(last.mediaType || '').startsWith('audio') ? '🎙️ Note vocale' : (String(last.mediaType || '').startsWith('video') ? '🎬 Vidéo' : (last.mediaUrl ? '📷 Photo' : 'Nouvelle publication')));
+      const times = posts
+        .filter(p => p.authorId !== uid)
+        .map(p => p.createdAt ? new Date(p.createdAt).getTime() : 0)
+        .filter(t => t > 0);
+      const prev = canauxApercusMap[String(ch.id)];
+      const prevCount = prev ? prev.times.filter(t => t > Number(seen[String(ch.id)] || 0)).length : -1;
+      const nextCount = times.filter(t => t > Number(seen[String(ch.id)] || 0)).length;
+      if (!prev || prev.preview !== preview || prevCount !== nextCount) {
+        canauxApercusMap[String(ch.id)] = { preview, times };
+        changed = true;
+      }
+    } catch (_) {}
+  }));
+  if (changed) {
+    const vueVip = document.getElementById('vueCanauxVipApercu');
+    if (vueVip && !vueVip.classList.contains('cache') && typeof afficherListeCanaux === 'function') {
+      afficherListeCanaux(document.getElementById('rechCanaux')?.value || '');
+    }
+    if (typeof actualiserTousLesBadges === 'function') actualiserTousLesBadges();
+  }
+}
+window.rafraichirApercusCanaux = rafraichirApercusCanaux;

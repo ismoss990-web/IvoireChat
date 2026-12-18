@@ -1781,10 +1781,10 @@
       .from("channel_posts")
       .select("*")
       .eq("channel_id", channelId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(limit);
     if (error) throw error;
-    return (data || []).map(adapterPostCanal);
+    return (data || []).reverse().map(adapterPostCanal);
   };
 
   s.createChannelPost = async function (channelId, authorId, post) {
@@ -1805,25 +1805,32 @@
     try {
       await sb.from("channels").update({ updated_at: new Date().toISOString() }).eq("id", channelId);
     } catch (_) {}
-    // Notification push aux abonnés du canal (sans bloquer la publication)
-    if (row.post_type === "post" || row.post_type === "resource") {
+    // Notification push aux abonnés (post/resource) ou au propriétaire (commentaire)
+    if (row.post_type === "post" || row.post_type === "resource" || row.post_type === "comment") {
       (async () => {
         try {
-          const { data: chRow } = await sb.from("channels").select("title").eq("id", channelId).maybeSingle();
-          const { data: subs } = await sb.from("channel_members").select("user_id").eq("channel_id", channelId).limit(200);
-          const targets = (subs || []).map(x => x.user_id).filter(id => id && id !== authorId);
-          if (!targets.length || typeof s.createNotification !== "function") return;
+          const { data: chRow } = await sb.from("channels").select("title, owner_id").eq("id", channelId).maybeSingle();
+          let targets = [];
+          if (row.post_type === "comment") {
+            if (chRow?.owner_id && chRow.owner_id !== authorId) targets = [chRow.owner_id];
+          } else {
+            const { data: subs } = await sb.from("channel_members").select("user_id").eq("channel_id", channelId).limit(200);
+            targets = (subs || []).map(x => x.user_id).filter(id => id && id !== authorId);
+          }
+          if (!targets.length) return;
           const chTitle = chRow?.title || row.author_name || "Canal";
-          const excerpt = row.text
+          const excerptBase = row.text
             ? row.text.slice(0, 110)
             : (String(row.media_type || "").startsWith("audio") ? "🎙️ Note vocale" : String(row.media_type || "").startsWith("video") ? "🎬 Vidéo" : "Nouvelle publication");
+          const excerpt = row.post_type === "comment" ? `${row.author_name || "Membre"} : ${excerptBase}` : excerptBase;
+          const notifTitle = row.post_type === "comment" ? `💬 ${chTitle}` : `📢 ${chTitle}`;
           await Promise.allSettled(targets.map(async (uidTarget) => {
             if (typeof s.createNotification === "function") {
-              await s.createNotification(uidTarget, "canal", `📢 ${chTitle}`, excerpt).catch(() => {});
+              await s.createNotification(uidTarget, "canal", notifTitle, excerpt).catch(() => {});
             }
             if (typeof s.sendPushNotification === "function") {
               await s.sendPushNotification(uidTarget, {
-                title: `📢 ${chTitle}`,
+                title: notifTitle,
                 body: excerpt,
                 type: "canal",
                 chatId: String(channelId),
