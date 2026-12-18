@@ -1282,6 +1282,12 @@
       ownerUid: r.owner_id,
       title: r.title || "",
       price: Number(r.price) || 0,
+      promoPrice: (r.promo_price !== null && r.promo_price !== undefined && Number(r.promo_price) > 0) ? Number(r.promo_price) : null,
+      promoEndsAt: r.promo_ends_at || "",
+      stockQty: (r.stock_qty !== null && r.stock_qty !== undefined && r.stock_qty !== "") ? Number(r.stock_qty) : null,
+      lowStockAlert: (r.low_stock_alert !== null && r.low_stock_alert !== undefined) ? Math.max(0, Number(r.low_stock_alert)) : 3,
+      isHidden: !!r.is_hidden,
+      variants: r.variants || "",
       description: r.description || "",
       imageUrl: r.image_url || "",
       inStock: r.in_stock !== false,
@@ -1435,32 +1441,72 @@
   s.createShopProduct = async function (ownerUid, product) {
     if (!ownerUid || !product?.title) throw new Error("Informations produit incomplètes.");
     const sb = client();
-    const row = {
+    const baseRow = {
       owner_id: ownerUid,
       title: String(product.title).trim().slice(0, 100),
       price: Math.max(0, Math.round(Number(product.price) || 0)),
       description: String(product.description || "").trim().slice(0, 300),
       image_url: String(product.imageUrl || "").trim(),
-      in_stock: product.inStock !== false,
-      variants: String(product.variants || "").trim().slice(0, 140)
+      in_stock: product.inStock !== false
     };
-    const { data, error } = await sb.from("shop_products").insert(row).select("*").single();
-    if (error) throw error;
-    return adapterProduitBoutique(data);
+    const extRow = { ...baseRow };
+    if (product.variants !== undefined) extRow.variants = String(product.variants || "").trim().slice(0, 140);
+    if (product.promoPrice !== undefined && product.promoPrice !== null && Number(product.promoPrice) > 0) {
+      extRow.promo_price = Math.max(0, Math.round(Number(product.promoPrice)));
+    }
+    if (product.promoEndsAt) extRow.promo_ends_at = product.promoEndsAt;
+    if (product.stockQty !== undefined && product.stockQty !== null && product.stockQty !== "") {
+      extRow.stock_qty = Math.max(0, Math.round(Number(product.stockQty)));
+      if (extRow.stock_qty === 0) extRow.in_stock = false;
+    }
+    if (product.lowStockAlert !== undefined && product.lowStockAlert !== null && product.lowStockAlert !== "") {
+      extRow.low_stock_alert = Math.max(0, Math.round(Number(product.lowStockAlert)));
+    }
+    if (product.isHidden !== undefined) extRow.is_hidden = !!product.isHidden;
+    let res = await sb.from("shop_products").insert(extRow).select("*").single();
+    if (res.error && /column|schema/i.test(String(res.error.message || ""))) {
+      res = await sb.from("shop_products").insert(baseRow).select("*").single();
+    }
+    if (res.error) throw res.error;
+    return adapterProduitBoutique(res.data);
   };
 
   s.updateShopProduct = async function (productId, ownerUid, patch) {
     if (!productId || !ownerUid) return;
     const sb = client();
-    const row = {};
-    if (patch.title !== undefined) row.title = String(patch.title).trim().slice(0, 100);
-    if (patch.price !== undefined) row.price = Math.max(0, Math.round(Number(patch.price) || 0));
-    if (patch.description !== undefined) row.description = String(patch.description || "").trim().slice(0, 300);
-    if (patch.inStock !== undefined) row.in_stock = !!patch.inStock;
-    if (patch.variants !== undefined) row.variants = String(patch.variants || "").trim().slice(0, 140);
-    if (patch.imageUrl !== undefined) row.image_url = String(patch.imageUrl || "").trim();
-    const { error } = await sb.from("shop_products").update(row).eq("id", productId).eq("owner_id", ownerUid);
-    if (error) throw error;
+    const baseRow = {};
+    if (patch.title !== undefined) baseRow.title = String(patch.title).trim().slice(0, 100);
+    if (patch.price !== undefined) baseRow.price = Math.max(0, Math.round(Number(patch.price) || 0));
+    if (patch.description !== undefined) baseRow.description = String(patch.description || "").trim().slice(0, 300);
+    if (patch.inStock !== undefined) baseRow.in_stock = !!patch.inStock;
+    if (patch.imageUrl !== undefined) baseRow.image_url = String(patch.imageUrl || "").trim();
+    const extRow = { ...baseRow };
+    if (patch.variants !== undefined) extRow.variants = String(patch.variants || "").trim().slice(0, 140);
+    if (patch.promoPrice !== undefined) {
+      extRow.promo_price = (patch.promoPrice !== null && patch.promoPrice !== "" && Number(patch.promoPrice) > 0)
+        ? Math.max(0, Math.round(Number(patch.promoPrice)))
+        : null;
+    }
+    if (patch.promoEndsAt !== undefined) extRow.promo_ends_at = patch.promoEndsAt || null;
+    if (patch.stockQty !== undefined) {
+      extRow.stock_qty = (patch.stockQty !== null && patch.stockQty !== "" && !Number.isNaN(Number(patch.stockQty)))
+        ? Math.max(0, Math.round(Number(patch.stockQty)))
+        : null;
+      if (extRow.stock_qty === 0) extRow.in_stock = false;
+    }
+    if (patch.lowStockAlert !== undefined) {
+      extRow.low_stock_alert = Math.max(0, Math.round(Number(patch.lowStockAlert) || 0));
+    }
+    if (patch.isHidden !== undefined) extRow.is_hidden = !!patch.isHidden;
+    let res = await sb.from("shop_products").update(extRow).eq("id", productId).eq("owner_id", ownerUid);
+    if (res.error && /column|schema/i.test(String(res.error.message || ""))) {
+      if (Object.keys(baseRow).length) {
+        res = await sb.from("shop_products").update(baseRow).eq("id", productId).eq("owner_id", ownerUid);
+      } else {
+        throw new Error("Exécute la migration SQL boutique-stock-promos dans Supabase pour activer cette option.");
+      }
+    }
+    if (res.error) throw res.error;
   };
 
   s.deleteShopProduct = async function (productId, ownerUid) {
@@ -2275,5 +2321,32 @@
     } catch (_) {
       return 0;
     }
+  };
+
+  s.subscribeGlobalRealtime = function (uid, onEvent) {
+    const sb = client();
+    if (!sb || !uid || typeof onEvent !== "function") return () => {};
+    let timer = null;
+    const emit = (kind, payload) => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        try { onEvent(kind, payload); } catch (_) {}
+      }, 120);
+    };
+    const chName = "ic-global-rt-" + uid + "-" + Math.random().toString(36).slice(2, 7);
+    const ch = sb
+      .channel(chName)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (p) => emit("messages", p))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (p) => emit("messages", p))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "shop_messages" }, (p) => emit("shop", p))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "shop_messages" }, (p) => emit("shop", p))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "channel_posts" }, (p) => emit("channel", p))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "channels" }, (p) => emit("channel", p))
+      .subscribe();
+    return () => {
+      if (timer) clearTimeout(timer);
+      try { sb.removeChannel(ch); } catch (_) {}
+    };
   };
 })();

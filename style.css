@@ -5432,3 +5432,88 @@ body.sombre #app #barreEnregistrementVocalCanal .duree-enreg-live {
   font-weight: 800 !important;
   line-height: 1 !important;
 }
+
+/* === CORRECTIONS 20261217v : cadeaux, + Recharger, badge Messages boutique === */
+.btn-recharger-mini{white-space:nowrap !important;flex-shrink:0 !important}
+.cadeaux-svg-grid{min-height:120px;padding-bottom:8px;width:100%;box-sizing:border-box}
+.cadeau-svg-card{min-width:0;min-height:78px;box-sizing:border-box}
+.boutiques-raccourcis-client .btn-mes-commandes-client{position:relative}
+#app #badgeMessagesBoutiquesClient{position:absolute !important;top:6px !important;right:8px !important;margin:0 !important}
+
+/* === GESTION STOCK, PROMOS & OUTILS VENDEUR (?v=20261217w) === */
+.pro-form-grille-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pro-form-grille-3{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px}
+.promo-pct-hint{color:#dc2626;font-size:11px;font-weight:800;margin-left:4px}
+.pro-stock-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.stat-stock-item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px 6px;text-align:center}
+.stat-stock-item b{display:block;font-size:15px;font-weight:800;color:#0f172a;line-height:1.15}
+.stat-stock-item small{font-size:10.5px;color:#64748b;font-weight:600}
+.stat-stock-item.is-promo b{color:#dc2626}
+.stat-stock-item.is-warn b{color:#d97706}
+.stat-stock-item.is-danger b{color:#b91c1c}
+.stat-stock-item.is-val b{font-size:12.5px;color:#15803d}
+body.sombre .stat-stock-item{background:#1f2422;border-color:rgba(255,255,255,.08)}
+body.sombre .stat-stock-item b{color:#f3f4f6}
+.pro-promo-rapide-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;font-size:12px;font-weight:700;color:#9a3412}
+.pro-promo-rapide-bar button{border:none;border-radius:999px;padding:5px 10px;background:#ea580c;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer}
+.pro-promo-rapide-bar .btn-stop-promo{background:#e2e8f0;color:#334155;margin-left:auto}
+body.sombre .pro-promo-rapide-bar{background:#2d1f14;border-color:#7c2d12;color:#fdba74}
+.pro-stock-toolbar{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.pro-stock-toolbar input{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid #d1d5db;font-size:14px;background:#fff;color:#111827}
+.pro-stock-filtres{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.pro-stock-filtres::-webkit-scrollbar{display:none}
+.pro-stock-filtres button{border:1px solid #d1d5db;background:#fff;color:#374151;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.pro-stock-filtres button.actif{background:#ff7a00;border-color:#ff7a00;color:#fff}
+.mes-produits-carte{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:8px !important}
+.mes-produits-top{display:flex;align-items:flex-start;gap:10px}
+.mes-produits-top>img,.mes-produits-top>.produit-thumb-vide{width:64px;height:64px;border-radius:12px;object-fit:cover;flex-shrink:0}
+.mes-produits-carte.est-masque{opacity:.68}
+.mes-produits-prix-ligne,.produit-prix-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.prix-barre{color:#9ca3af;font-size:11.5px;font-weight:600;text-decoration:line-through}
+.badge-promo-mini{background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px}
+.badge-promo-produit{position:absolute;top:6px;left:6px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.22);z-index:2}
+.badge-stock-faible{position:absolute;bottom:6px;left:6px;background:#f59e0b;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;z-index:2}
+.badge-masque-produit{position:absolute;top:6px;right:6px;background:rgba(17,24,39,.78);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;z-index:2}
+.produit-prix.is-promo{color:#dc2626 !important;font-weight:800 !important}
+.mes-produits-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0}
+.stock-pill{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px}
+.stock-pill.is-ok{background:#dcfce7;color:#15803d}
+.stock-pill.is-warn{background:#fef3c7;color:#b45309}
+.stock-pill.is-danger{background:#fee2e2;color:#b91c1c}
+.stock-pill.is-muted{background:#e5e7eb;color:#374151}
+.pro-stock-stepper{display:inline-flex;align-items:center;gap:6px;border:1px solid #d1d5db;border-radius:999px;padding:1px 6px;background:#fff}
+.pro-stock-stepper button{border:none;background:transparent;font-size:15px;font-weight:800;color:#ea580c;cursor:pointer;padding:0 4px}
+.pro-stock-stepper span{font-size:11.5px;font-weight:800;min-width:16px;text-align:center}
+.mes-produits-actions{display:flex;flex-wrap:wrap;gap:6px !important;justify-content:flex-start}
+.mes-produits-actions .btn-mini-action{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;padding:5px 9px}
+.mes-produits-actions .btn-mini-action .material-icons{font-size:14px}
+.mes-produits-actions .btn-mini-action.is-promo{border-color:#fca5a5;color:#dc2626;background:#fef2f2}
+
+/* === CANAUX STYLE TELEGRAM : ALBUMS, CTA, PARTAGE, BOUTON DESCENDRE (?v=20261217x) === */
+.canal-post-row{display:flex;align-items:flex-end;gap:6px;width:100%}
+.canal-post-row>.canal-post-card{flex:1 1 auto;min-width:0}
+.btn-partager-post-canal{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(15,23,42,.08);color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-bottom:4px}
+.btn-partager-post-canal .material-icons{font-size:18px}
+body.sombre .btn-partager-post-canal{background:rgba(255,255,255,.12);color:#e2e8f0}
+.canal-post-card.has-media{overflow:hidden;padding:0 !important}
+.canal-post-card.has-media .canal-post-head{padding:10px 12px 6px}
+.canal-post-card.has-media .canal-post-texte{padding:8px 12px 4px;margin:0}
+.canal-post-card.has-media .canal-cta-stack{padding:4px 12px 4px}
+.canal-post-card.has-media .canal-post-foot{padding:6px 12px 10px}
+.canal-post-card.has-media .canal-post-media{width:100%;max-height:360px;object-fit:cover;border-radius:0;display:block;margin:0}
+.canal-album-grid{display:grid;gap:2px;width:100%;overflow:hidden;background:#e2e8f0}
+.canal-album-grid.grid-2{grid-template-columns:1fr 1fr}
+.canal-album-grid.grid-3{grid-template-columns:1fr 1fr}
+.canal-album-grid.grid-3 .canal-album-cell:first-child{grid-column:span 2}
+.canal-album-grid.grid-4{grid-template-columns:1fr 1fr}
+.canal-album-cell{position:relative;overflow:hidden;aspect-ratio:1/1;background:#0f172a}
+.canal-album-cell img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.canal-lien-auto{color:#2563eb;text-decoration:underline;word-break:break-all}
+body.sombre .canal-lien-auto{color:#60a5fa}
+.canal-cta-stack{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.canal-post-cta-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border-radius:11px;background:#0ea5e9;color:#fff !important;text-decoration:none !important;font-size:13px;font-weight:800;box-shadow:0 2px 6px rgba(14,165,233,.25)}
+.canal-post-cta-btn .material-icons{font-size:16px}
+.btn-descendre-canal{position:absolute;right:14px;bottom:74px;z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(15,23,42,.12);background:#fff;color:#1e293b;box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.btn-descendre-canal.cache{display:none !important}
+.badge-nv-canal{position:absolute;top:-7px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#16a34a;color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.badge-nv-canal.cache{display:none !important}
