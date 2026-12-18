@@ -5597,3 +5597,13 @@ body.sombre .panier-mode-titre{color:#cbd5e1}
 #canalCadeauxPicker{max-height:60dvh !important;display:flex !important;flex-direction:column !important}
 #canalCadeauxPicker.cache{display:none !important}
 #canalCadeauxGrid{overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;flex:1 !important;min-height:180px !important}
+
+/* === FIX BOUTON COMMANDER, CTA BUTTON & GRILLE CADEAUX SAMSUNG INTERNET (?v=20261218f) === */
+button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box-sizing:border-box}
+.canal-prod-cta{background:linear-gradient(135deg,#FF7A00,#ea580c) !important;color:#fff !important}
+#discussionCadeauxModal{z-index:10040 !important}
+#discussionCadeauxModal .popup-carte{display:block !important;max-height:none !important;overflow:hidden !important}
+#discCadeauxScroll{height:56vh !important;max-height:440px !important;min-height:240px !important;overflow-y:auto !important;display:block !important}
+#canalCadeauxPicker{display:block !important;max-height:none !important}
+#canalCadeauxPicker.cache{display:none !important}
+#canalCadeauxGrid{height:240px !important;max-height:42vh !important;overflow-y:auto !important}

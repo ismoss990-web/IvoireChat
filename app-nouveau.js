@@ -5382,7 +5382,7 @@ function copierLienBoutiquePro() {
   const val = document.getElementById('proLienBoutiqueInput')?.value || '';
   if (!val) return;
   if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(val).then(() => alert('Lien de ta Boutique Pro copié !')).catch(() => alert(val));
+    navigator.clipboard.writeText(val).then(() => afficherToastIvoire('Lien de ta Boutique Pro copié !', 'success')).catch(() => afficherToastIvoire(val, 'info'));
   } else {
     alert(val);
   }
@@ -6969,7 +6969,7 @@ function partagerBoutiqueActive() {
   if (navigator.share) {
     navigator.share({ title: nom, text: texte }).catch(() => {});
   } else if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(texte).then(() => alert('Lien de la boutique copié !')).catch(() => alert(texte));
+    navigator.clipboard.writeText(lienBoutique).then(() => afficherToastIvoire('Lien de la boutique copié !', 'success')).catch(() => afficherToastIvoire(lienBoutique, 'info'));
   } else {
     alert(texte);
   }
@@ -8129,10 +8129,16 @@ function renderPostsCanal(filtre = '') {
       const hasVisualMedia = !!mediaHtml && !String(p.mediaType || '').toLowerCase().startsWith('audio');
       const parsedPost = extraireCtaEtTexteCanal(p.text || '');
       const ctaHtml = parsedPost.ctas.length
-        ? `<div class="canal-cta-stack">${parsedPost.ctas.map(cta => `<a class="canal-post-cta-btn" href="${echapperHTML(cta.url)}" target="_blank" rel="noopener noreferrer"><span>${echapperHTML(cta.label)}</span><span class="material-icons">north_east</span></a>`).join('')}</div>`
+        ? `<div class="canal-cta-stack">${parsedPost.ctas.map(cta => {
+            const isInt = /ismoss990-web\.github\.io\/IvoireChat/i.test(cta.url) && (/[?&](boutique|canal)=/i.test(cta.url));
+            if (isInt) {
+              return `<button type="button" class="canal-post-cta-btn" onclick="ouvrirLienInterneIvoire('${echapperHTML(cta.url).replace(/'/g, "\\'")}')"><span>${echapperHTML(cta.label)}</span><span class="material-icons">storefront</span></button>`;
+            }
+            return `<a class="canal-post-cta-btn" href="${echapperHTML(cta.url)}" target="_blank" rel="noopener noreferrer"><span>${echapperHTML(cta.label)}</span><span class="material-icons">north_east</span></a>`;
+          }).join('')}</div>`
         : '';
       const prodTagHtml = (parsedPost.products && parsedPost.products.length)
-        ? parsedPost.products.map(pr => `<div class="canal-post-product-card" onclick="ouvrirBoutiquePro('${echapperHTML(pr.ownerUid)}')">
+        ? parsedPost.products.map(pr => `<div class="canal-post-product-card" onclick="event.stopPropagation();ouvrirBoutiqueDepuisCanal('${echapperHTML(pr.ownerUid)}')">
             ${pr.imageUrl ? `<img src="${echapperHTML(pr.imageUrl)}" alt="${echapperHTML(pr.title)}" loading="lazy"/>` : `<div class="canal-prod-ico"><span class="material-icons">shopping_bag</span></div>`}
             <div class="canal-prod-infos"><b>${echapperHTML(pr.title || 'Article')}</b><small>${Number(pr.price || 0).toLocaleString('fr-FR')} FCFA</small></div>
             <span class="canal-prod-cta">Commander</span>
@@ -8937,9 +8943,9 @@ async function ouvrirCadeauDiscussionNormale() {
     picker = document.createElement('div');
     picker.id = 'discussionCadeauxModal';
     picker.className = 'popup';
-    picker.style.zIndex = '1400';
+    picker.style.zIndex = '10040';
     picker.onclick = (e) => { if (e.target === picker) picker.classList.add('cache'); };
-    picker.innerHTML = `<div class="popup-carte" style="display:flex;flex-direction:column;max-height:84dvh;width:100%;max-width:520px;overflow:hidden;box-sizing:border-box;">
+    picker.innerHTML = `<div class="popup-carte" style="width:100%;max-width:520px;box-sizing:border-box;padding:14px 12px;overflow:hidden;">
       <div class="cadeaux-picker-head" style="flex-shrink:0;">
         <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 F</small></div>
         <div style="display:flex;align-items:center;gap:6px;">
@@ -8962,11 +8968,11 @@ async function ouvrirCadeauDiscussionNormale() {
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(5000, this)">5 000 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(10000, this)">10 000 F</button>
       </div>
-      <div style="flex:1;min-height:220px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 8px;">
+      <div id="discCadeauxScroll" style="height:56vh;max-height:440px;min-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 14px;box-sizing:border-box;">
         <div id="discCadeauxGrid" class="cadeaux-svg-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;"></div>
       </div>
     </div>`;
-    document.body.appendChild(picker);
+    (document.getElementById('app') || document.body).appendChild(picker);
   }
   picker.classList.remove('cache');
   const soldeEl = document.getElementById('discCadeauxSoldeLbl');
@@ -9249,6 +9255,21 @@ async function basculerMuteCanalActif() {
   if (lbl) lbl.textContent = next ? 'Activer le son' : 'Désactiver le son';
 }
 window.basculerMuteCanalActif = basculerMuteCanalActif;
+
+function copierLienCanalActif() {
+  document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
+  const ch = canalActifData;
+  if (!ch || !ch.id) return;
+  const lienCanal = `https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(ch.id)}`;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(lienCanal)
+      .then(() => afficherToastIvoire('Lien du canal copié !', 'success'))
+      .catch(() => afficherToastIvoire(lienCanal, 'info'));
+  } else {
+    afficherToastIvoire(lienCanal, 'info');
+  }
+}
+window.copierLienCanalActif = copierLienCanalActif;
 
 function partagerCanalActif() {
   document.getElementById('canalMenuAdminPopup')?.classList.add('cache');
@@ -10362,3 +10383,33 @@ document.addEventListener('click', (ev) => {
     }
   } catch (_) {}
 });
+
+
+async function ouvrirBoutiqueDepuisCanal(shopIdOrUid) {
+  if (!shopIdOrUid) {
+    if (typeof afficherToastIvoire === 'function') afficherToastIvoire('Boutique introuvable.', 'error');
+    return;
+  }
+  const ok = await window.ouvrirBoutiquePro(shopIdOrUid);
+  if (ok === false && typeof afficherToastIvoire === 'function') {
+    afficherToastIvoire('Impossible d’ouvrir cette boutique pour le moment.', 'error');
+  }
+}
+function ouvrirLienInterneIvoire(rawUrl) {
+  try {
+    const u = new URL(rawUrl, window.location.href);
+    const shopId = u.searchParams.get('boutique');
+    const canalId = u.searchParams.get('canal');
+    if (shopId) {
+      ouvrirBoutiqueDepuisCanal(shopId);
+      return;
+    }
+    if (canalId && typeof window.ouvrirDetailCanal === 'function') {
+      window.ouvrirDetailCanal(canalId);
+      return;
+    }
+  } catch (_) {}
+  window.open(rawUrl, '_blank', 'noopener,noreferrer');
+}
+window.ouvrirBoutiqueDepuisCanal = ouvrirBoutiqueDepuisCanal;
+window.ouvrirLienInterneIvoire = ouvrirLienInterneIvoire;
