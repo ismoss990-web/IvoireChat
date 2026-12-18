@@ -8847,7 +8847,7 @@ var CATALOGUE_CADEAUX_IVOIRECHAT = [
 function cadeauSvgMarkup(g) {
   const imgData = (g && g.id && window.CADEAUX_IMAGES_IVOIRECHAT && window.CADEAUX_IMAGES_IVOIRECHAT[g.id]) || '';
   if (imgData) {
-    return `<img src="${imgData}" alt="${echapperHTML(g.label || 'Cadeau')}" class="cadeau-img-3d" loading="lazy"/>`;
+    return `<img src="${imgData}" alt="${echapperHTML(g.label || 'Cadeau')}" class="cadeau-img-3d" decoding="sync" style="width:54px;height:54px;border-radius:12px;object-fit:cover;display:block;"/>`;
   }
   const c1 = g?.c1 || '#FF7A00', c2 = g?.c2 || '#7B2FF7';
   const shapes = {
@@ -8910,7 +8910,7 @@ window.filtrerCadeauxDiscussion = filtrerCadeauxDiscussion;
 
 function renderGrilleCadeauxDiscussion() {
   const grid = document.getElementById('discCadeauxGrid');
-  const cat = (typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined' && Array.isArray(CATALOGUE_CADEAUX_IVOIRECHAT)) ? CATALOGUE_CADEAUX_IVOIRECHAT : [];
+  const cat = (Array.isArray(window.CATALOGUE_CADEAUX_IVOIRECHAT) && window.CATALOGUE_CADEAUX_IVOIRECHAT.length) ? window.CATALOGUE_CADEAUX_IVOIRECHAT : (typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined' && Array.isArray(CATALOGUE_CADEAUX_IVOIRECHAT) ? CATALOGUE_CADEAUX_IVOIRECHAT : []);
   if (!grid || !cat.length) return;
   const items = discGiftTierFiltre > 0
     ? cat.filter(g => Number(g.price) === Number(discGiftTierFiltre))
@@ -8937,16 +8937,17 @@ async function ouvrirCadeauDiscussionNormale() {
     picker = document.createElement('div');
     picker.id = 'discussionCadeauxModal';
     picker.className = 'popup';
+    picker.style.zIndex = '1400';
     picker.onclick = (e) => { if (e.target === picker) picker.classList.add('cache'); };
-    picker.innerHTML = `<div class="popup-carte" style="max-height:80dvh;overflow:auto;">
-      <div class="cadeaux-picker-head">
+    picker.innerHTML = `<div class="popup-carte" style="display:flex;flex-direction:column;max-height:84dvh;width:100%;max-width:520px;overflow:hidden;box-sizing:border-box;">
+      <div class="cadeaux-picker-head" style="flex-shrink:0;">
         <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 F</small></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="btn-recharger-mini" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache');document.body.classList.remove('en-discussion');aller('profil');ouvrirRubriqueProfil('wallet');">+ Recharger</button>
           <button type="button" class="btn-fermer-cadeaux" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache')">×</button>
         </div>
       </div>
-      <div id="discCadeauxPaliers" class="cadeaux-paliers-tabs">
+      <div id="discCadeauxPaliers" class="cadeaux-paliers-tabs" style="flex-shrink:0;">
         <button type="button" class="palier-tab actif" onclick="filtrerCadeauxDiscussion(0, this)">Tous (56)</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(100, this)">100 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(150, this)">150 F</button>
@@ -8961,7 +8962,9 @@ async function ouvrirCadeauDiscussionNormale() {
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(5000, this)">5 000 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(10000, this)">10 000 F</button>
       </div>
-      <div id="discCadeauxGrid" class="cadeaux-svg-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:8px;"></div>
+      <div style="flex:1;min-height:220px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 8px;">
+        <div id="discCadeauxGrid" class="cadeaux-svg-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;"></div>
+      </div>
     </div>`;
     document.body.appendChild(picker);
   }
@@ -10335,3 +10338,27 @@ window.telechargerRecuIvoire = telechargerRecuIvoire;
 window.partagerRecuIvoire = partagerRecuIvoire;
 window.ouvrirRecuCommandeVendeur = ouvrirRecuCommandeVendeur;
 window.ouvrirRecuCommandeClient = ouvrirRecuCommandeClient;
+
+
+/* ===== NAVIGATION INTERNE DES LIENS BOUTIQUE & CANAL (?v=20261218e) ===== */
+document.addEventListener('click', (ev) => {
+  const a = ev.target && ev.target.closest ? ev.target.closest('a.canal-post-cta-btn, a.canal-lien-auto') : null;
+  if (!a) return;
+  const rawHref = a.getAttribute('href') || '';
+  if (!rawHref) return;
+  try {
+    const u = new URL(rawHref, window.location.href);
+    const isIvoire = /ismoss990-web\.github\.io/i.test(u.hostname) || u.origin === window.location.origin;
+    if (!isIvoire) return;
+    const shopId = u.searchParams.get('boutique');
+    const canalId = u.searchParams.get('canal');
+    if (shopId && typeof window.ouvrirBoutiquePro === 'function') {
+      ev.preventDefault();
+      if (typeof fermerDetailCanal === 'function') fermerDetailCanal();
+      window.ouvrirBoutiquePro(shopId);
+    } else if (canalId && typeof window.ouvrirDetailCanal === 'function') {
+      ev.preventDefault();
+      window.ouvrirDetailCanal(canalId);
+    }
+  } catch (_) {}
+});
