@@ -6213,10 +6213,18 @@ body.sombre #app .canal-detail-modale #canalSearchBar{
   min-width:44px !important;
   border-radius:50% !important;
   flex-shrink:0 !important;
-  display:inline-flex !important;
   align-items:center !important;
   justify-content:center !important;
   box-sizing:border-box !important;
+}
+#app .canal-detail-modale #canalComposerBar > button:not(:first-of-type):not(.cache){
+  display:inline-flex !important;
+}
+#app .canal-detail-modale #canalComposerBar button.cache,
+#app .canal-detail-modale #canalComposerBar .cache,
+#app #page-discussion .barre-ecrire button.cache,
+#app #page-discussion .barre-ecrire .cache{
+  display:none !important;
 }
 body.sombre #app .canal-detail-modale #canalComposerBar > button:first-of-type{
   background:rgba(24,28,27,0.78) !important;
@@ -6285,4 +6293,119 @@ body.sombre #app .canal-detail-modale #canalComposerBar > button:first-of-type{
 #app #avatarDisc img,
 #app #photoProfil{
   cursor:zoom-in !important;
+}
+
+/* === CLEAN LOCATION CARDS & GIFT INSIDE PILL (?v=20261218o) === */
+/* 1. Crop OSM 3-line clutter completely out of view + tiny discrete © pill */
+#app .carte-position-message .apercu-carte-position{
+  height:155px !important;
+  overflow:hidden !important;
+  position:relative !important;
+  border-radius:14px 14px 0 0 !important;
+}
+#app .carte-position-message .apercu-carte-position iframe{
+  display:block !important;
+  width:100% !important;
+  height:230px !important;
+  margin-top:-6px !important;
+  margin-bottom:-69px !important;
+  border:0 !important;
+}
+#app .carte-position-message .apercu-carte-position .ic-osm-mini{
+  position:absolute !important;
+  right:6px !important;
+  bottom:5px !important;
+  z-index:4 !important;
+  font-size:9px !important;
+  line-height:1.2 !important;
+  padding:2px 6px !important;
+  border-radius:999px !important;
+  background:rgba(0,0,0,0.52) !important;
+  color:#f9fafb !important;
+  pointer-events:none !important;
+  letter-spacing:0.1px !important;
+}
+/* Tighter bubble padding when message is a location card */
+#app .msg:has(.carte-position-message){
+  padding-top:6px !important;
+}
+
+/* 2. Channels composer: put 🎁 INSIDE the right side of the unified glass pill (only for subscribers) */
+#app .canal-detail-modale #canalComposerBar:has(#btnCanalGiftInComposer:not(.cache)) #canalPostInput{
+  border-radius:0 !important;
+  border-right:none !important;
+  padding-right:4px !important;
+}
+#app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  width:42px !important;
+  height:44px !important;
+  min-width:42px !important;
+  border-radius:0 999px 999px 0 !important;
+  margin-left:-9px !important;
+  border:1px solid rgba(255,255,255,0.74) !important;
+  border-left:none !important;
+  background:rgba(255,255,255,0.88) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
+  backdrop-filter:blur(18px) saturate(160%) !important;
+  box-shadow:none !important;
+  padding-right:6px !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  font-size:19px !important;
+  z-index:2 !important;
+  flex-shrink:0 !important;
+}
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  background:rgba(24,28,27,0.78) !important;
+  border-color:rgba(255,255,255,0.14) !important;
+}
+
+/* === AVATAR PIN ON LOCATION MAP (?v=20261218p) === */
+.ic-map-avatar-pin{
+  position:absolute !important;
+  left:50% !important;
+  top:50% !important;
+  transform:translate(-50%, -88%) !important;
+  z-index:5 !important;
+  pointer-events:none !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,0.34)) !important;
+}
+.ic-map-avatar-pin::after{
+  content:"" !important;
+  width:0 !important;
+  height:0 !important;
+  border-left:7px solid transparent !important;
+  border-right:7px solid transparent !important;
+  border-top:10px solid #ffffff !important;
+  margin-top:-2px !important;
+}
+.ic-map-avatar-circle{
+  width:42px !important;
+  height:42px !important;
+  border-radius:50% !important;
+  border:3px solid #ffffff !important;
+  background:linear-gradient(135deg,#FF7A00,#ea580c) !important;
+  color:#ffffff !important;
+  font-weight:800 !important;
+  font-size:16px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  overflow:hidden !important;
+  box-sizing:border-box !important;
+}
+.ic-map-avatar-circle img{
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  display:block !important;
+  border-radius:50% !important;
+}
+.ic-map-avatar-pin.is-live .ic-map-avatar-circle{
+  border-color:#22c55e !important;
+  box-shadow:0 0 0 6px rgba(34,197,94,0.28) !important;
 }

@@ -10611,3 +10611,111 @@ window.ouvrirLienInterneIvoire = ouvrirLienInterneIvoire;
     };
   }
 })();
+
+
+/* === IVOIRECHAT v20261218o LOCATION CLEANUP === */
+(function () {
+  function nettoyerCartesLocalisation() {
+    document.querySelectorAll('.carte-position-message').forEach(carte => {
+      // 1) Add compact © OpenStreetMap badge once inside .apercu-carte-position
+      const apercu = carte.querySelector('.apercu-carte-position');
+      if (apercu && !apercu.querySelector('.ic-osm-mini')) {
+        const b = document.createElement('span');
+        b.className = 'ic-osm-mini';
+        b.textContent = '© OpenStreetMap';
+        apercu.appendChild(b);
+      }
+      // 2) Hide redundant top line (address/title repeated above the map inside .msg)
+      const msg = carte.closest('.msg');
+      if (msg) {
+        Array.from(msg.childNodes).forEach(n => {
+          if (n.nodeType === 3 && n.textContent.trim().length > 0) {
+            n.textContent = '';
+          }
+        });
+        msg.querySelectorAll(':scope > p, :scope > .texte-msg, :scope > .msg-texte, :scope > div:not(.carte-position-message):not(.meta-msg):not(.actions-msg):not(.reactions-msg):not(.message-reponse-citee)').forEach(el => {
+          const t = (el.textContent || '').trim();
+          if (t && !el.querySelector('time, .heure, .coche, .badge-lu, svg.coche-svg')) {
+            el.style.display = 'none';
+          }
+        });
+      }
+    });
+  }
+  const obs = new MutationObserver(() => {
+    try { nettoyerCartesLocalisation(); } catch (_) {}
+  });
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(nettoyerCartesLocalisation, 300);
+})();
+
+
+/* === IVOIRECHAT v20261218p AVATAR PIN ON POSITION ACTUELLE / EN DIRECT === */
+(function () {
+  function photoExpediteurPourMsg(msgEl) {
+    const isMoi = !!(msgEl && msgEl.classList.contains('moi'));
+    if (isMoi) {
+      try {
+        const ph = (typeof lireValeurCompte === 'function' ? lireValeurCompte('ivoirechat-photo', '') : '')
+          || (document.getElementById('photoProfil')?.getAttribute('src') || '');
+        const nom = (typeof monNom !== 'undefined' && monNom) || localStorage.getItem('ivoirechat-nom') || 'M';
+        return { photo: ph, nom };
+      } catch (_) {
+        return { photo: '', nom: 'M' };
+      }
+    }
+    try {
+      const avImg = document.querySelector('#avatarDisc img');
+      const ph = avImg ? (avImg.currentSrc || avImg.src || '') : '';
+      const nom = (document.getElementById('nomDisc')?.textContent || '').trim() || 'C';
+      return { photo: ph, nom };
+    } catch (_) {
+      return { photo: '', nom: 'C' };
+    }
+  }
+
+  function appliquerPinsAvatarCartes() {
+    document.querySelectorAll('.carte-position-message').forEach(carte => {
+      const apercu = carte.querySelector('.apercu-carte-position');
+      if (!apercu || apercu.dataset.icPinDone === '1') return;
+      const badgeTxt = (apercu.textContent || '').toLowerCase();
+      // Option 1: ONLY on "Position actuelle" and "En direct" (keep normal pin on "Lieu partagé")
+      if (badgeTxt.includes('lieu partagé')) {
+        apercu.dataset.icPinDone = '1';
+        return;
+      }
+      const isLive = badgeTxt.includes('en direct');
+      const iframe = apercu.querySelector('iframe');
+      if (iframe && iframe.src && iframe.src.includes('openstreetmap.org/export/embed.html') && iframe.src.includes('&marker=')) {
+        // Strip default green pin so only the sender avatar pin shows at the exact center
+        iframe.src = iframe.src.replace(/&marker=[^&]*/g, '');
+      }
+      const msgEl = carte.closest('.msg');
+      const { photo, nom } = photoExpediteurPourMsg(msgEl);
+      const pin = document.createElement('div');
+      pin.className = 'ic-map-avatar-pin' + (isLive ? ' is-live' : '');
+      const inner = document.createElement('div');
+      inner.className = 'ic-map-avatar-circle';
+      if (photo) {
+        const img = document.createElement('img');
+        img.src = photo;
+        img.alt = nom;
+        img.onerror = () => {
+          inner.textContent = (nom || '?').trim().charAt(0).toUpperCase();
+        };
+        inner.appendChild(img);
+      } else {
+        inner.textContent = (nom || '?').trim().charAt(0).toUpperCase();
+      }
+      pin.appendChild(inner);
+      apercu.appendChild(pin);
+      apercu.dataset.icPinDone = '1';
+    });
+  }
+
+  const obs = new MutationObserver(() => {
+    try { appliquerPinsAvatarCartes(); } catch (_) {}
+  });
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(appliquerPinsAvatarCartes, 400);
+})();
