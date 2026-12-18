@@ -1,5 +1,6 @@
 // Service Worker IvoireChat — Notifications Web Push renforcées (arrière-plan & hors ligne)
 const IC_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-192.png";
+const IC_SHOP_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-boutique-192.png";
 const IC_BADGE = "https://ismoss990-web.github.io/IvoireChat/badge-96.png";
 const IC_BASE_URL = "https://ismoss990-web.github.io/IvoireChat/";
 
@@ -68,7 +69,7 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: rawBody,
-    icon: payload.icon || IC_ICON,
+    icon: payload.icon || ((rawType === "boutique" || rawTitle.startsWith("🛍️")) ? IC_SHOP_ICON : IC_ICON),
     badge: payload.badge || IC_BADGE,
     tag,
     renotify: true,

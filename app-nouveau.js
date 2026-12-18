@@ -420,12 +420,17 @@ function groupeDateNotification(ts){
  if(diff===0)return 'Aujourd’hui';if(diff===1)return 'Hier';if(diff<7)return 'Cette semaine';return 'Plus anciennes';
 }
 function iconeNotification(type){
+ const k = String(type || 'message').toLowerCase();
  const paths={
   appel:'<path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/>',
+  appel_entrant:'<path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/>',
+  appel_manque:'<path d="M19.59 7 12 14.59 6.41 9H11V7H3v8h2v-4.59l7 7 9-9L19.59 7z"/>',
+  canal:'<path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/>',
+  boutique:'<path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/>',
   message:'<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3V6a2 2 0 0 1 2-2z"/>',
   groupe:'<path d="M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-3 0-6 1.5-6 3.5V20h12v-2.5C14 15.5 11 14 8 14zm8-3a3 3 0 1 0-2.8-4 4 4 0 0 1 0 8A3 3 0 0 0 16 11zm0 3c-.5 0-1 .03-1.5.1 1.5.8 2.5 1.9 2.5 3.4V20h5v-2.5c0-2-3-3.5-6-3.5z"/>'
  };
- return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[type]||paths.message)+'</svg>';
+ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[k]||paths.message)+'</svg>';
 }
 function afficherNotifications(){
  const l=document.getElementById('listeNotifications');if(!l)return;l.replaceChildren();
@@ -3087,7 +3092,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   };
 
   const originalAllerCloud=aller;
-  aller=function(page){originalAllerCloud(page);if(page!=='discussion'){arreterEcouteMessagesActive();arreterEcoutePresenceActive();}};
+  aller=function(page){originalAllerCloud(page);if(page!=='discussion'){discussionActive=-1;arreterEcouteMessagesActive();arreterEcoutePresenceActive();}};
   const originalOpenDiscussionCloud=ouvrirDiscussion;
   ouvrirDiscussion=function(index){
     const cPre=mesChats[index];
@@ -6639,9 +6644,11 @@ function listerFilsBoutiqueVendeur() {
 function actualiserBadgeMessagesBoutiquesClient() {
   const b = document.getElementById('badgeMessagesBoutiquesClient');
   if (!b) return;
-  const unread = listerFilsBoutiqueClient().reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
-  b.textContent = String(unread);
-  b.classList.toggle('cache', unread <= 0);
+  const unreadClient = listerFilsBoutiqueClient().reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
+  const unreadVendeur = (typeof listerFilsBoutiqueVendeur === 'function' ? listerFilsBoutiqueVendeur() : []).reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
+  const total = unreadClient + unreadVendeur;
+  b.textContent = String(total);
+  b.classList.toggle('cache', total <= 0);
 }
 
 function renderListeMessagesBoutiquesClient() {
@@ -7356,7 +7363,7 @@ async function ouvrirDetailCanal(channelId) {
   if (canalPostsUnsub) { try { canalPostsUnsub(); } catch (_) {} canalPostsUnsub = null; }
   if (window.ivoireDataSync?.listChannelPosts) {
     try {
-      canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+      const _nextPosts = await window.ivoireDataSync.listChannelPosts(ch.id, 80); canalPostsCache = Array.isArray(_nextPosts) ? _nextPosts : [];
       renderPostsCanal();
     } catch (_) {
       if (feed) feed.innerHTML = '<p class="reglage-sous-texte">Aucune publication pour le moment.</p>';

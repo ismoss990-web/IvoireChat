@@ -5347,3 +5347,21 @@ body.sombre #app #barreEnregistrementVocalCanal .duree-enreg-live {
 #app #page-notifications .entete-page-notif + * {
   margin-top: 12px !important;
 }
+
+/* === ICONES NOTIFICATIONS DEDIEES 20261217r === */
+#app .carte-notification.type-appel_entrant .icone-notification {
+  background: rgba(22, 163, 74, 0.14) !important;
+  color: #16a34a !important;
+}
+#app .carte-notification.type-appel_manque .icone-notification {
+  background: rgba(220, 38, 38, 0.14) !important;
+  color: #dc2626 !important;
+}
+#app .carte-notification.type-canal .icone-notification {
+  background: rgba(255, 107, 0, 0.14) !important;
+  color: #ff6b00 !important;
+}
+#app .carte-notification.type-boutique .icone-notification {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #d97706 !important;
+}
