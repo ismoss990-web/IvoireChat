@@ -10472,3 +10472,142 @@ function ouvrirLienInterneIvoire(rawUrl) {
 }
 window.ouvrirBoutiqueDepuisCanal = ouvrirBoutiqueDepuisCanal;
 window.ouvrirLienInterneIvoire = ouvrirLienInterneIvoire;
+
+
+/* === IVOIRECHAT v20261218m ENHANCEMENTS === */
+(function () {
+  // 1) Universal Fullscreen Photo Lightbox (avatars, boutique/product photos, standalone photos)
+  function ouvrirPhotoPleinEcran(src, alt) {
+    if (!src) return;
+    let lb = document.getElementById('ivoireMediaLightbox');
+    if (!lb) {
+      lb = document.createElement('div');
+      lb.id = 'ivoireMediaLightbox';
+      lb.className = 'ivoire-media-lightbox';
+      lb.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;';
+      const img = document.createElement('img');
+      img.style.cssText = 'max-width:100%;max-height:88vh;border-radius:14px;object-fit:contain;box-shadow:0 12px 40px rgba(0,0,0,0.5);';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ivoire-media-lightbox-close';
+      btn.textContent = '×';
+      btn.setAttribute('aria-label', 'Fermer');
+      btn.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(20,20,20,0.75);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:99999;';
+      btn.onclick = () => lb.classList.add('cache');
+      lb.onclick = (e) => { if (e.target === lb) lb.classList.add('cache'); };
+      lb.append(img, btn);
+      document.body.appendChild(lb);
+    }
+    const imgEl = lb.querySelector('img');
+    if (imgEl) {
+      imgEl.src = src;
+      imgEl.alt = alt || 'Photo';
+    }
+    lb.classList.remove('cache');
+    lb.style.display = 'flex';
+  }
+  window.ouvrirPhotoPleinEcran = ouvrirPhotoPleinEcran;
+
+  document.addEventListener('click', (e) => {
+    const img = e.target && e.target.closest ? e.target.closest('img') : null;
+    if (!img || !img.src) return;
+    // Skip icons, gifts, lightbox itself, and avatars inside clickable chat/channel list rows
+    if (img.classList.contains('cadeau-img-3d') || img.closest('#ivoireMediaLightbox') || img.closest('.liste-chats') || img.closest('.canal-row-item') || img.closest('.cadeau-svg-card')) return;
+    const isZoomable = img.id === 'photoProfil'
+      || img.closest('#avatarDisc')
+      || img.closest('#canalDetailAvatar')
+      || img.closest('.profil-contact-avatar')
+      || img.closest('.produit-media-wrap')
+      || img.closest('.mes-produits-top')
+      || img.closest('.boite-msg-media')
+      || img.classList.contains('apercu-media-message')
+      || img.classList.contains('canal-post-media');
+    if (!isZoomable) return;
+    // Keep normal navigation on boutique card links if button was clicked
+    if (e.target.closest('button:not(.produit-media-wrap)')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    ouvrirPhotoPleinEcran(img.currentSrc || img.src, img.alt || 'Photo');
+  }, true);
+
+  // 2) Live Voice-Reactive Waveform (AudioContext + AnalyserNode) matching sent voice bubble style
+  let _icWaveRaf = 0;
+  let _icWaveCtx = null;
+  let _icWaveSrc = null;
+
+  function _icStopLiveWave() {
+    if (_icWaveRaf) { try { cancelAnimationFrame(_icWaveRaf); } catch (_) {} _icWaveRaf = 0; }
+    try { if (_icWaveSrc) _icWaveSrc.disconnect(); } catch (_) {}
+    _icWaveSrc = null;
+    try { if (_icWaveCtx && _icWaveCtx.state !== 'closed') _icWaveCtx.close(); } catch (_) {}
+    _icWaveCtx = null;
+  }
+
+  function _icMountLiveBars(container) {
+    if (!container) return [];
+    let wrap = container.querySelector('.ic-live-wave-bars');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'ic-live-wave-bars';
+      for (let i = 0; i < 28; i++) {
+        const b = document.createElement('span');
+        b.className = 'ic-live-wave-bar';
+        wrap.appendChild(b);
+      }
+      container.appendChild(wrap);
+    }
+    container.classList.add('has-live-bars');
+    return Array.from(wrap.querySelectorAll('.ic-live-wave-bar'));
+  }
+
+  function _icStartLiveWave(stream) {
+    _icStopLiveWave();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !stream) return;
+    try {
+      const ctx = new AC();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.65;
+      src.connect(analyser);
+      _icWaveCtx = ctx;
+      _icWaveSrc = src;
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const barsList = [
+        _icMountLiveBars(document.querySelector('#barreEnregistrementVocal .ondes-enreg-live')),
+        _icMountLiveBars(document.querySelector('#barreEnregistrementVocalCanal .ondes-enreg-live'))
+      ];
+      const tick = () => {
+        if (!_icWaveCtx) return;
+        analyser.getByteFrequencyData(data);
+        for (const bars of barsList) {
+          for (let i = 0; i < bars.length; i++) {
+            const v = data[i % data.length] || 0;
+            const h = Math.max(4, Math.min(24, Math.round(4 + (v / 255) * 20)));
+            bars[i].style.height = h + 'px';
+          }
+        }
+        _icWaveRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (_) {
+      _icStopLiveWave();
+    }
+  }
+
+  // Hook getUserMedia transparently so audio recordings get real voice-reactive bars
+  if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+    const _origGUM = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async function (constraints) {
+      const stream = await _origGUM(constraints);
+      try {
+        if (constraints && constraints.audio && !constraints.video && stream.getAudioTracks().length) {
+          _icStartLiveWave(stream);
+          stream.getAudioTracks()[0].addEventListener('ended', _icStopLiveWave, { once: true });
+        }
+      } catch (_) {}
+      return stream;
+    };
+  }
+})();

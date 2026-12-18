@@ -6069,3 +6069,220 @@ body.sombre #app .canal-detail-modale .canal-topbar .canal-topbar-avatar{
 #app #sectionBoutiques{
   padding-bottom:110px !important;
 }
+
+/* === POLISH v20261218m === */
+/* 1. Pixel-perfect midline alignment in Discussions & Channels top bars */
+#app #page-discussion .tete-discussion,
+#app .canal-detail-modale .canal-topbar{
+  align-items:center !important;
+  box-sizing:border-box !important;
+}
+#app #page-discussion .tete-discussion::before,
+#app .canal-detail-modale .canal-topbar::before{
+  content:"" !important;
+  position:absolute !important;
+  top:0 !important;
+  left:0 !important;
+  right:0 !important;
+  height:calc(72px + env(safe-area-inset-top, 0px)) !important;
+  background:linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.22) 60%, rgba(255,255,255,0) 100%) !important;
+  pointer-events:none !important;
+  z-index:-1 !important;
+}
+body.sombre #app #page-discussion .tete-discussion::before,
+body.sombre #app .canal-detail-modale .canal-topbar::before{
+  background:linear-gradient(180deg, rgba(14,17,16,0.72) 0%, rgba(14,17,16,0.28) 60%, rgba(14,17,16,0) 100%) !important;
+}
+#app #page-discussion .tete-discussion > *,
+#app .canal-detail-modale .canal-topbar > *{
+  box-sizing:border-box !important;
+  height:42px !important;
+  align-self:center !important;
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  line-height:1 !important;
+}
+/* Remove stray yellow/ghost border behind dark mode channel header (Trade) */
+#app .canal-detail-modale .canal-topbar,
+#app .canal-detail-modale .canal-topbar *{
+  outline:none !important;
+}
+#app .canal-detail-modale #canalLiveZone,
+#app .canal-detail-modale #canalVipPaywall,
+#app .canal-detail-modale #canalPaywallStatut{
+  margin-top:calc(62px + env(safe-area-inset-top, 0px)) !important;
+}
+#app .canal-detail-modale #canalPinnedBanner{
+  border-color:rgba(255,255,255,0.72) !important;
+}
+body.sombre #app .canal-detail-modale #canalPinnedBanner{
+  border-color:rgba(255,255,255,0.14) !important;
+}
+/* Guarantee canal search bar floats at top just under .canal-topbar */
+#app .canal-detail-modale #canalSearchBar{
+  position:absolute !important;
+  top:calc(62px + env(safe-area-inset-top, 0px)) !important;
+  left:10px !important;
+  right:10px !important;
+  z-index:38 !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,0.92) !important;
+  -webkit-backdrop-filter:blur(18px) !important;
+  backdrop-filter:blur(18px) !important;
+  box-shadow:0 8px 24px rgba(0,0,0,0.14) !important;
+  padding:4px 10px !important;
+}
+#app .canal-detail-modale #canalSearchBar.cache{
+  display:none !important;
+}
+body.sombre #app .canal-detail-modale #canalSearchBar{
+  background:rgba(24,28,27,0.88) !important;
+  color:#f3f4f6 !important;
+  border:1px solid rgba(255,255,255,0.14) !important;
+}
+
+/* 2. WhatsApp/Telegram unified pill: '+' merged INSIDE input pill (Discussions + Canaux) */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal){
+  gap:8px !important;
+  align-items:center !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnPlus{
+  width:42px !important;
+  height:44px !important;
+  min-width:42px !important;
+  border-radius:999px 0 0 999px !important;
+  margin-right:-9px !important;
+  border-right:none !important;
+  box-shadow:none !important;
+  padding-left:6px !important;
+  z-index:2 !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg{
+  height:44px !important;
+  min-height:44px !important;
+  border-radius:0 999px 999px 0 !important;
+  border-left:none !important;
+  padding:11px 16px 11px 8px !important;
+  z-index:1 !important;
+  margin-left:0 !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi{
+  height:44px !important;
+  width:44px !important;
+  min-width:44px !important;
+}
+/* Same unified pill inside Channels composer */
+#app .canal-detail-modale #canalComposerBar{
+  align-items:center !important;
+  gap:8px !important;
+}
+#app .canal-detail-modale #canalComposerBar > button:first-of-type{
+  width:42px !important;
+  height:44px !important;
+  min-width:42px !important;
+  border-radius:999px 0 0 999px !important;
+  margin-right:-9px !important;
+  border:1px solid rgba(255,255,255,0.74) !important;
+  border-right:none !important;
+  background:rgba(255,255,255,0.88) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
+  backdrop-filter:blur(18px) saturate(160%) !important;
+  box-shadow:none !important;
+  color:#111827 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  padding-left:6px !important;
+  z-index:2 !important;
+  flex-shrink:0 !important;
+}
+#app .canal-detail-modale #canalComposerBar input[type="text"],
+#app .canal-detail-modale #canalComposerBar textarea{
+  height:44px !important;
+  min-height:44px !important;
+  border-radius:0 999px 999px 0 !important;
+  border-left:none !important;
+  padding:11px 16px 11px 8px !important;
+  z-index:1 !important;
+  margin:0 !important;
+}
+#app .canal-detail-modale #canalComposerBar > button:not(:first-of-type){
+  height:44px !important;
+  width:44px !important;
+  min-width:44px !important;
+  border-radius:50% !important;
+  flex-shrink:0 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  box-sizing:border-box !important;
+}
+body.sombre #app .canal-detail-modale #canalComposerBar > button:first-of-type{
+  background:rgba(24,28,27,0.78) !important;
+  border-color:rgba(255,255,255,0.14) !important;
+  color:#f3f4f6 !important;
+}
+
+/* 3. Compact OpenStreetMap embed frame so yellow attribution footer does not cover 40% of map */
+#app .carte-localisation-msg iframe{
+  display:block !important;
+  width:100% !important;
+  height:185px !important;
+  margin-bottom:-28px !important;
+  border:0 !important;
+}
+#app .carte-localisation-msg .carte-localisation-iframe-wrap,
+#app .carte-localisation-msg > div:has(> iframe){
+  overflow:hidden !important;
+  border-radius:12px !important;
+  position:relative !important;
+}
+#app .carte-localisation-msg .carte-osm-credit{
+  position:absolute !important;
+  right:6px !important;
+  bottom:4px !important;
+  font-size:9px !important;
+  line-height:1.2 !important;
+  padding:2px 6px !important;
+  border-radius:999px !important;
+  background:rgba(0,0,0,0.55) !important;
+  color:#f9fafb !important;
+  pointer-events:none !important;
+  z-index:3 !important;
+}
+
+/* 4. Unified live voice-reactive waveform matching sent voice bubble thickness & spacing */
+.ic-live-wave-bars{
+  flex:1 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:3px !important;
+  height:26px !important;
+  padding:0 4px !important;
+  overflow:hidden !important;
+}
+.ic-live-wave-bar{
+  flex:1 !important;
+  max-width:4px !important;
+  min-width:2.5px !important;
+  height:5px;
+  border-radius:999px !important;
+  background:currentColor !important;
+  opacity:0.78 !important;
+  transition:height 65ms ease-out !important;
+}
+.barre-enregistrement-vocal .ondes-enreg-live.has-live-bars .ondes-enreg-svg{
+  display:none !important;
+}
+
+/* 5. Cursor pointer on zoomable photos */
+#app img.avatar-photo-affichee,
+#app .produit-media-wrap img,
+#app .carte-article-recent img,
+#app .canal-topbar-avatar img,
+#app #avatarDisc img,
+#app #photoProfil{
+  cursor:zoom-in !important;
+}
