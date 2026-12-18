@@ -7851,7 +7851,7 @@ async function ouvrirDetailCanal(channelId) {
   const vipTabsBar = document.getElementById('canalVipOngletsBar');
   const expBadge = document.getElementById('canalVipExpirationBadge');
   if (vipTabsBar) {
-    vipTabsBar.classList.toggle('cache', !(aAcces && ch.accessType === 'vip'));
+    vipTabsBar.classList.add('cache'); const _vipMenuBtn = document.getElementById('btnCanalRessourcesVipMenu'); if (_vipMenuBtn) _vipMenuBtn.classList.toggle('cache', !(ch.accessType === 'vip'));
     vipTabsBar.querySelectorAll('.canal-vip-tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === 'feed'));
   }
   if (expBadge) {
@@ -9164,6 +9164,8 @@ window.envoyerCadeauCanal = envoyerCadeauCanal;
 
 function basculerOngletCanalVip(tab) {
   canalOngletVipActif = tab === 'resources' ? 'resources' : 'feed';
+  const bar = document.getElementById('canalVipOngletsBar');
+  if (bar) bar.classList.toggle('cache', canalOngletVipActif !== 'resources');
   document.querySelectorAll('#canalVipOngletsBar .canal-vip-tab').forEach(b => {
     b.classList.toggle('actif', b.dataset.tab === canalOngletVipActif);
   });

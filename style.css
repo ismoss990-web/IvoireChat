@@ -5615,7 +5615,7 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
 #discCadeauxScroll{height:58vh !important;max-height:460px !important;min-height:260px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;display:block !important}
 #discCadeauxGrid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important;visibility:visible !important;opacity:1 !important}
 
-/* === FLOATING GLASS DISCUSSION HEADER & COMPOSER (?v=20261218k) === */
+/* === FLOATING GLASS DISCUSSIONS & CANAUX (?v=20261218l) === */
 #app #page-discussion{
   position:relative !important;
   overflow:hidden !important;
@@ -5638,7 +5638,6 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
 #app #page-discussion .tete-discussion > *{
   pointer-events:auto !important;
 }
-/* Left circular glass back button */
 #app #page-discussion .tete-discussion > button[aria-label="Retour"]{
   width:42px !important;
   height:42px !important;
@@ -5648,23 +5647,24 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   display:inline-flex !important;
   align-items:center !important;
   justify-content:center !important;
-  background:rgba(255,255,255,0.78) !important;
+  background:rgba(255,255,255,0.80) !important;
   -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
   backdrop-filter:blur(18px) saturate(160%) !important;
-  border:1px solid rgba(255,255,255,0.65) !important;
+  border:1px solid rgba(255,255,255,0.72) !important;
   box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
   color:#111827 !important;
+  flex-shrink:0 !important;
 }
-/* Center rounded pill: avatar + name + status joined seamlessly */
 #app #page-discussion .tete-discussion > #avatarDisc{
   width:42px !important;
   height:42px !important;
   min-width:42px !important;
   border-radius:50% !important;
-  box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
-  border:2px solid rgba(255,255,255,0.82) !important;
-  margin-right:-14px !important;
+  box-shadow:0 4px 14px rgba(0,0,0,0.10) !important;
+  border:2px solid rgba(255,255,255,0.88) !important;
+  margin-right:-16px !important;
   z-index:2 !important;
+  flex-shrink:0 !important;
 }
 #app #page-discussion .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar){
   flex:1 !important;
@@ -5673,12 +5673,12 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   display:flex !important;
   flex-direction:column !important;
   justify-content:center !important;
-  padding:0 16px 0 22px !important;
+  padding:0 16px 0 24px !important;
   border-radius:999px !important;
-  background:rgba(255,255,255,0.78) !important;
+  background:rgba(255,255,255,0.80) !important;
   -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
   backdrop-filter:blur(18px) saturate(160%) !important;
-  border:1px solid rgba(255,255,255,0.65) !important;
+  border:1px solid rgba(255,255,255,0.72) !important;
   box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
   overflow:hidden !important;
 }
@@ -5698,7 +5698,6 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   line-height:1.15 !important;
   color:#4b5563 !important;
 }
-/* Right floating rounded pill group (call / video / menu) */
 #app #page-discussion .tete-discussion > .btn-disc-icone{
   width:38px !important;
   height:42px !important;
@@ -5709,29 +5708,28 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   display:inline-flex !important;
   align-items:center !important;
   justify-content:center !important;
-  background:rgba(255,255,255,0.78) !important;
+  background:rgba(255,255,255,0.80) !important;
   -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
   backdrop-filter:blur(18px) saturate(160%) !important;
-  border-top:1px solid rgba(255,255,255,0.65) !important;
-  border-bottom:1px solid rgba(255,255,255,0.65) !important;
+  border-top:1px solid rgba(255,255,255,0.72) !important;
+  border-bottom:1px solid rgba(255,255,255,0.72) !important;
   border-left:none !important;
   border-right:none !important;
   box-shadow:0 6px 20px rgba(0,0,0,0.08) !important;
   color:#111827 !important;
+  flex-shrink:0 !important;
 }
-#app #page-discussion .tete-discussion > .btn-disc-icone:first-of-type,
 #app #page-discussion .tete-discussion > button[onclick*="lancerAppel('vocal')"]{
   margin-left:0 !important;
   padding-left:6px !important;
   border-radius:999px 0 0 999px !important;
-  border-left:1px solid rgba(255,255,255,0.65) !important;
+  border-left:1px solid rgba(255,255,255,0.72) !important;
 }
 #app #page-discussion .tete-discussion > button[onclick*="ouvrirMenuDiscussion"]{
   padding-right:6px !important;
   border-radius:0 999px 999px 0 !important;
-  border-right:1px solid rgba(255,255,255,0.65) !important;
+  border-right:1px solid rgba(255,255,255,0.72) !important;
 }
-/* Search bar floats neatly below top glass bar */
 #app #page-discussion #barreRechercheDiscussion{
   position:absolute !important;
   top:calc(62px + env(safe-area-inset-top, 0px)) !important;
@@ -5742,22 +5740,20 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   background:rgba(255,255,255,0.88) !important;
   -webkit-backdrop-filter:blur(18px) !important;
   backdrop-filter:blur(18px) !important;
-  border:1px solid rgba(255,255,255,0.7) !important;
+  border:1px solid rgba(255,255,255,0.72) !important;
   box-shadow:0 8px 24px rgba(0,0,0,0.12) !important;
 }
-/* Full-bleed messages scrolling cleanly behind top & bottom glass bars */
 #app #page-discussion #messagesBox{
   flex:1 !important;
   height:100% !important;
-  padding-top:calc(74px + env(safe-area-inset-top, 0px)) !important;
-  padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-top:calc(76px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing:border-box !important;
 }
-/* Scroll-to-bottom floating button sits above floating input bar */
 #app #page-discussion #btnDescendreMessages{
   bottom:calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index:36 !important;
 }
-/* Reply banner floats cleanly above input bar */
 #app #page-discussion #bandeauReponseMsg{
   position:absolute !important;
   left:10px !important;
@@ -5770,7 +5766,7 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   backdrop-filter:blur(18px) !important;
   box-shadow:0 8px 24px rgba(0,0,0,0.12) !important;
 }
-/* Bottom floating transparent glass composer bar */
+/* FIX SUPERPOSITION VOCAL/TEXTE : respecter strictement .cache ! */
 #app #page-discussion .barre-ecrire{
   position:absolute !important;
   left:0 !important;
@@ -5778,7 +5774,7 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   bottom:0 !important;
   z-index:35 !important;
   display:flex !important;
-  align-items:flex-end !important;
+  align-items:center !important;
   gap:8px !important;
   padding:8px 10px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
   background:transparent !important;
@@ -5786,9 +5782,14 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   box-shadow:none !important;
   pointer-events:none !important;
 }
+#app #page-discussion .barre-ecrire.cache,
+#app #page-discussion #barreEnregistrementVocal.cache{
+  display:none !important;
+}
 #app #page-discussion .barre-ecrire > *{
   pointer-events:auto !important;
 }
+/* Respecter display:none géré par JS sur #btnMic / #btnEnvoi */
 #app #page-discussion .barre-ecrire #btnPlus,
 #app #page-discussion .barre-ecrire #btnMic,
 #app #page-discussion .barre-ecrire #btnEnvoi{
@@ -5796,17 +5797,17 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   height:44px !important;
   min-width:44px !important;
   border-radius:50% !important;
-  display:inline-flex !important;
   align-items:center !important;
   justify-content:center !important;
   box-shadow:0 6px 20px rgba(0,0,0,0.12) !important;
+  flex-shrink:0 !important;
 }
 #app #page-discussion .barre-ecrire #btnPlus,
 #app #page-discussion .barre-ecrire #btnMic{
-  background:rgba(255,255,255,0.82) !important;
+  background:rgba(255,255,255,0.84) !important;
   -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
   backdrop-filter:blur(18px) saturate(160%) !important;
-  border:1px solid rgba(255,255,255,0.70) !important;
+  border:1px solid rgba(255,255,255,0.72) !important;
   color:#111827 !important;
 }
 #app #page-discussion .barre-ecrire #inputMsg{
@@ -5814,15 +5815,215 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   min-height:44px !important;
   border-radius:999px !important;
   padding:11px 16px !important;
-  background:rgba(255,255,255,0.84) !important;
+  background:rgba(255,255,255,0.86) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
+  backdrop-filter:blur(18px) saturate(160%) !important;
+  border:1px solid rgba(255,255,255,0.74) !important;
+  box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
+  color:#111827 !important;
+  box-sizing:border-box !important;
+}
+/* Barre enregistrement vocal en pilules glass propres */
+#app #page-discussion #barreEnregistrementVocal .btn-vocal-suppr,
+#app #page-discussion #barreEnregistrementVocal .btn-vocal-pause,
+#app #page-discussion #barreEnregistrementVocal .btn-vocal-envoi,
+#app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-suppr,
+#app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-pause,
+#app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-envoi{
+  width:44px !important;
+  height:44px !important;
+  min-width:44px !important;
+  border-radius:50% !important;
+  background:rgba(255,255,255,0.88) !important;
+  -webkit-backdrop-filter:blur(18px) !important;
+  backdrop-filter:blur(18px) !important;
+  box-shadow:0 6px 20px rgba(0,0,0,0.12) !important;
+  border:1px solid rgba(255,255,255,0.74) !important;
+  flex-shrink:0 !important;
+}
+#app #page-discussion #barreEnregistrementVocal .vocal-live-info,
+#app .canal-detail-modale #barreEnregistrementVocalCanal .vocal-live-info{
+  flex:1 !important;
+  height:44px !important;
+  border-radius:999px !important;
+  padding:0 14px !important;
+  background:rgba(255,255,255,0.88) !important;
+  -webkit-backdrop-filter:blur(18px) !important;
+  backdrop-filter:blur(18px) !important;
+  border:1px solid rgba(255,255,255,0.74) !important;
+  box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:8px !important;
+  overflow:hidden !important;
+}
+
+/* === CANAUX : MEME STYLE FLOTTANT TRANSPARENT + RESSOURCES VIP DANS MENU ⋮ === */
+#app .canal-detail-modale{
+  position:relative !important;
+  overflow:hidden !important;
+}
+#app .canal-detail-modale .canal-topbar{
+  position:absolute !important;
+  top:0 !important;
+  left:0 !important;
+  right:0 !important;
+  z-index:35 !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:8px !important;
+  padding:calc(10px + env(safe-area-inset-top, 0px)) 10px 8px !important;
+  background:transparent !important;
+  border:none !important;
+  box-shadow:none !important;
+  pointer-events:none !important;
+}
+#app .canal-detail-modale .canal-topbar > *{
+  pointer-events:auto !important;
+}
+#app .canal-detail-modale .canal-topbar .reglage-retour-btn,
+#app .canal-detail-modale .canal-topbar #btnCanalMenuAdmin{
+  width:42px !important;
+  height:42px !important;
+  min-width:42px !important;
+  border-radius:50% !important;
+  padding:0 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  background:rgba(255,255,255,0.82) !important;
   -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
   backdrop-filter:blur(18px) saturate(160%) !important;
   border:1px solid rgba(255,255,255,0.72) !important;
   box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
   color:#111827 !important;
+  flex-shrink:0 !important;
+}
+#app .canal-detail-modale .canal-topbar .canal-topbar-avatar{
+  width:42px !important;
+  height:42px !important;
+  min-width:42px !important;
+  border-radius:50% !important;
+  border:2px solid rgba(255,255,255,0.88) !important;
+  box-shadow:0 4px 14px rgba(0,0,0,0.10) !important;
+  margin-right:-16px !important;
+  z-index:2 !important;
+  flex-shrink:0 !important;
+}
+#app .canal-detail-modale .canal-topbar .canal-topbar-infos{
+  flex:1 !important;
+  min-width:0 !important;
+  height:42px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:center !important;
+  padding:0 14px 0 24px !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,0.82) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
+  backdrop-filter:blur(18px) saturate(160%) !important;
+  border:1px solid rgba(255,255,255,0.72) !important;
+  box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
+  overflow:hidden !important;
+}
+#app .canal-detail-modale #canalMenuAdminPopup{
+  z-index:55 !important;
+  top:calc(58px + env(safe-area-inset-top, 0px)) !important;
+}
+#app .canal-detail-modale #canalPinnedBanner{
+  position:absolute !important;
+  top:calc(62px + env(safe-area-inset-top, 0px)) !important;
+  left:10px !important;
+  right:10px !important;
+  z-index:30 !important;
+  margin:0 !important;
+  border-radius:16px !important;
+  background:rgba(255,255,255,0.86) !important;
+  -webkit-backdrop-filter:blur(16px) !important;
+  backdrop-filter:blur(16px) !important;
+  box-shadow:0 6px 20px rgba(0,0,0,0.08) !important;
+}
+#app .canal-detail-modale #canalVipOngletsBar{
+  position:absolute !important;
+  top:calc(62px + env(safe-area-inset-top, 0px)) !important;
+  left:10px !important;
+  right:10px !important;
+  z-index:32 !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,0.92) !important;
+  -webkit-backdrop-filter:blur(16px) !important;
+  backdrop-filter:blur(16px) !important;
+  box-shadow:0 6px 18px rgba(0,0,0,0.10) !important;
+  padding:4px 8px !important;
+}
+#app .canal-detail-modale #canalVipOngletsBar.cache{
+  display:none !important;
+}
+#app .canal-detail-modale #canalPostsListe{
+  flex:1 !important;
+  height:100% !important;
+  padding-top:calc(128px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing:border-box !important;
 }
-/* Dark mode glass pills */
+#app .canal-detail-modale #canalComposerBar,
+#app .canal-detail-modale #barreEnregistrementVocalCanal{
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  z-index:35 !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:8px !important;
+  padding:8px 10px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  background:transparent !important;
+  border:none !important;
+  box-shadow:none !important;
+  pointer-events:none !important;
+}
+#app .canal-detail-modale #canalComposerBar.cache,
+#app .canal-detail-modale #barreEnregistrementVocalCanal.cache{
+  display:none !important;
+}
+#app .canal-detail-modale #canalComposerBar > *,
+#app .canal-detail-modale #barreEnregistrementVocalCanal > *{
+  pointer-events:auto !important;
+}
+#app .canal-detail-modale #canalComposerBar input[type="text"],
+#app .canal-detail-modale #canalComposerBar textarea{
+  flex:1 !important;
+  min-height:44px !important;
+  border-radius:999px !important;
+  padding:11px 16px !important;
+  background:rgba(255,255,255,0.88) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
+  backdrop-filter:blur(18px) saturate(160%) !important;
+  border:1px solid rgba(255,255,255,0.74) !important;
+  box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
+  color:#111827 !important;
+  box-sizing:border-box !important;
+}
+#app .canal-detail-modale #canalComposerBar button{
+  box-shadow:0 6px 18px rgba(0,0,0,0.10) !important;
+}
+#app .canal-detail-modale #btnDescendreCanal{
+  bottom:calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index:36 !important;
+}
+#app .canal-detail-modale #canalCadeauxPicker{
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index:45 !important;
+  border-radius:20px 20px 0 0 !important;
+  box-shadow:0 -10px 30px rgba(0,0,0,0.16) !important;
+}
+#app .canal-detail-modale #canalCadeauxPicker.cache{
+  display:none !important;
+}
+/* Dark mode glass pills (Discussions + Canaux) */
 body.sombre #app #page-discussion .tete-discussion > button[aria-label="Retour"],
 body.sombre #app #page-discussion .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar),
 body.sombre #app #page-discussion .tete-discussion > .btn-disc-icone,
@@ -5830,22 +6031,40 @@ body.sombre #app #page-discussion .barre-ecrire #btnPlus,
 body.sombre #app #page-discussion .barre-ecrire #btnMic,
 body.sombre #app #page-discussion .barre-ecrire #inputMsg,
 body.sombre #app #page-discussion #barreRechercheDiscussion,
-body.sombre #app #page-discussion #bandeauReponseMsg{
-  background:rgba(24,28,27,0.76) !important;
+body.sombre #app #page-discussion #bandeauReponseMsg,
+body.sombre #app #page-discussion #barreEnregistrementVocal .btn-vocal-suppr,
+body.sombre #app #page-discussion #barreEnregistrementVocal .btn-vocal-pause,
+body.sombre #app #page-discussion #barreEnregistrementVocal .btn-vocal-envoi,
+body.sombre #app #page-discussion #barreEnregistrementVocal .vocal-live-info,
+body.sombre #app .canal-detail-modale .canal-topbar .reglage-retour-btn,
+body.sombre #app .canal-detail-modale .canal-topbar #btnCanalMenuAdmin,
+body.sombre #app .canal-detail-modale .canal-topbar .canal-topbar-infos,
+body.sombre #app .canal-detail-modale #canalPinnedBanner,
+body.sombre #app .canal-detail-modale #canalVipOngletsBar,
+body.sombre #app .canal-detail-modale #canalComposerBar input[type="text"],
+body.sombre #app .canal-detail-modale #canalComposerBar textarea,
+body.sombre #app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-suppr,
+body.sombre #app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-pause,
+body.sombre #app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-envoi,
+body.sombre #app .canal-detail-modale #barreEnregistrementVocalCanal .vocal-live-info{
+  background:rgba(24,28,27,0.78) !important;
   border-color:rgba(255,255,255,0.14) !important;
   color:#f3f4f6 !important;
   box-shadow:0 8px 24px rgba(0,0,0,0.34) !important;
 }
-body.sombre #app #page-discussion .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar) b{
+body.sombre #app #page-discussion .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar) b,
+body.sombre #app .canal-detail-modale .canal-topbar .canal-topbar-infos b{
   color:#f9fafb !important;
 }
-body.sombre #app #page-discussion .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar) small{
+body.sombre #app #page-discussion .tete-discussion > div[onclick*="ouvrirProfilContact"]:not(.avatar) small,
+body.sombre #app .canal-detail-modale .canal-topbar .canal-topbar-infos small{
   color:#cbd5e1 !important;
 }
-body.sombre #app #page-discussion .tete-discussion > #avatarDisc{
+body.sombre #app #page-discussion .tete-discussion > #avatarDisc,
+body.sombre #app .canal-detail-modale .canal-topbar .canal-topbar-avatar{
   border-color:rgba(255,255,255,0.22) !important;
 }
-/* Small extra scroll clearance under Boutiques tab */
+/* Extra scroll clearance under Boutiques tab */
 #app #listeBoutiquesPro,
 #app #sectionBoutiques{
   padding-bottom:110px !important;
