@@ -5608,8 +5608,9 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
 #canalCadeauxPicker.cache{display:none !important}
 #canalCadeauxGrid{height:240px !important;max-height:42vh !important;overflow-y:auto !important}
 
-/* === FUSION SECURITE + CADEAUX BULLETPROOF (?v=20261218h) === */
-#canalCadeauxPicker{flex-shrink:0 !important;position:relative !important;z-index:40 !important;min-height:290px !important;background:inherit}
+/* === CADEAUX PRO CLEAN (?v=20261218i) === */
+#canalCadeauxPicker{display:block !important;flex-shrink:0 !important;position:relative !important;z-index:40 !important;min-height:290px !important;max-height:60dvh !important;overflow:hidden !important;visibility:visible !important;opacity:1 !important}
 #canalCadeauxPicker.cache{display:none !important;min-height:0 !important}
-#canalCadeauxGrid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;height:230px !important;max-height:42vh !important;overflow-y:auto !important;padding:4px 0 8px !important}
-#discCadeauxScroll{height:58vh !important;max-height:460px !important;min-height:260px !important;overflow-y:auto !important;display:block !important}
+#canalCadeauxGrid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important;min-height:210px !important;height:230px !important;max-height:42vh !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;padding:6px 2px 12px !important;box-sizing:border-box !important;visibility:visible !important;opacity:1 !important}
+#discCadeauxScroll{height:58vh !important;max-height:460px !important;min-height:260px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;display:block !important}
+#discCadeauxGrid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important;visibility:visible !important;opacity:1 !important}

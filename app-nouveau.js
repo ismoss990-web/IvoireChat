@@ -8884,25 +8884,44 @@ function trouverCadeauCatalogue(labelOrId) {
 function renderGrilleCadeaux() {
   const grid = document.getElementById('canalCadeauxGrid');
   if (!grid) return;
-  const soldeEl = document.getElementById('cadeauxSoldePieces');
-  if (soldeEl) soldeEl.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR');
-  document.querySelectorAll('#cadeauxPaliersTabs .palier-tab').forEach(b => {
-    b.classList.toggle('actif', Number(b.dataset.palier) === Number(palierCadeauActif));
-  });
-  const items = CATALOGUE_CADEAUX_IVOIRECHAT.filter(g => g.price === Number(palierCadeauActif));
-  const tierClass = palierCadeauActif >= 1000 ? 'tier-prestige' : (palierCadeauActif >= 500 ? 'tier-or' : 'tier-base');
-  grid.innerHTML = items.length ? items.map(g => {
-    const isLuxe = g.pack === 'luxe';
-    const bg = isLuxe ? '#1a1c24' : (g.pack === 'culture' ? '#fffdf9' : '#f8fafc');
-    const col = isLuxe ? '#f8fafc' : '#111827';
-    const pcol = isLuxe ? '#facc15' : '#ea580c';
-    return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:98px;padding:8px 4px;border-radius:14px;border:1px solid ${isLuxe ? 'rgba(250,204,21,.45)' : 'rgba(0,0,0,.1)'};background:${bg};color:${col};cursor:pointer;box-sizing:border-box;width:100%;">
-      <span class="cadeau-svg-ico" style="display:flex;align-items:center;justify-content:center;width:${g.hasImg ? 56 : 42}px;height:${g.hasImg ? 56 : 42}px;flex-shrink:0;">${cadeauSvgMarkup(g)}</span>
-      <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col};display:block;">${echapperHTML(g.label)}</b>
-      <small style="font-size:10.5px;font-weight:800;color:${pcol};display:block;">${Number(g.price).toLocaleString('fr-FR')} F</small>
-    </button>`;
-  }).join('') : '<p style="grid-column:1/-1;text-align:center;font-size:12.5px;opacity:.75;padding:16px;">Aucun cadeau pour ce palier.</p>';
+  try {
+    const soldeEl = document.getElementById('cadeauxSoldePieces');
+    if (soldeEl) soldeEl.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR');
+    const palier = Number(palierCadeauActif) || 100;
+    document.querySelectorAll('#cadeauxPaliersTabs .palier-tab').forEach(b => {
+      b.classList.toggle('actif', Number(b.dataset.palier) === palier);
+    });
+    const cat = Array.isArray(window.CATALOGUE_CADEAUX_IVOIRECHAT) && window.CATALOGUE_CADEAUX_IVOIRECHAT.length
+      ? window.CATALOGUE_CADEAUX_IVOIRECHAT
+      : (typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined' && Array.isArray(CATALOGUE_CADEAUX_IVOIRECHAT) ? CATALOGUE_CADEAUX_IVOIRECHAT : []);
+    const items = cat.filter(g => Number(g.price) === palier);
+    grid.style.cssText = 'display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important;min-height:220px !important;height:auto !important;max-height:42vh !important;overflow-y:auto !important;padding:6px 2px 12px !important;box-sizing:border-box !important;visibility:visible !important;opacity:1 !important;background:transparent !important;';
+    grid.setAttribute('data-gifts-count', String(items.length));
+    grid.setAttribute('data-gifts-v', '20261218i');
+    if (!items.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;font-size:13px;color:#374151;padding:24px 12px;">Aucun cadeau pour ${palier} F (catalogue: ${cat.length}).</div>`;
+      return;
+    }
+    const tierClass = palier >= 1000 ? 'tier-prestige' : (palier >= 500 ? 'tier-or' : 'tier-base');
+    const esc = (v) => (typeof echapperHTML === 'function' ? echapperHTML(v) : String(v || ''));
+    const mk = (g) => {
+      const isLuxe = g.pack === 'luxe';
+      const bg = isLuxe ? '#1a1c24' : (g.pack === 'culture' ? '#fffdf9' : '#f3f4f6');
+      const col = isLuxe ? '#f8fafc' : '#111827';
+      const pcol = isLuxe ? '#facc15' : '#ea580c';
+      const icoHtml = (typeof cadeauSvgMarkup === 'function') ? cadeauSvgMarkup(g) : '🎁';
+      return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')" style="display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:5px !important;min-height:98px !important;padding:8px 4px !important;border-radius:14px !important;border:1px solid ${isLuxe ? 'rgba(250,204,21,.5)' : 'rgba(0,0,0,.12)'} !important;background:${bg} !important;color:${col} !important;cursor:pointer;box-sizing:border-box !important;width:100% !important;visibility:visible !important;opacity:1 !important;">
+        <span class="cadeau-svg-ico" style="display:flex !important;align-items:center !important;justify-content:center !important;width:${g.hasImg ? 56 : 42}px !important;height:${g.hasImg ? 56 : 42}px !important;flex-shrink:0 !important;visibility:visible !important;opacity:1 !important;">${icoHtml}</span>
+        <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${esc(g.label)}</b>
+        <small style="font-size:10.5px;font-weight:800;color:${pcol} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${Number(g.price).toLocaleString('fr-FR')} F</small>
+      </button>`;
+    };
+    grid.innerHTML = items.map(mk).join('');
+  } catch (err) {
+    grid.innerHTML = `<div style="grid-column:1/-1;padding:16px;border:1px solid #ef4444;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:12px;word-break:break-word;"><b>Erreur affichage cadeaux :</b> ${String(err && err.message ? err.message : err)}</div>`;
+  }
 }
+window.renderGrilleCadeaux = renderGrilleCadeaux;
 
 function filtrerCadeauxParPalier(palier) {
   palierCadeauActif = Number(palier) || 100;
@@ -9045,8 +9064,17 @@ async function ouvrirMenuCadeauCanal() {
     picker.style.flexShrink = '0';
     picker.style.position = 'relative';
     picker.style.zIndex = '40';
+    picker.style.display = 'block';
+    picker.style.visibility = 'visible';
+    picker.style.opacity = '1';
     renderGrilleCadeaux();
-    setTimeout(() => { try { picker.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (_) {} }, 60);
+    setTimeout(() => {
+      try {
+        const g = document.getElementById('canalCadeauxGrid');
+        if (g && !g.children.length) renderGrilleCadeaux();
+        picker.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      } catch (_) {}
+    }, 80);
     const uid = uidCompteActif();
     if (uid && window.ivoireDataSync?.getMyWallet) {
       try {
