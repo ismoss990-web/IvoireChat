@@ -5576,3 +5576,15 @@ body.sombre .panier-mode-titre{color:#cbd5e1}
 .panier-acompte-detail{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:12px;color:#15803d;font-weight:600}
 .recu-modal-carte{max-width:440px}
 .recu-canvas{width:100%;height:auto;border-radius:14px;border:1px solid #e2e8f0;display:block;background:#fff;margin-bottom:8px}
+
+/* === 16 NOUVEAUX CADEAUX 3D CULTURE & VIP LUXE (?v=20261218d) === */
+.cadeau-img-3d{width:54px;height:54px;border-radius:12px;object-fit:cover;display:block;flex-shrink:0}
+.cadeau-svg-card.has-img-3d .cadeau-svg-ico{width:58px !important;height:58px !important}
+.cadeau-svg-card.pack-culture{background:#fffdf9 !important;border-color:#fde6c4 !important}
+.cadeau-svg-card.pack-culture b{color:#1e293b}
+.cadeau-svg-card.pack-luxe{background:linear-gradient(145deg,#1e2028,#14151c) !important;border-color:rgba(250,204,21,.45) !important;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+.cadeau-svg-card.pack-luxe b{color:#f8fafc !important}
+.cadeau-svg-card.pack-luxe small{color:#facc15 !important}
+.msg-cadeau-ico .cadeau-img-3d{width:44px;height:44px;border-radius:10px}
+.gift-inline-svg .cadeau-img-3d{width:28px;height:28px;border-radius:7px}
+.cadeau-envoi-bulle .cadeau-img-3d{width:88px;height:88px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.35)}

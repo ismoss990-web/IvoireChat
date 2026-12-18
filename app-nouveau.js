@@ -8823,10 +8823,32 @@ var CATALOGUE_CADEAUX_IVOIRECHAT = [
   { id: 'chateau', label: 'Château', price: 2000, c1: '#8B5CF6', c2: '#4C1D95', shape: 'crown' },
   { id: 'yacht', label: 'Yacht', price: 2000, c1: '#0EA5E9', c2: '#0369A1', shape: 'gem' },
   { id: 'dragon', label: 'Dragon Or', price: 2000, c1: '#F97316', c2: '#B91C1C', shape: 'flame' },
-  { id: 'statuette', label: 'Statuette Or', price: 2000, c1: '#FBBF24', c2: '#92400E', shape: 'trophy' }
+  { id: 'statuette', label: 'Statuette Or', price: 2000, c1: '#FBBF24', c2: '#92400E', shape: 'trophy' },
+  // Collection Culture & Côte d'Ivoire (images 3D)
+  { id: 'noix_coco', label: 'Noix de Coco', price: 150, c1: '#22C55E', c2: '#15803D', shape: 'cup', hasImg: true, pack: 'culture' },
+  { id: 'djembe_royal', label: 'Djembé Royal', price: 300, c1: '#D97706', c2: '#78350F', shape: 'trophy', hasImg: true, pack: 'culture' },
+  { id: 'attieke_vip', label: 'Attiéké VIP', price: 500, c1: '#F59E0B', c2: '#B45309', shape: 'gift', hasImg: true, pack: 'culture' },
+  { id: 'tissu_kita', label: 'Tissu Kita', price: 500, c1: '#FF7A00', c2: '#15803D', shape: 'badge', hasImg: true, pack: 'culture' },
+  { id: 'elephant_ivoire', label: 'Éléphant Ivoire', price: 1500, c1: '#FBBF24', c2: '#92400E', shape: 'crown', hasImg: true, pack: 'culture' },
+  { id: 'masque_or', label: 'Masque d’Or', price: 1500, c1: '#FACC15', c2: '#7B2FF7', shape: 'crown', hasImg: true, pack: 'culture' },
+  { id: 'basilique', label: 'Basilique', price: 2500, c1: '#F59E0B', c2: '#92400E', shape: 'crown', hasImg: true, pack: 'culture' },
+  { id: 'soleil_abidjan', label: 'Soleil d’Abidjan', price: 3000, c1: '#FBBF24', c2: '#EA580C', shape: 'star', hasImg: true, pack: 'culture' },
+  // Collection VIP Luxe (images 3D)
+  { id: 'the_royal', label: 'Thé Royal', price: 200, c1: '#F59E0B', c2: '#92400E', shape: 'cup', hasImg: true, pack: 'luxe' },
+  { id: 'cle_vip', label: 'Clé VIP', price: 500, c1: '#FBBF24', c2: '#B45309', shape: 'gem', hasImg: true, pack: 'luxe' },
+  { id: 'parfum_luxe', label: 'Parfum Luxe', price: 1000, c1: '#F59E0B', c2: '#C2410C', shape: 'gem', hasImg: true, pack: 'luxe' },
+  { id: 'montre_or', label: 'Montre Or', price: 1500, c1: '#FACC15', c2: '#7B2FF7', shape: 'badge', hasImg: true, pack: 'luxe' },
+  { id: 'lingot_or', label: 'Lingot d’Or', price: 2000, c1: '#FACC15', c2: '#92400E', shape: 'trophy', hasImg: true, pack: 'luxe' },
+  { id: 'phenix', label: 'Phénix', price: 3000, c1: '#FF7A00', c2: '#7B2FF7', shape: 'flame', hasImg: true, pack: 'luxe' },
+  { id: 'jet_prive', label: 'Jet Privé', price: 5000, c1: '#E2E8F0', c2: '#CA8A04', shape: 'rocket', hasImg: true, pack: 'luxe' },
+  { id: 'sceptre_royal', label: 'Sceptre Royal', price: 10000, c1: '#FACC15', c2: '#7B2FF7', shape: 'crown', hasImg: true, pack: 'luxe' }
 ];
 
 function cadeauSvgMarkup(g) {
+  const imgData = (g && g.id && window.CADEAUX_IMAGES_IVOIRECHAT && window.CADEAUX_IMAGES_IVOIRECHAT[g.id]) || '';
+  if (imgData) {
+    return `<img src="${imgData}" alt="${echapperHTML(g.label || 'Cadeau')}" class="cadeau-img-3d" loading="lazy"/>`;
+  }
   const c1 = g?.c1 || '#FF7A00', c2 = g?.c2 || '#7B2FF7';
   const shapes = {
     heart: `<path d="M16 27s-9.5-5.8-11.5-11.4C3 11.4 5.5 7 9.8 7c2.4 0 4.5 1.3 6.2 3.3C17.7 8.3 19.8 7 22.2 7 26.5 7 29 11.4 27.5 15.6 25.5 21.2 16 27 16 27z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/>`,
@@ -8863,7 +8885,7 @@ function renderGrilleCadeaux() {
   });
   const items = CATALOGUE_CADEAUX_IVOIRECHAT.filter(g => g.price === Number(palierCadeauActif));
   const tierClass = palierCadeauActif >= 1000 ? 'tier-prestige' : (palierCadeauActif >= 500 ? 'tier-or' : 'tier-base');
-  grid.innerHTML = items.map(g => `<button type="button" class="cadeau-svg-card ${tierClass}" onclick="envoyerCadeauCanal('${g.id}')">
+  grid.innerHTML = items.map(g => `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')">
     <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
     <b>${echapperHTML(g.label)}</b>
     <small>${g.price.toLocaleString('fr-FR')} F</small>
@@ -8895,7 +8917,7 @@ function renderGrilleCadeauxDiscussion() {
     : cat;
   grid.innerHTML = items.map(g => {
     const tierClass = g.price >= 1500 ? 'tier-luxe' : (g.price >= 500 ? 'tier-or' : '');
-    return `<button type="button" class="cadeau-svg-card ${tierClass}" onclick="envoyerCadeauDiscussion('${g.id}')">
+    return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauDiscussion('${g.id}')">
       <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
       <b>${echapperHTML(g.label)}</b>
       <small>${Number(g.price).toLocaleString('fr-FR')} F</small>
@@ -8925,13 +8947,19 @@ async function ouvrirCadeauDiscussionNormale() {
         </div>
       </div>
       <div id="discCadeauxPaliers" class="cadeaux-paliers-tabs">
-        <button type="button" class="palier-tab actif" onclick="filtrerCadeauxDiscussion(0, this)">Tous (40)</button>
+        <button type="button" class="palier-tab actif" onclick="filtrerCadeauxDiscussion(0, this)">Tous (56)</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(100, this)">100 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(150, this)">150 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(200, this)">200 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(300, this)">300 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(500, this)">500 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(1000, this)">1 000 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(1500, this)">1 500 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(2000, this)">2 000 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(2500, this)">2 500 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(3000, this)">3 000 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(5000, this)">5 000 F</button>
+        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(10000, this)">10 000 F</button>
       </div>
       <div id="discCadeauxGrid" class="cadeaux-svg-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:8px;"></div>
     </div>`;
