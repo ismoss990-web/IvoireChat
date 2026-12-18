@@ -331,7 +331,7 @@ case 'contacts-inviter':inviterAmi();break;
 case 'appels-historique':afficherHistoriqueAppels();document.getElementById('page-appels')?.scrollIntoView?.({block:'start'});break;
 case 'appels-manques':afficherAppelsManques();break;
 case 'appels-confidentialite':aller('profil');ouvrirRubriqueProfil('confidentialite');break;
-case 'appels-effacer':if(confirm('Effacer tout l’historique des appels de ce compte sur cet appareil ?')){historiqueAppels=[];sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);afficherHistoriqueAppels();alert('Historique des appels effacé.');}break;
+case 'appels-effacer':ouvrirConfirmationIvoire('Effacer l’historique','Effacer tout l’historique des appels de ce compte sur cet appareil ?','Effacer',()=>{historiqueAppels=[];sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);afficherHistoriqueAppels();afficherToastIvoire('Historique des appels effacé.','success');});break;
 case 'profil-deconnexion':deconnexion();break;
 }}
 function afficherAppelsManques(){const l=document.getElementById('listeHistoriqueAppels');if(!l)return;const manques=(historiqueAppels||[]).filter(a=>directionAppel(a)==='entrant'&&statutAppelManque(a));const barre='<div class="bandeau-appels-manques"><span>Filtre : <b>Appels manqués</b></span><button type="button" onclick="afficherHistoriqueAppels()">Tous les appels</button></div>';if(!manques.length){l.innerHTML=barre+'<p class="appel-vide">Aucun appel manqué pour le moment.</p>';return;}l.innerHTML=barre+manques.map(a=>{const nom=a.nom||'Contact',idx=historiqueAppels.indexOf(a);const contact=utilisateurs.find(u=>(u.nom||'').toLowerCase()===nom.toLowerCase());return `<div class="ligne-appel"><div class="wrap-avatar-appel">${avatarHTML(contact||{},nom)}<div class="icone-type-appel manque"><span class="material-icons">call_missed</span></div></div><div class="infos-appel"><b>${echapperHTML(nom)}</b><small>${a.kind==='video'?'Vidéo':'Vocal'} • Manqué • ${echapperHTML(a.heure||'')}</small></div><div class="actions-appel"><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'vocal')"><span class="material-icons">call</span></button><button class="btn-appel-ligne" onclick="appelerDepuisHistorique(${idx},'video')"><span class="material-icons">videocam</span></button></div></div>`;}).join('');const la=document.getElementById('listeAppels');if(la)la.innerHTML='';}
@@ -484,9 +484,9 @@ async function toutMarquerNotificationsLues(){
   return true;
  }finally{if(bouton){bouton.disabled=false;bouton.textContent='Tout lire';}}
 }
-function supprimerToutesNotifications(){
+async function supprimerToutesNotifications(){
  if(!notificationsLocales.length)return;
- if(!confirm('Effacer toutes les notifications de cet appareil ?'))return;
+ if(!(await confirmerIvoireAsync('Effacer les notifications','Effacer toutes les notifications de cet appareil ?','Effacer')))return;
  marquerIdsNotifsLues(notificationsLocales.map(n=>n.id));
  notificationsLocales=[];sauverNotifications();afficherNotifications();
  const uid=uidCompteActif();if(uid)window.ivoireDataSync?.markNotificationsRead?.(uid).catch(()=>{});
@@ -1819,7 +1819,7 @@ function storyPointerCancel(){storyPointer=null;reprendreStory();}
 function storySuivante(){const l=window._ivoireStoriesActives||[];if(storyActiveIndex<l.length-1){storyActiveIndex++;afficherStoryActive();}else fermerStoryViewer();}
 function storyPrecedente(){if(storyActiveIndex>0){storyActiveIndex--;afficherStoryActive();}else fermerStoryViewer();}
 function fermerStoryViewer(){bloquerClicFurtifStory();clearTimeout(storyTimer);storyPause=false;storyPointer=null;document.querySelectorAll('#storyContenu video').forEach(video=>{video.pause();video.removeAttribute('src');video.load();});const v=document.getElementById('storyViewer');if(v)v.classList.add('cache');if(storyObjectUrl){URL.revokeObjectURL(storyObjectUrl);storyObjectUrl=null;}window._ivoireStoriesActives=[];afficherStories();}
-async function supprimerStoryActive(){const x=(window._ivoireStoriesActives||[])[storyActiveIndex];if(!x||x.auteurUid!==uidCompteActif())return;if(!confirm('Supprimer définitivement cette story ?'))return;if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){try{await window.ivoireDataSync.deleteStory(x.id);}catch(e){alert('Suppression de la story impossible : '+(e?.message||'erreur Supabase'));return;}}if(x.mediaId)try{await supprimerFichierLocal(x.mediaId);}catch(e){console.warn(e);}storiesLocales=storiesLocales.filter(s=>s.id!==x.id);sauvegarderStories();afficherStories();const l=window._ivoireStoriesActives||[];l.splice(storyActiveIndex,1);if(l.length){storyActiveIndex=Math.min(storyActiveIndex,l.length-1);afficherStoryActive();}else fermerStoryViewer();}
+async function supprimerStoryActive(){const x=(window._ivoireStoriesActives||[])[storyActiveIndex];if(!x||x.auteurUid!==uidCompteActif())return;if(!(await confirmerIvoireAsync('Supprimer la story','Supprimer définitivement cette story ?','Supprimer')))return;if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){try{await window.ivoireDataSync.deleteStory(x.id);}catch(e){alert('Suppression de la story impossible : '+(e?.message||'erreur Supabase'));return;}}if(x.mediaId)try{await supprimerFichierLocal(x.mediaId);}catch(e){console.warn(e);}storiesLocales=storiesLocales.filter(s=>s.id!==x.id);sauvegarderStories();afficherStories();const l=window._ivoireStoriesActives||[];l.splice(storyActiveIndex,1);if(l.length){storyActiveIndex=Math.min(storyActiveIndex,l.length-1);afficherStoryActive();}else fermerStoryViewer();}
 // ===== INTERACTIONS STORIES : commentaires, vues, archives et partage =====
 function storyActive(){return (window._ivoireStoriesActives||[])[storyActiveIndex]||null;}
 function sauvegarderCommentairesStory(x){
@@ -1882,20 +1882,25 @@ function ouvrirCommentairesStory(){
 function repondreCommentaireStory(i){
   const x=storyActive(),item=x?.commentaires?.[i];if(!item)return;
   if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){alert('Les réponses aux commentaires seront activées dans une prochaine étape. Le commentaire reste disponible.');return;}
-  const txt=prompt('Ta réponse au commentaire de '+(item.nom||'Utilisateur')+' :');
-  if(!txt||!txt.trim())return;
-  item.reponses=Array.isArray(item.reponses)?item.reponses:[];
-  item.reponses.push({uid:uidCompteActif(),nom:monNom||'Moi',texte:txt.trim().slice(0,500),date:Date.now()});
-  sauvegarderCommentairesStory(x);
-  ouvrirCommentairesStory();
+  ouvrirSaisieIvoire('Répondre au commentaire', 'Réponse à ' + (item.nom || 'Utilisateur'), 'Écris ta réponse…', '', 'Répondre', (val) => {
+    const txt = String(val || '').trim();
+    if (!txt) { showSaisieErrIvoire('Écris une réponse.'); return false; }
+    item.reponses = Array.isArray(item.reponses) ? item.reponses : [];
+    item.reponses.push({ uid: uidCompteActif(), nom: monNom || 'Moi', texte: txt.slice(0, 500), date: Date.now() });
+    sauvegarderCommentairesStory(x);
+    ouvrirCommentairesStory();
+    afficherToastIvoire('Réponse ajoutée.', 'success');
+  });
 }
 async function supprimerCommentaireStory(i){
   const x=storyActive();if(!x||!Array.isArray(x.commentaires)||!x.commentaires[i])return;
-  if(!confirm('Supprimer ce commentaire ?'))return;
-  const item=x.commentaires[i];
-  if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){try{await window.ivoireDataSync.deleteStoryComment(x.id,item.id);}catch(e){alert('Suppression impossible : '+(e?.message||'erreur Supabase'));return;}}
-  x.commentaires.splice(i,1);sauvegarderCommentairesStory(x);ouvrirCommentairesStory();
-  const n=document.getElementById('storyNbCommentaires');if(n)n.textContent=String(x.commentaires.length);
+  ouvrirConfirmationIvoire('Supprimer le commentaire','Supprimer ce commentaire ?','Supprimer',async()=>{
+    const item=x.commentaires[i];if(!item)return;
+    if(window.ivoireDataSync?.enabled&&window.ivoireSupabase?.auth?.currentUser){try{await window.ivoireDataSync.deleteStoryComment(x.id,item.id);}catch(e){afficherToastIvoire('Suppression impossible : '+(e?.message||'erreur Supabase'),'error');return;}}
+    x.commentaires.splice(i,1);sauvegarderCommentairesStory(x);ouvrirCommentairesStory();
+    const n=document.getElementById('storyNbCommentaires');if(n)n.textContent=String(x.commentaires.length);
+    afficherToastIvoire('Commentaire supprimé.','success');
+  });
 }
 function ouvrirVuesStory(){
   const x=storyActive();if(!x||x.auteurUid!==uidCompteActif())return;
@@ -2036,7 +2041,7 @@ function ouvrirArchivesStories(){
     };
     const del=document.createElement('button');del.textContent='Supprimer';
     del.onclick=async()=>{
-      if(!confirm('Supprimer cette archive ?'))return;
+      if(!(await confirmerIvoireAsync('Supprimer l’archive','Supprimer cette archive ?','Supprimer')))return;
       if(x.mediaId){try{await supprimerFichierLocal(x.mediaId);}catch(_e){}}
       storiesArchiveLocales.splice(i,1);
       sauvegarderArchivesStories();
@@ -2052,7 +2057,7 @@ function synchroniserGroupesDansChats(){const owner=uidCompteActif();(mesGroupes
 function creerGroupe(){ouvrirCreationGroupe();}
 function afficherGroupes(){const l=document.getElementById('listeGroupes');if(!l)return;const v=document.getElementById('groupesVide');if(v)v.style.display=mesGroupes.length?'none':'block';l.innerHTML=mesGroupes.map((g,i)=>`<div class="carte-groupe"><button class="groupe-ouvrir" onclick="ouvrirGroupe(${i})"><div class="avatar" style="background:${g.couleur||couleurPour(g.nom)}">${(g.nom||'G')[0].toUpperCase()}</div><div><b>${g.nom}</b><small>${(g.membres||[]).length} membre(s) • ${(g.admins||[]).length} admin(s)</small></div></button><button class="groupe-gerer" onclick="gererGroupe(${i})">Gérer</button></div>`).join('');}
 function ouvrirGroupe(i){const g=mesGroupes[i];if(!g)return;let idx=mesChats.findIndex(c=>c.estGroupe&&(c.groupeId===g.id||(c.nom||'')===g.nom));if(idx<0){mesChats.unshift({ownerUid:uidCompteActif(),nom:g.nom,dernier:'Groupe',heure:'',updatedAt:Date.now(),nonLus:0,couleur:g.couleur||couleurPour(g.nom),messages:g.messages||[],estGroupe:true,groupeId:g.id||('g-'+i)});idx=0;sauvegarderChats();}afficherChats();ouvrirDiscussion(idx);}
-function gererGroupe(i){const g=mesGroupes[i];if(!g)return;if(confirm('Supprimer le groupe '+g.nom+' de cet appareil ?')){mesGroupes.splice(i,1);sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);afficherGroupes();}}
+function gererGroupe(i){const g=mesGroupes[i];if(!g)return;ouvrirConfirmationIvoire('Supprimer le groupe','Supprimer le groupe « '+g.nom+' » de cet appareil ?','Supprimer',()=>{mesGroupes.splice(i,1);sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);afficherGroupes();afficherToastIvoire('Groupe supprimé.','info');});}
 // ===== APPELS =====
 let filtreHistoriqueAppels='tous';
 let rechercheHistoriqueAppels='';
@@ -2426,7 +2431,7 @@ function fermerRubriqueProfil(){
 function changerMotDePasseLocal(){afficherMessageAuth('La modification du mot de passe nécessite la vérification Supabase sécurisée.');}
 async function afficherInfosStockage(){try{const total=await actualiserResumeStockage();alert('Données IvoireChat sur cet appareil (stockage local + médias IndexedDB) : environ '+tailleLisible(total)+'.');}catch(e){console.warn('Mesure du stockage impossible',e);alert('Impossible de mesurer tout le stockage sur cet appareil.');}}
 async function viderCache(){
- if(!confirm('Supprimer uniquement les caches temporaires du navigateur ? Les discussions, comptes, réglages et médias enregistrés seront conservés.'))return;
+ if(!(await confirmerIvoireAsync('Nettoyer le cache','Supprimer uniquement les caches temporaires du navigateur ? Tes discussions, comptes et médias enregistrés seront conservés.','Nettoyer')))return;
  let supprimes=0;try{if('caches' in window){const noms=await caches.keys();for(const nom of noms){if(/^ivoirechat(?:-|$)/i.test(nom)){if(await caches.delete(nom))supprimes++;}}}else{alert('Ce navigateur ne donne pas accès au nettoyage des caches. Aucune donnée n’a été supprimée.');return;}await actualiserResumeStockage();alert(supprimes?`${supprimes} cache(s) temporaire(s) supprimé(s). Tes données personnelles ont été conservées.`:'Aucun cache temporaire IvoireChat à supprimer. Tes données ont été conservées.');}catch(e){console.warn('Nettoyage du cache impossible',e);alert('Le navigateur n’a pas permis de nettoyer les caches. Aucune discussion ni média n’a été supprimé.');}
 }
 function blobEnDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(r.error||new Error('Lecture média impossible'));r.readAsDataURL(blob);});}
@@ -2435,7 +2440,7 @@ async function lireTousMediasIDB(){const db=await ouvrirBaseMedias();return new 
 async function exporterSauvegardeLocale(){
  try{const medias=[];for(const meta of mediasLocaux){const rec=await lireFichierLocal(meta.id);if(rec?.blob)medias.push({...meta,dataURL:await blobEnDataURL(rec.blob)});}
  const paquet={application:'IvoireChat',format:'ivoirechat-local-backup',version:2,createdAt:new Date().toISOString(),contenuInclus:['discussions et messages locaux','groupes locaux','notifications locales','métadonnées et fichiers médias présents dans IndexedDB'],limites:['Cette sauvegarde ne contient pas les données hébergées dans Firebase.','Les stories, réglages et données de compte ne sont pas inclus.'],chats:mesChats,groupes:mesGroupes,notifications:notificationsLocales,medias};
- const blob=new Blob([JSON.stringify(paquet)],{type:'application/json'});if(blob.size>150*1024*1024&&!confirm('La sauvegarde dépasse 150 Mo. Le navigateur peut manquer de mémoire. Continuer ?'))return;
+ const blob=new Blob([JSON.stringify(paquet)],{type:'application/json'});if(blob.size>150*1024*1024&&!(await confirmerIvoireAsync('Sauvegarde volumineuse','La sauvegarde dépasse 150 Mo. Le navigateur peut manquer de mémoire. Continuer ?','Continuer')))return;
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ivoirechat-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);alert(`Sauvegarde exportée (${tailleLisible(blob.size)}). Médias inclus : ${medias.length}/${mediasLocaux.length}. Les données Supabase et les stories ne sont pas incluses.`);
  }catch(e){console.error('Export sauvegarde impossible',e);alert('Impossible de créer la sauvegarde complète. Vérifie l’espace disponible sur ton appareil.');}
 }
@@ -2461,7 +2466,7 @@ async function importerSauvegardeLocale(event){
   });
   const chatsRestaures=contenu.chats;
   const notificationsRestaures=notifications.slice(0,100);
-  if(!confirm(`Restaurer cette sauvegarde locale ?\n\n${chatsRestaures.length} discussion(s), ${groupes.length} groupe(s), ${notificationsRestaures.length} notification(s) et ${mediasRestaures.length} média(s) seront restaurés. Les données Supabase ne sont pas concernées.`))return;
+  if(!(await confirmerIvoireAsync('Restaurer la sauvegarde',`${chatsRestaures.length} discussion(s), ${groupes.length} groupe(s), ${notificationsRestaures.length} notification(s) et ${mediasRestaures.length} média(s) seront restaurés localement. Les données Supabase ne sont pas concernées.`,'Restaurer')))return;
 
   // Préparer les écritures locales avant de toucher à IndexedDB.
   const uid=uidCompteActif();if(!uid)throw new Error('Aucun compte local actif. Connecte-toi à ton compte local avant la restauration.');
@@ -2487,7 +2492,7 @@ async function importerSauvegardeLocale(event){
  }catch(e){if(db)try{db.close();}catch(_){}if(localAvant){for(const [k,v] of localAvant){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}}}console.error('Import sauvegarde impossible',e);alert(e.message||'Restauration impossible. Vérifie l’espace disponible sur ton appareil.');}
  finally{if(event?.target)event.target.value='';}
 }
-function supprimerCompte(){if(!confirm('Supprimer les données IvoireChat sur cet appareil ?'))return;const tape=prompt('Tape SUPPRIMER en majuscules :');if(tape!=='SUPPRIMER'){alert('Suppression annulée.');return;}const uid=uidCompteActif();if(uid){['ivoirechat-chats','ivoirechat-groupes','ivoirechat-medias','ivoirechat-historique-appels',CLE_NOTIFICATIONS,'ivoirechat-stories','ivoirechat-statut','ivoirechat-photo','ivoirechat-bio','ivoirechat-theme',CLE_PREFERENCES].forEach(k=>localStorage.removeItem(k+':'+uid));}utilisateurs=utilisateurs.filter(u=>String(u.uidLocal||'')!==uid);localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));['ivoirechat-nom','ivoirechat-email','ivoirechat-tel','ivoirechat-identifiant'].forEach(k=>localStorage.removeItem(k));mesChats=[];mesGroupes=[];mediasLocaux=[];notificationsLocales=[];monNom='';discussionActive=-1;afficherChats();afficherGroupes();document.getElementById('app')?.classList.remove('actif');document.getElementById('login')?.classList.add('actif');alert('Données locales supprimées.');}
+function supprimerCompte(){ouvrirSaisieIvoire('Supprimer les données locales','Cette action efface les données IvoireChat de cet appareil. Tape SUPPRIMER en majuscules pour confirmer.','SUPPRIMER','','Supprimer',(val)=>{if(String(val||'').trim()!=='SUPPRIMER'){showSaisieErrIvoire('Tape exactement SUPPRIMER en majuscules.');return false;}localStorage.clear();if(indexedDB?.deleteDatabase)try{indexedDB.deleteDatabase('ivoirechat-medias-db');}catch(_){}location.reload();});}
 function deconnexion(){const p=document.getElementById('popupDeconnexion');if(p){p.classList.remove('cache');return;}return confirmerDeconnexion();}function fermerPopupDeconnexion(){document.getElementById('popupDeconnexion')?.classList.add('cache');}async function confirmerDeconnexion(){const bouton=document.querySelector('[onclick="confirmerDeconnexion()"]');if(bouton){bouton.disabled=true;bouton.textContent='Déconnexion…';}sauvegarderChats();sauvegarderListeCompte('ivoirechat-groupes',mesGroupes);sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);sauverNotifications();sauvegarderStories();try{if(window.ivoireSupabase?.auth?.currentUser)await window.ivoireSupabase.deconnecter();}catch(e){console.error('Déconnexion Supabase impossible',e);afficherMessageAuth('La déconnexion sécurisée a échoué. Vérifie Internet puis réessaie.');if(bouton){bouton.disabled=false;bouton.textContent='Se déconnecter';}return false;}fermerPopupDeconnexion();['ivoirechat-identifiant','ivoirechat-nom','ivoirechat-email','ivoirechat-tel','ivoirechat-supabase-uid'].forEach(k=>localStorage.removeItem(k));mesChats=[];mesGroupes=[];historiqueAppels=[];mediasLocaux=[];notificationsLocales=[];storiesLocales=[];discussionActive=-1;clearInterval(intervalAppel);document.getElementById('ecranAppel')?.classList.add('cache');document.getElementById('app')?.classList.remove('actif');document.getElementById('login')?.classList.add('actif');document.body.classList.remove('en-discussion');if(bouton){bouton.disabled=false;bouton.textContent='Se déconnecter';}return true;}
 // ===== MEDIAS =====
 const IVC_DB='ivoirechat-medias-db',IVC_STORE='fichiers';let enregistrementVocalActif=null,fluxMicroVocal=null,morceauxVocal=[],vocalEnAttente=null,vocalApercuUrl=null,vocalDureeEnAttente=0,vocalDebutMs=0;
@@ -2643,7 +2648,7 @@ async function enregistrerVocal(){
   alert('Impossible de démarrer le microphone. Vérifie son autorisation pour IvoireChat.');
  }
 }
-async function afficherMedias(f='tous'){const grid=document.getElementById('gridMedia');if(!grid)return;const liste=mediasLocaux.filter(m=>f==='tous'||m.type===f);grid.innerHTML='';if(!liste.length){grid.innerHTML='<p>Aucun média enregistré sur cet appareil.</p>';return;}for(const m of liste){const card=document.createElement('div');card.className='carte-media carte-media-fichier';const t=document.createElement('b');t.textContent=m.type==='photo'?'Photo':m.type==='video'?'Vidéo':m.type==='audio'?'Audio':'Document';const n=document.createElement('small');n.textContent=m.nom+' - '+tailleLisible(m.taille);const o=document.createElement('button');o.textContent='Ouvrir';o.onclick=async()=>{try{const rec=await lireFichierLocal(m.id);if(!rec){alert('Fichier introuvable.');return;}const url=URL.createObjectURL(rec.blob);const w=window.open('','_blank');if(!w)return;const el=m.type==='photo'?w.document.createElement('img'):w.document.createElement(m.type);el.src=url;if(m.type!=='photo')el.controls=true;el.style.maxWidth='100%';w.document.body.appendChild(el);}catch(e){alert('Impossible d’ouvrir ce média.');}};const s=document.createElement('button');s.textContent='Supprimer';s.onclick=async()=>{if(!confirm('Supprimer ce média ?'))return;await supprimerFichierLocal(m.id);mediasLocaux=mediasLocaux.filter(x=>x.id!==m.id);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);afficherMedias(f);};card.append(t,n,o,s);grid.appendChild(card);}}
+async function afficherMedias(f='tous'){const grid=document.getElementById('gridMedia');if(!grid)return;const liste=mediasLocaux.filter(m=>f==='tous'||m.type===f);grid.innerHTML='';if(!liste.length){grid.innerHTML='<p>Aucun média enregistré sur cet appareil.</p>';return;}for(const m of liste){const card=document.createElement('div');card.className='carte-media carte-media-fichier';const t=document.createElement('b');t.textContent=m.type==='photo'?'Photo':m.type==='video'?'Vidéo':m.type==='audio'?'Audio':'Document';const n=document.createElement('small');n.textContent=m.nom+' - '+tailleLisible(m.taille);const o=document.createElement('button');o.textContent='Ouvrir';o.onclick=async()=>{try{const rec=await lireFichierLocal(m.id);if(!rec){alert('Fichier introuvable.');return;}const url=URL.createObjectURL(rec.blob);const w=window.open('','_blank');if(!w)return;const el=m.type==='photo'?w.document.createElement('img'):w.document.createElement(m.type);el.src=url;if(m.type!=='photo')el.controls=true;el.style.maxWidth='100%';w.document.body.appendChild(el);}catch(e){alert('Impossible d’ouvrir ce média.');}};const s=document.createElement('button');s.textContent='Supprimer';s.onclick=async()=>{if(!(await confirmerIvoireAsync('Supprimer le média','Supprimer ce média de cet appareil ?','Supprimer')))return;await supprimerFichierLocal(m.id);mediasLocaux=mediasLocaux.filter(x=>x.id!==m.id);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);afficherMedias(f);};card.append(t,n,o,s);grid.appendChild(card);}}
 function filtrerMedia(f,btn){document.querySelectorAll('.tabs-media button').forEach(b=>b.classList.remove('actif'));if(btn)btn.classList.add('actif');afficherMedias(f);}
 function supprimerMedias(){mediasLocaux=[];sauvegarderListeCompte('ivoirechat-medias',[]);afficherMedias();alert('Médias supprimés');}
 // ===== INIT =====
@@ -2692,12 +2697,12 @@ function annulerReponseMessage(){
 window.annulerReponseMessage=annulerReponseMessage;
 
 function fermerMenuContextuel(){document.getElementById('menuContextuel')?.classList.add('cache');contexteActuel=null;window.contexteActuel=null;}
-function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)return;const c=ctx.type==='chat'?mesChats[ctx.index]:mesChats[discussionActive];if(!c)return;
+async function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)return;const c=ctx.type==='chat'?mesChats[ctx.index]:mesChats[discussionActive];if(!c)return;
   if(ctx.type==='message'){
     const i=(c.messages||[]).findIndex(m=>m.id===ctx.messageId);if(i<0)return;const m=c.messages[i];
     if(action==='edit'){if(!m.moi)return;ouvrirEditeurMessage(m.id,m.texte||'');fermerMenuContextuel();return;}
-    else if(action==='delete-all'){if(!m.moi||!confirm('Dans cette version locale, le message sera retiré uniquement de cet appareil. La suppression chez le destinataire nécessitera Firebase. Continuer ?'))return;c.messages.splice(i,1);}
-    else if(action==='delete-me'){if(!confirm('Supprimer ce message de cette discussion sur cet appareil ?'))return;c.messages.splice(i,1);}
+    else if(action==='delete-all'){if(!m.moi||!(await confirmerIvoireAsync('Supprimer le message','Retirer ce message de cet appareil ?','Supprimer')))return;c.messages.splice(i,1);}
+    else if(action==='delete-me'){if(!(await confirmerIvoireAsync('Supprimer pour moi','Supprimer ce message de cette discussion sur cet appareil ?','Supprimer')))return;c.messages.splice(i,1);}
     else if(action==='favorite'||action==='unfavorite'){m.favori=(action==='favorite');}else if(action==='copy'){navigator.clipboard?.writeText(m.texte||'').then(()=>alert('Message copié.')).catch(()=>alert('Copie non disponible dans ce navigateur.'));}
     else if(action==='reply'){preparerReponseMessage(m);}
     if(action.startsWith('delete')){c.dernier=c.messages.at(-1)?.texte||'';c.dernierMoi=!!c.messages.at(-1)?.moi;}
@@ -2707,14 +2712,14 @@ function executerActionContextuelle(action){const ctx=contexteActuel;if(!ctx)ret
   else if(action==='archive'||action==='unarchive')c.archive=action==='archive';
   else if(action==='silence'||action==='unsilence')c.silence=action==='silence';
   else if(action==='unread')c.nonLus=Math.max(1,Number(c.nonLus)||0);
-  else if(action==='remove'){if(!confirm('Retirer cette discussion de ta liste ? Son historique local sera supprimé.'))return;mesChats.splice(ctx.index,1);}
+  else if(action==='remove'){if(!(await confirmerIvoireAsync('Retirer la discussion','Retirer cette discussion de ta liste ? Son historique local sera supprimé.','Retirer')))return;mesChats.splice(ctx.index,1);}
   else if(action==='profile'){fermerMenuContextuel();ouvrirProfilContact();return;}
   else if(action==='search'){fermerMenuContextuel();ouvrirRechercheDiscussion();return;}
   else if(action==='media'){fermerMenuContextuel();document.body.classList.remove('en-discussion');aller('profil');ouvrirRubriqueProfil('stockage');afficherMedias();return;}
-  else if(action==='block'){if(!confirm('Bloquer ce contact sur cet appareil ?'))return;c.bloque=true;}else if(action==='unblock'){if(!confirm('Débloquer ce contact ?'))return;c.bloque=false;}
+  else if(action==='block'){if(!(await confirmerIvoireAsync('Bloquer le contact','Bloquer ce contact sur cet appareil ?','Bloquer')))return;c.bloque=true;}else if(action==='unblock'){if(!(await confirmerIvoireAsync('Débloquer le contact','Débloquer ce contact ?','Débloquer')))return;c.bloque=false;}
   else if(action==='report'){fermerMenuContextuel();if(typeof ouvrirSignalement==='function'){ouvrirSignalement('user',c.uid||c.id||'',c.nom||'Contact');}return;}
   else if(action==='clear'){
-    if(!confirm('Effacer tous les messages de cette discussion ?'))return;
+    if(!(await confirmerIvoireAsync('Effacer la discussion','Effacer tous les messages de cette discussion ?','Effacer')))return;
     const uid=uidCompteActif();
     if(uid&&c.messages?.length){
       try{
@@ -2777,7 +2782,7 @@ function rechercherEspacePerso(v){if(rubriquePersoActive==='notes')afficherNotes
 function afficherRubriquePerso(terme=''){const el=document.getElementById('listeNotesPerso');if(!el)return;const q=String(terme||'').toLowerCase();if(rubriquePersoActive==='notes'){afficherNotesPerso(terme);return;}if(rubriquePersoActive==='corbeille'){const sup=lireNotesPerso().filter(n=>n.supprime&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=sup.length+' élément(s)';el.innerHTML=sup.length?sup.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="restaurerNotePerso('${n.id}')">Restaurer</button><button type="button" onclick="supprimerDefinitivementNotePerso('${n.id}')">Supprimer définitivement</button></footer></article>`).join(''):'<div class="notes-vide"><b>Corbeille vide</b><small>Les notes supprimées apparaîtront ici.</small></div>';return;}if(['documents','photos','videos'].includes(rubriquePersoActive)){const type={documents:'document',photos:'photo',videos:'video'}[rubriquePersoActive];const items=(mediasLocaux||[]).filter(m=>(m.type===type||type==='document'&&['document','fichier'].includes(m.type))&&String(m.nom||'').toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=items.length+' élément(s)';el.innerHTML=items.length?items.map(m=>`<article class="note-perso-carte"><b>${echapperHTML(m.nom||'Fichier')}</b><p>${tailleLisible(m.taille||0)} · ${echapperHTML(m.date||'')}</p><footer><button type="button" onclick="ouvrirMediaPerso('${m.id}')">Ouvrir</button><button type="button" onclick="supprimerMediaPerso('${m.id}')">Supprimer</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément</b><small>Les fichiers ajoutés depuis les pièces jointes apparaîtront ici.</small></div>';return;}const notes=lireNotesPerso().filter(n=>rubriquePersoActive==='favoris'?!!n.favori:!!n.enregistre&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=notes.length+' note(s)';el.innerHTML=notes.length?notes.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="modifierNotePerso('${n.id}')">Modifier</button><button type="button" onclick="basculerFavoriNote('${n.id}')">${n.favori?'Retirer des favoris':'Ajouter aux favoris'}</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément pour le moment</b><small>Les éléments ajoutés à cette rubrique seront affichés ici.</small></div>';}
 function basculerFavoriNote(id){const a=lireNotesPerso(),n=a.find(x=>x.id===id);if(!n)return;n.favori=!n.favori;sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(a));afficherRubriquePerso();}
 async function ouvrirMediaPerso(id){const m=(mediasLocaux||[]).find(x=>x.id===id);if(!m)return;try{const rec=await lireFichierLocal(id);if(!rec?.blob){alert('Fichier introuvable sur cet appareil.');return;}const url=URL.createObjectURL(rec.blob),w=window.open('','_blank');if(!w){URL.revokeObjectURL(url);return;}const e=document.createElement(m.type==='photo'?'img':m.type==='video'?'video':'a');e.src=url;if(e.tagName==='VIDEO')e.controls=true;if(e.tagName==='A'){e.href=url;e.download=m.nom||'document';e.textContent='Ouvrir le document';}e.style.maxWidth='100%';w.document.body.appendChild(e);}catch(e){alert('Impossible d’ouvrir ce fichier.');}}
-async function supprimerMediaPerso(id){if(!confirm('Supprimer ce fichier de cet appareil ?'))return;await supprimerFichierLocal(id);mediasLocaux=mediasLocaux.filter(x=>x.id!==id);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);afficherRubriquePerso();}
+async function supprimerMediaPerso(id){if(!(await confirmerIvoireAsync('Supprimer le fichier','Supprimer ce fichier de cet appareil ?','Supprimer')))return;await supprimerFichierLocal(id);mediasLocaux=mediasLocaux.filter(x=>x.id!==id);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);afficherRubriquePerso();afficherToastIvoire('Fichier supprimé.','success');}
 
 function restaurerNotePerso(id){const a=lireNotesPerso(),n=a.find(x=>x.id===id);if(!n)return;n.supprime=false;delete n.deletedAt;sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(a));afficherRubriquePerso();}
 function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=>x.id!==id);sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(a));afficherRubriquePerso();}
@@ -3529,7 +3534,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         if(!m)return;
         if(action==='delete-all'){
           if(!m.moi||!c.id)return;
-          if(!confirm('Supprimer ce message pour tout le monde ?'))return;
+          if(!(await confirmerIvoireAsync('Supprimer pour tous','Supprimer ce message pour tout le monde ?','Supprimer')))return;
           await sync.deleteMessage(c.id,m.id);
           c.messages.splice(idx,1);
           const dernierRestant=c.messages[c.messages.length-1];c.dernier=dernierRestant?.texte||dernierRestant?.mediaName||'';
@@ -3540,7 +3545,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           return;
         }
         if(action==='delete-me'){
-          if(!confirm('Masquer ce message uniquement dans ton compte, sur tes appareils connectés ?'))return;
+          if(!(await confirmerIvoireAsync('Masquer le message','Masquer ce message uniquement dans ton compte, sur tes appareils connectés ?','Masquer')))return;
           await sync.hideMessagesForUser(cloudUid,c.id,[m.id]);
           const key='ivoirechat-hidden-msgs-cloud:'+cloudUid;
           let ids=[];try{ids=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
@@ -3581,14 +3586,14 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
       else if(action==='archive'||action==='unarchive')c.archive=action==='archive';
       else if(action==='block'||action==='unblock'){
         if(!c.uid){afficherMessageAuth('Impossible d’identifier ce contact.','erreur');return;}
-        if(!confirm(action==='block'?'Bloquer ce contact ?':'Débloquer ce contact ?'))return;
+        if(!(await confirmerIvoireAsync(action==='block'?'Bloquer le contact':'Débloquer le contact',action==='block'?'Bloquer ce contact ?':'Débloquer ce contact ?',action==='block'?'Bloquer':'Débloquer')))return;
         await sync.setUserBlocked(cloudUid,c.uid,action==='block');
         c.bloque=action==='block';
         if(action==='block')blockedUsersCloudSet.add(c.uid);else blockedUsersCloudSet.delete(c.uid);
         localStorage.setItem('ivoirechat-blocked-users-cloud:'+cloudUid,JSON.stringify([...blockedUsersCloudSet]));
       }
       else if(action==='remove'){
-        if(!c.id||!confirm('Retirer cette discussion de ta liste sur tous tes appareils ?'))return;
+        if(!c.id||!(await confirmerIvoireAsync('Retirer la discussion','Retirer cette discussion de ta liste sur tous tes appareils ?','Retirer')))return;
         await sync.hideChatForUser(cloudUid,c.id,true);
         const key='ivoirechat-hidden-chats-cloud:'+cloudUid;
         let ids=[];try{ids=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
@@ -3601,7 +3606,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         return;
       }
       else if(action==='clear'){
-        if(!c.id||!confirm('Effacer tous les messages de cette discussion uniquement pour ton compte ?'))return;
+        if(!c.id||!(await confirmerIvoireAsync('Effacer la discussion','Effacer tous les messages de cette discussion uniquement pour ton compte ?','Effacer')))return;
         const ids=await sync.hideAllMessagesForUser(cloudUid,c.id);
         const key='ivoirechat-hidden-msgs-cloud:'+cloudUid;
         let hidden=[];try{hidden=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
@@ -3610,11 +3615,13 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         if(typeof afficherMessages==='function')afficherMessages();
       }
       else if(action==='report'){
-        const motif=prompt('Motif du signalement :');
-        if(motif===null||!motif.trim())return;
-        await sync.submitReport(cloudUid,c.id||'',c.uid||null,motif.trim());
-        afficherMessageAuth('Signalement envoyé. Merci pour votre vigilance.','succes');
         fermerMenuContextuel();
+        ouvrirSaisieIvoire('Signaler cette discussion','Explique brièvement le motif du signalement.','Ex. spam, arnaque, abus…','','Envoyer',async(val)=>{
+          const motif=String(val||'').trim();
+          if(!motif){showSaisieErrIvoire('Entre un motif.');return false;}
+          try{await sync.submitReport(cloudUid,c.id||'',c.uid||null,motif);afficherToastIvoire('Signalement envoyé à la modération.','success');}
+          catch(e){afficherToastIvoire('Impossible d’envoyer le signalement.','error');}
+        });
         return;
       }
       else if(action==='profile'){originalContextAction(action);return;}
@@ -4224,13 +4231,17 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     if (action === 'report') {
       const ctx = window.contexteActuel || (typeof contexteActuel !== 'undefined' ? contexteActuel : null);
       const c = ctx?.type === 'chat' ? mesChats[ctx.index] : mesChats[discussionActive];
-      const motif = prompt('Motif du signalement :');
-      if (motif && motif.trim() && c?.id && window.ivoireDataSync?.submitReport) {
-        await window.ivoireDataSync.submitReport(uidCompteActif(), c.id, c.uid || null, motif.trim()).catch(() => {});
-        if (typeof afficherMessageAuth === 'function') afficherMessageAuth('Signalement envoyé à la modération.', 'succes');
-        if (typeof fermerMenuContextuel === 'function') fermerMenuContextuel();
-        return;
-      }
+      if (typeof fermerMenuContextuel === 'function') fermerMenuContextuel();
+      ouvrirSaisieIvoire('Signaler cette discussion', 'Explique brièvement le motif du signalement.', 'Ex. spam, arnaque, abus…', '', 'Envoyer', (val) => {
+        const motif = String(val || '').trim();
+        if (!motif) { showSaisieErrIvoire('Entre un motif.'); return false; }
+        if (c?.id && window.ivoireDataSync?.submitReport) {
+          window.ivoireDataSync.submitReport(uidCompteActif(), c.id, c.uid || null, motif)
+            .then(() => afficherToastIvoire('Signalement envoyé à la modération.', 'success'))
+            .catch(() => afficherToastIvoire('Impossible d’envoyer le signalement.', 'error'));
+        }
+      });
+      return;
     }
     if (typeof origExecCtx === 'function') return origExecCtx.apply(this, arguments);
   };
@@ -4426,28 +4437,42 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   window.gererGroupe = async function (i) {
     const g = (window.mesGroupes || [])[i];
     if (!g) return;
-    const choix = prompt('Groupe « ' + g.nom + ' »\nTape un nouveau nom pour renommer, ou laisse vide pour quitter le groupe :');
-    if (choix === null) return;
     const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
-    const nouveauNom = choix.trim();
-    if (nouveauNom) {
-      if (g.id && window.ivoireDataSync?.renameGroup) {
-        await window.ivoireDataSync.renameGroup(g.id, nouveauNom).catch(() => {});
+    ouvrirSaisieIvoire(
+      'Gérer le groupe',
+      'Modifie le nom du groupe ou choisis de le quitter.',
+      'Nouveau nom du groupe',
+      g.nom || '',
+      'Renommer',
+      async (val) => {
+        const nouveauNom = String(val || '').trim();
+        if (!nouveauNom) { showSaisieErrIvoire('Entre un nom de groupe valide.'); return false; }
+        if (g.id && window.ivoireDataSync?.renameGroup) {
+          await window.ivoireDataSync.renameGroup(g.id, nouveauNom).catch(() => {});
+        }
+        g.nom = nouveauNom;
+        const chat = (mesChats || []).find(c => c.id === g.id);
+        if (chat) chat.nom = nouveauNom;
+        if (typeof afficherGroupes === 'function') afficherGroupes();
+        if (typeof afficherChats === 'function') afficherChats();
+        afficherToastIvoire('Groupe renommé.', 'success');
+      },
+      {
+        label: 'Quitter le groupe',
+        onClick: () => {
+          ouvrirConfirmationIvoire('Quitter le groupe', 'Veux-tu vraiment quitter « ' + g.nom + ' » ?', 'Quitter', async () => {
+            if (g.id && uid && window.ivoireDataSync?.leaveGroup) {
+              await window.ivoireDataSync.leaveGroup(g.id, uid).catch(() => {});
+            }
+            mesGroupes.splice(i, 1);
+            mesChats = (mesChats || []).filter(c => c.id !== g.id);
+            if (typeof afficherGroupes === 'function') afficherGroupes();
+            if (typeof afficherChats === 'function') afficherChats();
+            afficherToastIvoire('Tu as quitté le groupe.', 'info');
+          });
+        }
       }
-      g.nom = nouveauNom;
-      const chat = (mesChats || []).find(c => c.id === g.id);
-      if (chat) chat.nom = nouveauNom;
-      if (typeof afficherGroupes === 'function') afficherGroupes();
-      if (typeof afficherChats === 'function') afficherChats();
-      return;
-    }
-    if (!confirm('Quitter le groupe « ' + g.nom + ' » ?')) return;
-    if (g.id && uid && window.ivoireDataSync?.leaveGroup) {
-      await window.ivoireDataSync.leaveGroup(g.id, uid).catch(() => {});
-    }
-    mesGroupes.splice(i, 1);
-    mesChats = (mesChats || []).filter(c => c.id !== g.id);
-    if (typeof afficherGroupes === 'function') afficherGroupes();
+    );
     if (typeof afficherChats === 'function') afficherChats();
   };
 
@@ -5072,7 +5097,7 @@ function basculerOngletChats(onglet) {
   fermerMenuPrincipal();
   if (ongletChatsActif === 'boutiques') chargerBoutiquesPro();
   if (ongletChatsActif === 'chats' && typeof afficherStories === 'function') afficherStories();
-  if (ongletChatsActif === 'vip') chargerCanauxPublicsEtVip();
+  if (ongletChatsActif === 'vip') { chargerCanauxPublicsEtVip().then(() => { if (typeof rafraichirApercusCanaux === 'function') rafraichirApercusCanaux(true).catch(() => {}); }).catch(() => {}); }
 }
 window.basculerOngletChats = basculerOngletChats;
 
@@ -5183,10 +5208,12 @@ function afficherApercuArticlesRecents(filtre = '') {
   const items = (articlesRecentsCache || []).filter(p => {
     const sh = shopMap.get(p.ownerUid);
     if (!sh) return false;
+    if (p.isHidden === true) return false;
     if (filtrePromosBoutiquesActif) {
-      const oldP = Number(p.oldPrice || p.comparePrice || 0);
-      const nowP = Number(p.price || 0);
-      if (!(oldP > nowP && nowP > 0)) return false;
+      const enPromo = typeof estPromoActiveProduit === 'function'
+        ? estPromoActiveProduit(p)
+        : (Number(p.promoPrice || 0) > 0 && Number(p.promoPrice) < Number(p.price || 0));
+      if (!enPromo) return false;
     }
     if (catF && !String(sh.proCategory || '').toLowerCase().includes(catF)) return false;
     if (!q) return true;
@@ -5216,12 +5243,17 @@ function afficherApercuArticlesRecents(filtre = '') {
     <div class="apercu-grille-produits">${items.map(p => {
       const sh = shopMap.get(p.ownerUid);
       const devise = deviseBoutiqueUtilisateur(sh);
-      const oldP = Number(p.oldPrice || p.comparePrice || 0);
-      const nowP = Number(p.price || 0);
-      const pct = oldP > nowP && nowP > 0 ? Math.round((1 - nowP / oldP) * 100) : 0;
+      const enPromo = typeof estPromoActiveProduit === 'function' ? estPromoActiveProduit(p) : (Number(p.promoPrice || 0) > 0 && Number(p.promoPrice) < Number(p.price || 0));
+      const baseP = Number(p.price || 0);
+      const oldP = enPromo ? baseP : Number(p.oldPrice || p.comparePrice || 0);
+      const nowP = enPromo ? (typeof prixEffectifProduit === 'function' ? prixEffectifProduit(p) : Number(p.promoPrice || baseP)) : baseP;
+      const pct = enPromo && typeof pourcentagePromoProduit === 'function' ? pourcentagePromoProduit(p) : (oldP > nowP && nowP > 0 ? Math.round((1 - nowP / oldP) * 100) : 0);
+      const epuise = typeof estEpuiseProduit === 'function' ? estEpuiseProduit(p) : (p.inStock === false || (p.stockQty !== null && p.stockQty !== undefined && Number(p.stockQty) <= 0));
+      const stockLow = !epuise && p.stockQty !== null && p.stockQty !== undefined && Number(p.stockQty) > 0 && Number(p.stockQty) <= Math.max(1, Number(p.lowStockAlert || 3));
       return `<article class="carte-article-vedette" onclick="ouvrirBoutiquePro('${echapperHTML(p.ownerUid)}')">
         <div class="vedette-img-wrap">
           ${pct > 0 ? `<span class="vedette-promo-badge">-${pct}%</span>` : ''}
+          ${epuise ? `<span class="vedette-stock-badge is-out">Épuisé</span>` : (stockLow ? `<span class="vedette-stock-badge is-low">Plus que ${Number(p.stockQty)}</span>` : '')}
           ${p.imageUrl ? `<img src="${echapperHTML(p.imageUrl)}" alt="${echapperHTML(p.title)}" loading="lazy"/>` : '<div class="vedette-img-vide"><span class="material-icons">shopping_bag</span></div>'}
         </div>
         <div class="vedette-infos">
@@ -5251,14 +5283,7 @@ function afficherListeBoutiquesPro(filtre = '') {
     return [nomBoutiqueAffiche(b), b.nom, b.proCategory, b.proLocation, b.proDescription, b.pseudo, b.proCurrency]
       .some(v => String(v || '').toLowerCase().includes(q));
   });
-  try {
-    const _seen = lireCanauxVus();
-    let _dirty = false;
-    (canauxListeCache || []).forEach(ch => {
-      if (ch?.id && !_seen[String(ch.id)]) { _seen[String(ch.id)] = Date.now(); _dirty = true; }
-    });
-    if (_dirty) localStorage.setItem(cleCanauxVus(), JSON.stringify(_seen));
-  } catch (_) {}
+  // Ne pas marquer les canaux comme lus depuis l'onglet Boutiques
   if (typeof actualiserTousLesBadges === 'function') actualiserTousLesBadges();
   if (!liste.length) {
     box.innerHTML = `<div class="boutiques-vide"><span class="material-icons">storefront</span><b>Aucune Boutique Pro disponible</b><small>${catF ? 'Aucun commerce dans cette catégorie pour le moment.' : 'Les Boutiques Pro vérifiées apparaîtront ici dès qu’elles seront publiées.'}</small></div>`;
@@ -5297,9 +5322,9 @@ function majKpisBoutiquePro() {
   const stEl = document.getElementById('proKpiStatut');
   const sw = document.getElementById('proActifSwitch');
   if (artEl) artEl.textContent = String((mesProduitsProCache || []).length);
-  if (cmdEl) cmdEl.textContent = String((commandesRecuesProCache || []).length);
+  if (cmdEl) cmdEl.textContent = String((commandesRecuesCache || []).length);
   if (venEl) {
-    const total = (commandesRecuesProCache || []).reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
+    const total = (commandesRecuesCache || []).reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
     const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
     const dev = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
     venEl.textContent = typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F');
@@ -5801,6 +5826,130 @@ async function ajouterProduitBoutiquePro() {
 function basePromoInvalide(base, promo) { return Number(promo) >= Number(base) || Number(base) <= 0; }
 window.ajouterProduitBoutiquePro = ajouterProduitBoutiquePro;
 
+function afficherToastIvoire(msg, type = 'info') {
+  let box = document.getElementById('ivoireToast');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'ivoireToast';
+    box.className = 'ivoire-toast cache';
+    document.body.appendChild(box);
+  }
+  box.textContent = String(msg || '');
+  box.className = 'ivoire-toast is-' + (type || 'info');
+  clearTimeout(window._ivoireToastTimer);
+  const duree = Math.min(5500, Math.max(2800, String(msg || '').length * 55));
+  window._ivoireToastTimer = setTimeout(() => {
+    box.classList.add('cache');
+  }, duree);
+}
+window.afficherToastIvoire = afficherToastIvoire;
+
+let _ivoireConfirmCb = null;
+function ouvrirConfirmationIvoire(titre, message, labelOk, cb) {
+  const modal = document.getElementById('popupConfirmationIvoire');
+  if (!modal) { if (typeof cb === 'function') cb(); return; }
+  document.getElementById('confirmIvoireTitre').textContent = titre || 'Confirmation';
+  document.getElementById('confirmIvoireMsg').textContent = message || '';
+  document.getElementById('confirmIvoireBtnOk').textContent = labelOk || 'Confirmer';
+  _ivoireConfirmCb = cb;
+  modal.classList.remove('cache');
+}
+function fermerConfirmationIvoire(valider = false) {
+  document.getElementById('popupConfirmationIvoire')?.classList.add('cache');
+  const cb = _ivoireConfirmCb;
+  const cancelCb = window._confirmAsyncCancel;
+  _ivoireConfirmCb = null;
+  window._confirmAsyncCancel = null;
+  if (valider && typeof cb === 'function') cb();
+  else if (!valider && typeof cancelCb === 'function') cancelCb();
+}
+function confirmerIvoireAsync(titre, message, labelOk = 'Confirmer') {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('popupConfirmationIvoire');
+    if (!modal) { resolve(false); return; }
+    document.getElementById('confirmIvoireTitre').textContent = titre || 'Confirmation';
+    document.getElementById('confirmIvoireMsg').textContent = message || '';
+    document.getElementById('confirmIvoireBtnOk').textContent = labelOk || 'Confirmer';
+    _ivoireConfirmCb = () => resolve(true);
+    const oldFermer = window._confirmAsyncCancel;
+    window._confirmAsyncCancel = () => resolve(false);
+    modal.classList.remove('cache');
+  });
+}
+window.ouvrirConfirmationIvoire = ouvrirConfirmationIvoire;
+window.confirmerIvoireAsync = confirmerIvoireAsync;
+window.fermerConfirmationIvoire = fermerConfirmationIvoire;
+
+let _ivoireSaisieCb = null;
+function ouvrirSaisieIvoire(titre, message, placeholder, valeurInit, labelOk, onValider, extraBtn) {
+  const modal = document.getElementById('popupSaisieIvoire');
+  if (!modal) return;
+  document.getElementById('saisieIvoireTitre').textContent = titre || 'Saisie';
+  const msgEl = document.getElementById('saisieIvoireMsg');
+  if (msgEl) { msgEl.textContent = message || ''; msgEl.classList.toggle('cache', !message); }
+  const inp = document.getElementById('saisieIvoireInput');
+  if (inp) {
+    inp.placeholder = placeholder || '';
+    inp.value = valeurInit || '';
+  }
+  const errEl = document.getElementById('saisieIvoireErr');
+  if (errEl) { errEl.textContent = ''; errEl.classList.add('cache'); }
+  const okBtn = document.getElementById('saisieIvoireBtnOk');
+  if (okBtn) okBtn.textContent = labelOk || 'Valider';
+  const exBtn = document.getElementById('saisieIvoireBtnExtra');
+  if (exBtn) {
+    if (extraBtn && extraBtn.label && typeof extraBtn.onClick === 'function') {
+      exBtn.textContent = extraBtn.label;
+      exBtn.classList.remove('cache');
+      exBtn.onclick = () => { fermerSaisieIvoire(); extraBtn.onClick(); };
+    } else {
+      exBtn.classList.add('cache');
+      exBtn.onclick = null;
+    }
+  }
+  _ivoireSaisieCb = onValider;
+  modal.classList.remove('cache');
+  setTimeout(() => inp?.focus(), 80);
+}
+function fermerSaisieIvoire() {
+  document.getElementById('popupSaisieIvoire')?.classList.add('cache');
+  _ivoireSaisieCb = null;
+}
+function validerSaisieIvoire() {
+  const inp = document.getElementById('saisieIvoireInput');
+  const val = String(inp?.value || '');
+  const cb = _ivoireSaisieCb;
+  if (typeof cb === 'function') {
+    const res = cb(val);
+    if (res === false) return;
+  }
+  fermerSaisieIvoire();
+}
+function showSaisieErrIvoire(msg) {
+  const errEl = document.getElementById('saisieIvoireErr');
+  if (errEl) { errEl.textContent = String(msg || ''); errEl.classList.remove('cache'); }
+}
+window.ouvrirSaisieIvoire = ouvrirSaisieIvoire;
+window.fermerSaisieIvoire = fermerSaisieIvoire;
+window.validerSaisieIvoire = validerSaisieIvoire;
+window.showSaisieErrIvoire = showSaisieErrIvoire;
+
+// Remplace les alert() natifs résiduels par le toast professionnel IvoireChat
+function _classerTypeToastIvoire(msg) {
+  const s = String(msg || '').toLowerCase();
+  if (/(erreur|impossible|invalide|refus|introuvable|manquant|échec|echec|désactiv|indisponible|trop volumineux|limite|incorrect)/.test(s)) return 'error';
+  if (/(copié|copie|envoyé|enregistré|supprimé|appliqué|ajouté|mis à jour|prêt|succès|réussi|nettoyé|créé|activé|bloqué|débloqué)/.test(s)) return 'success';
+  return 'info';
+}
+try {
+  window._nativeAlertFallback = window.alert;
+  window.alert = function (msg) {
+    if (typeof afficherToastIvoire === 'function') {
+      afficherToastIvoire(String(msg == null ? '' : msg).replace(/\n+/g, ' • '), _classerTypeToastIvoire(msg));
+    }
+  };
+} catch (_) {}
+
 async function ajusterStockProduitPro(productId, delta) {
   const uid = uidCompteActif();
   const p = (mesProduitsProCache || []).find(x => String(x.id) === String(productId));
@@ -5812,50 +5961,114 @@ async function ajusterStockProduitPro(productId, delta) {
       await window.ivoireDataSync.updateShopProduct(productId, uid, { stockQty: next, inStock: next > 0 });
     }
     await chargerMesProduitsPro();
-  } catch (e) { alert(e?.message || 'Impossible de mettre à jour le stock.'); }
+    afficherToastIvoire(`Stock mis à jour : ${next}`, 'success');
+  } catch (e) { afficherToastIvoire(e?.message || 'Impossible de mettre à jour le stock.', 'error'); }
 }
 window.ajusterStockProduitPro = ajusterStockProduitPro;
 
-async function configurerPromoProduitPro(productId) {
-  const uid = uidCompteActif();
+let _promoEditProductId = null;
+function configurerPromoProduitPro(productId) {
   const p = (mesProduitsProCache || []).find(x => String(x.id) === String(productId));
   if (!p) return;
-  const curTxt = estPromoActiveProduit(p) ? String(p.promoPrice) : '';
-  const saisie = prompt(`Prix promo pour "${p.title}" (prix normal : ${p.price}).
-Entre un montant inférieur, ou laisse vide pour retirer la promo :`, curTxt);
-  if (saisie === null) return;
-  const clean = String(saisie).trim();
+  _promoEditProductId = productId;
+  const modal = document.getElementById('popupPromoProduitPro');
+  if (!modal) return;
+  document.getElementById('promoModalProduitNom').textContent = p.title || 'Article';
+  const base = Number(p.price || 0);
+  const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+  const dev = deviseBoutiqueUtilisateur(moi);
+  document.getElementById('promoModalPrixNormal').textContent = formaterPrixDevise(base, dev);
+  const inp = document.getElementById('promoModalSaisie');
+  inp.value = estPromoActiveProduit(p) ? String(p.promoPrice) : '';
+  const btnRetirer = document.getElementById('promoModalBtnRetirer');
+  if (btnRetirer) btnRetirer.classList.toggle('cache', !estPromoActiveProduit(p));
+  majApercuPromoModal();
+  modal.classList.remove('cache');
+  setTimeout(() => inp.focus(), 80);
+}
+function fermerPromoProduitModal() {
+  document.getElementById('popupPromoProduitPro')?.classList.add('cache');
+  _promoEditProductId = null;
+}
+function calculerPromoDepuisSaisie(basePrice, raw) {
+  const clean = String(raw || '').trim();
+  if (!clean) return { empty: true, price: null, pct: 0 };
+  if (clean.endsWith('%')) {
+    const pct = parseFloat(clean.slice(0, -1).replace(',', '.'));
+    if (!(pct > 0 && pct < 100)) return { error: 'Pourcentage invalide (entre 1% et 99%).' };
+    const price = Math.max(1, Math.round(basePrice * (1 - pct / 100)));
+    return { price, pct: Math.round(pct) };
+  }
+  const val = parserPrixSaisi(clean);
+  if (!(val > 0 && val < basePrice)) {
+    return { error: 'Le prix promo doit être strictement inférieur au prix normal.' };
+  }
+  return { price: val, pct: Math.round((1 - val / basePrice) * 100) };
+}
+function majApercuPromoModal() {
+  const p = (mesProduitsProCache || []).find(x => String(x.id) === String(_promoEditProductId));
+  const out = document.getElementById('promoModalApercu');
+  if (!p || !out) return;
+  const raw = document.getElementById('promoModalSaisie')?.value || '';
+  const base = Number(p.price || 0);
+  const res = calculerPromoDepuisSaisie(base, raw);
+  if (res.empty) {
+    out.textContent = 'Entre un nouveau prix (ex. 12000) ou un pourcentage (ex. 20%).';
+    out.className = 'promo-modal-apercu';
+  } else if (res.error) {
+    out.textContent = res.error;
+    out.className = 'promo-modal-apercu is-err';
+  } else {
+    const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
+    const dev = deviseBoutiqueUtilisateur(moi);
+    out.textContent = `Nouveau prix : ${formaterPrixDevise(res.price, dev)} (−${res.pct}%)`;
+    out.className = 'promo-modal-apercu is-ok';
+  }
+}
+async function validerPromoProduitModal(retirer = false) {
+  const uid = uidCompteActif();
+  const productId = _promoEditProductId;
+  const p = (mesProduitsProCache || []).find(x => String(x.id) === String(productId));
+  if (!p || !uid) return;
   let promoPrice = null;
-  if (clean) {
-    const val = parserPrixSaisi(clean);
-    if (!(val > 0 && val < Number(p.price))) {
-      alert('Le prix promo doit être strictement inférieur au prix normal.');
-      return;
-    }
-    promoPrice = val;
+  if (!retirer) {
+    const raw = document.getElementById('promoModalSaisie')?.value || '';
+    const res = calculerPromoDepuisSaisie(Number(p.price || 0), raw);
+    if (res.error) { afficherToastIvoire(res.error, 'error'); return; }
+    if (res.empty) { promoPrice = null; } else { promoPrice = res.price; }
   }
   try {
     await window.ivoireDataSync.updateShopProduct(productId, uid, { promoPrice });
+    fermerPromoProduitModal();
     await chargerMesProduitsPro();
-  } catch (e) { alert(e?.message || 'Impossible de modifier la promo.'); }
+    if (typeof chargerBoutiquesPro === 'function') chargerBoutiquesPro().catch(() => {});
+    afficherToastIvoire(promoPrice ? 'Réduction appliquée !' : 'Réduction retirée.', 'success');
+  } catch (e) { afficherToastIvoire(e?.message || 'Impossible de modifier la promo.', 'error'); }
 }
 window.configurerPromoProduitPro = configurerPromoProduitPro;
+window.fermerPromoProduitModal = fermerPromoProduitModal;
+window.majApercuPromoModal = majApercuPromoModal;
+window.validerPromoProduitModal = validerPromoProduitModal;
 
 async function appliquerPromoGlobalePro(pct) {
   const uid = uidCompteActif();
   const items = Array.isArray(mesProduitsProCache) ? mesProduitsProCache : [];
-  if (!items.length) { alert('Aucun article dans ton catalogue.'); return; }
+  if (!items.length) { afficherToastIvoire('Aucun article dans ton catalogue.', 'error'); return; }
+  const titre = pct > 0 ? `Solde globale −${pct}%` : 'Retirer les réductions';
   const msg = pct > 0
     ? `Appliquer −${pct}% sur les ${items.length} article(s) de ta boutique ?`
-    : `Retirer toutes les réductions sur les ${items.length} article(s) de ta boutique ?`;
-  if (!confirm(msg)) return;
-  try {
-    await Promise.allSettled(items.map(p => {
-      const promoPrice = pct > 0 ? Math.max(1, Math.round((Number(p.price) || 0) * (1 - pct / 100))) : null;
-      return window.ivoireDataSync.updateShopProduct(p.id, uid, { promoPrice, promoEndsAt: null });
-    }));
-    await chargerMesProduitsPro();
-  } catch (e) { alert(e?.message || 'Impossible d’appliquer la réduction.'); }
+    : `Retirer toutes les réductions sur les ${items.length} article(s) ?`;
+  ouvrirConfirmationIvoire(titre, msg, pct > 0 ? `Appliquer −${pct}%` : 'Tout retirer', async () => {
+    try {
+      await Promise.allSettled(items.map(p => {
+        const promoPrice = pct > 0 ? Math.max(1, Math.round((Number(p.price) || 0) * (1 - pct / 100))) : null;
+        return window.ivoireDataSync.updateShopProduct(p.id, uid, { promoPrice, promoEndsAt: null });
+      }));
+      await chargerMesProduitsPro();
+      if (typeof chargerBoutiquesPro === 'function') chargerBoutiquesPro().catch(() => {});
+      afficherToastIvoire(pct > 0 ? `Solde −${pct}% appliquée !` : 'Toutes les promos ont été retirées.', 'success');
+    } catch (e) { afficherToastIvoire(e?.message || 'Impossible d’appliquer la réduction.', 'error'); }
+  });
 }
 window.appliquerPromoGlobalePro = appliquerPromoGlobalePro;
 
@@ -5864,7 +6077,9 @@ async function basculerVisibiliteProduitPro(productId, hide) {
   try {
     await window.ivoireDataSync.updateShopProduct(productId, uid, { isHidden: !!hide });
     await chargerMesProduitsPro();
-  } catch (e) { alert(e?.message || 'Impossible de modifier la visibilité.'); }
+    if (typeof chargerBoutiquesPro === 'function') chargerBoutiquesPro().catch(() => {});
+    afficherToastIvoire(hide ? 'Article masqué de la vitrine.' : 'Article visible en vitrine.', 'success');
+  } catch (e) { afficherToastIvoire(e?.message || 'Impossible de modifier la visibilité.', 'error'); }
 }
 window.basculerVisibiliteProduitPro = basculerVisibiliteProduitPro;
 
@@ -5886,7 +6101,8 @@ async function dupliquerProduitBoutiquePro(productId) {
       isHidden: true
     });
     await chargerMesProduitsPro();
-  } catch (e) { alert(e?.message || 'Impossible de dupliquer l’article.'); }
+    afficherToastIvoire('Article dupliqué (masqué par défaut).', 'success');
+  } catch (e) { afficherToastIvoire(e?.message || 'Impossible de dupliquer l’article.', 'error'); }
 }
 window.dupliquerProduitBoutiquePro = dupliquerProduitBoutiquePro;
 
@@ -5902,19 +6118,23 @@ async function basculerStockProduitPro(productId, inStock) {
       await window.ivoireDataSync.updateShopProduct(productId, uid, patch);
     }
     await chargerMesProduitsPro();
+    afficherToastIvoire(inStock ? 'Article remis en stock.' : 'Article marqué épuisé.', 'info');
   } catch (_) {}
 }
 window.basculerStockProduitPro = basculerStockProduitPro;
 
 async function supprimerProduitBoutiquePro(productId) {
   const uid = uidCompteActif();
-  if (!confirm('Supprimer définitivement cet article du catalogue ?')) return;
-  try {
-    if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.deleteShopProduct === 'function') {
-      await window.ivoireDataSync.deleteShopProduct(productId, uid);
-    }
-    await chargerMesProduitsPro();
-  } catch (_) {}
+  ouvrirConfirmationIvoire('Supprimer l’article', 'Supprimer définitivement cet article du catalogue ?', 'Supprimer', async () => {
+    try {
+      if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.deleteShopProduct === 'function') {
+        await window.ivoireDataSync.deleteShopProduct(productId, uid);
+      }
+      await chargerMesProduitsPro();
+      if (typeof chargerBoutiquesPro === 'function') chargerBoutiquesPro().catch(() => {});
+      afficherToastIvoire('Article supprimé.', 'success');
+    } catch (e) { afficherToastIvoire(e?.message || 'Suppression impossible.', 'error'); }
+  });
 }
 window.supprimerProduitBoutiquePro = supprimerProduitBoutiquePro;
 
@@ -6119,7 +6339,7 @@ function ajouterAuPanierBoutique(shopUid, productId, delta) {
   let next = Math.max(0, (Number(panierBoutiqueMap[shopUid][productId]) || 0) + Number(delta || 0));
   if (prodObj && prodObj.stockQty !== null && prodObj.stockQty !== undefined && prodObj.stockQty !== '' && next > Number(prodObj.stockQty)) {
     next = Math.max(0, Number(prodObj.stockQty));
-    alert(`Stock limité : ${next} exemplaire(s) disponible(s).`);
+    afficherToastIvoire(`Stock limité : ${next} exemplaire(s) disponible(s).`, 'error');
   }
   if (next <= 0) delete panierBoutiqueMap[shopUid][productId];
   else panierBoutiqueMap[shopUid][productId] = next;
@@ -6237,9 +6457,37 @@ function renderModalPanierBoutique() {
       blocPay.classList.remove('cache');
     }
   }
+  majAffichageModePaiementPanier(total, devise);
   const etat = document.getElementById('etatPanierBoutique');
   if (etat) etat.textContent = '';
 }
+
+var modePaiementPanierActif = 'full';
+function definirModePaiementPanier(mode) {
+  modePaiementPanierActif = mode === 'deposit30' ? 'deposit30' : 'full';
+  document.getElementById('btnModePayFull')?.classList.toggle('actif', modePaiementPanierActif === 'full');
+  document.getElementById('btnModePayAcompte')?.classList.toggle('actif', modePaiementPanierActif === 'deposit30');
+  const shop = boutiqueActiveData;
+  if (shop) {
+    const shopUid = shop.uid || shop.uidLocal || '';
+    const { total } = calculerResumePanier(shopUid);
+    majAffichageModePaiementPanier(total, deviseBoutiqueUtilisateur(shop));
+  }
+}
+function majAffichageModePaiementPanier(total, devise) {
+  const det = document.getElementById('panierAcompteDetail');
+  if (!det) return;
+  if (modePaiementPanierActif !== 'deposit30' || !(Number(total) > 0)) {
+    det.classList.add('cache');
+    return;
+  }
+  const acompte = Math.round(Number(total) * 0.30);
+  const reste = Math.max(0, Number(total) - acompte);
+  det.innerHTML = `<span>À payer maintenant (30%) : <b>${echapperHTML(formaterPrixDevise(acompte, devise))}</b></span><span>À la livraison (70%) : <b>${echapperHTML(formaterPrixDevise(reste, devise))}</b></span>`;
+  det.classList.remove('cache');
+}
+window.definirModePaiementPanier = definirModePaiementPanier;
+window.majAffichageModePaiementPanier = majAffichageModePaiementPanier;
 
 async function validerCommandePanier() {
   const shop = boutiqueActiveData;
@@ -6266,7 +6514,14 @@ async function validerCommandePanier() {
     return;
   }
   const paymentMethod = String(document.getElementById('panierMethodePaiement')?.value || '').trim();
-  const buyerNote = String(document.getElementById('panierNoteClient')?.value || '').trim();
+  let buyerNote = String(document.getElementById('panierNoteClient')?.value || '').trim();
+  let acompteMontant = 0, resteMontant = 0;
+  if (modePaiementPanierActif === 'deposit30' && total > 0) {
+    acompteMontant = Math.round(total * 0.30);
+    resteMontant = Math.max(0, total - acompteMontant);
+    const infoAcompte = `[Acompte 30% : ${formaterPrixDevise(acompteMontant, devise)} maintenant / ${formaterPrixDevise(resteMontant, devise)} à la livraison]`;
+    buyerNote = buyerNote ? (buyerNote + '\n' + infoAcompte) : infoAcompte;
+  }
 
   if (btn) btn.disabled = true;
   if (etat) etat.textContent = 'Envoi de la commande…';
@@ -6382,6 +6637,7 @@ async function chargerCommandesRecuesPro() {
       </div>
       ${o.buyerNote ? `<p class="cmd-note">Note client : ${echapperHTML(o.buyerNote)}</p>` : ''}
       <div class="cmd-actions">
+        <button type="button" class="btn-mini-action" onclick="ouvrirRecuCommandeVendeur('${echapperHTML(o.id)}')"><span class="material-icons">receipt_long</span> Reçu</button>
         <button type="button" class="btn-cmd-repondre" onclick="repondreCommandeClient('${echapperHTML(o.id)}')"><span class="material-icons">reply</span> Répondre</button>
         ${o.status === 'pending' ? `<button type="button" class="btn-mini-action" onclick="changerStatutCommandePro('${echapperHTML(o.id)}','confirmed')">Confirmer</button>` : ''}
         ${o.status === 'confirmed' ? `<button type="button" class="btn-mini-action" onclick="changerStatutCommandePro('${echapperHTML(o.id)}','delivered')">Livrée</button>` : ''}
@@ -6473,6 +6729,7 @@ async function ouvrirMesCommandesClient() {
   if (window.ivoireDataSync?.enabled && uid && typeof window.ivoireDataSync.listShopOrdersForBuyer === 'function') {
     try { orders = await window.ivoireDataSync.listShopOrdersForBuyer(uid); } catch (_) {}
   }
+  window._mesCommandesClientCache = orders;
   if (!orders.length) {
     box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">receipt_long</span><b>Aucune commande passée</b><small>Tes commandes validées dans les Boutiques Pro apparaîtront ici avec leur statut.</small></div>';
     return;
@@ -6494,6 +6751,7 @@ async function ouvrirMesCommandesClient() {
         ${o.paymentMethod ? `<span>Paiement : ${echapperHTML(o.paymentMethod)}</span>` : ''}
       </div>
       <div class="cmd-actions">
+        <button type="button" class="btn-mini-action" onclick="ouvrirRecuCommandeClient('${echapperHTML(o.id)}')"><span class="material-icons">receipt_long</span> Reçu</button>
         <button type="button" class="btn-cmd-repondre" onclick="fermerMesCommandesClient();ouvrirBoutiquePro('${echapperHTML(o.shopOwnerId)}')"><span class="material-icons">storefront</span> Voir la boutique</button>
         ${o.status === 'delivered' ? `<button type="button" class="btn-mini-action" onclick="ouvrirNoterBoutique('${echapperHTML(o.id)}','${echapperHTML(o.shopOwnerId)}','${echapperHTML(shopName).replace(/'/g, "\\'")}')">⭐ Noter</button>` : ''}
       </div>
@@ -7415,7 +7673,8 @@ function afficherListeCanaux(filtreTxt = '') {
     const _nbNonLusCanal = _apInfo && Array.isArray(_apInfo.times)
       ? _apInfo.times.filter(t => t > _seenMs).length
       : (!estProprio && _chUpMs > _seenMs ? 1 : 0);
-    const extrait = (_apInfo && _apInfo.preview) ? _apInfo.preview : (ch.description || ch.pinnedMessage || (ch.accessType === 'vip' ? 'Canal VIP privé • Contacter l’admin' : 'Canal public gratuit'));
+    const _rawExtrait = (_apInfo && _apInfo.preview) ? _apInfo.preview : (ch.description || ch.pinnedMessage || (ch.accessType === 'vip' ? 'Canal VIP privé • Contacter l’admin' : 'Canal public gratuit'));
+    const extrait = typeof extraireCtaEtTexteCanal === 'function' ? (extraireCtaEtTexteCanal(_rawExtrait).text || _rawExtrait) : _rawExtrait;
     const badgeNonLuHtml = _nbNonLusCanal > 0 ? `<span class="badge-nb canal-badge-nonlu">${_nbNonLusCanal > 99 ? '99+' : _nbNonLusCanal}</span>` : '';
     const liveBtn = ch.isLive
       ? `<button type="button" class="btn-rejoindre-live" onclick="event.stopPropagation();ouvrirDetailCanal('${echapperHTML(ch.id)}')"><span class="material-icons">play_circle</span>Rejoindre le live</button>`
@@ -7695,30 +7954,63 @@ function linkerUrlsCanalHTML(txt) {
 
 function extraireCtaEtTexteCanal(rawText) {
   const ctas = [];
-  const clean = String(rawText || '').replace(/\[\[BTN:([^|\]]+)\|(https?:\/\/[^\]]+)\]\]/gi, (_, lbl, url) => {
-    ctas.push({ label: String(lbl).trim(), url: String(url).trim() });
-    return '';
-  }).trim();
-  return { text: clean, ctas };
+  const products = [];
+  const clean = String(rawText || '')
+    .replace(/\[\[BTN:([^|\]]+)\|(https?:\/\/[^\]]+)\]\]/gi, (_, lbl, url) => {
+      ctas.push({ label: String(lbl).trim(), url: String(url).trim() });
+      return '';
+    })
+    .replace(/\[\[PROD:([^|\]]*)\|([^|\]]*)\|([^|\]]*)\|([^|\]]*)\|([^\]]*)\]\]/gi, (_, ownerUid, productId, title, price, imgUrl) => {
+      products.push({
+        ownerUid: String(ownerUid).trim(),
+        productId: String(productId).trim(),
+        title: String(title).trim(),
+        price: Number(price) || 0,
+        imageUrl: String(imgUrl).trim()
+      });
+      return '';
+    })
+    .trim();
+  return { text: clean, ctas, products };
 }
 
 function ajouterBoutonCtaCanal() {
   basculerMenuPlusCanal(false);
-  const label = prompt('Texte du bouton (ex : Voir la boutique, Rejoindre) :');
-  if (!label || !label.trim()) return;
-  const url = prompt('Lien du bouton (commence par https://) :', 'https://');
-  if (!url || !/^https?:\/\//i.test(url.trim())) {
-    alert('Entre un lien valide commençant par https://');
+  const modal = document.getElementById('popupCtaCanal');
+  if (!modal) return;
+  document.getElementById('ctaCanalLabelInput').value = '';
+  document.getElementById('ctaCanalUrlInput').value = 'https://';
+  document.getElementById('ctaCanalErreur')?.classList.add('cache');
+  modal.classList.remove('cache');
+  setTimeout(() => document.getElementById('ctaCanalLabelInput')?.focus(), 80);
+}
+function fermerPopupCtaCanal() {
+  document.getElementById('popupCtaCanal')?.classList.add('cache');
+}
+function validerPopupCtaCanal() {
+  const label = String(document.getElementById('ctaCanalLabelInput')?.value || '').trim();
+  const url = String(document.getElementById('ctaCanalUrlInput')?.value || '').trim();
+  const errEl = document.getElementById('ctaCanalErreur');
+  if (!label) {
+    if (errEl) { errEl.textContent = 'Entre le texte du bouton.'; errEl.classList.remove('cache'); }
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) {
+    if (errEl) { errEl.textContent = 'Entre un lien valide commençant par https://'; errEl.classList.remove('cache'); }
     return;
   }
   const inp = document.getElementById('canalPostInput');
-  if (!inp) return;
-  const token = `[[BTN:${label.trim().slice(0, 40)}|${url.trim()}]]`;
-  inp.value = (inp.value ? inp.value.trimEnd() + '\n' : '') + token;
-  if (typeof surSaisiePostCanal === 'function') surSaisiePostCanal();
-  inp.focus();
+  if (inp) {
+    const token = `[[BTN:${label.slice(0, 40)}|${url}]]`;
+    inp.value = (inp.value ? inp.value.trimEnd() + '\n' : '') + token;
+    if (typeof surSaisiePostCanal === 'function') surSaisiePostCanal();
+  }
+  fermerPopupCtaCanal();
+  afficherToastIvoire('Bouton ajouté à ta publication.', 'success');
 }
 window.ajouterBoutonCtaCanal = ajouterBoutonCtaCanal;
+window.fermerPopupCtaCanal = fermerPopupCtaCanal;
+window.validerPopupCtaCanal = validerPopupCtaCanal;
 
 function partagerPostCanal(postId) {
   const p = (canalPostsCache || []).find(x => String(x.id) === String(postId));
@@ -7728,9 +8020,9 @@ function partagerPostCanal(postId) {
   if (navigator.share) {
     navigator.share({ title: chTitle, text: shareText }).catch(() => {});
   } else if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(shareText).then(() => alert('Publication copiée !')).catch(() => {});
+    navigator.clipboard.writeText(shareText).then(() => afficherToastIvoire('Publication copiée !', 'success')).catch(() => {});
   } else {
-    prompt('Copie cette publication :', shareText);
+    afficherToastIvoire('Partage non disponible sur ce navigateur.', 'error');
   }
 }
 window.partagerPostCanal = partagerPostCanal;
@@ -7839,6 +8131,13 @@ function renderPostsCanal(filtre = '') {
       const ctaHtml = parsedPost.ctas.length
         ? `<div class="canal-cta-stack">${parsedPost.ctas.map(cta => `<a class="canal-post-cta-btn" href="${echapperHTML(cta.url)}" target="_blank" rel="noopener noreferrer"><span>${echapperHTML(cta.label)}</span><span class="material-icons">north_east</span></a>`).join('')}</div>`
         : '';
+      const prodTagHtml = (parsedPost.products && parsedPost.products.length)
+        ? parsedPost.products.map(pr => `<div class="canal-post-product-card" onclick="ouvrirBoutiquePro('${echapperHTML(pr.ownerUid)}')">
+            ${pr.imageUrl ? `<img src="${echapperHTML(pr.imageUrl)}" alt="${echapperHTML(pr.title)}" loading="lazy"/>` : `<div class="canal-prod-ico"><span class="material-icons">shopping_bag</span></div>`}
+            <div class="canal-prod-infos"><b>${echapperHTML(pr.title || 'Article')}</b><small>${Number(pr.price || 0).toLocaleString('fr-FR')} FCFA</small></div>
+            <span class="canal-prod-cta">Commander</span>
+          </div>`).join('')
+        : '';
       const estCom = p.postType === 'comment';
       const estRes = p.postType === 'resource';
       const vipTag = (ch.accessType === 'vip' && estCom) ? ' <span class="canal-vip-mini-badge">VIP</span>' : (estRes ? ' <span class="canal-vip-mini-badge">Ressource VIP</span>' : '');
@@ -7847,6 +8146,7 @@ function renderPostsCanal(filtre = '') {
           <div class="canal-post-head"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}${vipTag}</b><small>${estCom ? 'Commentaire • ' : estRes ? 'Ressource • ' : ''}${echapperHTML(heure)}</small></div>
           ${mediaHtml}
           ${parsedPost.text ? `<p class="canal-post-texte">${linkerUrlsCanalHTML(parsedPost.text)}</p>` : ''}
+          ${prodTagHtml}
           ${ctaHtml}
           <div class="canal-post-foot">
             <div class="canal-rx-row">${rxButtons}</div>
@@ -7916,19 +8216,108 @@ function choisirMediaCanal(kind) {
 }
 window.choisirMediaCanal = choisirMediaCanal;
 
+var _canalComposerUrls = [];
+function _libererComposerUrlsCanal() {
+  _canalComposerUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+  _canalComposerUrls = [];
+}
+function afficherApercuComposerMediaCanal() {
+  const grid = document.getElementById('composerMediaPreviewGrid');
+  if (!grid) return;
+  _libererComposerUrlsCanal();
+  const files = Array.isArray(canalPostMediaFiles) ? canalPostMediaFiles : [];
+  if (!files.length) {
+    fermerComposerMediaCanal();
+    return;
+  }
+  grid.className = 'composer-media-grid grid-' + Math.min(files.length, 4);
+  grid.innerHTML = files.map((f, idx) => {
+    const url = URL.createObjectURL(f);
+    _canalComposerUrls.push(url);
+    const isVid = String(f.type || '').startsWith('video/');
+    const isImg = String(f.type || '').startsWith('image/');
+    const body = isImg
+      ? `<img src="${url}" alt="Aperçu"/>`
+      : (isVid
+        ? `<video src="${url}" muted playsinline></video>`
+        : `<div class="composer-doc-tile"><span class="material-icons">insert_drive_file</span><small>${echapperHTML(f.name || 'Fichier')}</small></div>`);
+    return `<div class="composer-media-item">${body}<button type="button" class="composer-media-rm" onclick="retirerMediaComposerCanal(${idx})" aria-label="Retirer">×</button></div>`;
+  }).join('');
+}
+function retirerMediaComposerCanal(idx) {
+  canalPostMediaFiles = (canalPostMediaFiles || []).filter((_, i) => i !== idx);
+  canalPostMediaFile = canalPostMediaFiles[0] || null;
+  afficherApercuComposerMediaCanal();
+}
+function fermerComposerMediaCanal() {
+  document.getElementById('popupComposerMediaCanal')?.classList.add('cache');
+  _libererComposerUrlsCanal();
+  canalPostMediaFiles = [];
+  canalPostMediaFile = null;
+  ['canalPostMediaInput', 'canalPostCameraInput', 'canalPostDocInput', 'canalPostAudioInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const btn = document.getElementById('btnComposerMediaPublier');
+  if (btn) { btn.disabled = false; btn.textContent = 'Publier'; }
+}
+async function publierDepuisComposerMediaCanal() {
+  const caption = String(document.getElementById('composerMediaCaption')?.value || '').trim();
+  const ctaLbl = String(document.getElementById('composerMediaCtaLabel')?.value || '').trim();
+  const ctaUrl = String(document.getElementById('composerMediaCtaUrl')?.value || '').trim();
+  if (ctaLbl && !/^https?:\/\//i.test(ctaUrl)) {
+    afficherToastIvoire('Entre un lien valide commençant par https:// pour le bouton.', 'error');
+    return;
+  }
+  const btn = document.getElementById('btnComposerMediaPublier');
+  if (btn) { btn.disabled = true; btn.textContent = 'Envoi…'; }
+  const prodToken = String(document.getElementById('composerMediaProduitSelect')?.value || '').trim();
+  const textFinal = (caption + (ctaLbl && ctaUrl ? `\n[[BTN:${ctaLbl.slice(0, 40)}|${ctaUrl}]]` : '') + (prodToken ? `\n${prodToken}` : '')).trim();
+  const inp = document.getElementById('canalPostInput');
+  const oldVal = inp ? inp.value : '';
+  if (inp) inp.value = textFinal;
+  try {
+    await publierDansCanal();
+    fermerComposerMediaCanal();
+    afficherToastIvoire('Publication envoyée !', 'success');
+  } catch (e) {
+    if (inp) inp.value = oldVal;
+    if (btn) { btn.disabled = false; btn.textContent = 'Publier'; }
+    afficherToastIvoire(e?.message || 'Publication impossible.', 'error');
+  }
+}
 function selectionnerMediaPostCanal(e) {
   const files = Array.from(e?.target?.files || []).slice(0, 4);
+  if (!files.length) return;
   canalPostMediaFiles = files;
   canalPostMediaFile = files[0] || null;
-  if (files.length) {
-    const inp = document.getElementById('canalPostInput');
-    if (inp && !inp.value.trim()) {
-      inp.placeholder = files.length > 1 ? `${files.length} médias prêts (album)` : `Fichier prêt : ${files[0].name}`;
+  const modal = document.getElementById('popupComposerMediaCanal');
+  if (modal) {
+    const cap = document.getElementById('composerMediaCaption');
+    const mainInp = document.getElementById('canalPostInput');
+    if (cap) cap.value = (mainInp && mainInp.value.trim()) ? mainInp.value.trim() : '';
+    const cl = document.getElementById('composerMediaCtaLabel');
+    const cu = document.getElementById('composerMediaCtaUrl');
+    if (cl) cl.value = '';
+    if (cu) cu.value = '';
+    afficherApercuComposerMediaCanal();
+    chargerSelectProduitsComposerCanal();
+    modal.classList.remove('cache');
+    setTimeout(() => cap?.focus(), 80);
+    if (estModeConnexionLegere() && files.some(f => String(f.type || '').startsWith('image/'))) {
+      Promise.all(files.map(f => String(f.type || '').startsWith('image/') ? compresserImageEcoData(f) : Promise.resolve(f)))
+        .then(compressed => {
+          canalPostMediaFiles = compressed;
+          canalPostMediaFile = compressed[0] || null;
+        }).catch(() => {});
     }
   }
   surSaisiePostCanal();
 }
 window.selectionnerMediaPostCanal = selectionnerMediaPostCanal;
+window.retirerMediaComposerCanal = retirerMediaComposerCanal;
+window.fermerComposerMediaCanal = fermerComposerMediaCanal;
+window.publierDepuisComposerMediaCanal = publierDepuisComposerMediaCanal;
 
 let canalVoiceRecorder = null;
 let canalVoiceStream = null;
@@ -8368,8 +8757,10 @@ async function publierDansCanal() {
     if (fileInp) fileInp.value = '';
     canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
     renderPostsCanal();
+    if (typeof rafraichirApercusCanaux === 'function') rafraichirApercusCanaux(true).catch(() => {});
   } catch (e) {
-    alert('Impossible de publier : ' + (e?.message || 'erreur'));
+    afficherToastIvoire('Impossible de publier : ' + (e?.message || 'erreur'), 'error');
+    throw e;
   }
 }
 window.publierDansCanal = publierDansCanal;
@@ -8453,7 +8844,7 @@ function cadeauSvgMarkup(g) {
     spark: `<path d="M16 3l2.6 8.4L27 14l-8.4 2.6L16 25l-2.6-8.4L5 14l8.4-2.6z" fill="${c1}" stroke="${c2}" stroke-width="1.4" stroke-linejoin="round"/>`,
     badge: `<circle cx="16" cy="16" r="11" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M11.5 16.5l3 3 6-6.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
   };
-  return `<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">${shapes[g?.shape] || shapes.gift}<circle cx="11" cy="9" r="1.4" fill="rgba(255,255,255,.65)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="34" height="34" preserveAspectRatio="xMidYMid meet" style="width:34px;height:34px;display:block;flex-shrink:0;overflow:visible;" aria-hidden="true">${shapes[g?.shape] || shapes.gift}<circle cx="11" cy="9" r="1.4" fill="rgba(255,255,255,.65)"/></svg>`;
 }
 
 window.CATALOGUE_CADEAUX_IVOIRECHAT = CATALOGUE_CADEAUX_IVOIRECHAT;
@@ -8542,7 +8933,7 @@ async function ouvrirCadeauDiscussionNormale() {
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(1000, this)">1 000 F</button>
         <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(2000, this)">2 000 F</button>
       </div>
-      <div id="discCadeauxGrid" class="cadeaux-svg-grid"></div>
+      <div id="discCadeauxGrid" class="cadeaux-svg-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:8px;"></div>
     </div>`;
     document.body.appendChild(picker);
   }
@@ -8577,12 +8968,16 @@ async function envoyerCadeauDiscussion(giftId) {
       actualiserBadgeWalletProfil();
     } catch (e) {
       if (e?.code === 'SOLDE_INSUFFISANT') {
-        if (confirm(`Solde insuffisant (${monPortefeuilleCache?.coins_balance || 0} F). Recharger tes Pièces IvoireChat ?`)) {
-          aller('profil');
-          ouvrirRubriqueProfil('wallet');
-        }
+        ouvrirConfirmationIvoire(
+          'Solde insuffisant',
+          `Ton solde actuel est de ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F. Veux-tu recharger tes Pièces IvoireChat ?`,
+          'Recharger',
+          () => { document.getElementById('discussionCadeauxModal')?.classList.add('cache'); document.body.classList.remove('en-discussion'); aller('profil'); ouvrirRubriqueProfil('wallet'); }
+        );
         return;
       }
+      afficherToastIvoire('Envoi du cadeau impossible : ' + (e?.message || 'réessaie'), 'error');
+      return;
     }
   }
   const inp = document.getElementById('inputMsg');
@@ -8647,11 +9042,16 @@ async function envoyerCadeauCanal(giftIdOrLabel) {
         actualiserBadgeWalletProfil();
       } catch (e) {
         if (e?.code === 'SOLDE_INSUFFISANT') {
-          if (confirm(`Solde insuffisant (${monPortefeuilleCache.coins_balance || 0} F). Veux-tu recharger tes Pièces IvoireChat pour envoyer "${g.label}" (${g.price} F) ?`)) {
-            ouvrirRechargeDepuisCadeau();
-          }
+          ouvrirConfirmationIvoire(
+            'Solde insuffisant',
+            `Solde actuel : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F. Recharger pour envoyer « ${g.label} » (${Number(g.price).toLocaleString('fr-FR')} F) ?`,
+            'Recharger',
+            () => ouvrirRechargeDepuisCadeau()
+          );
           return;
         }
+        afficherToastIvoire('Envoi du cadeau impossible : ' + (e?.message || 'réessaie'), 'error');
+        return;
       }
     }
     await window.ivoireDataSync.createChannelPost(ch.id, uid, {
@@ -8681,19 +9081,22 @@ async function publierRessourceVipPrompt() {
   const ch = canalActifData;
   const uid = uidCompteActif();
   if (!ch || !uid || ch.ownerId !== uid) return;
-  const titre = prompt('Titre ou contenu de la ressource VIP (cours, signal, lien, PDF) :');
-  if (!titre || !titre.trim()) return;
-  try {
-    await window.ivoireDataSync.createChannelPost(ch.id, uid, {
-      authorName: monNom || 'Admin',
-      postType: 'resource',
-      text: titre.trim()
-    });
-    canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
-    basculerOngletCanalVip('resources');
-  } catch (e) {
-    alert('Erreur : ' + (e?.message || 'impossible d’ajouter la ressource'));
-  }
+  ouvrirSaisieIvoire('Nouvelle ressource VIP', 'Ajoute un cours, un signal, un lien ou une note réservée aux membres VIP.', 'Titre ou contenu de la ressource…', '', 'Publier', async (val) => {
+    const titre = String(val || '').trim();
+    if (!titre) { showSaisieErrIvoire('Entre un titre ou du contenu.'); return false; }
+    try {
+      await window.ivoireDataSync.createChannelPost(ch.id, uid, {
+        authorName: monNom || 'Admin',
+        postType: 'resource',
+        text: titre
+      });
+      canalPostsCache = await window.ivoireDataSync.listChannelPosts(ch.id, 80);
+      basculerOngletCanalVip('resources');
+      afficherToastIvoire('Ressource VIP publiée !', 'success');
+    } catch (e) {
+      afficherToastIvoire('Erreur : ' + (e?.message || 'impossible d’ajouter la ressource'), 'error');
+    }
+  });
 }
 window.publierRessourceVipPrompt = publierRessourceVipPrompt;
 
@@ -8702,27 +9105,36 @@ async function payerAccesCanalVip() {
   const uid = uidCompteActif();
   const prix = Number(ch?.vipPriceFcfa || 0);
   if (!ch || !uid || prix <= 0) return;
-  if (!confirm(`Activer l’accès VIP à "${ch.title}" pour ${prix.toLocaleString('fr-FR')} FCFA (${ch.vipDurationDays || 30} jours) ?
-(Mode pré-branchement : utilise ton solde de Pièces IvoireChat)`)) return;
-  try {
-    const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, prix, 'vip_earning', ch.title);
-    monPortefeuilleCache.coins_balance = res.coins_balance;
-    actualiserBadgeWalletProfil();
-    const m = await window.ivoireDataSync.joinOrRequestChannel(ch.id, uid, monNom || 'Membre VIP', 'public');
-    if (window.ivoireDataSync.updateChannelMemberStatus) {
-      await window.ivoireDataSync.updateChannelMemberStatus(ch.id, uid, 'active');
-    }
-    mesAdhesionsCanauxMap[ch.id] = { ...(m || {}), status: 'active', expires_at: new Date(Date.now() + (ch.vipDurationDays || 30) * 86400000).toISOString() };
-    await ouvrirDetailCanal(ch.id);
-  } catch (e) {
-    if (e?.code === 'SOLDE_INSUFFISANT') {
-      if (confirm(`Solde insuffisant (${monPortefeuilleCache.coins_balance || 0} F). Veux-tu recharger tes Pièces pour débloquer ce canal VIP ?`)) {
-        ouvrirRechargeDepuisCadeau();
+  ouvrirConfirmationIvoire(
+    'Accès VIP',
+    `Activer l’accès à « ${ch.title} » pour ${prix.toLocaleString('fr-FR')} FCFA (${ch.vipDurationDays || 30} jours) avec ton solde de Pièces IvoireChat ?`,
+    'Activer',
+    async () => {
+      try {
+        const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, prix, 'vip_earning', ch.title);
+        monPortefeuilleCache.coins_balance = res.coins_balance;
+        actualiserBadgeWalletProfil();
+        const m = await window.ivoireDataSync.joinOrRequestChannel(ch.id, uid, monNom || 'Membre VIP', 'public');
+        if (window.ivoireDataSync.updateChannelMemberStatus) {
+          await window.ivoireDataSync.updateChannelMemberStatus(ch.id, uid, 'active');
+        }
+        mesAdhesionsCanauxMap[ch.id] = { ...(m || {}), status: 'active', expires_at: new Date(Date.now() + (ch.vipDurationDays || 30) * 86400000).toISOString() };
+        await ouvrirDetailCanal(ch.id);
+        afficherToastIvoire('Accès VIP activé !', 'success');
+      } catch (e) {
+        if (e?.code === 'SOLDE_INSUFFISANT') {
+          ouvrirConfirmationIvoire(
+            'Solde insuffisant',
+            `Solde actuel : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F. Recharger pour débloquer ce canal VIP ?`,
+            'Recharger',
+            () => ouvrirRechargeDepuisCadeau()
+          );
+          return;
+        }
+        afficherToastIvoire('Erreur : ' + (e?.message || 'paiement impossible'), 'error');
       }
-      return;
     }
-    alert('Erreur : ' + (e?.message || 'paiement impossible'));
-  }
+  );
 }
 window.payerAccesCanalVip = payerAccesCanalVip;
 
@@ -9593,9 +10005,10 @@ async function rafraichirApercusCanaux(force = false) {
       const posts = await sync.listChannelPosts(ch.id, 20);
       if (!Array.isArray(posts) || !posts.length) return;
       const last = posts[posts.length - 1];
-      const preview = last.text
-        ? String(last.text).slice(0, 64)
-        : (last.postType === 'gift' ? ('🎁 ' + (last.giftType || 'Cadeau envoyé')) : (String(last.mediaType || '').startsWith('audio') ? '🎙️ Note vocale' : (String(last.mediaType || '').startsWith('video') ? '🎬 Vidéo' : (last.mediaUrl ? '📷 Photo' : 'Nouvelle publication'))));
+      const cleanTxt = (typeof extraireCtaEtTexteCanal === 'function' ? extraireCtaEtTexteCanal(last.text || '').text : String(last.text || '')).trim();
+      const preview = cleanTxt
+        ? cleanTxt.slice(0, 64)
+        : (last.postType === 'gift' ? ('🎁 ' + (last.giftType || 'Cadeau envoyé')) : (last.mediaType === 'album' ? '📷 Album photo' : (String(last.mediaType || '').startsWith('audio') ? '🎙️ Note vocale' : (String(last.mediaType || '').startsWith('video') ? '🎬 Vidéo' : (last.mediaUrl ? '📷 Photo' : 'Nouvelle publication')))));
       const times = posts
         .filter(p => p.authorId !== uid)
         .map(p => p.createdAt ? new Date(p.createdAt).getTime() : 0)
@@ -9611,11 +10024,286 @@ async function rafraichirApercusCanaux(force = false) {
   }));
   if (changed) {
     try { localStorage.setItem('ivoirechat-canal-previews', JSON.stringify(canauxApercusMap)); } catch (_) {}
-    const vueVip = document.getElementById('vueCanauxVipApercu');
-    if (vueVip && !vueVip.classList.contains('cache') && typeof afficherListeCanaux === 'function') {
-      afficherListeCanaux(document.getElementById('rechCanaux')?.value || '');
-    }
-    if (typeof actualiserTousLesBadges === 'function') actualiserTousLesBadges();
   }
+  const vueVip = document.getElementById('vueCanauxVipApercu');
+  if (vueVip && !vueVip.classList.contains('cache') && typeof afficherListeCanaux === 'function') {
+    afficherListeCanaux(document.getElementById('rechChats')?.value || document.getElementById('rechCanaux')?.value || '');
+  }
+  if (typeof actualiserTousLesBadges === 'function') actualiserTousLesBadges();
 }
 window.rafraichirApercusCanaux = rafraichirApercusCanaux;
+
+
+/* ===== 5 NOUVELLES FONCTIONNALITÉS PRO (?v=20261218c) ===== */
+
+// 1. Tag produit en 1 clic dans le composeur média des Canaux VIP
+async function chargerSelectProduitsComposerCanal() {
+  const sel = document.getElementById('composerMediaProduitSelect');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Aucun article associé</option>';
+  const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+  if (!uid) return;
+  let prods = (typeof mesProduitsProCache !== 'undefined' && Array.isArray(mesProduitsProCache)) ? mesProduitsProCache : [];
+  if (!prods.length && window.ivoireDataSync?.listShopProducts) {
+    try {
+      prods = await window.ivoireDataSync.listShopProducts(uid);
+      if (typeof mesProduitsProCache !== 'undefined') mesProduitsProCache = prods;
+    } catch (_) {}
+  }
+  const visibles = (prods || []).filter(p => p && p.isHidden !== true).slice(0, 30);
+  if (!visibles.length) return;
+  visibles.forEach(p => {
+    const px = (typeof prixEffectifProduit === 'function' ? prixEffectifProduit(p) : Number(p.price || 0)) || 0;
+    const cleanTitle = String(p.title || 'Article').replace(/[|\[\]]/g, ' ').slice(0, 48);
+    const cleanImg = String(p.imageUrl || '').replace(/[|\[\]]/g, '');
+    const token = `[[PROD:${uid}|${p.id}|${cleanTitle}|${px}|${cleanImg}]]`;
+    const opt = document.createElement('option');
+    opt.value = token;
+    opt.textContent = `${cleanTitle} — ${px.toLocaleString('fr-FR')} FCFA`;
+    sel.appendChild(opt);
+  });
+}
+window.chargerSelectProduitsComposerCanal = chargerSelectProduitsComposerCanal;
+
+// 3. Bouton discret « Lire en texte » sous les notes vocales (transcription honnête)
+function transcrireNoteVocaleIvoire(btn) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    afficherToastIvoire('Transcription vocale non prise en charge sur ce navigateur.', 'info');
+    return;
+  }
+  afficherToastIvoire('Fonction disponible en dictée directe : appuie sur le micro du clavier ou Chrome.', 'info');
+}
+window.transcrireNoteVocaleIvoire = transcrireNoteVocaleIvoire;
+
+// 4. Mode « Connexion légère (2G/3G) »
+function estModeConnexionLegere() {
+  try { return localStorage.getItem('ivoirechat-data-saver') === '1'; } catch (_) { return false; }
+}
+function basculerModeConnexionLegere(actif) {
+  try { localStorage.setItem('ivoirechat-data-saver', actif ? '1' : '0'); } catch (_) {}
+  document.body.classList.toggle('mode-eco-data', !!actif);
+  if (actif) {
+    document.querySelectorAll('video').forEach(v => { v.preload = 'none'; try { v.autoplay = false; } catch (_) {} });
+  }
+  afficherToastIvoire(actif ? 'Mode connexion légère activé.' : 'Mode normal rétabli.', 'success');
+}
+function compresserImageEcoData(file, maxDim = 1080, quality = 0.68) {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        c.toBlob((blob) => {
+          if (!blob || blob.size >= file.size) { resolve(file); return; }
+          resolve(new File([blob], (file.name || 'photo.jpg').replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    } catch (_) { resolve(file); }
+  });
+}
+window.estModeConnexionLegere = estModeConnexionLegere;
+window.basculerModeConnexionLegere = basculerModeConnexionLegere;
+window.compresserImageEcoData = compresserImageEcoData;
+
+// Synchronise l'état au démarrage
+document.addEventListener('DOMContentLoaded', () => {
+  const on = estModeConnexionLegere();
+  document.body.classList.toggle('mode-eco-data', on);
+  const chk = document.getElementById('economieDonnees');
+  if (chk && on) chk.checked = true;
+});
+
+// 5. Carte de reçu officiel PNG partageable & téléchargeable
+var _dernierRecuRef = 'REC';
+function afficherRecuIvoire(data) {
+  const modal = document.getElementById('popupRecuIvoire');
+  const canvas = document.getElementById('recuIvoireCanvas');
+  if (!modal || !canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  _dernierRecuRef = String(data.reference || ('IC-' + Date.now().toString(36).toUpperCase()));
+  document.getElementById('recuIvoireRef').textContent = _dernierRecuRef;
+
+  // Fond blanc propre
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  // En-tête dégradé IvoireChat
+  const grad = ctx.createLinearGradient(0, 0, W, 180);
+  grad.addColorStop(0, '#FF7A00');
+  grad.addColorStop(1, '#7B2FF7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 190);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 42px system-ui, -apple-system, sans-serif';
+  ctx.fillText('IvoireChat', 48, 86);
+  ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillText(data.titre || 'Reçu de commande', 48, 128);
+  ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Réf : ' + _dernierRecuRef, 48, 162);
+
+  // Badge statut
+  ctx.fillStyle = '#dcfce7';
+  ctx.beginPath();
+  ctx.roundRect(W - 220, 62, 172, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = '#15803d';
+  ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(String(data.statut || 'Confirmé').toUpperCase(), W - 134, 94);
+  ctx.textAlign = 'left';
+
+  // Infos boutique / client
+  let y = 250;
+  ctx.fillStyle = '#64748b';
+  ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+  ctx.fillText('BOUTIQUE', 48, y);
+  ctx.fillText('DATE', 420, y);
+  y += 32;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText(String(data.boutique || 'Boutique Pro').slice(0, 26), 48, y);
+  ctx.fillText(String(data.date || new Date().toLocaleDateString('fr-FR')), 420, y);
+
+  if (data.client) {
+    y += 52;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('CLIENT', 48, y);
+    y += 30;
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(data.client).slice(0, 38), 48, y);
+  }
+
+  // Ligne de séparation
+  y += 38;
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(48, y); ctx.lineTo(W - 48, y); ctx.stroke();
+
+  // Articles
+  y += 42;
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+  ctx.fillText('DÉTAIL DES ARTICLES', 48, y);
+  y += 36;
+  ctx.fillStyle = '#1e293b';
+  ctx.font = '22px system-ui, -apple-system, sans-serif';
+  const items = Array.isArray(data.articles) ? data.articles.slice(0, 8) : [];
+  items.forEach(it => {
+    const label = `${it.qty || 1}× ${String(it.title || 'Article').slice(0, 30)}`;
+    const price = String(it.priceText || '');
+    ctx.fillText(label, 48, y);
+    ctx.textAlign = 'right';
+    ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(price, W - 48, y);
+    ctx.textAlign = 'left';
+    ctx.font = '22px system-ui, -apple-system, sans-serif';
+    y += 40;
+  });
+
+  // Total box
+  y = Math.max(y + 24, 650);
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.roundRect(48, y, W - 96, 130, 20);
+  ctx.fill();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.stroke();
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+  ctx.fillText('TOTAL', 78, y + 54);
+  ctx.fillStyle = '#ea580c';
+  ctx.font = 'bold 38px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(String(data.total || '0 FCFA'), W - 78, y + 60);
+  ctx.textAlign = 'left';
+  if (data.notePaiement) {
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(data.notePaiement).slice(0, 56), 78, y + 102);
+  }
+
+  // Pied de page
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '18px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Généré automatiquement par IvoireChat • Preuve de commande', W / 2, H - 44);
+  ctx.textAlign = 'left';
+
+  modal.classList.remove('cache');
+}
+function fermerRecuIvoire() {
+  document.getElementById('popupRecuIvoire')?.classList.add('cache');
+}
+function telechargerRecuIvoire() {
+  const canvas = document.getElementById('recuIvoireCanvas');
+  if (!canvas) return;
+  const a = document.createElement('a');
+  a.download = `recu-${_dernierRecuRef}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+  afficherToastIvoire('Reçu téléchargé !', 'success');
+}
+function partagerRecuIvoire() {
+  const canvas = document.getElementById('recuIvoireCanvas');
+  if (!canvas) return;
+  canvas.toBlob(async (blob) => {
+    if (!blob) return;
+    const file = new File([blob], `recu-${_dernierRecuRef}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ title: 'Reçu IvoireChat ' + _dernierRecuRef, files: [file] }); return; } catch (_) {}
+    }
+    telechargerRecuIvoire();
+  }, 'image/png');
+}
+function _buildRecuFromOrder(o, shopName) {
+  const st = typeof libelleStatutCommande === 'function' ? libelleStatutCommande(o.status) : { txt: o.status || 'En cours' };
+  return {
+    reference: 'IC-' + String(o.id || '').slice(0, 8).toUpperCase(),
+    titre: 'Reçu Boutique Pro',
+    boutique: shopName || 'Boutique Pro',
+    client: o.buyerName || '',
+    statut: st.txt || 'En cours',
+    date: o.createdAt ? new Date(o.createdAt).toLocaleDateString('fr-FR') : new Date().toLocaleDateString('fr-FR'),
+    articles: (o.items || []).map(i => ({ qty: i.qty, title: i.title, priceText: formaterPrixDevise(i.subtotal, o.currency) })),
+    total: formaterPrixDevise(o.totalAmount, o.currency),
+    notePaiement: o.paymentMethod ? ('Paiement : ' + o.paymentMethod) : ''
+  };
+}
+function ouvrirRecuCommandeVendeur(orderId) {
+  const o = (commandesRecuesCache || []).find(x => String(x.id) === String(orderId));
+  if (!o) return;
+  const moi = (utilisateurs || []).find(u => estMonCompteUtilisateur(u)) || {};
+  afficherRecuIvoire(_buildRecuFromOrder(o, nomBoutiqueAffiche(moi)));
+}
+function ouvrirRecuCommandeClient(orderId) {
+  const o = (window._mesCommandesClientCache || []).find(x => String(x.id) === String(orderId));
+  if (!o) return;
+  const shopMap = new Map((boutiquesProCache || []).map(b => [b.uid || b.uidLocal, b]));
+  const sh = shopMap.get(o.shopOwnerId);
+  afficherRecuIvoire(_buildRecuFromOrder(o, sh ? nomBoutiqueAffiche(sh) : 'Boutique Pro'));
+}
+window.afficherRecuIvoire = afficherRecuIvoire;
+window.fermerRecuIvoire = fermerRecuIvoire;
+window.telechargerRecuIvoire = telechargerRecuIvoire;
+window.partagerRecuIvoire = partagerRecuIvoire;
+window.ouvrirRecuCommandeVendeur = ouvrirRecuCommandeVendeur;
+window.ouvrirRecuCommandeClient = ouvrirRecuCommandeClient;

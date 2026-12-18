@@ -200,10 +200,10 @@
     </section>
   </main>
 
-  <script src="supabase-config.js?v=20261217y"></script>
+  <script src="supabase-config.js?v=20261218c"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261217y"></script>
-  <script src="supabase-sync.js?v=20261217y"></script>
+  <script src="supabase-client.js?v=20261218c"></script>
+  <script src="supabase-sync.js?v=20261218c"></script>
   <script>
     const OWNER_EMAIL = 'ismoss990@gmail.com';
     let allAds = [], allPayouts = [], allReports = [], revenueEvents = [], revFilter = 'all', currentUser = null;
@@ -482,7 +482,7 @@
     }
 
     async function supprimerPub(id) {
-      if (!confirm('Supprimer définitivement cette publicité ?')) return;
+      if (!window._adDelConfirmId || window._adDelConfirmId !== id) { window._adDelConfirmId = id; const st = document.getElementById('status'); if (st) st.textContent = 'Clique encore sur Supprimer pour confirmer la suppression définitive.'; setTimeout(() => { if (window._adDelConfirmId === id) window._adDelConfirmId = null; }, 4000); return; } window._adDelConfirmId = null;
       await window.ivoireDataSync.deleteSponsoredAd(id);
       chargerDonneesAdmin();
     }

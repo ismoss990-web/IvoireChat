@@ -5517,3 +5517,62 @@ body.sombre .canal-lien-auto{color:#60a5fa}
 .btn-descendre-canal.cache{display:none !important}
 .badge-nv-canal{position:absolute;top:-7px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#16a34a;color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 .badge-nv-canal.cache{display:none !important}
+
+/* === CORRECTIONS 20261217z : modales pro, toast, composeur média Telegram & cadeaux SVG === */
+.ivoire-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:99999;max-width:calc(100vw - 32px);padding:11px 18px;border-radius:999px;background:#111827;color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.28);text-align:center;pointer-events:none;transition:opacity .2s ease}
+.ivoire-toast.is-success{background:#15803d}
+.ivoire-toast.is-error{background:#b91c1c}
+.popup-entete-pro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.popup-entete-pro b{display:block;font-size:15.5px;font-weight:800}
+.popup-entete-pro small{display:block;font-size:12px;color:#64748b}
+.promo-modal-base{font-size:13px;margin:0 0 10px;color:#475569}
+.promo-modal-label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+.promo-modal-label input,.composer-media-carte textarea,.composer-cta-row input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #d1d5db;font:inherit;font-size:14px;background:#fff;color:#111827}
+body.sombre .promo-modal-label input,body.sombre .composer-media-carte textarea,body.sombre .composer-cta-row input{background:#1f2422;border-color:rgba(255,255,255,.15);color:#f3f4f6}
+.promo-modal-apercu{font-size:12.5px;font-weight:700;min-height:18px;margin:0 0 12px;color:#64748b}
+.promo-modal-apercu.is-ok{color:#15803d}
+.promo-modal-apercu.is-err{color:#dc2626}
+.promo-modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn-danger-soft{color:#dc2626 !important;border-color:rgba(220,38,38,.3) !important}
+.composer-media-carte textarea{resize:none;margin-top:10px}
+.composer-media-grid{display:grid;gap:6px;margin-bottom:4px;max-height:240px;overflow:hidden;border-radius:14px}
+.composer-media-grid.grid-1{grid-template-columns:1fr}
+.composer-media-grid.grid-2,.composer-media-grid.grid-3,.composer-media-grid.grid-4{grid-template-columns:1fr 1fr}
+.composer-media-item{position:relative;border-radius:12px;overflow:hidden;background:#0f172a;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}
+.composer-media-item img,.composer-media-item video{width:100%;height:100%;object-fit:cover;display:block}
+.composer-media-rm{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.composer-doc-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;padding:12px;text-align:center}
+.composer-doc-tile small{font-size:11px;word-break:break-word}
+.composer-cta-box{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,122,0,.07);border:1px solid rgba(255,122,0,.22)}
+.composer-cta-title{display:block;font-size:11.5px;font-weight:800;color:#c2410c;margin-bottom:6px}
+.composer-cta-row{display:grid;grid-template-columns:1fr 1.2fr;gap:6px}
+#menuPlusCanal .btn-canal-span2{grid-column:1 / -1}
+.vedette-stock-badge{position:absolute;bottom:6px;left:6px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;color:#fff;z-index:2}
+.vedette-stock-badge.is-out{background:#b91c1c}
+.vedette-stock-badge.is-low{background:#d97706}
+.cadeaux-svg-grid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important}
+.cadeau-svg-card{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:4px !important;overflow:visible !important;min-height:84px !important}
+.cadeau-svg-ico{display:flex !important;align-items:center !important;justify-content:center !important;width:38px !important;height:38px !important;flex-shrink:0 !important;overflow:visible !important}
+.cadeau-svg-ico svg{width:34px !important;height:34px !important;display:block !important;opacity:1 !important;visibility:visible !important}
+#discussionCadeauxModal .popup-carte{border-radius:22px 22px 0 0;max-width:520px;width:100%}
+
+/* === 5 NOUVELLES FONCTIONNALITÉS PRO (?v=20261218c) === */
+.composer-prod-box select{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,122,0,.3);background:#fff;color:#111827;font:inherit;font-size:13.5px}
+body.sombre .composer-prod-box select{background:#1f2422;color:#f3f4f6;border-color:rgba(255,122,0,.4)}
+.canal-post-product-card{display:flex;align-items:center;gap:10px;margin:8px 10px 6px;padding:8px 10px;border-radius:14px;background:rgba(255,122,0,.08);border:1px solid rgba(255,122,0,.28);cursor:pointer;transition:transform .12s ease}
+.canal-post-product-card:active{transform:scale(.98)}
+.canal-post-product-card img,.canal-prod-ico{width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#fff;display:grid;place-items:center;color:#ea580c}
+.canal-prod-infos{flex:1;min-width:0}
+.canal-prod-infos b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canal-prod-infos small{display:block;font-size:12.5px;font-weight:800;color:#ea580c}
+.canal-prod-cta{flex-shrink:0;padding:6px 11px;border-radius:999px;background:linear-gradient(135deg,#FF7A00,#ea580c);color:#fff;font-size:11.5px;font-weight:800}
+.panier-mode-paiement-box{margin:10px 0 8px;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}
+body.sombre .panier-mode-paiement-box{background:#1f2422;border-color:rgba(255,255,255,.1)}
+.panier-mode-titre{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#475569}
+body.sombre .panier-mode-titre{color:#cbd5e1}
+.panier-mode-pills{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.panier-mode-pill{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;padding:8px;font-size:12.5px;font-weight:700;cursor:pointer}
+.panier-mode-pill.actif{background:#ea580c;color:#fff;border-color:#ea580c}
+.panier-acompte-detail{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:12px;color:#15803d;font-weight:600}
+.recu-modal-carte{max-width:440px}
+.recu-canvas{width:100%;height:auto;border-radius:14px;border:1px solid #e2e8f0;display:block;background:#fff;margin-bottom:8px}
