@@ -8654,6 +8654,21 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
   return bloc;
 }
 window.creerLecteurVocalIvoire = creerLecteurVocalIvoire;
+function creerLecteurVideoIvoire(opts) {
+  const url = String((opts && opts.url) || '').trim();
+  const isCanal = !!(opts && opts.isCanal);
+  const wrap = document.createElement('div');
+  wrap.className = isCanal ? 'ic-video-wrap canal-video-wrap' : 'ic-video-wrap';
+  wrap.style.cssText = 'width:100%;max-width:100%;border-radius:12px;overflow:hidden;background:#111827;';
+  const v = document.createElement('video');
+  v.controls = true;
+  v.playsInline = true;
+  v.preload = 'metadata';
+  if (url) v.src = url;
+  v.style.cssText = 'display:block;width:100%;max-height:' + (isCanal ? '340px' : '290px') + ';object-fit:contain;background:#000;';
+  wrap.appendChild(v);
+  return wrap;
+}
 window.creerLecteurVideoIvoire = creerLecteurVideoIvoire;
 
 function publierSondageCanalPrompt() {
@@ -8897,7 +8912,7 @@ function renderGrilleCadeaux() {
     const items = cat.filter(g => Number(g.price) === palier);
     grid.style.cssText = 'display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important;min-height:220px !important;height:auto !important;max-height:42vh !important;overflow-y:auto !important;padding:6px 2px 12px !important;box-sizing:border-box !important;visibility:visible !important;opacity:1 !important;background:transparent !important;';
     grid.setAttribute('data-gifts-count', String(items.length));
-    grid.setAttribute('data-gifts-v', '20261218i');
+    grid.setAttribute('data-gifts-v', '20261218j');
     if (!items.length) {
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;font-size:13px;color:#374151;padding:24px 12px;">Aucun cadeau pour ${palier} F (catalogue: ${cat.length}).</div>`;
       return;
