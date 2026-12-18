@@ -5607,3 +5607,9 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
 #canalCadeauxPicker{display:block !important;max-height:none !important}
 #canalCadeauxPicker.cache{display:none !important}
 #canalCadeauxGrid{height:240px !important;max-height:42vh !important;overflow-y:auto !important}
+
+/* === FUSION SECURITE + CADEAUX BULLETPROOF (?v=20261218h) === */
+#canalCadeauxPicker{flex-shrink:0 !important;position:relative !important;z-index:40 !important;min-height:290px !important;background:inherit}
+#canalCadeauxPicker.cache{display:none !important;min-height:0 !important}
+#canalCadeauxGrid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;height:230px !important;max-height:42vh !important;overflow-y:auto !important;padding:4px 0 8px !important}
+#discCadeauxScroll{height:58vh !important;max-height:460px !important;min-height:260px !important;overflow-y:auto !important;display:block !important}

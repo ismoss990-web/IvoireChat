@@ -8853,7 +8853,7 @@ var CATALOGUE_CADEAUX_IVOIRECHAT = [
 function cadeauSvgMarkup(g) {
   const imgData = (g && g.id && window.CADEAUX_IMAGES_IVOIRECHAT && window.CADEAUX_IMAGES_IVOIRECHAT[g.id]) || '';
   if (imgData) {
-    return `<img src="${imgData}" alt="${echapperHTML(g.label || 'Cadeau')}" class="cadeau-img-3d" decoding="sync" style="width:54px;height:54px;border-radius:12px;object-fit:cover;display:block;"/>`;
+    return `<img src="${imgData}" alt="${echapperHTML(g.label || 'Cadeau')}" class="cadeau-img-3d" decoding="sync" style="width:54px;height:54px;border-radius:12px;object-fit:cover;display:block;" onerror="this.outerHTML='🎁'"/>`;
   }
   const c1 = g?.c1 || '#FF7A00', c2 = g?.c2 || '#7B2FF7';
   const shapes = {
@@ -8891,11 +8891,17 @@ function renderGrilleCadeaux() {
   });
   const items = CATALOGUE_CADEAUX_IVOIRECHAT.filter(g => g.price === Number(palierCadeauActif));
   const tierClass = palierCadeauActif >= 1000 ? 'tier-prestige' : (palierCadeauActif >= 500 ? 'tier-or' : 'tier-base');
-  grid.innerHTML = items.map(g => `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')">
-    <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
-    <b>${echapperHTML(g.label)}</b>
-    <small>${g.price.toLocaleString('fr-FR')} F</small>
-  </button>`).join('');
+  grid.innerHTML = items.length ? items.map(g => {
+    const isLuxe = g.pack === 'luxe';
+    const bg = isLuxe ? '#1a1c24' : (g.pack === 'culture' ? '#fffdf9' : '#f8fafc');
+    const col = isLuxe ? '#f8fafc' : '#111827';
+    const pcol = isLuxe ? '#facc15' : '#ea580c';
+    return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:98px;padding:8px 4px;border-radius:14px;border:1px solid ${isLuxe ? 'rgba(250,204,21,.45)' : 'rgba(0,0,0,.1)'};background:${bg};color:${col};cursor:pointer;box-sizing:border-box;width:100%;">
+      <span class="cadeau-svg-ico" style="display:flex;align-items:center;justify-content:center;width:${g.hasImg ? 56 : 42}px;height:${g.hasImg ? 56 : 42}px;flex-shrink:0;">${cadeauSvgMarkup(g)}</span>
+      <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col};display:block;">${echapperHTML(g.label)}</b>
+      <small style="font-size:10.5px;font-weight:800;color:${pcol};display:block;">${Number(g.price).toLocaleString('fr-FR')} F</small>
+    </button>`;
+  }).join('') : '<p style="grid-column:1/-1;text-align:center;font-size:12.5px;opacity:.75;padding:16px;">Aucun cadeau pour ce palier.</p>';
 }
 
 function filtrerCadeauxParPalier(palier) {
@@ -8921,14 +8927,18 @@ function renderGrilleCadeauxDiscussion() {
   const items = discGiftTierFiltre > 0
     ? cat.filter(g => Number(g.price) === Number(discGiftTierFiltre))
     : cat;
-  grid.innerHTML = items.map(g => {
+  grid.innerHTML = items.length ? items.map(g => {
     const tierClass = g.price >= 1500 ? 'tier-luxe' : (g.price >= 500 ? 'tier-or' : '');
-    return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauDiscussion('${g.id}')">
-      <span class="cadeau-svg-ico">${cadeauSvgMarkup(g)}</span>
-      <b>${echapperHTML(g.label)}</b>
-      <small>${Number(g.price).toLocaleString('fr-FR')} F</small>
+    const isLuxe = g.pack === 'luxe';
+    const bg = isLuxe ? '#1a1c24' : (g.pack === 'culture' ? '#fffdf9' : '#f8fafc');
+    const col = isLuxe ? '#f8fafc' : '#111827';
+    const pcol = isLuxe ? '#facc15' : '#ea580c';
+    return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauDiscussion('${g.id}')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:98px;padding:8px 4px;border-radius:14px;border:1px solid ${isLuxe ? 'rgba(250,204,21,.45)' : 'rgba(0,0,0,.1)'};background:${bg};color:${col};cursor:pointer;box-sizing:border-box;width:100%;">
+      <span class="cadeau-svg-ico" style="display:flex;align-items:center;justify-content:center;width:${g.hasImg ? 56 : 42}px;height:${g.hasImg ? 56 : 42}px;flex-shrink:0;">${cadeauSvgMarkup(g)}</span>
+      <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col};display:block;">${echapperHTML(g.label)}</b>
+      <small style="font-size:10.5px;font-weight:800;color:${pcol};display:block;">${Number(g.price).toLocaleString('fr-FR')} F</small>
     </button>`;
-  }).join('');
+  }).join('') : '<p style="grid-column:1/-1;text-align:center;font-size:12.5px;opacity:.75;padding:16px;">Aucun cadeau pour ce palier.</p>';
 }
 window.renderGrilleCadeauxDiscussion = renderGrilleCadeauxDiscussion;
 
@@ -9032,7 +9042,11 @@ async function ouvrirMenuCadeauCanal() {
   const willOpen = picker.classList.contains('cache');
   picker.classList.toggle('cache');
   if (willOpen) {
+    picker.style.flexShrink = '0';
+    picker.style.position = 'relative';
+    picker.style.zIndex = '40';
     renderGrilleCadeaux();
+    setTimeout(() => { try { picker.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (_) {} }, 60);
     const uid = uidCompteActif();
     if (uid && window.ivoireDataSync?.getMyWallet) {
       try {
@@ -9831,7 +9845,7 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
         const ids = mesChats.map(x => x?.id).filter(id => id && /^[0-9a-f-]{36}$/i.test(id));
         const [rowsRes, countsRes] = await Promise.allSettled([
           withTimeout(sync.listMyChats(uid), 5000),
-          (typeof sync.getUnreadCounts === 'function' && ids.length) ? withTimeout(sync.getUnreadCounts(uid, ids), 5000) : Promise.resolve(null)
+          (typeof sync.getUnreadCounts === 'function' && ids.length) ? withTimeout(sync.getUnreadCounts(uid, ids), 15000) : Promise.resolve(null)
         ]);
         let listChanged = false;
         if (rowsRes.status === 'fulfilled' && Array.isArray(rowsRes.value)) {
@@ -10022,7 +10036,7 @@ function actualiserTousLesBadges() {
       .filter(o => o && o.status === 'pending').length;
     const shopTotal = shopClientUnread + shopVendorUnread;
     setBadge('badgeTabBoutiques', shopTotal + shopPendingOrders);
-    setBadge('badgeMessagesBoutiquesClient', shopTotal);
+    setBadge('badgeMessagesBoutiquesClient', shopClientUnread);
     setBadge('badgeProfilBoutiqueTotal', shopVendorUnread + shopPendingOrders);
 
     const vipUnread = compterCanauxNonLus();
