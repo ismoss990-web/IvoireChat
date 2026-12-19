@@ -7933,3 +7933,157 @@ body.sombre #app .canal-detail-modale #canalComposerBar::after {
   #app .canal-detail-modale #canalComposerBar #btnCanalMic,
   #app .canal-detail-modale #canalComposerBar #btnCanalSend { flex-basis: 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 }
+
+/* ============================================================
+   IVOIRECHAT — CORRECTION FINALE DES BARRES DE SAISIE
+   La dernière capsule .ic-composer-pill est conservée.
+   Ce bloc unifie les anciennes règles prioritaires sans toucher
+   aux identifiants ni aux gestionnaires JavaScript.
+   ============================================================ */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+#app .canal-detail-modale #canalComposerBar {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 10px !important;
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 9px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  z-index: 60 !important;
+  pointer-events: none !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal).cache,
+#app .canal-detail-modale #canalComposerBar.cache { display: none !important; }
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) > *,
+#app .canal-detail-modale #canalComposerBar > * { pointer-events: auto !important; }
+
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill,
+#app .canal-detail-modale #canalComposerBar .ic-composer-pill {
+  display: flex !important;
+  align-items: flex-end !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  gap: 0 !important;
+  padding: 2px 7px 2px 4px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(120,105,90,.24) !important;
+  border-radius: 28px !important;
+  background: rgba(255,255,255,.97) !important;
+  box-shadow: 0 3px 13px rgba(40,32,24,.09) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill:focus-within,
+#app .canal-detail-modale #canalComposerBar .ic-composer-pill:focus-within {
+  border-color: rgba(255,122,0,.48) !important;
+}
+#app .ic-composer-pill #btnPlus,
+#app .ic-composer-pill #btnCanalPlus {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#app .ic-composer-pill #inputMsg,
+#app .ic-composer-pill #canalPostInput {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  max-height: 140px !important;
+  margin: 0 !important;
+  padding: 11px 10px 10px 5px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  resize: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+#app .ic-composer-pill #inputMsg:focus,
+#app .ic-composer-pill #canalPostInput:focus { border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+#app .ic-composer-pill #btnCanalGiftInComposer:not(.cache) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#app .ic-composer-pill .cache,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .cache,
+#app .canal-detail-modale #canalComposerBar .cache { display: none !important; }
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+#app .canal-detail-modale #canalComposerBar #btnCanalMic,
+#app .canal-detail-modale #canalComposerBar #btnCanalSend {
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(120,105,90,.22) !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.96) !important;
+  box-shadow: 0 3px 13px rgba(40,32,24,.10) !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill,
+body.sombre #app .canal-detail-modale #canalComposerBar .ic-composer-pill,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalMic,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalSend {
+  border-color: rgba(255,255,255,.18) !important;
+  background: rgba(28,32,30,.96) !important;
+  color: #f3f4f6 !important;
+  box-shadow: 0 3px 13px rgba(0,0,0,.25) !important;
+}
+body.sombre #app .ic-composer-pill #btnPlus,
+body.sombre #app .ic-composer-pill #btnCanalPlus,
+body.sombre #app .ic-composer-pill #inputMsg,
+body.sombre #app .ic-composer-pill #canalPostInput { color: #f3f4f6 !important; }
+@media (max-width: 360px) {
+  #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+  #app .canal-detail-modale #canalComposerBar { gap: 7px !important; padding-left: 8px !important; padding-right: 8px !important; }
+  #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+  #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+  #app .canal-detail-modale #canalComposerBar #btnCanalMic,
+  #app .canal-detail-modale #canalComposerBar #btnCanalSend { flex-basis: 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; }
+}
