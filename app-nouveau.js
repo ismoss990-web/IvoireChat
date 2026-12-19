@@ -814,9 +814,10 @@ function emettreEtatSaisie(etat){
 }
 function autoAjusterChamp(inp,maxPx=140){
  if(!inp)return;
- inp.style.height='auto';
- if(!inp.value){inp.style.height='';return;}
- inp.style.height=Math.min(Math.max(inp.scrollHeight,44),maxPx)+'px';
+ inp.style.setProperty('height','auto','important');
+ if(!inp.value){inp.style.removeProperty('height');return;}
+ const target=Math.min(Math.max(inp.scrollHeight,44),maxPx);
+ inp.style.setProperty('height',target+'px','important');
  inp.scrollTop=inp.scrollHeight;
 }
 window.autoAjusterChamp=autoAjusterChamp;
@@ -5061,6 +5062,7 @@ function basculerRechercheTop(force) {
     setTimeout(() => inp?.focus(), 40);
   } else if (inp && inp.value) {
     inp.value = '';
+  if (inp.id === 'boiteBoutiqueInput') autoAjusterChamp(inp, 130);
     cfg.fn();
   }
 }
@@ -6713,6 +6715,7 @@ async function repondreCommandeClient(orderId) {
   if (inp) {
     const base = `Bonjour ${ord.buyerName || ''}, concernant votre commande (${formaterPrixDevise(ord.totalAmount, ord.currency)}) : `;
     inp.value = terms ? `${base} ${terms}` : base;
+    autoAjusterChamp(inp, 130);
     inp.focus();
   }
 }
@@ -7327,6 +7330,7 @@ async function envoyerMessageBoiteBoutique() {
   const txt = String(inp?.value || '').trim();
   if (!txt) return;
   inp.value = '';
+  if (inp.id === 'boiteBoutiqueInput') autoAjusterChamp(inp, 130);
   try {
     await envoyerMessageBoutiqueDirect({
       shopOwnerId: boiteBoutiqueActive.shopOwnerId,
@@ -7368,6 +7372,7 @@ async function envoyerImageBoiteBoutique(event) {
   const inp = document.getElementById('boiteBoutiqueInput');
   const caption = String(inp?.value || '').trim();
   if (inp) inp.value = '';
+  if (inp.id === 'boiteBoutiqueInput') autoAjusterChamp(inp, 130);
   try {
     let mediaUrl = '';
     if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.uploadMedia === 'function') {

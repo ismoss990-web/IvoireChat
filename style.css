@@ -6158,7 +6158,6 @@ body.sombre #app .canal-detail-modale #canalSearchBar{
   z-index:2 !important;
 }
 #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg{
-  height:44px !important;
   min-height:44px !important;
   border-radius:0 999px 999px 0 !important;
   border-left:none !important;
@@ -6505,7 +6504,6 @@ body.sombre #app .canal-foot-ico-btn.is-danger{
 #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
 #app .canal-detail-modale #canalComposerBar #canalPostInput,
 #app .canal-detail-modale #canalComposerBar textarea{
-  height:auto !important;
   min-height:44px !important;
   max-height:130px !important;
   overflow-y:auto !important;
@@ -6548,7 +6546,6 @@ body.sombre #app .canal-detail-modale #canalComposerBar #canalPostInput:focus{
 /* Smooth auto-expanding boutique chat input as well */
 #app #inputMsgBoutique,
 #app .boite-msg-input{
-  height:auto !important;
   min-height:42px !important;
   max-height:124px !important;
   overflow-y:auto !important;
@@ -8179,4 +8176,27 @@ body.sombre #app .ic-composer-pill #canalPostInput {
 body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
 body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi .material-icons {
   color: #f3f4f6 !important;
+}
+
+
+/* === IVOIRECHAT v20261219l BULLETPROOF AUTO-EXPAND (CHATS, CHANNELS & BOUTIQUES) === */
+#app .boite-boutique-form {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+}
+#app #boiteBoutiqueInput {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  max-height: 130px !important;
+  padding: 10px 14px !important;
+  border-radius: 22px !important;
+  line-height: 1.38 !important;
+  font-family: inherit !important;
+  font-size: 14.5px !important;
+  resize: none !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+  outline: none !important;
 }
