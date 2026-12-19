@@ -7700,3 +7700,236 @@ body.sombre #app #page-discussion .barre-ecrire::after{
   height:9px !important;
   box-shadow:0 1px 3px rgba(0,0,0,0.28) !important;
 }
+
+
+/* === IVOIRECHAT v20261219h CHANNEL WALLPAPER MATCHING DISCUSSIONS === */
+#app .canal-detail-modale .canal-posts-liste{
+  background-color:#F5F0E8 !important;
+  background-image:
+    radial-gradient(circle at 18px 18px, transparent 0 15px, rgba(151,128,105,.16) 15.5px 16.5px, transparent 17px),
+    radial-gradient(circle at 76px 58px, rgba(190,169,145,.12) 0 10px, transparent 10.8px),
+    linear-gradient(135deg, transparent 46%, rgba(151,128,105,.11) 47%, rgba(151,128,105,.11) 48%, transparent 49%),
+    linear-gradient(45deg, transparent 46%, rgba(151,128,105,.09) 47%, rgba(151,128,105,.09) 48%, transparent 49%) !important;
+  background-size:112px 112px, 112px 112px, 84px 84px, 84px 84px !important;
+  background-position:0 0, 0 0, 14px 10px, 14px 10px !important;
+  background-attachment:local !important;
+}
+body.sombre #app .canal-detail-modale .canal-posts-liste{
+  background-color:#242722 !important;
+  background-image:
+    radial-gradient(circle at 18px 18px, transparent 0 15px, rgba(205,188,165,.13) 15.5px 16.5px, transparent 17px),
+    radial-gradient(circle at 76px 58px, rgba(205,188,165,.08) 0 10px, transparent 10.8px),
+    linear-gradient(135deg, transparent 46%, rgba(205,188,165,.08) 47%, rgba(205,188,165,.08) 48%, transparent 49%),
+    linear-gradient(45deg, transparent 46%, rgba(205,188,165,.07) 47%, rgba(205,188,165,.07) 48%, transparent 49%) !important;
+  background-size:112px 112px, 112px 112px, 84px 84px, 84px 84px !important;
+  background-position:0 0, 0 0, 14px 10px, 14px 10px !important;
+}
+#app .canal-detail-modale #canalComposerBar::after{
+  background:linear-gradient(to top, rgba(245,240,232,0.96) 55%, transparent) !important;
+}
+body.sombre #app .canal-detail-modale #canalComposerBar::after{
+  background:linear-gradient(to top, rgba(36,39,34,0.96) 55%, transparent) !important;
+}
+
+/* ============================================================
+   IVOIRECHAT — BARRES DE SAISIE RECONSTRUITES (19/12/2026)
+   Source de vérité unique pour les deux compositeurs.
+   Les contrôles restent dans le DOM afin de préserver leurs actions JS.
+   ============================================================ */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+#app .canal-detail-modale #canalComposerBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  z-index: 60;
+  pointer-events: none;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal).cache,
+#app .canal-detail-modale #canalComposerBar.cache {
+  display: none !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) > *,
+#app .canal-detail-modale #canalComposerBar > * {
+  pointer-events: auto;
+}
+
+/* Capsule unique : le + et le champ appartiennent au même conteneur. */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill,
+#app .canal-detail-modale #canalComposerBar .ic-composer-pill {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  gap: 0;
+  padding: 2px 7px 2px 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid rgba(120, 105, 90, .24);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, .97);
+  box-shadow: 0 3px 13px rgba(40, 32, 24, .09);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill:focus-within,
+#app .canal-detail-modale #canalComposerBar .ic-composer-pill:focus-within {
+  border-color: rgba(255, 122, 0, .48);
+}
+
+#app .ic-composer-pill #btnPlus,
+#app .ic-composer-pill #btnCanalPlus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  width: 42px;
+  min-width: 42px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: #292929;
+}
+#app .ic-composer-pill #btnPlus .material-icons,
+#app .ic-composer-pill #btnCanalPlus .material-icons {
+  font-size: 29px;
+  line-height: 1;
+}
+#app .ic-composer-pill #inputMsg,
+#app .ic-composer-pill #canalPostInput {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  max-height: 140px;
+  margin: 0;
+  padding: 11px 10px 10px 5px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #292929;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: none;
+  overflow-y: auto;
+}
+#app .ic-composer-pill #inputMsg:focus,
+#app .ic-composer-pill #canalPostInput:focus {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+#app .ic-composer-pill #btnCanalGiftInComposer:not(.cache) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+#app .ic-composer-pill .cache,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .cache,
+#app .canal-detail-modale #canalComposerBar .cache {
+  display: none !important;
+}
+
+/* Micro / envoi : bouton séparé, jamais superposé à la capsule. */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+#app .canal-detail-modale #canalComposerBar #btnCanalMic,
+#app .canal-detail-modale #canalComposerBar #btnCanalSend {
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(120, 105, 90, .22);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 3px 13px rgba(40, 32, 24, .10);
+  color: #292929;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic .material-icons,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi .material-icons,
+#app .canal-detail-modale #canalComposerBar #btnCanalMic .material-icons,
+#app .canal-detail-modale #canalComposerBar #btnCanalSend .material-icons {
+  font-size: 25px;
+}
+
+/* Couleurs et relief existants en mode sombre, sans double contour. */
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill,
+body.sombre #app .canal-detail-modale #canalComposerBar .ic-composer-pill,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalMic,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalSend {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(28, 32, 30, .96);
+  color: #f3f4f6;
+  box-shadow: 0 3px 13px rgba(0, 0, 0, .25);
+}
+body.sombre #app .ic-composer-pill #btnPlus,
+body.sombre #app .ic-composer-pill #btnCanalPlus,
+body.sombre #app .ic-composer-pill #inputMsg,
+body.sombre #app .ic-composer-pill #canalPostInput {
+  color: #f3f4f6;
+}
+
+/* Le voile inférieur reste derrière la barre, sans intercepter les gestes. */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal)::after,
+#app .canal-detail-modale #canalComposerBar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(245, 240, 232, .94), rgba(245, 240, 232, 0));
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal)::after,
+body.sombre #app .canal-detail-modale #canalComposerBar::after {
+  background: linear-gradient(to top, rgba(36, 39, 34, .96), rgba(36, 39, 34, 0));
+}
+@media (max-width: 360px) {
+  #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+  #app .canal-detail-modale #canalComposerBar { gap: 7px; padding-left: 8px; padding-right: 8px; }
+  #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+  #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+  #app .canal-detail-modale #canalComposerBar #btnCanalMic,
+  #app .canal-detail-modale #canalComposerBar #btnCanalSend { flex-basis: 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+}
