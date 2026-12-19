@@ -8202,24 +8202,31 @@ function renderPostsCanal(filtre = '') {
           ${comments.map(_renderCommentItemHTML).join('')}
         </div>` : '';
 
+      const isOwnerPost = (ch.ownerId === uid);
+      const pidEsc = echapperHTML(p.id);
+      const menuPostHtml = `<div class="canal-post-menu-wrap">
+        <button type="button" class="canal-post-menu-btn" onclick="basculerMenuPostCanal(this, event)" title="Options" aria-label="Options"><span class="material-icons">more_vert</span></button>
+        <div class="canal-post-menu-pop cache">
+          <button type="button" onclick="fermerMenusPostsCanal(); partagerPostCanal('${pidEsc}')"><span class="material-icons">share</span><span>Partager</span></button>
+          ${isOwnerPost && !estCom ? `<button type="button" onclick="fermerMenusPostsCanal(); epinglerPostCanal('${pidEsc}')"><span class="material-icons">push_pin</span><span>Épingler</span></button>` : ''}
+          ${isOwnerPost && !estCom ? `<button type="button" onclick="fermerMenusPostsCanal(); modifierPostCanal('${pidEsc}')"><span class="material-icons">edit</span><span>Modifier</span></button>` : ''}
+          ${isOwnerPost ? `<button type="button" class="is-danger" onclick="fermerMenusPostsCanal(); supprimerPostCanal('${pidEsc}')"><span class="material-icons">delete_outline</span><span>Supprimer</span></button>` : ''}
+        </div>
+      </div>`;
+
       itemsHtml.push(`<div class="canal-post-row ${estCom ? 'is-comment' : ''}">
         <article class="canal-post-card ${estCom ? 'is-comment' : ''} ${estRes ? 'is-resource' : ''} ${hasVisualMedia ? 'has-media' : ''}">
-          <div class="canal-post-head"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}${vipTag}</b><small>${estCom ? 'Commentaire • ' : estRes ? 'Ressource • ' : ''}${echapperHTML(heure)}</small></div>
+          <div class="canal-post-head">
+            <div class="canal-post-head-main"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}${vipTag}</b><small>${estCom ? 'Commentaire • ' : estRes ? 'Ressource • ' : ''}${echapperHTML(heure)}</small></div>
+            ${menuPostHtml}
+          </div>
           ${mediaHtml}
           ${parsedPost.text ? `<p class="canal-post-texte">${linkerUrlsCanalHTML(parsedPost.text)}</p>` : ''}
           ${prodTagHtml}
           ${ctaHtml}
           <div class="canal-post-foot">
             <div class="canal-rx-row">${rxButtons}</div>
-            <div class="canal-foot-actions">
-              <span class="canal-post-vues"><span class="material-icons">visibility</span> ${p.viewsCount || 1}</span>
-              <button type="button" class="canal-foot-ico-btn" onclick="partagerPostCanal('${echapperHTML(p.id)}')" title="Partager" aria-label="Partager"><span class="material-icons">share</span></button>
-              ${(ch.ownerId === uid) ? `
-                ${!estCom ? `<button type="button" class="canal-foot-ico-btn" onclick="epinglerPostCanal('${echapperHTML(p.id)}')" title="Épingler" aria-label="Épingler"><span class="material-icons">push_pin</span></button>` : ''}
-                ${!estCom ? `<button type="button" class="canal-foot-ico-btn" onclick="modifierPostCanal('${echapperHTML(p.id)}')" title="Modifier" aria-label="Modifier"><span class="material-icons">edit</span></button>` : ''}
-                <button type="button" class="canal-foot-ico-btn is-danger" onclick="supprimerPostCanal('${echapperHTML(p.id)}')" title="Supprimer" aria-label="Supprimer"><span class="material-icons">delete_outline</span></button>
-              ` : ''}
-            </div>
+            <span class="canal-post-vues"><span class="material-icons">visibility</span> ${p.viewsCount || 1}</span>
           </div>
           ${drawerHtml}
         </article>
@@ -10691,7 +10698,7 @@ window.ouvrirLienInterneIvoire = ouvrirLienInterneIvoire;
       if (apercu && !apercu.querySelector('.ic-osm-mini')) {
         const b = document.createElement('span');
         b.className = 'ic-osm-mini';
-        b.textContent = '© OpenStreetMap';
+        b.textContent = (localStorage.getItem('ivoirechat-map-layer') === 'satellite' || localStorage.getItem('ivoirechat-map-layer') === 'hybrid') ? '© Esri' : '© OpenStreetMap';
         apercu.appendChild(b);
       }
       // 2) Hide redundant top line (address/title repeated above the map inside .msg)
@@ -10970,27 +10977,29 @@ window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
     }
   }
 
-  function makeAvatarDivIcon(photo, nom, isLive) {
+  function makeAvatarDivIcon(photo, nom, isLive, isMini) {
     const L = window.L;
     const initial = escapeAttr((nom || '?').trim().charAt(0).toUpperCase());
     const avatarInner = photo
       ? '<img src="' + escapeAttr(photo) + '" alt="' + escapeAttr(nom) + '" onerror="this.style.display=\'none\';this.parentNode.textContent=\'' + initial + '\';"/>'
       : initial;
+    const sz = isMini ? 32 : 42;
     return L.divIcon({
-      className: 'ic-lf-avatar-wrapper',
-      html: '<div class="ic-lf-avatar-pin' + (isLive ? ' is-live' : '') + '"><div class="ic-lf-avatar-circle">' + avatarInner + '</div></div><div class="ic-lf-blue-dot"></div>',
-      iconSize: [48, 60],
-      iconAnchor: [24, 52]
+      className: 'ic-lf-avatar-wrapper' + (isMini ? ' is-mini' : ''),
+      html: '<div class="ic-lf-avatar-pin' + (isLive ? ' is-live' : '') + (isMini ? ' is-mini' : '') + '"><div class="ic-lf-avatar-circle">' + avatarInner + '</div></div><div class="ic-lf-blue-dot' + (isMini ? ' is-mini' : '') + '"></div>',
+      iconSize: [sz + 8, sz + 22],
+      iconAnchor: [(sz + 8) / 2, sz + 18]
     });
   }
 
-  function makePlaceDivIcon() {
+  function makePlaceDivIcon(isMini) {
     const L = window.L;
+    const sz = isMini ? 26 : 34;
     return L.divIcon({
-      className: 'ic-lf-place-wrapper',
-      html: '<div class="ic-lf-place-pin">' + SVG_PIN + '</div>',
-      iconSize: [34, 42],
-      iconAnchor: [17, 38]
+      className: 'ic-lf-place-wrapper' + (isMini ? ' is-mini' : ''),
+      html: '<div class="ic-lf-place-pin' + (isMini ? ' is-mini' : '') + '">' + SVG_PIN + '</div>',
+      iconSize: [sz, sz + 8],
+      iconAnchor: [sz / 2, sz + 4]
     });
   }
 
@@ -11028,7 +11037,7 @@ window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
     try {
       const map = window.L.map(mapDiv, {
         center: [opts.lat, opts.lng],
-        zoom: opts.kind === 'place' ? 16 : 16,
+        zoom: opts.kind === 'place' ? 15 : 15,
         zoomControl: false,
         attributionControl: false,
         dragging: false,
@@ -11043,7 +11052,7 @@ window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
       layers.forEach(l => l.addTo(map));
 
       if (opts.kind === 'place') {
-        window.L.marker([opts.lat, opts.lng], { icon: makePlaceDivIcon(), interactive: false }).addTo(map);
+        window.L.marker([opts.lat, opts.lng], { icon: makePlaceDivIcon(true), interactive: false }).addTo(map);
       } else {
         const radius = Math.min(220, Math.max(18, Number(opts.accuracy) || 35));
         window.L.circle([opts.lat, opts.lng], {
@@ -11057,7 +11066,7 @@ window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
         }).addTo(map);
         const av = getSenderAvatar(opts.isMoi);
         window.L.marker([opts.lat, opts.lng], {
-          icon: makeAvatarDivIcon(av.photo, av.nom, opts.kind === 'live'),
+          icon: makeAvatarDivIcon(av.photo, av.nom, opts.kind === 'live', true),
           interactive: false
         }).addTo(map);
       }
@@ -11133,10 +11142,7 @@ window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
       : (kind === 'place' ? SVG_PIN + ' Lieu partagé' : SVG_GPS + ' Position actuelle');
     apercu.appendChild(badge);
 
-    const expandChip = document.createElement('span');
-    expandChip.className = 'ic-map-expand-chip';
-    expandChip.textContent = 'Agrandir';
-    apercu.appendChild(expandChip);
+    /* tap map to open fullscreen viewer (no clutter badge) */
 
     carte.appendChild(apercu);
 
@@ -11227,7 +11233,7 @@ window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
       btn.addEventListener('click', () => {
         const mode = setLayerMode(btn.dataset.layer);
         applyFullscreenLayer(mode);
-        refreshAllMiniMapLayers(mode);
+        refreshAllMiniMapLayers(mode); document.querySelectorAll('.ic-osm-mini').forEach(b=>{ b.textContent = (mode === 'satellite' || mode === 'hybrid') ? '© Esri' : '© OpenStreetMap'; });
         syncLayerMenuUI(mode);
         menu.classList.add('cache');
       });
@@ -11415,3 +11421,21 @@ window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
   setTimeout(scanAndUpgradeCards, 700);
   setTimeout(scanAndUpgradeCards, 2000);
 })();
+
+
+/* === MENU ⋮ DES PUBLICATIONS DE CANAL (?v=20261219d) === */
+window.fermerMenusPostsCanal = function () {
+  document.querySelectorAll('.canal-post-menu-pop').forEach(m => m.classList.add('cache'));
+};
+window.basculerMenuPostCanal = function (btn, ev) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const wrap = btn && btn.closest('.canal-post-menu-wrap');
+  const pop = wrap && wrap.querySelector('.canal-post-menu-pop');
+  if (!pop) return;
+  const wasHidden = pop.classList.contains('cache');
+  window.fermerMenusPostsCanal();
+  if (wasHidden) pop.classList.remove('cache');
+};
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.canal-post-menu-wrap')) window.fermerMenusPostsCanal();
+});

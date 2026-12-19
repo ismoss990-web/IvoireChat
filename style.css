@@ -6983,3 +6983,211 @@ body.sombre .ic-fs-action-btn{
   border-color:rgba(255,255,255,.16);
   color:#f8fafc;
 }
+
+
+/* === IVOIRECHAT v20261219d COMPACT CARDS, POST 3-DOT MENU & VISIBLE INPUT BORDER === */
+
+/* 1. Post header with 3-dots menu */
+#app .canal-post-head{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+}
+#app .canal-post-head-main{
+  display:flex !important;
+  align-items:baseline !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+}
+#app .canal-post-menu-wrap{
+  position:relative !important;
+  flex:0 0 auto !important;
+}
+#app .canal-post-menu-btn{
+  width:28px !important;
+  height:28px !important;
+  border:0 !important;
+  border-radius:50% !important;
+  background:transparent !important;
+  color:#64748b !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  cursor:pointer !important;
+  padding:0 !important;
+}
+#app .canal-post-menu-btn:active{
+  background:rgba(15,23,42,0.08) !important;
+}
+#app .canal-post-menu-btn .material-icons{
+  font-size:19px !important;
+}
+body.sombre #app .canal-post-menu-btn{
+  color:#cbd5e1 !important;
+}
+#app .canal-post-menu-pop{
+  position:absolute !important;
+  top:calc(100% + 4px) !important;
+  right:0 !important;
+  z-index:80 !important;
+  min-width:152px !important;
+  padding:5px !important;
+  border-radius:14px !important;
+  border:1px solid rgba(15,23,42,0.12) !important;
+  background:rgba(255,255,255,0.97) !important;
+  backdrop-filter:blur(14px) !important;
+  -webkit-backdrop-filter:blur(14px) !important;
+  box-shadow:0 10px 26px rgba(15,23,42,0.18) !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:2px !important;
+}
+#app .canal-post-menu-pop.cache{
+  display:none !important;
+}
+#app .canal-post-menu-pop button{
+  display:flex !important;
+  align-items:center !important;
+  gap:9px !important;
+  width:100% !important;
+  padding:8px 10px !important;
+  border:0 !important;
+  border-radius:10px !important;
+  background:transparent !important;
+  color:#1e293b !important;
+  font-size:13px !important;
+  font-weight:600 !important;
+  text-align:left !important;
+  cursor:pointer !important;
+}
+#app .canal-post-menu-pop button .material-icons{
+  font-size:17px !important;
+}
+#app .canal-post-menu-pop button:active{
+  background:rgba(15,23,42,0.06) !important;
+}
+#app .canal-post-menu-pop button.is-danger{
+  color:#dc2626 !important;
+}
+body.sombre #app .canal-post-menu-pop{
+  background:rgba(24,32,28,0.97) !important;
+  border-color:rgba(255,255,255,0.14) !important;
+}
+body.sombre #app .canal-post-menu-pop button{
+  color:#f1f5f9 !important;
+}
+body.sombre #app .canal-post-menu-pop button.is-danger{
+  color:#f87171 !important;
+}
+
+/* 2. Moderate channel cards & compact footer + compact Comments toggle */
+#app .canal-post-card{
+  width:95% !important;
+  max-width:95% !important;
+  padding:10px 12px !important;
+  border-radius:16px !important;
+}
+#app .canal-post-card.has-media{
+  padding:0 !important;
+}
+#app .canal-post-card.has-media .canal-post-media{
+  max-height:280px !important;
+}
+#app .canal-post-foot{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+}
+#app .canal-comments-toggle{
+  width:auto !important;
+  display:inline-flex !important;
+  padding:6px 12px !important;
+  margin-top:6px !important;
+  border:0 !important;
+  border-radius:999px !important;
+  font-size:12px !important;
+}
+
+/* 3. Moderate location card height & compact mini avatar pin */
+#app .carte-position-message{
+  width:min(250px, 100%) !important;
+}
+#app .carte-position-message .apercu-carte-position{
+  height:136px !important;
+}
+.ic-lf-avatar-pin.is-mini{
+  width:32px !important;
+  height:32px !important;
+  padding:2px !important;
+}
+.ic-lf-avatar-pin.is-mini::after{
+  bottom:-5px !important;
+  border-left-width:5px !important;
+  border-right-width:5px !important;
+  border-top-width:6px !important;
+}
+.ic-lf-avatar-pin.is-mini .ic-lf-avatar-circle{
+  font-size:12px !important;
+}
+.ic-lf-blue-dot.is-mini{
+  width:9px !important;
+  height:9px !important;
+  border-width:2px !important;
+  margin:9px auto 0 !important;
+}
+.ic-lf-place-pin.is-mini{
+  width:26px !important;
+  height:26px !important;
+  border-width:2px !important;
+}
+.ic-lf-place-pin.is-mini svg{
+  width:13px !important;
+  height:13px !important;
+}
+/* Hide any stray text line repeated above a location card in discussions */
+#app .msg:has(.carte-position-message) > .contenu-message,
+#app .msg:has(.carte-position-message) > p:not(.canal-post-texte){
+  display:none !important;
+}
+
+/* 4. Restore crisp visible contour on BOTH input bars (Discussions & Channels) */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnPlus,
+#app .canal-detail-modale #canalComposerBar > button:first-of-type{
+  border:1px solid rgba(15,23,42,0.22) !important;
+  border-right:0 !important;
+  box-shadow:0 2px 8px rgba(15,23,42,0.06) !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+#app .canal-detail-modale #canalComposerBar #canalPostInput{
+  border:1px solid rgba(15,23,42,0.22) !important;
+  border-left:0 !important;
+  box-shadow:0 2px 8px rgba(15,23,42,0.06) !important;
+}
+#app .canal-detail-modale #canalComposerBar:has(#btnCanalGiftInComposer:not(.cache)) #canalPostInput{
+  border-right:0 !important;
+}
+#app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  border:1px solid rgba(15,23,42,0.22) !important;
+  border-left:0 !important;
+  box-shadow:0 2px 8px rgba(15,23,42,0.06) !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg:focus,
+#app .canal-detail-modale #canalComposerBar #canalPostInput:focus{
+  border-color:rgba(255,107,0,0.45) !important;
+  outline:none !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnPlus,
+body.sombre #app .canal-detail-modale #canalComposerBar > button:first-of-type,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+body.sombre #app .canal-detail-modale #canalComposerBar #canalPostInput,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  border-color:rgba(255,255,255,0.26) !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg:focus,
+body.sombre #app .canal-detail-modale #canalComposerBar #canalPostInput:focus{
+  border-color:rgba(255,140,60,0.55) !important;
+}
