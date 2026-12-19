@@ -7507,3 +7507,33 @@ body.sombre #app .canal-tg-gift-title{
   font-size:10.5px !important;
   opacity:0.65 !important;
 }
+
+
+/* === IVOIRECHAT v20261219f SEAMLESS PILL (GAP 0) & GIFT SENDER AVATAR === */
+
+/* Fuse +, input & gift with ZERO gap (only keep space before mic/send button) */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+#app .canal-detail-modale #canalComposerBar{
+  gap:0 !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMicro,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoyer,
+#app .canal-detail-modale #canalComposerBar #btnCanalMic,
+#app .canal-detail-modale #canalComposerBar #btnCanalSend{
+  margin-left:8px !important;
+}
+
+/* Gift sender avatar next to name inside Telegram-style gift card */
+#app .canal-tg-gift-sender{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:6px !important;
+  flex-wrap:wrap !important;
+}
+#app .canal-tg-gift-sender .canal-mini-avatar{
+  width:20px !important;
+  height:20px !important;
+  flex:0 0 20px !important;
+  font-size:10px !important;
+}

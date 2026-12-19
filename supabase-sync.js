@@ -1830,7 +1830,26 @@
       .order("created_at", { ascending: false })
       .limit(limit);
     if (error) throw error;
-    return (data || []).reverse().map(adapterPostCanal);
+    const adapted = (data || []).reverse().map(adapterPostCanal);
+    const authorIds = Array.from(new Set(adapted.map(p => p.authorId).filter(Boolean)));
+    if (authorIds.length) {
+      try {
+        const { data: profs } = await sb
+          .from("profiles")
+          .select("id, photo_url")
+          .in("id", authorIds);
+        const avMap = {};
+        (profs || []).forEach(pr => {
+          if (pr && pr.id && pr.photo_url) avMap[pr.id] = pr.photo_url;
+        });
+        adapted.forEach(p => {
+          if (!p.authorAvatar && p.authorId && avMap[p.authorId]) {
+            p.authorAvatar = avMap[p.authorId];
+          }
+        });
+      } catch (_) {}
+    }
+    return adapted;
   };
 
   s.createChannelPost = async function (channelId, authorId, post) {

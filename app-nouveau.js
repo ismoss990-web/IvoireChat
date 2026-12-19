@@ -8135,7 +8135,7 @@ function renderPostsCanal(filtre = '') {
       itemsHtml.push(`<div class="canal-tg-gift-wrap">
         <article class="canal-tg-gift-card ${isLuxe ? 'is-luxe' : ''}">
           ${icoHtml}
-          <div class="canal-tg-gift-sender"><b>${echapperHTML(p.authorName || 'Un abonné')}</b>${vipBadge} a envoyé</div>
+          <div class="canal-tg-gift-sender">${_canalAvatarHtml(p.authorAvatar || p.avatarUrl || '', p.authorName || 'Un abonné', true)}<span><b>${echapperHTML(p.authorName || 'Un abonné')}</b>${vipBadge} a envoyé</span></div>
           <div class="canal-tg-gift-title">${echapperHTML(giftName)}</div>
           <div class="canal-tg-gift-meta">${priceBadge}<small>${echapperHTML(heure)}</small></div>
         </article>
