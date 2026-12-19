@@ -7613,15 +7613,13 @@ function cartePubSponsoriseeHTML(ad, mode = 'list') {
   const img = ad.imageUrl
     ? `<img class="pub-sponso-img" src="${echapperHTML(ad.imageUrl)}" alt="${echapperHTML(ad.title)}"/>`
     : `<div class="pub-sponso-ico"><span class="material-icons">campaign</span></div>`;
-  const vuesTxt = mode === 'feed' ? `<span class="pub-vues"><span class="material-icons">visibility</span> ${Number(ad.viewsCount || 0) + 1} vues</span>` : '';
   return `<article class="carte-pub-sponsorisee ${mode === 'feed' ? 'in-feed' : ''}" onclick="ouvrirActionPubSponsorisee('${echapperHTML(ad.id)}')">
-    <span class="pub-badge-sponso">${mode === 'feed' ? 'Sponsorisé • Pub' : 'Sponsorisé'}</span>
+    <span class="pub-badge-sponso">Sponsorisé</span>
     <div class="pub-sponso-corps">
       ${img}
       <div class="pub-sponso-infos">
         <b>${echapperHTML(ad.title)}</b>
         ${ad.subtitle ? `<small>${echapperHTML(ad.subtitle)}</small>` : ''}
-        ${vuesTxt}
       </div>
       <span class="pub-cta-btn">${echapperHTML(ad.ctaLabel || 'Voir')}</span>
     </div>
@@ -8110,59 +8108,38 @@ function renderPostsCanal(filtre = '') {
   }
 
   const emojisBase = ['🔥', '👍', '❤️'];
-  if (!window._canalCommentairesOuverts) window._canalCommentairesOuverts = {};
-  const openMap = window._canalCommentairesOuverts;
-
-  // Group comments under the preceding admin/broadcast post (Telegram style)
-  const grouped = [];
-  posts.forEach((p) => {
-    if (p.postType === 'comment') {
-      // Attach to latest non-comment, non-gift post if one exists
-      let target = null;
-      for (let i = grouped.length - 1; i >= 0; i--) {
-        if (grouped[i].post.postType !== 'comment' && grouped[i].post.postType !== 'gift') {
-          target = grouped[i];
-          break;
-        }
-      }
-      if (target) {
-        target.comments.push(p);
-      } else {
-        grouped.push({ post: p, comments: [] });
-      }
-    } else {
-      grouped.push({ post: p, comments: [] });
+  function _canalAvatarHtml(url, name, isComment) {
+    const ini = echapperHTML(String(name || '?').trim().charAt(0).toUpperCase() || '?');
+    const cls = 'canal-mini-avatar' + (isComment ? ' is-comment' : '');
+    if (url) {
+      return `<span class="${cls}"><img src="${echapperHTML(url)}" alt="${echapperHTML(name || '')}" loading="lazy" onerror="this.remove();this.parentNode.textContent='${ini}'"/></span>`;
     }
-  });
-
-  function _renderCommentItemHTML(cp) {
-    const chHeure = cp.createdAt ? new Date(cp.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
-    const cpMedia = renderMediaPostCanalHTML(cp, ch);
-    const cpParsed = extraireCtaEtTexteCanal(cp.text || '');
-    const cpVip = ch.accessType === 'vip' ? ' <span class="canal-vip-mini-badge">VIP</span>' : '';
-    return `<div class="canal-comment-item">
-      <div class="canal-comment-head">
-        <b>${echapperHTML(cp.authorName || 'Abonné')}${cpVip}</b>
-        <div class="canal-comment-meta">
-          <small>${echapperHTML(chHeure)}</small>
-          ${(ch.ownerId === uid) ? `<button type="button" class="canal-foot-ico-btn is-danger canal-com-del" onclick="supprimerPostCanal('${echapperHTML(cp.id)}')" title="Supprimer" aria-label="Supprimer"><span class="material-icons">delete_outline</span></button>` : ''}
-        </div>
-      </div>
-      ${cpMedia}
-      ${cpParsed.text ? `<p class="canal-comment-texte">${linkerUrlsCanalHTML(cpParsed.text)}</p>` : ''}
-    </div>`;
+    return `<span class="${cls}">${ini}</span>`;
   }
 
   const itemsHtml = [];
-  grouped.forEach((grp, idx) => {
-    const p = grp.post;
-    const comments = grp.comments || [];
+  posts.forEach((p, idx) => {
     const heure = p.createdAt ? new Date(p.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
     if (p.postType === 'gift') {
       const gMeta = trouverCadeauCatalogue(p.giftType);
-      const icoHtml = gMeta ? `<span class="gift-inline-svg">${cadeauSvgMarkup(gMeta)}</span>` : '🎁';
-      const vipBadge = ch.accessType === 'vip' ? '<span class="canal-vip-mini-badge">VIP</span>' : '';
-      itemsHtml.push(`<div class="canal-post-gift">${icoHtml}<span><b>${echapperHTML(p.authorName || 'Un abonné')}</b>${vipBadge} a envoyé <b>${echapperHTML(p.giftType || 'un cadeau')}</b></span><small>${echapperHTML(heure)}</small></div>`);
+      const rawLabel = String(p.giftType || 'Cadeau').replace(/\s*\([^)]*\)\s*/g, '').trim();
+      const giftName = gMeta ? gMeta.label : (rawLabel || 'Cadeau');
+      const giftPriceNum = gMeta && Number(gMeta.price) ? Number(gMeta.price) : (function () {
+        const m = String(p.giftType || '').match(/(\d[\d\s]*)\s*F/i);
+        return m ? Number(m[1].replace(/\s+/g, '')) : 0;
+      })();
+      const priceBadge = giftPriceNum > 0 ? `<span class="canal-tg-gift-price">${giftPriceNum.toLocaleString('fr-FR')} F</span>` : '';
+      const icoHtml = gMeta ? `<span class="canal-tg-gift-art">${cadeauSvgMarkup(gMeta)}</span>` : `<span class="canal-tg-gift-art is-emoji">🎁</span>`;
+      const vipBadge = ch.accessType === 'vip' ? ' <span class="canal-vip-mini-badge">VIP</span>' : '';
+      const isLuxe = gMeta && gMeta.pack === 'luxe';
+      itemsHtml.push(`<div class="canal-tg-gift-wrap">
+        <article class="canal-tg-gift-card ${isLuxe ? 'is-luxe' : ''}">
+          ${icoHtml}
+          <div class="canal-tg-gift-sender"><b>${echapperHTML(p.authorName || 'Un abonné')}</b>${vipBadge} a envoyé</div>
+          <div class="canal-tg-gift-title">${echapperHTML(giftName)}</div>
+          <div class="canal-tg-gift-meta">${priceBadge}<small>${echapperHTML(heure)}</small></div>
+        </article>
+      </div>`);
     } else {
       const rx = p.reactions || {};
       const rxButtons = emojisBase.map(em => {
@@ -8177,7 +8154,7 @@ function renderPostsCanal(filtre = '') {
         ? `<div class="canal-cta-stack">${parsedPost.ctas.map(cta => {
             const isInt = /ismoss990-web\.github\.io\/IvoireChat/i.test(cta.url) && (/[?&](boutique|canal)=/i.test(cta.url));
             if (isInt) {
-              return `<button type="button" class="canal-post-cta-btn" onclick="ouvrirLienInterneIvoire('${echapperHTML(cta.url).replace(/'/g, "\'")}')"><span>${echapperHTML(cta.label)}</span><span class="material-icons">storefront</span></button>`;
+              return `<button type="button" class="canal-post-cta-btn" onclick="ouvrirLienInterneIvoire('${echapperHTML(cta.url).replace(/'/g, "\\'")}')"><span>${echapperHTML(cta.label)}</span><span class="material-icons">storefront</span></button>`;
             }
             return `<a class="canal-post-cta-btn" href="${echapperHTML(cta.url)}" target="_blank" rel="noopener noreferrer"><span>${echapperHTML(cta.label)}</span><span class="material-icons">north_east</span></a>`;
           }).join('')}</div>`
@@ -8192,32 +8169,32 @@ function renderPostsCanal(filtre = '') {
       const estCom = p.postType === 'comment';
       const estRes = p.postType === 'resource';
       const vipTag = (ch.accessType === 'vip' && estCom) ? ' <span class="canal-vip-mini-badge">VIP</span>' : (estRes ? ' <span class="canal-vip-mini-badge">Ressource VIP</span>' : '');
-      const isOpen = !!openMap[String(p.id)];
-      const drawerHtml = comments.length ? `
-        <button type="button" class="canal-comments-toggle ${isOpen ? 'is-open' : ''}" onclick="basculerCommentairesPostCanal('${echapperHTML(p.id)}')">
-          <span>Commentaires (${comments.length})</span>
-          <span class="material-icons">${isOpen ? 'expand_more' : 'chevron_right'}</span>
-        </button>
-        <div class="canal-comments-drawer ${isOpen ? '' : 'cache'}" id="canalComDrawer_${echapperHTML(p.id)}">
-          ${comments.map(_renderCommentItemHTML).join('')}
-        </div>` : '';
-
       const isOwnerPost = (ch.ownerId === uid);
       const pidEsc = echapperHTML(p.id);
-      const menuPostHtml = `<div class="canal-post-menu-wrap">
+      const authorLabel = estCom ? (p.authorName || 'Abonné') : ch.title;
+      const avatarSrc = estCom ? (p.authorAvatar || p.avatarUrl || '') : (ch.avatarUrl || ch.photoUrl || '');
+      const avatarHtml = _canalAvatarHtml(avatarSrc, authorLabel, estCom);
+
+      const menuPostHtml = isOwnerPost ? `<div class="canal-post-menu-wrap">
         <button type="button" class="canal-post-menu-btn" onclick="basculerMenuPostCanal(this, event)" title="Options" aria-label="Options"><span class="material-icons">more_vert</span></button>
         <div class="canal-post-menu-pop cache">
-          <button type="button" onclick="fermerMenusPostsCanal(); partagerPostCanal('${pidEsc}')"><span class="material-icons">share</span><span>Partager</span></button>
-          ${isOwnerPost && !estCom ? `<button type="button" onclick="fermerMenusPostsCanal(); epinglerPostCanal('${pidEsc}')"><span class="material-icons">push_pin</span><span>Épingler</span></button>` : ''}
-          ${isOwnerPost && !estCom ? `<button type="button" onclick="fermerMenusPostsCanal(); modifierPostCanal('${pidEsc}')"><span class="material-icons">edit</span><span>Modifier</span></button>` : ''}
-          ${isOwnerPost ? `<button type="button" class="is-danger" onclick="fermerMenusPostsCanal(); supprimerPostCanal('${pidEsc}')"><span class="material-icons">delete_outline</span><span>Supprimer</span></button>` : ''}
+          ${!estCom ? `<button type="button" onclick="fermerMenusPostsCanal(); epinglerPostCanal('${pidEsc}')"><span class="material-icons">push_pin</span><span>Épingler</span></button>` : ''}
+          ${!estCom ? `<button type="button" onclick="fermerMenusPostsCanal(); modifierPostCanal('${pidEsc}')"><span class="material-icons">edit</span><span>Modifier</span></button>` : ''}
+          <button type="button" class="is-danger" onclick="fermerMenusPostsCanal(); supprimerPostCanal('${pidEsc}')"><span class="material-icons">delete_outline</span><span>Supprimer</span></button>
         </div>
-      </div>`;
+      </div>` : '';
+
+      const shareSideBtn = `<button type="button" class="canal-side-share-btn" onclick="partagerPostCanal('${pidEsc}')" title="Partager" aria-label="Partager">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0-5 5v4"/></svg>
+      </button>`;
 
       itemsHtml.push(`<div class="canal-post-row ${estCom ? 'is-comment' : ''}">
         <article class="canal-post-card ${estCom ? 'is-comment' : ''} ${estRes ? 'is-resource' : ''} ${hasVisualMedia ? 'has-media' : ''}">
           <div class="canal-post-head">
-            <div class="canal-post-head-main"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}${vipTag}</b><small>${estCom ? 'Commentaire • ' : estRes ? 'Ressource • ' : ''}${echapperHTML(heure)}</small></div>
+            <div class="canal-post-head-left">
+              ${avatarHtml}
+              <div class="canal-post-head-main"><b>${echapperHTML(authorLabel)}${vipTag}</b><small>${estCom ? 'Commentaire • ' : estRes ? 'Ressource • ' : ''}${echapperHTML(heure)}</small></div>
+            </div>
             ${menuPostHtml}
           </div>
           ${mediaHtml}
@@ -8228,8 +8205,8 @@ function renderPostsCanal(filtre = '') {
             <div class="canal-rx-row">${rxButtons}</div>
             <span class="canal-post-vues"><span class="material-icons">visibility</span> ${p.viewsCount || 1}</span>
           </div>
-          ${drawerHtml}
         </article>
+        ${shareSideBtn}
       </div>`);
     }
     if (idx === 0 && adsFeed[0]) itemsHtml.push(cartePubSponsoriseeHTML(adsFeed[0], 'feed'));
@@ -8968,8 +8945,15 @@ function cadeauSvgMarkup(g) {
 
 window.CATALOGUE_CADEAUX_IVOIRECHAT = CATALOGUE_CADEAUX_IVOIRECHAT;
 function trouverCadeauCatalogue(labelOrId) {
-  const v = String(labelOrId || '').toLowerCase();
-  return CATALOGUE_CADEAUX_IVOIRECHAT.find(g => g.id === v || v.includes(g.label.toLowerCase()));
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}\s_-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const raw = String(labelOrId || '').toLowerCase().trim();
+  const v = norm(raw);
+  if (!v) return null;
+  const cat = Array.isArray(CATALOGUE_CADEAUX_IVOIRECHAT) ? CATALOGUE_CADEAUX_IVOIRECHAT : [];
+  let hit = cat.find(g => String(g.id || '').toLowerCase() === raw || norm(g.label) === v);
+  if (hit) return hit;
+  hit = cat.find(g => v.includes(norm(g.label)) || norm(g.label).includes(v));
+  return hit || null;
 }
 
 function renderGrilleCadeaux() {

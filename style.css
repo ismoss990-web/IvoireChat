@@ -7191,3 +7191,319 @@ body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #
 body.sombre #app .canal-detail-modale #canalComposerBar #canalPostInput:focus{
   border-color:rgba(255,140,60,0.55) !important;
 }
+
+
+/* === IVOIRECHAT v20261219e POLISH ALL 7 POINTS === */
+
+/* 1. Tight location card bubble (remove empty brown band on the right in Discussions) */
+#app .msg:has(.carte-position-message){
+  width:fit-content !important;
+  max-width:min(82%, 270px) !important;
+  padding:5px 5px 4px !important;
+}
+#app .msg:has(.carte-position-message) .carte-position-message{
+  width:min(248px, 100%) !important;
+  margin:0 !important;
+}
+#app .msg:has(.carte-position-message) .heure-msg,
+#app .msg:has(.carte-position-message) .meta-msg{
+  padding:2px 6px 0 !important;
+}
+
+/* 2. Compressed channel post cards + sleek side share button */
+#app .canal-post-row{
+  display:flex !important;
+  align-items:flex-end !important;
+  gap:7px !important;
+  width:100% !important;
+  max-width:100% !important;
+  box-sizing:border-box !important;
+}
+#app .canal-post-row > .canal-post-card{
+  flex:1 1 auto !important;
+  width:auto !important;
+  max-width:calc(100% - 40px) !important;
+  min-width:0 !important;
+  margin:6px 0 !important;
+}
+#app .canal-post-row.is-comment > .canal-post-card{
+  margin-left:10px !important;
+  max-width:calc(100% - 50px) !important;
+}
+#app .canal-side-share-btn{
+  flex:0 0 32px !important;
+  width:32px !important;
+  height:32px !important;
+  margin-bottom:8px !important;
+  border-radius:50% !important;
+  border:1px solid rgba(15,23,42,0.12) !important;
+  background:rgba(255,255,255,0.92) !important;
+  color:#475569 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  cursor:pointer !important;
+  box-shadow:0 2px 6px rgba(15,23,42,0.08) !important;
+  padding:0 !important;
+  transition:transform .12s ease, background .12s ease !important;
+}
+#app .canal-side-share-btn:active{
+  transform:scale(0.93) !important;
+  background:rgba(255,107,0,0.12) !important;
+  color:#ea580c !important;
+}
+body.sombre #app .canal-side-share-btn{
+  background:rgba(30,41,59,0.92) !important;
+  border-color:rgba(255,255,255,0.14) !important;
+  color:#cbd5e1 !important;
+}
+
+/* 3. Small round avatars on channel posts & subscriber comments */
+#app .canal-post-head-left{
+  display:flex !important;
+  align-items:center !important;
+  gap:8px !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+}
+#app .canal-mini-avatar{
+  width:26px !important;
+  height:26px !important;
+  border-radius:50% !important;
+  flex:0 0 26px !important;
+  overflow:hidden !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  background:linear-gradient(135deg,#FF8A00,#FF5500) !important;
+  color:#fff !important;
+  font-size:11.5px !important;
+  font-weight:800 !important;
+  box-shadow:0 1px 4px rgba(0,0,0,0.12) !important;
+}
+#app .canal-mini-avatar.is-comment{
+  background:linear-gradient(135deg,#0ea5e9,#2563eb) !important;
+}
+#app .canal-mini-avatar img{
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  display:block !important;
+}
+#app .canal-post-head-main{
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  gap:1px !important;
+}
+#app .canal-post-head-main b{
+  font-size:13px !important;
+  line-height:1.15 !important;
+}
+#app .canal-post-head-main small{
+  font-size:10.5px !important;
+  opacity:0.72 !important;
+  line-height:1.1 !important;
+}
+#app .canal-post-card.has-media .canal-post-head{
+  padding:9px 10px 7px !important;
+}
+
+/* 4. Seamless SINGLE capsule composer bar (ZERO vertical seam between +, input & gift) */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+#app .canal-detail-modale #canalComposerBar{
+  z-index:60 !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnPlus,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+#app .canal-detail-modale #canalComposerBar > button:first-of-type,
+#app .canal-detail-modale #canalComposerBar #canalPostInput,
+#app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  background:rgba(255,255,255,0.94) !important;
+  backdrop-filter:blur(16px) !important;
+  -webkit-backdrop-filter:blur(16px) !important;
+  border-color:rgba(15,23,42,0.18) !important;
+  box-shadow:none !important;
+  margin:0 !important;
+  min-height:44px !important;
+  box-sizing:border-box !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnPlus,
+#app .canal-detail-modale #canalComposerBar > button:first-of-type{
+  border-top:1px solid rgba(15,23,42,0.18) !important;
+  border-bottom:1px solid rgba(15,23,42,0.18) !important;
+  border-left:1px solid rgba(15,23,42,0.18) !important;
+  border-right:0 !important;
+  border-radius:22px 0 0 22px !important;
+  padding-left:10px !important;
+  padding-right:4px !important;
+  width:40px !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+#app .canal-detail-modale #canalComposerBar #canalPostInput{
+  border-top:1px solid rgba(15,23,42,0.18) !important;
+  border-bottom:1px solid rgba(15,23,42,0.18) !important;
+  border-left:0 !important;
+  border-right:1px solid rgba(15,23,42,0.18) !important;
+  border-radius:0 22px 22px 0 !important;
+  outline:none !important;
+}
+#app .canal-detail-modale #canalComposerBar:has(#btnCanalGiftInComposer:not(.cache)) #canalPostInput{
+  border-right:0 !important;
+  border-radius:0 !important;
+}
+#app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  border-top:1px solid rgba(15,23,42,0.18) !important;
+  border-bottom:1px solid rgba(15,23,42,0.18) !important;
+  border-left:0 !important;
+  border-right:1px solid rgba(15,23,42,0.18) !important;
+  border-radius:0 22px 22px 0 !important;
+  padding-left:4px !important;
+  padding-right:10px !important;
+  width:42px !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnPlus,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+body.sombre #app .canal-detail-modale #canalComposerBar > button:first-of-type,
+body.sombre #app .canal-detail-modale #canalComposerBar #canalPostInput,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  background:rgba(24,33,28,0.92) !important;
+  border-color:rgba(255,255,255,0.22) !important;
+}
+/* Solid fade footer backdrop behind composer so no scrolled menu icons peek below */
+#app .canal-detail-modale #canalComposerBar::after{
+  content:'';
+  position:absolute;
+  left:-10px;
+  right:-10px;
+  bottom:-14px;
+  height:24px;
+  background:linear-gradient(to top, #f7f8fa 55%, transparent);
+  pointer-events:none;
+  z-index:-1;
+}
+body.sombre #app .canal-detail-modale #canalComposerBar::after{
+  background:linear-gradient(to top, #101714 55%, transparent);
+}
+/* Keep scroll-down chevron cleanly above composer */
+#app .canal-scroll-bas-btn,
+#btnCanalScrollBas{
+  bottom:78px !important;
+  right:12px !important;
+  z-index:55 !important;
+}
+
+/* 5. Clean Sponsored Ad Card (no public views, full title, balanced) */
+#app .carte-pub-sponsorisee.in-feed{
+  max-width:calc(100% - 40px) !important;
+  margin:8px 0 !important;
+  padding:10px 12px !important;
+  border-radius:16px !important;
+}
+#app .carte-pub-sponsorisee .pub-sponso-infos b{
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  line-height:1.25 !important;
+  font-size:13.5px !important;
+}
+#app .carte-pub-sponsorisee .pub-sponso-infos small{
+  line-height:1.25 !important;
+}
+#app .carte-pub-sponsorisee .pub-vues{
+  display:none !important;
+}
+
+/* 6. Telegram-style Centered Gift Card inside Channels */
+#app .canal-tg-gift-wrap{
+  display:flex !important;
+  justify-content:center !important;
+  width:100% !important;
+  margin:10px 0 !important;
+}
+#app .canal-tg-gift-card{
+  width:min(238px, 78%) !important;
+  padding:16px 14px 12px !important;
+  border-radius:20px !important;
+  border:1px solid rgba(255,122,0,0.22) !important;
+  background:linear-gradient(160deg, rgba(255,247,237,0.96), rgba(255,255,255,0.96)) !important;
+  box-shadow:0 6px 20px rgba(255,107,0,0.10) !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  text-align:center !important;
+  gap:5px !important;
+  box-sizing:border-box !important;
+}
+#app .canal-tg-gift-card.is-luxe{
+  background:linear-gradient(160deg, #1b1d26, #282338) !important;
+  border-color:rgba(250,204,21,0.45) !important;
+  color:#f8fafc !important;
+}
+body.sombre #app .canal-tg-gift-card{
+  background:linear-gradient(160deg, rgba(42,30,22,0.96), rgba(26,32,30,0.96)) !important;
+  border-color:rgba(255,140,60,0.32) !important;
+  color:#f8fafc !important;
+}
+#app .canal-tg-gift-art{
+  width:72px !important;
+  height:72px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  margin-bottom:4px !important;
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,0.14)) !important;
+}
+#app .canal-tg-gift-art img,
+#app .canal-tg-gift-art svg{
+  width:100% !important;
+  height:100% !important;
+  object-fit:contain !important;
+  border-radius:14px !important;
+}
+#app .canal-tg-gift-art.is-emoji{
+  font-size:46px !important;
+}
+#app .canal-tg-gift-sender{
+  font-size:11.5px !important;
+  color:#64748b !important;
+  line-height:1.25 !important;
+}
+#app .canal-tg-gift-card.is-luxe .canal-tg-gift-sender,
+body.sombre #app .canal-tg-gift-sender{
+  color:#cbd5e1 !important;
+}
+#app .canal-tg-gift-title{
+  font-size:15px !important;
+  font-weight:800 !important;
+  color:#0f172a !important;
+  line-height:1.2 !important;
+}
+#app .canal-tg-gift-card.is-luxe .canal-tg-gift-title,
+body.sombre #app .canal-tg-gift-title{
+  color:#fff !important;
+}
+#app .canal-tg-gift-meta{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:8px !important;
+  margin-top:4px !important;
+}
+#app .canal-tg-gift-price{
+  display:inline-flex !important;
+  align-items:center !important;
+  padding:3px 10px !important;
+  border-radius:999px !important;
+  background:rgba(255,107,0,0.14) !important;
+  color:#ea580c !important;
+  font-size:11.5px !important;
+  font-weight:800 !important;
+}
+#app .canal-tg-gift-card.is-luxe .canal-tg-gift-price{
+  background:rgba(250,204,21,0.18) !important;
+  color:#facc15 !important;
+}
+#app .canal-tg-gift-meta small{
+  font-size:10.5px !important;
+  opacity:0.65 !important;
+}
