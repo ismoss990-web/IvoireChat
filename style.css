@@ -2860,22 +2860,6 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
   margin-top: 4px;
   text-align: right;
 }
-.boite-boutique-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(128,128,128,0.16);
-}
-.boite-boutique-form input {
-  flex: 1;
-  border-radius: 999px;
-  border: 1px solid rgba(128,128,128,0.25);
-  padding: 9px 14px;
-  font-size: 13.5px;
-  background: var(--fond);
-  color: var(--texte);
-}
 .boite-boutique-send {
   width: 38px;
   height: 38px;
@@ -3020,20 +3004,6 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
 .boite-boutique-modale {
   position: relative;
 }
-.boite-boutique-plus {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  background: rgba(128, 128, 128, 0.08);
-  color: var(--texte);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.boite-boutique-plus .material-icons { font-size: 20px; }
 .boite-boutique-plus-menu {
   display: flex;
   flex-direction: column;
@@ -3382,8 +3352,7 @@ body.sombre #app .ic-section-caption{color:#aab7ad}
 #app .carte-commande-pro{margin:0;padding:13px;border-radius:16px}
 #app .boite-boutique-header{background:#fff;border-bottom:1px solid #e8eee9}
 #app .boite-boutique-messages{background:#f5f7f5}
-#app .boite-boutique-form{padding:9px;background:#fff;border-top:1px solid #e8eee9}
-#app .profil-rubrique-detail{padding-bottom:105px}
+#app #app .profil-rubrique-detail{padding-bottom:105px}
 #app .reglage-header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-bottom:1px solid #e8eee9}
 #app .reglage-groupe-label{margin:17px 15px 8px;font-size:9px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#849087}
 #app .reglage-carte{margin:8px 13px;border-radius:17px;box-shadow:0 4px 15px rgba(25,45,31,.035)}
@@ -3395,8 +3364,7 @@ body.sombre #app .ic-section-caption{color:#aab7ad}
 #app .popup-carte{max-height:min(88dvh,760px);overflow:auto;border-radius:23px 23px 0 0}
 #app .popup{align-items:flex-end;padding:0}
 #app .popup .popup-carte{width:100%;max-width:520px;margin:0 auto}
-body.sombre #app .tete-discussion,body.sombre #app .canal-topbar,body.sombre #app .canal-vip-onglets,body.sombre #app .canal-pinned-banner,body.sombre #app .boutique-pro-topbar,body.sombre #app .boutique-client-tabs,body.sombre #app .reglage-header,body.sombre #app .boite-boutique-header,body.sombre #app .boite-boutique-form{background:#1a231d;border-color:#303d33}
-body.sombre #app .messages,body.sombre #app .boite-boutique-messages{background-color:#141c17}
+body.sombre #app .tete-discussion,body.sombre #app .canal-topbar,body.sombre #app .canal-vip-onglets,body.sombre #app .canal-pinned-banner,body.sombre #app .boutique-pro-topbar,body.sombre #app .boutique-client-tabs,body.sombre #app .reglage-header,body.sombre #app .boite-boutique-header,body.sombre #app body.sombre #app .messages,body.sombre #app .boite-boutique-messages{background-color:#141c17}
 body.sombre #app .tete-discussion #nomDisc{color:#edf2ee}
 body.sombre #app .tete-discussion>button:first-child,body.sombre #app .btn-disc-icone{background:#263229;color:#e6eee8}
 body.sombre #app .grille-produits-boutique>*{background:#1a231d;border-color:#303d33}
@@ -4660,10 +4628,6 @@ body.sombre #app .wa-vocal-player.wa-v2 .wa-vocal-btn {
 /* === Anti auto-zoom iOS Safari à la saisie (>= 16px) === */
 #app #inputMsg,
 #app #canalPostInput,
-#app #boiteBoutiqueInput {
-  font-size: 16px !important;
-}
-
 /* === Transitions fluides entre rubriques === */
 @keyframes icPageFadeSlide {
   from { opacity: 0; transform: translateY(6px); }
@@ -8180,23 +8144,103 @@ body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #
 
 
 /* === IVOIRECHAT v20261219l BULLETPROOF AUTO-EXPAND (CHATS, CHANNELS & BOUTIQUES) === */
+#app
+
+/* === IVOIRECHAT v20261219n BOUTIQUE UNIFIED COMPOSER PILL (SINGLE CLEAN SOURCE) === */
 #app .boite-boutique-form {
   display: flex !important;
   align-items: flex-end !important;
   gap: 8px !important;
+  padding: 8px 10px 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
 }
-#app #boiteBoutiqueInput {
+#app .boite-boutique-form .ic-composer-pill {
   flex: 1 1 auto !important;
   min-width: 0 !important;
-  min-height: 42px !important;
+  min-height: 46px !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 0 !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  border-radius: 24px !important;
+  border: 1px solid rgba(15, 23, 42, 0.20) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  box-shadow: 0 3px 14px rgba(15, 23, 42, 0.09) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+#app .boite-boutique-form .ic-composer-pill:focus-within {
+  border-color: rgba(255, 107, 0, 0.50) !important;
+}
+body.sombre #app .boite-boutique-form .ic-composer-pill {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: rgba(28, 34, 30, 0.94) !important;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.30) !important;
+}
+body.sombre #app .boite-boutique-form .ic-composer-pill:focus-within {
+  border-color: rgba(255, 140, 60, 0.55) !important;
+}
+#app .boite-boutique-form .ic-composer-pill .boite-boutique-plus,
+#app .boite-boutique-form .ic-composer-pill #boiteBoutiqueInput {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  outline: none !important;
+  margin: 0 !important;
+}
+#app .boite-boutique-form .ic-composer-pill .boite-boutique-plus {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #334155 !important;
+}
+#app .boite-boutique-form .ic-composer-pill .boite-boutique-plus .material-icons {
+  font-size: 22px !important;
+}
+#app .boite-boutique-form .ic-composer-pill #boiteBoutiqueInput {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
   max-height: 130px !important;
-  padding: 10px 14px !important;
-  border-radius: 22px !important;
+  padding: 11px 10px 11px 2px !important;
   line-height: 1.38 !important;
   font-family: inherit !important;
-  font-size: 14.5px !important;
+  font-size: 15px !important;
+  color: #0f172a !important;
   resize: none !important;
   overflow-y: auto !important;
   box-sizing: border-box !important;
-  outline: none !important;
+}
+body.sombre #app .boite-boutique-form .ic-composer-pill .boite-boutique-plus,
+body.sombre #app .boite-boutique-form .ic-composer-pill #boiteBoutiqueInput {
+  color: #f3f4f6 !important;
+}
+#app .boite-boutique-form .boite-boutique-send {
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  min-width: 46px !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  border-radius: 50% !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 3px 13px rgba(15, 23, 42, 0.14) !important;
+  box-sizing: border-box !important;
 }
