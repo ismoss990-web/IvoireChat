@@ -8110,8 +8110,53 @@ function renderPostsCanal(filtre = '') {
   }
 
   const emojisBase = ['🔥', '👍', '❤️'];
+  if (!window._canalCommentairesOuverts) window._canalCommentairesOuverts = {};
+  const openMap = window._canalCommentairesOuverts;
+
+  // Group comments under the preceding admin/broadcast post (Telegram style)
+  const grouped = [];
+  posts.forEach((p) => {
+    if (p.postType === 'comment') {
+      // Attach to latest non-comment, non-gift post if one exists
+      let target = null;
+      for (let i = grouped.length - 1; i >= 0; i--) {
+        if (grouped[i].post.postType !== 'comment' && grouped[i].post.postType !== 'gift') {
+          target = grouped[i];
+          break;
+        }
+      }
+      if (target) {
+        target.comments.push(p);
+      } else {
+        grouped.push({ post: p, comments: [] });
+      }
+    } else {
+      grouped.push({ post: p, comments: [] });
+    }
+  });
+
+  function _renderCommentItemHTML(cp) {
+    const chHeure = cp.createdAt ? new Date(cp.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+    const cpMedia = renderMediaPostCanalHTML(cp, ch);
+    const cpParsed = extraireCtaEtTexteCanal(cp.text || '');
+    const cpVip = ch.accessType === 'vip' ? ' <span class="canal-vip-mini-badge">VIP</span>' : '';
+    return `<div class="canal-comment-item">
+      <div class="canal-comment-head">
+        <b>${echapperHTML(cp.authorName || 'Abonné')}${cpVip}</b>
+        <div class="canal-comment-meta">
+          <small>${echapperHTML(chHeure)}</small>
+          ${(ch.ownerId === uid) ? `<button type="button" class="canal-foot-ico-btn is-danger canal-com-del" onclick="supprimerPostCanal('${echapperHTML(cp.id)}')" title="Supprimer" aria-label="Supprimer"><span class="material-icons">delete_outline</span></button>` : ''}
+        </div>
+      </div>
+      ${cpMedia}
+      ${cpParsed.text ? `<p class="canal-comment-texte">${linkerUrlsCanalHTML(cpParsed.text)}</p>` : ''}
+    </div>`;
+  }
+
   const itemsHtml = [];
-  posts.forEach((p, idx) => {
+  grouped.forEach((grp, idx) => {
+    const p = grp.post;
+    const comments = grp.comments || [];
     const heure = p.createdAt ? new Date(p.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
     if (p.postType === 'gift') {
       const gMeta = trouverCadeauCatalogue(p.giftType);
@@ -8132,7 +8177,7 @@ function renderPostsCanal(filtre = '') {
         ? `<div class="canal-cta-stack">${parsedPost.ctas.map(cta => {
             const isInt = /ismoss990-web\.github\.io\/IvoireChat/i.test(cta.url) && (/[?&](boutique|canal)=/i.test(cta.url));
             if (isInt) {
-              return `<button type="button" class="canal-post-cta-btn" onclick="ouvrirLienInterneIvoire('${echapperHTML(cta.url).replace(/'/g, "\\'")}')"><span>${echapperHTML(cta.label)}</span><span class="material-icons">storefront</span></button>`;
+              return `<button type="button" class="canal-post-cta-btn" onclick="ouvrirLienInterneIvoire('${echapperHTML(cta.url).replace(/'/g, "\'")}')"><span>${echapperHTML(cta.label)}</span><span class="material-icons">storefront</span></button>`;
             }
             return `<a class="canal-post-cta-btn" href="${echapperHTML(cta.url)}" target="_blank" rel="noopener noreferrer"><span>${echapperHTML(cta.label)}</span><span class="material-icons">north_east</span></a>`;
           }).join('')}</div>`
@@ -8147,6 +8192,16 @@ function renderPostsCanal(filtre = '') {
       const estCom = p.postType === 'comment';
       const estRes = p.postType === 'resource';
       const vipTag = (ch.accessType === 'vip' && estCom) ? ' <span class="canal-vip-mini-badge">VIP</span>' : (estRes ? ' <span class="canal-vip-mini-badge">Ressource VIP</span>' : '');
+      const isOpen = !!openMap[String(p.id)];
+      const drawerHtml = comments.length ? `
+        <button type="button" class="canal-comments-toggle ${isOpen ? 'is-open' : ''}" onclick="basculerCommentairesPostCanal('${echapperHTML(p.id)}')">
+          <span>Commentaires (${comments.length})</span>
+          <span class="material-icons">${isOpen ? 'expand_more' : 'chevron_right'}</span>
+        </button>
+        <div class="canal-comments-drawer ${isOpen ? '' : 'cache'}" id="canalComDrawer_${echapperHTML(p.id)}">
+          ${comments.map(_renderCommentItemHTML).join('')}
+        </div>` : '';
+
       itemsHtml.push(`<div class="canal-post-row ${estCom ? 'is-comment' : ''}">
         <article class="canal-post-card ${estCom ? 'is-comment' : ''} ${estRes ? 'is-resource' : ''} ${hasVisualMedia ? 'has-media' : ''}">
           <div class="canal-post-head"><b>${echapperHTML(estCom ? (p.authorName || 'Abonné') : ch.title)}${vipTag}</b><small>${estCom ? 'Commentaire • ' : estRes ? 'Ressource • ' : ''}${echapperHTML(heure)}</small></div>
@@ -8156,10 +8211,18 @@ function renderPostsCanal(filtre = '') {
           ${ctaHtml}
           <div class="canal-post-foot">
             <div class="canal-rx-row">${rxButtons}</div>
-            <span class="canal-post-vues"><span class="material-icons">visibility</span> ${p.viewsCount || 1}</span>
+            <div class="canal-foot-actions">
+              <span class="canal-post-vues"><span class="material-icons">visibility</span> ${p.viewsCount || 1}</span>
+              <button type="button" class="canal-foot-ico-btn" onclick="partagerPostCanal('${echapperHTML(p.id)}')" title="Partager" aria-label="Partager"><span class="material-icons">share</span></button>
+              ${(ch.ownerId === uid) ? `
+                ${!estCom ? `<button type="button" class="canal-foot-ico-btn" onclick="epinglerPostCanal('${echapperHTML(p.id)}')" title="Épingler" aria-label="Épingler"><span class="material-icons">push_pin</span></button>` : ''}
+                ${!estCom ? `<button type="button" class="canal-foot-ico-btn" onclick="modifierPostCanal('${echapperHTML(p.id)}')" title="Modifier" aria-label="Modifier"><span class="material-icons">edit</span></button>` : ''}
+                <button type="button" class="canal-foot-ico-btn is-danger" onclick="supprimerPostCanal('${echapperHTML(p.id)}')" title="Supprimer" aria-label="Supprimer"><span class="material-icons">delete_outline</span></button>
+              ` : ''}
+            </div>
           </div>
+          ${drawerHtml}
         </article>
-        <button type="button" class="btn-partager-post-canal" onclick="partagerPostCanal('${echapperHTML(p.id)}')" aria-label="Partager"><span class="material-icons">forward</span></button>
       </div>`);
     }
     if (idx === 0 && adsFeed[0]) itemsHtml.push(cartePubSponsoriseeHTML(adsFeed[0], 'feed'));
@@ -8793,7 +8856,13 @@ async function reagirPostCanal(postId, emoji) {
     const rx = await window.ivoireDataSync.toggleChannelPostReaction(postId, emoji, uid);
     const target = (canalPostsCache || []).find(p => String(p.id) === String(postId));
     if (target && rx) target.reactions = rx;
+    const _feedEl = document.getElementById('canalPostsListe');
+    const _prevScroll = _feedEl ? _feedEl.scrollTop : null;
     renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+    if (_feedEl && _prevScroll !== null) {
+      _feedEl.scrollTop = _prevScroll;
+      requestAnimationFrame(() => { try { _feedEl.scrollTop = _prevScroll; } catch (_) {} });
+    }
   } catch (_) {}
 }
 window.reagirPostCanal = reagirPostCanal;
@@ -10719,3 +10788,114 @@ window.ouvrirLienInterneIvoire = ouvrirLienInterneIvoire;
   if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   setTimeout(appliquerPinsAvatarCartes, 400);
 })();
+
+
+/* === MODÉRATION CRÉATEUR CANAL (?v=20261219a) === */
+function supprimerPostCanal(postId) {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  if (!ch || !uid || ch.ownerId !== uid) return;
+  const post = (canalPostsCache || []).find(p => String(p.id) === String(postId));
+  if (!post) return;
+  const isCom = post.postType === 'comment';
+  ouvrirConfirmationIvoire(
+    isCom ? 'Supprimer ce commentaire ?' : 'Supprimer cette publication ?',
+    isCom ? 'Le commentaire de cet abonné sera retiré du canal pour tout le monde.' : 'Cette publication sera supprimée définitivement pour tous les abonnés.',
+    'Supprimer',
+    async () => {
+      try {
+        if (window.ivoireDataSync?.deleteChannelPost) {
+          await window.ivoireDataSync.deleteChannelPost(postId);
+        }
+        const _feedEl = document.getElementById('canalPostsListe');
+        const _prevScroll = _feedEl ? _feedEl.scrollTop : null;
+        canalPostsCache = (canalPostsCache || []).filter(p => String(p.id) !== String(postId));
+        renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+        if (_feedEl && _prevScroll !== null) _feedEl.scrollTop = _prevScroll;
+        afficherToastIvoire(isCom ? 'Commentaire supprimé' : 'Publication supprimée');
+      } catch (e) {
+        afficherToastIvoire('Suppression impossible : ' + (e?.message || 'vérifie les règles Supabase'), 'error');
+      }
+    }
+  );
+}
+window.supprimerPostCanal = supprimerPostCanal;
+
+function modifierPostCanal(postId) {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  if (!ch || !uid || ch.ownerId !== uid) return;
+  const post = (canalPostsCache || []).find(p => String(p.id) === String(postId));
+  if (!post) return;
+  ouvrirSaisieIvoire(
+    'Modifier la publication',
+    'Mets à jour le texte de cette publication.',
+    'Nouveau texte…',
+    post.text || '',
+    'Enregistrer',
+    async (val) => {
+      const txt = String(val || '').trim();
+      if (!txt) { showSaisieErrIvoire('Le texte ne peut pas être vide.'); return false; }
+      try {
+        if (window.ivoireDataSync?.updateChannelPost) {
+          await window.ivoireDataSync.updateChannelPost(postId, txt);
+        }
+        const _feedEl = document.getElementById('canalPostsListe');
+        const _prevScroll = _feedEl ? _feedEl.scrollTop : null;
+        post.text = txt;
+        renderPostsCanal(document.getElementById('canalSearchInput')?.value || '');
+        if (_feedEl && _prevScroll !== null) _feedEl.scrollTop = _prevScroll;
+        afficherToastIvoire('Publication modifiée');
+        return true;
+      } catch (e) {
+        showSaisieErrIvoire(e?.message || 'Modification impossible');
+        return false;
+      }
+    }
+  );
+}
+window.modifierPostCanal = modifierPostCanal;
+
+async function epinglerPostCanal(postId) {
+  const ch = canalActifData;
+  const uid = uidCompteActif();
+  if (!ch || !uid || ch.ownerId !== uid) return;
+  const post = (canalPostsCache || []).find(p => String(p.id) === String(postId));
+  if (!post) return;
+  const raw = typeof extraireCtaEtTexteCanal === 'function' ? (extraireCtaEtTexteCanal(post.text || '').text || post.text || '') : (post.text || '');
+  const txt = String(raw).trim().slice(0, 240);
+  if (!txt) { afficherToastIvoire('Aucun texte à épingler', 'error'); return; }
+  try {
+    if (window.ivoireDataSync?.updateChannelPinnedMessage) {
+      await window.ivoireDataSync.updateChannelPinnedMessage(ch.id, txt);
+    }
+    ch.pinnedMessage = txt;
+    const pinnedEl = document.getElementById('canalPinnedText');
+    if (pinnedEl) pinnedEl.textContent = txt;
+    document.getElementById('canalPinnedBanner')?.classList.remove('cache');
+    afficherToastIvoire('Publication épinglée');
+  } catch (e) {
+    afficherToastIvoire('Impossible d’épingler : ' + (e?.message || 'réessaie'), 'error');
+  }
+}
+window.epinglerPostCanal = epinglerPostCanal;
+
+
+function basculerCommentairesPostCanal(postId) {
+  const key = String(postId || '');
+  if (!key) return;
+  if (!window._canalCommentairesOuverts) window._canalCommentairesOuverts = {};
+  const next = !window._canalCommentairesOuverts[key];
+  window._canalCommentairesOuverts[key] = next;
+  const drawer = document.getElementById('canalComDrawer_' + key);
+  if (drawer) {
+    drawer.classList.toggle('cache', !next);
+    const btn = drawer.previousElementSibling;
+    if (btn && btn.classList.contains('canal-comments-toggle')) {
+      btn.classList.toggle('is-open', next);
+      const ico = btn.querySelector('.material-icons');
+      if (ico) ico.textContent = next ? 'expand_more' : 'chevron_right';
+    }
+  }
+}
+window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;

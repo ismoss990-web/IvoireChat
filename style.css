@@ -6409,3 +6409,241 @@ body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:
   border-color:#22c55e !important;
   box-shadow:0 0 0 6px rgba(34,197,94,0.28) !important;
 }
+
+/* === PRO CHANNELS, WRAPPING & AUTO-EXPANDING INPUT (?v=20261219a) === */
+/* 1. Never let long unbroken words overflow or deform Channels / Boutique chats / Discussions */
+#app .canal-detail-modale #canalPostsListe,
+#app #page-discussion #messagesBox,
+#app .boite-msg-liste{
+  overflow-x:hidden !important;
+  max-width:100% !important;
+}
+#app .canal-post-row{
+  display:block !important;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  box-sizing:border-box !important;
+}
+#app .canal-post-card,
+#app .canal-post-texte,
+#app .canal-post-head,
+#app .msg,
+#app .boite-msg-bulle,
+#app .boite-msg-texte{
+  max-width:100% !important;
+  min-width:0 !important;
+  overflow-wrap:anywhere !important;
+  word-break:break-word !important;
+  box-sizing:border-box !important;
+}
+#app .canal-post-card{
+  width:100% !important;
+}
+
+/* 2. Visual separation: Admin broadcasts vs Subscriber comments */
+#app .canal-post-card.is-comment{
+  margin-left:18px !important;
+  width:calc(100% - 18px) !important;
+  border-left:3px solid rgba(255,122,0,0.45) !important;
+  background:rgba(249,250,251,0.92) !important;
+}
+body.sombre #app .canal-post-card.is-comment{
+  background:rgba(30,34,33,0.90) !important;
+  border-left-color:rgba(255,122,0,0.55) !important;
+}
+
+/* 3. Sleek inline footer actions (Share + Admin Pin / Edit / Delete) */
+#app .canal-post-foot{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  flex-wrap:wrap !important;
+}
+#app .canal-foot-actions{
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:4px !important;
+  margin-left:auto !important;
+}
+#app .canal-foot-ico-btn{
+  width:30px !important;
+  height:30px !important;
+  border-radius:50% !important;
+  border:none !important;
+  background:transparent !important;
+  color:#6b7280 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  cursor:pointer !important;
+  padding:0 !important;
+  transition:background .15s ease, color .15s ease !important;
+}
+#app .canal-foot-ico-btn:active{
+  background:rgba(120,120,120,0.16) !important;
+}
+#app .canal-foot-ico-btn .material-icons{
+  font-size:18px !important;
+}
+#app .canal-foot-ico-btn.is-danger{
+  color:#dc2626 !important;
+}
+body.sombre #app .canal-foot-ico-btn{
+  color:#9ca3af !important;
+}
+body.sombre #app .canal-foot-ico-btn.is-danger{
+  color:#f87171 !important;
+}
+
+/* 4. Auto-expanding textarea (NO fixed height:44px lock, NO ugly focus outline!) */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+#app .canal-detail-modale #canalComposerBar{
+  align-items:flex-end !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+#app .canal-detail-modale #canalComposerBar #canalPostInput,
+#app .canal-detail-modale #canalComposerBar textarea{
+  height:auto !important;
+  min-height:44px !important;
+  max-height:130px !important;
+  overflow-y:auto !important;
+  resize:none !important;
+  outline:none !important;
+  line-height:1.38 !important;
+  padding:11px 14px 11px 8px !important;
+  border-color:rgba(255,255,255,0.74) !important;
+  box-shadow:none !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg:focus,
+#app .canal-detail-modale #canalComposerBar #canalPostInput:focus,
+#app .canal-detail-modale #canalComposerBar textarea:focus{
+  outline:none !important;
+  border-color:rgba(255,255,255,0.74) !important;
+  box-shadow:none !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg:focus,
+body.sombre #app .canal-detail-modale #canalComposerBar #canalPostInput,
+body.sombre #app .canal-detail-modale #canalComposerBar #canalPostInput:focus{
+  border-color:rgba(255,255,255,0.14) !important;
+  outline:none !important;
+}
+/* Rounded multi-line look on the pill ends without distorting corners */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnPlus,
+#app .canal-detail-modale #canalComposerBar > button:first-of-type{
+  border-radius:22px 0 0 22px !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #inputMsg,
+#app .canal-detail-modale #canalComposerBar #canalPostInput{
+  border-radius:0 22px 22px 0 !important;
+}
+#app .canal-detail-modale #canalComposerBar:has(#btnCanalGiftInComposer:not(.cache)) #canalPostInput{
+  border-radius:0 !important;
+}
+#app .canal-detail-modale #canalComposerBar #btnCanalGiftInComposer:not(.cache){
+  border-radius:0 22px 22px 0 !important;
+}
+/* Smooth auto-expanding boutique chat input as well */
+#app #inputMsgBoutique,
+#app .boite-msg-input{
+  height:auto !important;
+  min-height:42px !important;
+  max-height:124px !important;
+  overflow-y:auto !important;
+  resize:none !important;
+  outline:none !important;
+  line-height:1.38 !important;
+}
+
+/* === TELEGRAM COLLAPSIBLE COMMENTS DRAWER (?v=20261219b) === */
+#app .canal-comments-toggle{
+  width:100% !important;
+  margin-top:8px !important;
+  padding:8px 10px !important;
+  border:none !important;
+  border-top:1px solid rgba(0,0,0,0.06) !important;
+  border-radius:12px !important;
+  background:rgba(255,122,0,0.08) !important;
+  color:#ea580c !important;
+  font-size:12.5px !important;
+  font-weight:700 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:4px !important;
+  cursor:pointer !important;
+  box-sizing:border-box !important;
+}
+#app .canal-comments-toggle .material-icons{
+  font-size:18px !important;
+}
+#app .canal-comments-drawer{
+  margin-top:8px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:6px !important;
+}
+#app .canal-comments-drawer.cache{
+  display:none !important;
+}
+#app .canal-comment-item{
+  padding:7px 10px !important;
+  border-left:3px solid rgba(255,122,0,0.55) !important;
+  border-radius:0 10px 10px 0 !important;
+  background:rgba(243,244,246,0.85) !important;
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  overflow-wrap:anywhere !important;
+  word-break:break-word !important;
+}
+#app .canal-comment-head{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  margin-bottom:2px !important;
+}
+#app .canal-comment-head b{
+  font-size:12px !important;
+  color:#111827 !important;
+}
+#app .canal-comment-meta{
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:4px !important;
+  color:#6b7280 !important;
+  font-size:11px !important;
+}
+#app .canal-com-del{
+  width:24px !important;
+  height:24px !important;
+}
+#app .canal-com-del .material-icons{
+  font-size:16px !important;
+}
+#app .canal-comment-texte{
+  margin:0 !important;
+  font-size:12.5px !important;
+  line-height:1.35 !important;
+  color:#1f2937 !important;
+  overflow-wrap:anywhere !important;
+  word-break:break-word !important;
+}
+body.sombre #app .canal-comments-toggle{
+  background:rgba(255,122,0,0.14) !important;
+  color:#fdba74 !important;
+  border-top-color:rgba(255,255,255,0.08) !important;
+}
+body.sombre #app .canal-comment-item{
+  background:rgba(30,34,33,0.92) !important;
+  border-left-color:rgba(255,122,0,0.65) !important;
+}
+body.sombre #app .canal-comment-head b{
+  color:#f9fafb !important;
+}
+body.sombre #app .canal-comment-texte{
+  color:#e5e7eb !important;
+}

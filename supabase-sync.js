@@ -1890,6 +1890,38 @@
     return adapterPostCanal(data);
   };
 
+  s.deleteChannelPost = async function (postId) {
+    if (!postId) throw new Error("Publication introuvable.");
+    const sb = client();
+    const { error } = await sb.from("channel_posts").delete().eq("id", postId);
+    if (error) throw error;
+    return true;
+  };
+
+  s.updateChannelPost = async function (postId, newText) {
+    if (!postId) throw new Error("Publication introuvable.");
+    const sb = client();
+    const { data, error } = await sb
+      .from("channel_posts")
+      .update({ text: String(newText || "").trim() })
+      .eq("id", postId)
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
+  };
+
+  s.updateChannelPinnedMessage = async function (channelId, pinnedText) {
+    if (!channelId) throw new Error("Canal introuvable.");
+    const sb = client();
+    const { error } = await sb
+      .from("channels")
+      .update({ pinned_message: String(pinnedText || "").trim().slice(0, 240) })
+      .eq("id", channelId);
+    if (error) throw error;
+    return true;
+  };
+
   s.toggleChannelPostReaction = async function (postId, emoji, userId) {
     if (!postId || !emoji || !userId) return null;
     const sb = client();
