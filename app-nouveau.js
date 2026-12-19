@@ -8820,6 +8820,7 @@ async function publierDansCanal() {
       mediaType
     });
     if (inp) { inp.value = ''; inp.placeholder = estProprio ? 'Publier dans le canal...' : 'Ajouter un commentaire...'; }
+    if (typeof surSaisiePostCanal === 'function') surSaisiePostCanal();
     canalPostMediaFile = null;
     canalPostMediaFiles = [];
     const fileInp = document.getElementById('canalPostMediaInput');

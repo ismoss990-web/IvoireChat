@@ -1,0 +1,65 @@
+/* IvoireChat — barres de saisie reconstruites proprement
+   Une seule capsule commune, avec commandes propres à chaque zone. */
+#app .ic-composer-v2 {
+  display:flex; align-items:flex-end; gap:9px; box-sizing:border-box;
+  width:100%; min-width:0; padding:9px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  margin:0; border:0; background:transparent; box-shadow:none;
+  position:absolute; left:0; right:0; bottom:0; z-index:60; pointer-events:none;
+}
+#app .ic-composer-v2.cache { display:none !important; }
+#app .ic-composer-v2 > * { pointer-events:auto; }
+#app .ic-composer-v2-pill {
+  display:flex; align-items:flex-end; flex:1 1 auto; min-width:0; min-height:48px;
+  gap:0; padding:2px 7px 2px 4px; box-sizing:border-box; overflow:hidden;
+  border:1px solid rgba(120,105,90,.24); border-radius:28px;
+  background:rgba(255,255,255,.97); box-shadow:0 3px 13px rgba(40,32,24,.09);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+#app .ic-composer-v2-pill:focus-within { border-color:rgba(255,122,0,.48); }
+#app .ic-composer-v2-pill #btnPlus,
+#app .ic-composer-v2-pill #btnCanalPlus {
+  display:inline-flex; align-items:center; justify-content:center; flex:0 0 42px;
+  width:42px; min-width:42px; height:44px; min-height:44px; margin:0; padding:0;
+  border:0; border-radius:50%; background:transparent; box-shadow:none;
+}
+#app .ic-composer-v2-pill #inputMsg,
+#app .ic-composer-v2-pill #canalPostInput {
+  display:block; flex:1 1 auto; min-width:0; width:100%; min-height:44px; max-height:140px;
+  margin:0; padding:11px 10px 10px 5px; box-sizing:border-box;
+  border:0; border-radius:0; outline:0; background:transparent; box-shadow:none;
+  font:inherit; font-size:15px; line-height:1.4; resize:none;
+  overflow-x:hidden; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere;
+  -webkit-overflow-scrolling:touch;
+}
+#app .ic-composer-v2-pill #inputMsg:focus,
+#app .ic-composer-v2-pill #canalPostInput:focus { border:0; outline:0; box-shadow:none; }
+#app .ic-composer-v2-pill #btnCanalGiftInComposer:not(.cache) {
+  display:inline-flex; align-items:center; justify-content:center; flex:0 0 40px;
+  width:40px; min-width:40px; height:44px; margin:0; padding:0;
+  border:0; border-radius:50%; background:transparent; box-shadow:none;
+}
+#app .ic-composer-v2 .cache, #app .ic-composer-v2-pill .cache { display:none !important; }
+#app .ic-composer-v2 #btnMic, #app .ic-composer-v2 #btnEnvoi,
+#app .ic-composer-v2 #btnCanalMic, #app .ic-composer-v2 #btnCanalSend {
+  display:inline-flex; align-items:center; justify-content:center; flex:0 0 48px;
+  width:48px; min-width:48px; height:48px; min-height:48px; margin:0; padding:0;
+  box-sizing:border-box; border:1px solid rgba(120,105,90,.22); border-radius:50%;
+  background:rgba(255,255,255,.96); box-shadow:0 3px 13px rgba(40,32,24,.10);
+}
+#app .ic-composer-v2 #btnMic .material-icons, #app .ic-composer-v2 #btnEnvoi .material-icons,
+#app .ic-composer-v2 #btnCanalMic .material-icons, #app .ic-composer-v2 #btnCanalSend .material-icons { font-size:22px; }
+body.sombre #app .ic-composer-v2-pill, body.sombre #app .ic-composer-v2 #btnMic,
+body.sombre #app .ic-composer-v2 #btnEnvoi, body.sombre #app .ic-composer-v2 #btnCanalMic,
+body.sombre #app .ic-composer-v2 #btnCanalSend {
+  border-color:rgba(255,255,255,.18); background:rgba(28,32,30,.96); color:#f3f4f6;
+  box-shadow:0 3px 13px rgba(0,0,0,.25);
+}
+body.sombre #app .ic-composer-v2-pill #btnPlus, body.sombre #app .ic-composer-v2-pill #btnCanalPlus,
+body.sombre #app .ic-composer-v2-pill #inputMsg, body.sombre #app .ic-composer-v2-pill #canalPostInput { color:#f3f4f6; }
+@media (max-width:360px) {
+  #app .ic-composer-v2 { gap:7px; padding-left:8px; padding-right:8px; }
+  #app .ic-composer-v2 #btnMic, #app .ic-composer-v2 #btnEnvoi,
+  #app .ic-composer-v2 #btnCanalMic, #app .ic-composer-v2 #btnCanalSend {
+    flex-basis:44px; width:44px; min-width:44px; height:44px; min-height:44px;
+  }
+}
