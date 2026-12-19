@@ -8382,7 +8382,7 @@ let canalVoicePaused = false;
 
 function majInterfaceVocalCanal(active) {
   const barre = document.getElementById('barreEnregistrementVocalCanal');
-  const comp = document.getElementById('canalComposer');
+  const comp = document.getElementById('canalComposerBar') || document.getElementById('canalComposer');
   const btn = document.getElementById('btnCanalMic');
   barre?.classList.toggle('cache', !active);
   comp?.classList.toggle('cache', !!active);
@@ -8595,16 +8595,17 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
   const heights = [26,52,82,42,68,94,58,34,74,88,48,30,66,92,70,42,84,56,36,76,90,46,64,82,38,58,72,34,78,46,62,36];
   const seed = (String(id || url || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0)) % heights.length;
   const bars = [];
-  for (let bi = 0; bi < 32; bi++) {
+  svg.setAttribute('viewBox', '0 0 216 30');
+  for (let bi = 0; bi < 48; bi++) {
     const pct = heights[(bi + seed) % heights.length];
-    const bh = Math.max(4, Math.round((pct / 100) * 24));
+    const bh = Math.max(3, Math.round((pct / 100) * 22));
     const by = Math.round((30 - bh) / 2);
     const rect = document.createElementNS(svgNS, 'rect');
-    rect.setAttribute('x', String(bi * 7 + 1));
+    rect.setAttribute('x', (bi * 4.5 + 1).toFixed(1));
     rect.setAttribute('y', String(by));
-    rect.setAttribute('width', '4');
+    rect.setAttribute('width', '2.1');
     rect.setAttribute('height', String(bh));
-    rect.setAttribute('rx', '2');
+    rect.setAttribute('rx', '1.05');
     rect.setAttribute('class', 'wa-svg-bar');
     svg.appendChild(rect);
     bars.push(rect);
