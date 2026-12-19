@@ -10899,3 +10899,519 @@ function basculerCommentairesPostCanal(postId) {
   }
 }
 window.basculerCommentairesPostCanal = basculerCommentairesPostCanal;
+
+
+/* === IVOIRECHAT v20261219c INTERACTIVE LEAFLET MAPS === */
+(function initIvoireLeafletMaps() {
+  const LAYER_STORAGE_KEY = 'ivoirechat-map-layer';
+  const TILE_OSM = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const TILE_ESRI_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  const TILE_ESRI_LABELS = 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+
+  const SVG_PIN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+  const SVG_GPS = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 7-7 7 7 0 0 1-7 7z"/></svg>';
+  const SVG_MAP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>';
+  const SVG_ROUTE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>';
+  const SVG_LAYERS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>';
+  const SVG_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+  const SVG_CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  function getLayerMode() {
+    try {
+      const v = localStorage.getItem(LAYER_STORAGE_KEY);
+      if (v === 'satellite' || v === 'hybrid' || v === 'plan') return v;
+    } catch (_) {}
+    return 'plan';
+  }
+
+  function setLayerMode(mode) {
+    const clean = (mode === 'satellite' || mode === 'hybrid') ? mode : 'plan';
+    try { localStorage.setItem(LAYER_STORAGE_KEY, clean); } catch (_) {}
+    return clean;
+  }
+
+  function escapeAttr(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+  }
+
+  function buildTileLayers(mode) {
+    const L = window.L;
+    if (!L) return [];
+    if (mode === 'satellite') {
+      return [L.tileLayer(TILE_ESRI_SAT, { maxZoom: 19, attribution: '© Esri' })];
+    }
+    if (mode === 'hybrid') {
+      return [
+        L.tileLayer(TILE_ESRI_SAT, { maxZoom: 19, attribution: '© Esri' }),
+        L.tileLayer(TILE_ESRI_LABELS, { maxZoom: 19, opacity: 0.92 })
+      ];
+    }
+    return [L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' })];
+  }
+
+  function getSenderAvatar(isMoi) {
+    if (isMoi) {
+      try {
+        const ph = (typeof lireValeurCompte === 'function' ? lireValeurCompte('ivoirechat-photo', '') : '')
+          || (document.getElementById('photoProfil')?.getAttribute('src') || '');
+        const nom = (typeof monNom !== 'undefined' && monNom) || localStorage.getItem('ivoirechat-nom') || 'M';
+        return { photo: ph, nom };
+      } catch (_) {
+        return { photo: '', nom: 'M' };
+      }
+    }
+    try {
+      const avImg = document.querySelector('#avatarDisc img');
+      const ph = avImg ? (avImg.currentSrc || avImg.src || '') : '';
+      const nom = (document.getElementById('nomDisc')?.textContent || '').trim() || 'C';
+      return { photo: ph, nom };
+    } catch (_) {
+      return { photo: '', nom: 'C' };
+    }
+  }
+
+  function makeAvatarDivIcon(photo, nom, isLive) {
+    const L = window.L;
+    const initial = escapeAttr((nom || '?').trim().charAt(0).toUpperCase());
+    const avatarInner = photo
+      ? '<img src="' + escapeAttr(photo) + '" alt="' + escapeAttr(nom) + '" onerror="this.style.display=\'none\';this.parentNode.textContent=\'' + initial + '\';"/>'
+      : initial;
+    return L.divIcon({
+      className: 'ic-lf-avatar-wrapper',
+      html: '<div class="ic-lf-avatar-pin' + (isLive ? ' is-live' : '') + '"><div class="ic-lf-avatar-circle">' + avatarInner + '</div></div><div class="ic-lf-blue-dot"></div>',
+      iconSize: [48, 60],
+      iconAnchor: [24, 52]
+    });
+  }
+
+  function makePlaceDivIcon() {
+    const L = window.L;
+    return L.divIcon({
+      className: 'ic-lf-place-wrapper',
+      html: '<div class="ic-lf-place-pin">' + SVG_PIN + '</div>',
+      iconSize: [34, 42],
+      iconAnchor: [17, 38]
+    });
+  }
+
+  // ---- Mini-maps inside chat bubbles ----
+  const miniMaps = [];
+  function cleanupMiniMaps() {
+    for (let i = miniMaps.length - 1; i >= 0; i--) {
+      const item = miniMaps[i];
+      if (!document.body.contains(item.el)) {
+        try { item.map.remove(); } catch (_) {}
+        miniMaps.splice(i, 1);
+      }
+    }
+  }
+
+  function refreshAllMiniMapLayers(mode) {
+    cleanupMiniMaps();
+    miniMaps.forEach(item => {
+      try {
+        (item.layers || []).forEach(l => item.map.removeLayer(l));
+        item.layers = buildTileLayers(mode);
+        item.layers.forEach(l => l.addTo(item.map));
+      } catch (_) {}
+    });
+  }
+
+  function mountMiniLeaflet(apercu, opts) {
+    if (!window.L || apercu.dataset.icLfMounted === '1') return false;
+    apercu.dataset.icLfMounted = '1';
+    apercu.dataset.icPinDone = '1';
+    const mapDiv = document.createElement('div');
+    mapDiv.className = 'ic-lf-mini-canvas';
+    apercu.insertBefore(mapDiv, apercu.firstChild);
+
+    try {
+      const map = window.L.map(mapDiv, {
+        center: [opts.lat, opts.lng],
+        zoom: opts.kind === 'place' ? 16 : 16,
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,
+        touchZoom: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+        tap: false
+      });
+      const layers = buildTileLayers(getLayerMode());
+      layers.forEach(l => l.addTo(map));
+
+      if (opts.kind === 'place') {
+        window.L.marker([opts.lat, opts.lng], { icon: makePlaceDivIcon(), interactive: false }).addTo(map);
+      } else {
+        const radius = Math.min(220, Math.max(18, Number(opts.accuracy) || 35));
+        window.L.circle([opts.lat, opts.lng], {
+          radius,
+          color: '#2563eb',
+          weight: 1.5,
+          opacity: 0.45,
+          fillColor: '#3b82f6',
+          fillOpacity: 0.16,
+          interactive: false
+        }).addTo(map);
+        const av = getSenderAvatar(opts.isMoi);
+        window.L.marker([opts.lat, opts.lng], {
+          icon: makeAvatarDivIcon(av.photo, av.nom, opts.kind === 'live'),
+          interactive: false
+        }).addTo(map);
+      }
+      miniMaps.push({ el: mapDiv, map, layers });
+      setTimeout(() => { try { map.invalidateSize(false); } catch (_) {} }, 120);
+      return true;
+    } catch (_) {
+      mapDiv.remove();
+      apercu.dataset.icLfMounted = '';
+      return false;
+    }
+  }
+
+  // ---- Override afficherCarteMessageLocalisation with rich interactive cards ----
+  window.afficherCarteMessageLocalisation = function (message) {
+    const loc = message.location || {};
+    const lat = Number(loc.latitude), lng = Number(loc.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const kind = loc.kind === 'live' ? 'live' : (loc.kind === 'place' ? 'place' : 'current');
+    const title = loc.placeName || (kind === 'live' ? 'Position en temps réel' : (kind === 'place' ? 'Lieu partagé' : 'Position actuelle'));
+    const accuracy = Number.isFinite(Number(loc.accuracy)) ? Math.round(Number(loc.accuracy)) : null;
+    const isMoi = !!message.moi;
+
+    const carte = document.createElement('div');
+    carte.className = 'carte-position-message';
+    carte.dataset.icLat = String(lat);
+    carte.dataset.icLng = String(lng);
+    carte.dataset.icKind = kind;
+    carte.dataset.icAccuracy = accuracy ? String(accuracy) : '';
+    carte.dataset.icTitle = title;
+    carte.dataset.icMoi = isMoi ? '1' : '0';
+
+    const apercu = document.createElement('div');
+    apercu.className = 'apercu-carte-position ic-clickable-map';
+    apercu.setAttribute('role', 'button');
+    apercu.setAttribute('tabindex', '0');
+    apercu.setAttribute('aria-label', 'Agrandir la carte : ' + title);
+
+    const openHandler = (e) => {
+      e.stopPropagation();
+      const av = getSenderAvatar(isMoi);
+      window.ouvrirCarteInteractive({
+        lat,
+        lng,
+        kind,
+        accuracy,
+        title,
+        photo: av.photo,
+        nom: av.nom
+      });
+    };
+    apercu.addEventListener('click', openHandler);
+    apercu.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openHandler(e); });
+
+    if (window.L) {
+      setTimeout(() => mountMiniLeaflet(apercu, { lat, lng, kind, accuracy, isMoi }), 0);
+    } else {
+      const delta = 0.0055;
+      const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map(v => v.toFixed(6)).join('%2C');
+      const map = document.createElement('iframe');
+      map.title = 'Carte OpenStreetMap';
+      map.loading = 'lazy';
+      map.referrerPolicy = 'no-referrer';
+      map.src = 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik' + (kind === 'place' ? '&marker=' + encodeURIComponent(lat + ',' + lng) : '');
+      map.style.cssText = 'display:block;width:100%;height:100%;border:0;pointer-events:none;';
+      apercu.appendChild(map);
+    }
+
+    const badge = document.createElement('span');
+    badge.className = 'badge-carte-loc' + (kind === 'live' ? ' live' : '');
+    badge.innerHTML = kind === 'live'
+      ? '<span class="point-live-pulse"></span> En direct'
+      : (kind === 'place' ? SVG_PIN + ' Lieu partagé' : SVG_GPS + ' Position actuelle');
+    apercu.appendChild(badge);
+
+    const expandChip = document.createElement('span');
+    expandChip.className = 'ic-map-expand-chip';
+    expandChip.textContent = 'Agrandir';
+    apercu.appendChild(expandChip);
+
+    carte.appendChild(apercu);
+
+    const infos = document.createElement('div');
+    infos.className = 'infos-carte-position';
+    const titreEl = document.createElement('div');
+    titreEl.className = 'titre-lieu-msg';
+    titreEl.textContent = title;
+    infos.appendChild(titreEl);
+
+    const coords = document.createElement('div');
+    coords.className = 'coords-lieu-msg';
+    const acc = accuracy ? ' · Précision ±' + accuracy + ' m' : '';
+    coords.textContent = lat.toFixed(5) + ', ' + lng.toFixed(5) + acc;
+    infos.appendChild(coords);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions-carte-position';
+    const gmaps = document.createElement('a');
+    gmaps.href = 'https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lng);
+    gmaps.target = '_blank'; gmaps.rel = 'noopener noreferrer';
+    gmaps.innerHTML = SVG_MAP + ' Google Maps';
+    const route = document.createElement('a');
+    route.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat + ',' + lng);
+    route.target = '_blank'; route.rel = 'noopener noreferrer';
+    route.innerHTML = SVG_ROUTE + ' Itinéraire';
+    actions.appendChild(gmaps);
+    actions.appendChild(route);
+    infos.appendChild(actions);
+    carte.appendChild(infos);
+    return carte;
+  };
+
+  // ---- Fullscreen interactive Leaflet viewer ----
+  let fsModal = null;
+  let fsMap = null;
+  let fsLayers = [];
+  let fsMarker = null;
+  let fsCircle = null;
+  let fsCurrentOpts = null;
+
+  function ensureFullscreenModal() {
+    if (fsModal) return fsModal;
+    const modal = document.createElement('div');
+    modal.id = 'icFullscreenMapModal';
+    modal.className = 'ic-fs-map-modal cache';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML =
+      '<div id="icFsMapCanvas" class="ic-fs-map-canvas"></div>' +
+      '<div class="ic-fs-map-topbar">' +
+        '<button type="button" class="ic-fs-glass-btn" id="icFsMapBack" aria-label="Fermer">' + SVG_BACK + '</button>' +
+        '<div class="ic-fs-title-pill" id="icFsMapTitle">Position</div>' +
+        '<button type="button" class="ic-fs-glass-btn" id="icFsMapLayersBtn" aria-label="Style de carte">' + SVG_LAYERS + '</button>' +
+      '</div>' +
+      '<div class="ic-fs-layers-menu cache" id="icFsLayersMenu">' +
+        '<button type="button" data-layer="plan"><span class="ic-layer-label">Plan</span><span class="ic-layer-check">' + SVG_CHECK + '</span></button>' +
+        '<button type="button" data-layer="satellite"><span class="ic-layer-label">Satellite</span><span class="ic-layer-check">' + SVG_CHECK + '</span></button>' +
+        '<button type="button" data-layer="hybrid"><span class="ic-layer-label">Hybride</span><span class="ic-layer-check">' + SVG_CHECK + '</span></button>' +
+      '</div>' +
+      '<button type="button" class="ic-fs-recenter-btn" id="icFsMapRecenter" aria-label="Recentrer">' + SVG_GPS + '</button>' +
+      '<div class="ic-fs-bottom-sheet" id="icFsBottomSheet">' +
+        '<div class="ic-fs-sheet-head">' +
+          '<div class="ic-fs-sheet-dot" id="icFsSheetDot"></div>' +
+          '<div class="ic-fs-sheet-meta">' +
+            '<b id="icFsSheetTitle">Position</b>' +
+            '<small id="icFsSheetSub">—</small>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ic-fs-sheet-actions" id="icFsSheetActions"></div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    fsModal = modal;
+
+    const menu = modal.querySelector('#icFsLayersMenu');
+    modal.querySelector('#icFsMapBack').addEventListener('click', () => window.fermerCarteInteractive());
+    modal.querySelector('#icFsMapLayersBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.classList.toggle('cache');
+    });
+    modal.querySelector('#icFsMapRecenter').addEventListener('click', () => {
+      if (fsMap && fsCurrentOpts) {
+        fsMap.flyTo([fsCurrentOpts.lat, fsCurrentOpts.lng], 17, { duration: 0.5 });
+      }
+    });
+    menu.querySelectorAll('button[data-layer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = setLayerMode(btn.dataset.layer);
+        applyFullscreenLayer(mode);
+        refreshAllMiniMapLayers(mode);
+        syncLayerMenuUI(mode);
+        menu.classList.add('cache');
+      });
+    });
+    modal.querySelector('#icFsMapCanvas').addEventListener('click', () => menu.classList.add('cache'));
+    return modal;
+  }
+
+  function syncLayerMenuUI(mode) {
+    if (!fsModal) return;
+    fsModal.querySelectorAll('#icFsLayersMenu button[data-layer]').forEach(b => {
+      b.classList.toggle('active', b.dataset.layer === mode);
+    });
+  }
+
+  function applyFullscreenLayer(mode) {
+    if (!fsMap || !window.L) return;
+    fsLayers.forEach(l => fsMap.removeLayer(l));
+    fsLayers = buildTileLayers(mode);
+    fsLayers.forEach(l => l.addTo(fsMap));
+  }
+
+  function updateFullscreenContent(opts) {
+    fsCurrentOpts = opts;
+    const modal = ensureFullscreenModal();
+    const isLive = opts.kind === 'live';
+    const isPlace = opts.kind === 'place';
+
+    modal.querySelector('#icFsMapTitle').textContent = isLive ? 'Position en temps réel' : (isPlace ? (opts.title || 'Lieu partagé') : 'Position actuelle');
+    modal.querySelector('#icFsSheetTitle').textContent = isLive
+      ? (opts.statusText || 'Partage de la position…')
+      : (isPlace ? (opts.title || 'Lieu partagé') : 'Position GPS partagée');
+    const accTxt = opts.accuracy ? '±' + Math.round(Number(opts.accuracy)) + ' m · ' : '';
+    modal.querySelector('#icFsSheetSub').textContent = opts.subText || (accTxt + Number(opts.lat).toFixed(5) + ', ' + Number(opts.lng).toFixed(5));
+    const dot = modal.querySelector('#icFsSheetDot');
+    dot.className = 'ic-fs-sheet-dot' + (isLive ? ' live' : (isPlace ? ' place' : ''));
+
+    const actions = modal.querySelector('#icFsSheetActions');
+    actions.innerHTML = '';
+    const gmaps = document.createElement('a');
+    gmaps.href = 'https://www.google.com/maps?q=' + encodeURIComponent(opts.lat + ',' + opts.lng);
+    gmaps.target = '_blank'; gmaps.rel = 'noopener noreferrer';
+    gmaps.className = 'ic-fs-action-btn';
+    gmaps.innerHTML = SVG_MAP + ' Google Maps';
+    actions.appendChild(gmaps);
+
+    const route = document.createElement('a');
+    route.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(opts.lat + ',' + opts.lng);
+    route.target = '_blank'; route.rel = 'noopener noreferrer';
+    route.className = 'ic-fs-action-btn primary';
+    route.innerHTML = SVG_ROUTE + ' Itinéraire';
+    actions.appendChild(route);
+
+    if (opts.canStopLive) {
+      const stopBtn = document.createElement('button');
+      stopBtn.type = 'button';
+      stopBtn.className = 'ic-fs-action-btn danger';
+      stopBtn.textContent = 'Arrêter';
+      stopBtn.addEventListener('click', () => {
+        if (typeof window.arreterPartagePositionTempsReel === 'function') window.arreterPartagePositionTempsReel();
+        window.fermerCarteInteractive();
+      });
+      actions.appendChild(stopBtn);
+    }
+
+    if (!window.L) {
+      const canvas = modal.querySelector('#icFsMapCanvas');
+      const delta = 0.005;
+      const bbox = [opts.lng - delta, opts.lat - delta, opts.lng + delta, opts.lat + delta].map(v => v.toFixed(6)).join('%2C');
+      canvas.innerHTML = '<iframe title="Carte" style="width:100%;height:100%;border:0" src="https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + encodeURIComponent(opts.lat + ',' + opts.lng) + '"></iframe>';
+      return;
+    }
+
+    const canvas = modal.querySelector('#icFsMapCanvas');
+    const mode = getLayerMode();
+    syncLayerMenuUI(mode);
+
+    if (!fsMap) {
+      canvas.innerHTML = '';
+      fsMap = window.L.map(canvas, {
+        center: [opts.lat, opts.lng],
+        zoom: 17,
+        zoomControl: false,
+        attributionControl: true
+      });
+      applyFullscreenLayer(mode);
+    } else {
+      fsMap.setView([opts.lat, opts.lng], Math.max(fsMap.getZoom(), 16), { animate: true });
+    }
+
+    if (fsMarker) { try { fsMap.removeLayer(fsMarker); } catch (_) {} fsMarker = null; }
+    if (fsCircle) { try { fsMap.removeLayer(fsCircle); } catch (_) {} fsCircle = null; }
+
+    if (isPlace) {
+      fsMarker = window.L.marker([opts.lat, opts.lng], { icon: makePlaceDivIcon() }).addTo(fsMap);
+    } else {
+      const radius = Math.min(350, Math.max(18, Number(opts.accuracy) || 35));
+      fsCircle = window.L.circle([opts.lat, opts.lng], {
+        radius,
+        color: '#2563eb',
+        weight: 2,
+        opacity: 0.55,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.18
+      }).addTo(fsMap);
+      fsMarker = window.L.marker([opts.lat, opts.lng], {
+        icon: makeAvatarDivIcon(opts.photo || '', opts.nom || 'C', isLive)
+      }).addTo(fsMap);
+    }
+
+    setTimeout(() => { try { fsMap.invalidateSize(false); } catch (_) {} }, 120);
+  }
+
+  window.ouvrirCarteInteractive = function (opts) {
+    if (!opts || !Number.isFinite(Number(opts.lat)) || !Number.isFinite(Number(opts.lng))) return;
+    const modal = ensureFullscreenModal();
+    modal.classList.remove('cache');
+    updateFullscreenContent({
+      ...opts,
+      lat: Number(opts.lat),
+      lng: Number(opts.lng)
+    });
+  };
+
+  window.fermerCarteInteractive = function () {
+    if (fsModal) {
+      fsModal.classList.add('cache');
+      fsModal.querySelector('#icFsLayersMenu')?.classList.add('cache');
+    }
+    fsCurrentOpts = null;
+  };
+
+  // Override live location modal to use the fullscreen Leaflet viewer
+  const origOuvrirLive = window.ouvrirCarteTempsReel;
+  window.ouvrirCarteTempsReel = function () {
+    try {
+      const rows = (typeof activeLiveRows !== 'undefined' && Array.isArray(activeLiveRows)) ? activeLiveRows : [];
+      if (!rows.length) {
+        if (typeof origOuvrirLive === 'function') origOuvrirLive();
+        return;
+      }
+      const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+      const target = rows.find(r => r.user_id !== uid) || rows[0];
+      const isMine = target.user_id === uid;
+      const restMs = Math.max(0, new Date(target.expires_at).getTime() - Date.now());
+      const restMin = Math.max(1, Math.ceil(restMs / 60000));
+      const av = getSenderAvatar(isMine);
+      window.ouvrirCarteInteractive({
+        lat: Number(target.latitude),
+        lng: Number(target.longitude),
+        accuracy: Math.round(Number(target.accuracy || 15)),
+        kind: 'live',
+        title: 'Position en temps réel',
+        statusText: isMine ? 'Partage de votre position…' : ('Position en direct · ' + (av.nom || 'Contact')),
+        subText: restMin + ' min restantes · ±' + Math.round(Number(target.accuracy || 15)) + ' m',
+        photo: av.photo,
+        nom: av.nom,
+        canStopLive: rows.some(r => r.user_id === uid)
+      });
+    } catch (_) {
+      if (typeof origOuvrirLive === 'function') origOuvrirLive();
+    }
+  };
+
+  window.fermerCarteTempsReel = function () {
+    window.fermerCarteInteractive();
+    document.getElementById('popupCarteTempsReel')?.classList.add('cache');
+  };
+
+  // Upgrade any existing mini-cards when Leaflet finishes loading
+  function scanAndUpgradeCards() {
+    if (!window.L) return;
+    document.querySelectorAll('.carte-position-message').forEach(carte => {
+      const apercu = carte.querySelector('.apercu-carte-position');
+      if (!apercu || apercu.dataset.icLfMounted === '1') return;
+      const lat = Number(carte.dataset.icLat);
+      const lng = Number(carte.dataset.icLng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      const kind = carte.dataset.icKind || 'current';
+      const accuracy = Number(carte.dataset.icAccuracy) || null;
+      const isMoi = carte.dataset.icMoi === '1';
+      mountMiniLeaflet(apercu, { lat, lng, kind, accuracy, isMoi });
+    });
+  }
+  setTimeout(scanAndUpgradeCards, 700);
+  setTimeout(scanAndUpgradeCards, 2000);
+})();
