@@ -8157,7 +8157,8 @@ function partagerPostCanal(postId) {
   const p = (canalPostsCache || []).find(x => String(x.id) === String(postId));
   const chTitle = canalActifData?.title || 'IvoireChat';
   const parsed = extraireCtaEtTexteCanal(p?.text || '');
-  const shareText = `${chTitle}\n${parsed.text || ''}${parsed.ctas[0] ? '\n' + parsed.ctas[0].url : ''}`.trim();
+  const canalLink = canalActifData?.id ? `https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(canalActifData.id)}` : '';
+  const shareText = `${chTitle}\n${parsed.text || ''}${parsed.ctas[0] ? '\n' + parsed.ctas[0].url : ''}${canalLink ? '\n' + canalLink : ''}`.trim();
   if (navigator.share) {
     navigator.share({ title: chTitle, text: shareText }).catch(() => {});
   } else if (navigator.clipboard?.writeText) {
@@ -8295,9 +8296,11 @@ function renderPostsCanal(filtre = '') {
       const parsedPost = extraireCtaEtTexteCanal(p.text || '');
       const ctaHtml = parsedPost.ctas.length
         ? `<div class="canal-cta-stack">${parsedPost.ctas.map(cta => {
-            const isInt = /ismoss990-web\.github\.io\/IvoireChat/i.test(cta.url) && (/[?&](boutique|canal)=/i.test(cta.url));
-            if (isInt) {
-              return `<button type="button" class="canal-post-cta-btn" onclick="ouvrirLienInterneIvoire('${echapperHTML(cta.url).replace(/'/g, "\\'")}')"><span>${echapperHTML(cta.label)}</span><span class="material-icons">storefront</span></button>`;
+            const isIntShop = /ismoss990-web\.github\.io\/IvoireChat/i.test(cta.url) && /[?&]boutique=/i.test(cta.url);
+            const isIntCanal = /ismoss990-web\.github\.io\/IvoireChat/i.test(cta.url) && /[?&]canal=/i.test(cta.url);
+            if (isIntShop || isIntCanal) {
+              const ctaIco = isIntShop ? 'storefront' : 'campaign';
+              return `<button type="button" class="canal-post-cta-btn" onclick="ouvrirLienInterneIvoire('${echapperHTML(cta.url).replace(/'/g, "\\'")}')"><span>${echapperHTML(cta.label)}</span><span class="material-icons">${ctaIco}</span></button>`;
             }
             return `<a class="canal-post-cta-btn" href="${echapperHTML(cta.url)}" target="_blank" rel="noopener noreferrer"><span>${echapperHTML(cta.label)}</span><span class="material-icons">north_east</span></a>`;
           }).join('')}</div>`
@@ -8889,10 +8892,11 @@ function creerLecteurVideoIvoire(opts) {
   v.playsInline = true;
   v.preload = 'metadata';
   if (url) v.src = url;
-  v.style.cssText = 'display:block;width:100%;max-height:' + (isCanal ? '240px' : '260px') + ';object-fit:contain;background:#000;';
-  const spinner = document.createElement('span');
-  spinner.className = 'ic-media-spinner';
-  spinner.setAttribute('aria-hidden', 'true');
+  v.style.cssText = 'display:block;width:100%;height:' + (isCanal ? '260px' : '240px') + ';object-fit:cover;background:#111827;';
+  const loaderBox = document.createElement('div');
+  loaderBox.className = 'ic-video-loader';
+  loaderBox.setAttribute('aria-hidden', 'true');
+  loaderBox.innerHTML = '<span class="ic-media-spinner"></span><small>Chargement…</small>';
   const badge = document.createElement('button');
   badge.type = 'button';
   badge.className = 'ic-vid-badge';
@@ -8908,15 +8912,23 @@ function creerLecteurVideoIvoire(opts) {
     majBadge();
   };
   majBadge();
+  const startLoading = () => wrap.classList.add('is-loading');
   const doneLoading = () => wrap.classList.remove('is-loading');
-  v.addEventListener('loadedmetadata', majBadge);
+  v.addEventListener('loadstart', startLoading);
+  v.addEventListener('waiting', startLoading);
+  v.addEventListener('stalled', startLoading);
+  v.addEventListener('seeking', startLoading);
+  v.addEventListener('loadedmetadata', () => { majBadge(); doneLoading(); });
   v.addEventListener('durationchange', majBadge);
   v.addEventListener('loadeddata', doneLoading);
   v.addEventListener('canplay', doneLoading);
-  v.addEventListener('playing', doneLoading);
+  v.addEventListener('seeked', doneLoading);
+  v.addEventListener('playing', () => { doneLoading(); wrap.classList.add('is-playing'); });
+  v.addEventListener('pause', () => wrap.classList.remove('is-playing'));
+  v.addEventListener('ended', () => wrap.classList.remove('is-playing'));
   v.addEventListener('error', doneLoading);
   v.addEventListener('volumechange', majBadge);
-  wrap.append(v, badge, spinner);
+  wrap.append(v, badge, loaderBox);
   return wrap;
 }
 window.creerLecteurVideoIvoire = creerLecteurVideoIvoire;
@@ -9963,9 +9975,13 @@ async function executerDestinationPub(ad) {
 function partagerPubDepuisStory(adId) {
   const ad = (storiesAdsCache || []).find(a => String(a.id) === String(adId)) || (pubsSponsoriseesCache || []).find(a => String(a.id) === String(adId));
   if (!ad) return;
-  const lien = ad.shopOwnerId
-    ? `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(ad.shopOwnerId)}`
-    : (ad.targetUrl || 'https://ismoss990-web.github.io/IvoireChat/');
+  const matchedShop = ad.shopOwnerId
+    ? (boutiquesProCache || []).find(b => b.uid === ad.shopOwnerId || b.uidLocal === ad.shopOwnerId)
+    : null;
+  const shopRef = matchedShop?.proShopId || ad.shopOwnerId;
+  const lien = ad.targetUrl
+    ? ad.targetUrl
+    : (shopRef ? `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(shopRef)}` : 'https://ismoss990-web.github.io/IvoireChat/');
   const txt = `${ad.title || 'Offre IvoireChat'}${ad.subtitle ? ' — ' + ad.subtitle : ''} : ${lien}`;
   if (navigator.share) navigator.share({ title: ad.title || 'IvoireChat', text: txt, url: lien }).catch(() => {});
   else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => alert('Lien de l’offre copié !')).catch(() => {});
@@ -10728,7 +10744,11 @@ function ouvrirLienInterneIvoire(rawUrl) {
       return;
     }
     if (canalId && typeof window.ouvrirDetailCanal === 'function') {
-      window.ouvrirDetailCanal(canalId);
+      if (typeof chargerCanaux === 'function' && !(canauxCache || []).some(c => String(c.id) === String(canalId))) {
+        chargerCanaux().then(() => window.ouvrirDetailCanal(canalId)).catch(() => window.ouvrirDetailCanal(canalId));
+      } else {
+        window.ouvrirDetailCanal(canalId);
+      }
       return;
     }
   } catch (_) {}
