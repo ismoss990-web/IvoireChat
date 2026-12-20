@@ -8619,3 +8619,73 @@ body.sombre #app .canal-detail-modale .canal-posts-liste {
   background-size: 120px 120px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
   background-attachment: local, fixed, fixed, fixed, fixed !important;
 }
+
+
+/* === DJELIBOX : IDENTITE VISUELLE UNIFIEE (20-12-2026) === */
+#splash {
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 32px 22px 72px !important;
+  overflow: hidden !important;
+}
+#splash .splash-centre {
+  width: 100% !important;
+  max-width: 360px !important;
+  margin: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+#splash .djelibox-logo-tile {
+  width: 124px !important;
+  height: 124px !important;
+  flex: 0 0 auto !important;
+  margin: 0 auto 18px !important;
+}
+#splash h1 { text-align: center !important; }
+#splash p {
+  max-width: 300px !important;
+  margin: 0 auto !important;
+  text-align: center !important;
+  line-height: 1.5 !important;
+}
+#splash .db-typing-loader { bottom: 24px !important; }
+#login .auth-entete {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+#login .auth-entete .djelibox-auth-logo {
+  display: block !important;
+  width: 82px !important;
+  height: 82px !important;
+  margin: 0 auto 12px !important;
+  flex: 0 0 auto !important;
+  filter: drop-shadow(0 7px 16px rgba(20, 35, 50, .18)) !important;
+}
+#login .djelibox-auth-logo svg { width: 100% !important; height: 100% !important; display: block !important; }
+#login .auth-entete h1 {
+  margin: 0 0 5px !important;
+  color: #1b1b1f !important;
+  font-size: 27px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.5px !important;
+}
+#login .auth-entete .djelibox-auth-slogan {
+  margin: 0 auto 8px !important;
+  max-width: 290px !important;
+  color: #68717d !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  text-align: center !important;
+}
+#login .auth-entete h2 { margin: 0 !important; }
