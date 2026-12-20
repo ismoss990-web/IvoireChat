@@ -8689,3 +8689,14 @@ body.sombre #app .canal-detail-modale .canal-posts-liste {
   text-align: center !important;
 }
 #login .auth-entete h2 { margin: 0 !important; }
+
+
+/* DJELIBOX - CORRECTION TRANSITION SPLASH -> AUTH (20-12-2026)
+   Le splash doit être masqué dès que la classe .actif est retirée.
+   Certaines règles #splash avec display:flex !important annulaient display:none. */
+#splash:not(.actif) {
+  display: none !important;
+}
+#splash.ecran.actif {
+  display: flex !important;
+}
