@@ -2502,23 +2502,87 @@ async function stockerFichierLocal(file,meta){const db=await ouvrirBaseMedias();
 async function lireFichierLocal(id){const db=await ouvrirBaseMedias();return new Promise((res,rej)=>{const tx=db.transaction(IVC_STORE,'readonly'),rq=tx.objectStore(IVC_STORE).get(id);rq.onsuccess=()=>{db.close();res(rq.result||null);};rq.onerror=()=>{db.close();rej(rq.error);};});}
 async function supprimerFichierLocal(id){const db=await ouvrirBaseMedias();return new Promise((res,rej)=>{const tx=db.transaction(IVC_STORE,'readwrite');tx.objectStore(IVC_STORE).delete(id);tx.oncomplete=()=>{db.close();res();};tx.onerror=()=>{db.close();rej(tx.error);};});}
 function tailleLisible(n){return n<1024*1024?(n/1024).toFixed(0)+' Ko':(n/1024/1024).toFixed(1)+' Mo';}
+const IVOIRE_LIMITES_MEDIA = {
+  image: 2 * 1024 * 1024,
+  video: 10 * 1024 * 1024,
+  audio: 3 * 1024 * 1024,
+  doc: 5 * 1024 * 1024
+};
+function typeMediaQuota(file, hint = '') {
+  const mime = String(file?.type || '').toLowerCase();
+  if (mime.startsWith('image/') || hint === 'camera' || hint === 'image' || hint === 'photo') return 'image';
+  if (mime.startsWith('video/') || hint === 'video') return 'video';
+  if (mime.startsWith('audio/') || hint === 'audio') return 'audio';
+  return 'doc';
+}
+async function compresserImageAuto(file, maxDim = 1280, quality = 0.78) {
+  try {
+    if (!file || !String(file.type || '').startsWith('image/') || String(file.type || '').includes('gif')) return file;
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    URL.revokeObjectURL(url);
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (!w || !h) return file;
+    if (w > maxDim || h > maxDim) {
+      if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+      else { w = Math.round((w * maxDim) / h); h = maxDim; }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = String(file.name || 'photo.jpg').replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], baseName, { type: 'image/jpeg', lastModified: Date.now() });
+  } catch (_) {
+    return file;
+  }
+}
+async function preparerEtValiderMedias(rawFiles, hint = '', maxCount = 4) {
+  const list = Array.from(rawFiles || []);
+  const tropDeFichiers = list.length > maxCount;
+  const valides = [];
+  const refuses = [];
+  for (const raw of list.slice(0, maxCount)) {
+    const kind = typeMediaQuota(raw, hint);
+    const file = kind === 'image' ? await compresserImageAuto(raw, 1280, 0.78) : raw;
+    const maxBytes = IVOIRE_LIMITES_MEDIA[kind] || IVOIRE_LIMITES_MEDIA.doc;
+    if (file.size > maxBytes) {
+      const maxMo = Math.round(maxBytes / (1024 * 1024));
+      refuses.push({ name: raw.name || 'Fichier', maxMo, kind });
+      continue;
+    }
+    valides.push(file);
+  }
+  if (tropDeFichiers && typeof afficherToastIvoire === 'function') {
+    afficherToastIvoire('Maximum ' + maxCount + ' fichiers à la fois : les ' + maxCount + ' premiers sont retenus.', 'info');
+  }
+  if (refuses.length && typeof afficherToastIvoire === 'function') {
+    const msg = refuses.map(r => r.name + ' (> ' + r.maxMo + ' Mo)').join(', ');
+    afficherToastIvoire('Fichier(s) ignoré(s) : ' + msg, 'error');
+  }
+  return valides;
+}
+window.compresserImageAuto = compresserImageAuto;
+window.preparerEtValiderMedias = preparerEtValiderMedias;
 async function envoyerFichier(e,type){
  const rawFiles=Array.from(e?.target?.files||[]);
  if(!rawFiles.length)return;
- if(rawFiles.length>4&&typeof afficherToastIvoire==='function'){
-  afficherToastIvoire('Maximum 4 fichiers à la fois : les 4 premiers sont envoyés.','info');
- }
- const files=rawFiles.slice(0,4);
+ const files=await preparerEtValiderMedias(rawFiles,type,4);
+ if(!files.length){if(e?.target)e.target.value='';return;}
  const box=document.getElementById('messagesBox');
  let sentCount=0;
  try{
   for(const file of files){
    const isVid=String(file.type||'').startsWith('video/')||type==='video';
-   const limite=isVid?50*1024*1024:25*1024*1024;
-   if(file.size>limite){
-    if(typeof afficherToastIvoire==='function')afficherToastIvoire((file.name||'Fichier')+' trop volumineux.','error');
-    continue;
-   }
    const id='media-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
    const typeFinal=type==='camera'?'photo':(type==='galerie'?(isVid?'video':'photo'):type);
    const meta={id,nom:file.name||'Fichier',type:typeFinal,taille:file.size,date:new Date().toISOString(),...(typeFinal==='audio'?{durationSeconds:Number(file.ivoireDurationSeconds)||0}:{})};
@@ -7431,10 +7495,8 @@ window.ouvrirPhotoBoiteBoutique = ouvrirPhotoBoiteBoutique;
 async function envoyerImageBoiteBoutique(event) {
   const rawFiles = Array.from(event?.target?.files || []);
   if (!rawFiles.length || !boiteBoutiqueActive) return;
-  if (rawFiles.length > 4 && typeof afficherToastIvoire === 'function') {
-    afficherToastIvoire('Maximum 4 photos à la fois : les 4 premières sont envoyées.', 'info');
-  }
-  const files = rawFiles.slice(0, 4);
+  const files = await preparerEtValiderMedias(rawFiles, 'image', 4);
+  if (!files.length) { if (event?.target) event.target.value = ''; return; }
   const uid = uidCompteActif();
   const inp = document.getElementById('boiteBoutiqueInput');
   const caption = String(inp?.value || '').trim();
@@ -8148,7 +8210,7 @@ function renderMediaPostCanalHTML(p, ch) {
           if (t.startsWith('video')) {
             return `<div class="canal-album-cell ic-canal-media-slot" data-kind="video" data-url="${echapperHTML(u)}" data-id="${echapperHTML((p.id || '') + '-' + i)}"></div>`;
           }
-          return `<div class="canal-album-cell"><img src="${echapperHTML(u)}" alt="Média canal" loading="lazy" onclick="ouvrirApercuPhotoModal('${echapperHTML(u)}','${echapperHTML(ch.title)}')"/></div>`;
+          return `<div class="canal-album-cell ic-media-loading-wrap is-loading"><img src="${echapperHTML(u)}" alt="Média canal" loading="lazy" onload="this.parentElement.classList.remove('is-loading')" onerror="this.parentElement.classList.remove('is-loading')" onclick="ouvrirApercuPhotoModal('${echapperHTML(u)}','${echapperHTML(ch.title)}')"/><span class="ic-media-spinner" aria-hidden="true"></span></div>`;
         }).join('');
         return `<div class="canal-album-grid ${cls}">${cells}</div>`;
       }
@@ -8161,7 +8223,7 @@ function renderMediaPostCanalHTML(p, ch) {
     return `<div class="ic-canal-media-slot" data-kind="audio" data-url="${echapperHTML(rawUrl)}" data-id="${echapperHTML(p.id || '')}"></div>`;
   }
   if (mt.startsWith('image') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(rawUrl)) {
-    return `<img class="canal-post-media" src="${echapperHTML(rawUrl)}" alt="Média canal" loading="lazy" onclick="ouvrirApercuPhotoModal('${echapperHTML(rawUrl)}','${echapperHTML(ch.title)}')"/>`;
+    return `<div class="ic-media-loading-wrap is-loading"><img class="canal-post-media" src="${echapperHTML(rawUrl)}" alt="Média canal" loading="lazy" onload="this.parentElement.classList.remove('is-loading')" onerror="this.parentElement.classList.remove('is-loading')" onclick="ouvrirApercuPhotoModal('${echapperHTML(rawUrl)}','${echapperHTML(ch.title)}')"/><span class="ic-media-spinner" aria-hidden="true"></span></div>`;
   }
   return `<a class="canal-post-doc" href="${echapperHTML(rawUrl)}" target="_blank" rel="noopener noreferrer"><span class="material-icons">description</span><span>Ouvrir le document</span></a>`;
 }
@@ -8420,9 +8482,14 @@ async function publierDepuisComposerMediaCanal() {
     afficherToastIvoire(e?.message || 'Publication impossible.', 'error');
   }
 }
-function selectionnerMediaPostCanal(e) {
-  const files = Array.from(e?.target?.files || []).slice(0, 4);
-  if (!files.length) return;
+async function selectionnerMediaPostCanal(e) {
+  const rawFiles = Array.from(e?.target?.files || []);
+  if (!rawFiles.length) return;
+  const files = await preparerEtValiderMedias(rawFiles, '', 4);
+  if (!files.length) {
+    if (e?.target) e.target.value = '';
+    return;
+  }
   canalPostMediaFiles = files;
   canalPostMediaFile = files[0] || null;
   const modal = document.getElementById('popupComposerMediaCanal');
@@ -8438,13 +8505,6 @@ function selectionnerMediaPostCanal(e) {
     chargerSelectProduitsComposerCanal();
     modal.classList.remove('cache');
     setTimeout(() => cap?.focus(), 80);
-    if (estModeConnexionLegere() && files.some(f => String(f.type || '').startsWith('image/'))) {
-      Promise.all(files.map(f => String(f.type || '').startsWith('image/') ? compresserImageEcoData(f) : Promise.resolve(f)))
-        .then(compressed => {
-          canalPostMediaFiles = compressed;
-          canalPostMediaFile = compressed[0] || null;
-        }).catch(() => {});
-    }
   }
   surSaisiePostCanal();
 }
@@ -8822,15 +8882,41 @@ function creerLecteurVideoIvoire(opts) {
   const url = String((opts && opts.url) || '').trim();
   const isCanal = !!(opts && opts.isCanal);
   const wrap = document.createElement('div');
-  wrap.className = isCanal ? 'ic-video-wrap canal-video-wrap' : 'ic-video-wrap';
-  wrap.style.cssText = 'width:100%;max-width:100%;border-radius:12px;overflow:hidden;background:#111827;';
+  wrap.className = (isCanal ? 'ic-video-wrap canal-video-wrap' : 'ic-video-wrap') + ' ic-media-loading-wrap is-loading';
+  wrap.style.cssText = 'position:relative;width:100%;max-width:100%;border-radius:12px;overflow:hidden;background:#111827;';
   const v = document.createElement('video');
   v.controls = true;
   v.playsInline = true;
   v.preload = 'metadata';
   if (url) v.src = url;
-  v.style.cssText = 'display:block;width:100%;max-height:' + (isCanal ? '340px' : '290px') + ';object-fit:contain;background:#000;';
-  wrap.appendChild(v);
+  v.style.cssText = 'display:block;width:100%;max-height:' + (isCanal ? '240px' : '260px') + ';object-fit:contain;background:#000;';
+  const spinner = document.createElement('span');
+  spinner.className = 'ic-media-spinner';
+  spinner.setAttribute('aria-hidden', 'true');
+  const badge = document.createElement('button');
+  badge.type = 'button';
+  badge.className = 'ic-vid-badge';
+  badge.setAttribute('aria-label', 'Couper ou activer le son');
+  const majBadge = () => {
+    const durTxt = (Number.isFinite(v.duration) && v.duration > 0) ? formaterDureeAudio(v.duration) : 'Vidéo';
+    const ico = v.muted ? 'volume_off' : 'volume_up';
+    badge.innerHTML = '<span>' + durTxt + '</span><span class="material-icons">' + ico + '</span>';
+  };
+  badge.onclick = (ev) => {
+    ev.stopPropagation();
+    v.muted = !v.muted;
+    majBadge();
+  };
+  majBadge();
+  const doneLoading = () => wrap.classList.remove('is-loading');
+  v.addEventListener('loadedmetadata', majBadge);
+  v.addEventListener('durationchange', majBadge);
+  v.addEventListener('loadeddata', doneLoading);
+  v.addEventListener('canplay', doneLoading);
+  v.addEventListener('playing', doneLoading);
+  v.addEventListener('error', doneLoading);
+  v.addEventListener('volumechange', majBadge);
+  wrap.append(v, badge, spinner);
   return wrap;
 }
 window.creerLecteurVideoIvoire = creerLecteurVideoIvoire;
