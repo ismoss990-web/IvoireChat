@@ -4466,7 +4466,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           window.__ivoireCanalHandled = true;
           setTimeout(async () => {
             if (typeof basculerOngletChats === 'function') basculerOngletChats('vip');
-            if (typeof chargerCanaux === 'function') await chargerCanaux();
+            if (typeof chargerCanauxPublicsEtVip === 'function') await chargerCanauxPublicsEtVip();
             window.ouvrirDetailCanal(pendingCanal);
           }, 500);
           params.delete('canal');
@@ -10744,8 +10744,8 @@ function ouvrirLienInterneIvoire(rawUrl) {
       return;
     }
     if (canalId && typeof window.ouvrirDetailCanal === 'function') {
-      if (typeof chargerCanaux === 'function' && !(canauxCache || []).some(c => String(c.id) === String(canalId))) {
-        chargerCanaux().then(() => window.ouvrirDetailCanal(canalId)).catch(() => window.ouvrirDetailCanal(canalId));
+      if (typeof chargerCanauxPublicsEtVip === 'function' && !(canauxListeCache || []).some(c => String(c.id) === String(canalId))) {
+        chargerCanauxPublicsEtVip().then(() => window.ouvrirDetailCanal(canalId)).catch(() => window.ouvrirDetailCanal(canalId));
       } else {
         window.ouvrirDetailCanal(canalId);
       }
