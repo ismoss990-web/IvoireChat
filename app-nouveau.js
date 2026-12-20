@@ -8214,10 +8214,22 @@ window.partagerPostCanal = partagerPostCanal;
 
 function descendreBasCanal() {
   const feed = document.getElementById('canalPostsListe');
-  if (feed) feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
-  canalNouveauxNonLusEnBas = 0;
-  document.getElementById('btnDescendreCanal')?.classList.add('cache');
-  document.getElementById('badgeNouveauxPostsCanal')?.classList.add('cache');
+  if (!feed) return;
+  const limite = feed.scrollTop + feed.clientHeight + 16;
+  const sep = feed.querySelector('#sepNonLusCanal');
+  const rows = Array.from(feed.querySelectorAll('.canal-post-row, .canal-tg-gift-wrap'));
+  const cible = rows.find(el => (!sep || el.offsetTop >= sep.offsetTop) && el.offsetTop > limite);
+  if (cible) cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+  setTimeout(() => {
+    const bdg = document.getElementById('badgeNouveauxPostsCanal');
+    const btn = document.getElementById('btnDescendreCanal');
+    const viewBottom = feed.scrollTop + feed.clientHeight + 20;
+    const sepTop = sep ? sep.offsetTop : Infinity;
+    const restants = rows.filter(el => el.offsetTop >= sepTop && el.offsetTop > viewBottom).length;
+    if (bdg) { bdg.textContent = String(restants); bdg.classList.toggle('cache', restants === 0); }
+    if (btn) btn.classList.toggle('cache', feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140);
+  }, 350);
 }
 window.descendreBasCanal = descendreBasCanal;
 
@@ -10418,8 +10430,20 @@ window.ouvrirActionPubSponsorisee = ouvrirActionPubSponsorisee;
 // Bouton flottant ⌵ pour revenir aux derniers messages
 function descendreBasMessages() {
   const mb = document.getElementById('messagesBox');
-  if (mb) mb.scrollTo({ top: mb.scrollHeight, behavior: 'smooth' });
-  document.getElementById('btnDescendreMessages')?.classList.add('cache');
+  if (!mb) return;
+  const limite = mb.scrollTop + mb.clientHeight + 12;
+  const suivants = Array.from(mb.querySelectorAll('.msg[data-ic-unread="1"]'))
+    .filter(el => el.offsetTop > limite);
+  if (suivants.length) suivants[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else mb.scrollTo({ top: mb.scrollHeight, behavior: 'smooth' });
+  setTimeout(() => {
+    const bdg = document.getElementById('badgeDescendreMessages');
+    const btn = document.getElementById('btnDescendreMessages');
+    const viewBottom = mb.scrollTop + mb.clientHeight + 16;
+    const restants = Array.from(mb.querySelectorAll('.msg[data-ic-unread="1"]')).filter(el => el.offsetTop > viewBottom).length;
+    if (bdg) { bdg.textContent = String(restants); bdg.classList.toggle('cache', restants === 0); }
+    if (btn) btn.classList.toggle('cache', mb.scrollHeight - mb.scrollTop - mb.clientHeight < 90);
+  }, 350);
 }
 window.descendreBasMessages = descendreBasMessages;
 (function(){

@@ -8700,3 +8700,71 @@ body.sombre #app .canal-detail-modale .canal-posts-liste {
 #splash.ecran.actif {
   display: flex !important;
 }
+
+
+/* DjeliBox — navigation translucide demandée (20/12/2026) */
+#app #navBas, #app .chats-onglets-ligne {
+  background: rgba(255,255,255,.18) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+}
+body.sombre #app #navBas, body.sombre #app .chats-onglets-ligne {
+  background: rgba(20,29,23,.20) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+}
+
+
+/* DJELIBOX — transparence des barres de saisie (20/12/2026)
+   Le fond devient translucide avec flou; dimensions, icônes et actions conservés. */
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+#app .canal-detail-modale #canalComposerBar,
+#app .boite-boutique-form {
+  background: rgba(255,255,255,.10) !important;
+  background-color: rgba(255,255,255,.10) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+  box-shadow: none !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill,
+#app .canal-detail-modale #canalComposerBar .ic-composer-pill,
+#app .boite-boutique-form .ic-composer-pill {
+  background: rgba(255,255,255,.27) !important;
+  background-color: rgba(255,255,255,.27) !important;
+  border-color: rgba(120,105,90,.22) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+  box-shadow: 0 2px 10px rgba(40,32,24,.045) !important;
+}
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+#app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+#app .canal-detail-modale #canalComposerBar #btnCanalMic,
+#app .canal-detail-modale #canalComposerBar #btnCanalSend {
+  background-color: rgba(255,255,255,.24) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+#app .boite-boutique-form .boite-boutique-send {
+  /* Conserve le bouton d'envoi coloré et identifiable. */
+  background: linear-gradient(135deg,#FF7A00,#8A2BE2) !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal),
+body.sombre #app .canal-detail-modale #canalComposerBar,
+body.sombre #app .boite-boutique-form {
+  background: rgba(18,24,21,.12) !important;
+  background-color: rgba(18,24,21,.12) !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) .ic-composer-pill,
+body.sombre #app .canal-detail-modale #canalComposerBar .ic-composer-pill,
+body.sombre #app .boite-boutique-form .ic-composer-pill {
+  background: rgba(28,34,30,.30) !important;
+  background-color: rgba(28,34,30,.30) !important;
+  border-color: rgba(255,255,255,.20) !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,.08) !important;
+}
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnMic,
+body.sombre #app #page-discussion .barre-ecrire:not(#barreEnregistrementVocal) #btnEnvoi,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalMic,
+body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalSend {
+  background-color: rgba(28,34,30,.30) !important;
+}
