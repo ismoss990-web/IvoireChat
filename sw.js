@@ -1,4 +1,4 @@
-// Service Worker IvoireChat — Notifications Web Push renforcées (arrière-plan & hors ligne)
+// Service Worker DjeliBox — Notifications Web Push renforcées (arrière-plan & hors ligne)
 const IC_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-192.png";
 const IC_SHOP_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-boutique-192.png";
 const IC_BADGE = "https://ismoss990-web.github.io/IvoireChat/badge-96.png";
@@ -17,11 +17,11 @@ self.addEventListener("push", (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch (_) {
-    payload = { title: "IvoireChat", body: event.data ? event.data.text() : "Nouvelle activité" };
+    payload = { title: "DjeliBox", body: event.data ? event.data.text() : "Nouvelle activité" };
   }
 
   const rawType = String(payload.type || "message").toLowerCase();
-  const rawTitle = String(payload.title || "IvoireChat").trim();
+  const rawTitle = String(payload.title || "DjeliBox").trim();
   const rawBody = String(payload.body || "Tu as reçu un nouveau message.").trim();
 
   const isMissedCall =

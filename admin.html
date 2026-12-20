@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>IvoireChat Admin — Régie &amp; Revenus Propriétaire</title>
+  <title>DjeliBox Admin — Régie &amp; Revenus Propriétaire</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <style>
     :root{--bg:#141716;--card:#1d2220;--border:rgba(255,255,255,.1);--txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7;--green:#22c55e}
@@ -52,7 +52,7 @@
     .cache{display:none!important}
     .banner{padding:12px 14px;border-radius:12px;background:rgba(255,122,0,.12);border:1px solid rgba(255,122,0,.3);font-size:12.5px;margin-bottom:14px;line-height:1.4}
 
-    /* IvoireChat — interface modernisée du portail professionnel */
+    /* DjeliBox — interface modernisée du portail professionnel */
     body{background:radial-gradient(circle at 8% 0%,rgba(255,122,0,.13),transparent 30%),radial-gradient(circle at 95% 15%,rgba(123,47,247,.12),transparent 28%),#101612}
     .topbar{padding:15px max(18px,calc((100vw - 980px)/2));backdrop-filter:blur(18px);border-bottom-color:rgba(255,255,255,.12)}
     .brand{letter-spacing:-.3px}.brand-dot{width:14px;height:14px;box-shadow:0 0 0 5px rgba(255,122,0,.12)}
@@ -88,7 +88,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>IvoireChat • Espace Propriétaire</span><span class="adm-mode-badge">Mode Pré-branchement</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>DjeliBox • Espace Propriétaire</span><span class="adm-mode-badge">Mode Pré-branchement</span></div>
     <div class="row">
       <span id="ownerEmailBadge" style="font-size:12px;color:#9ca3af"></span>
       <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()">Actualiser</button>
@@ -99,7 +99,7 @@
   <main class="container">
     <section id="loginBox" class="card" style="max-width:420px;margin:40px auto">
       <h2 style="margin-top:0">Connexion Propriétaire</h2>
-      <p style="font-size:13px;color:#9ca3af">Accès strictement réservé au compte propriétaire d’IvoireChat.</p>
+      <p style="font-size:13px;color:#9ca3af">Accès strictement réservé au compte propriétaire d’DjeliBox.</p>
       <label><span>E-mail</span><input type="email" id="adminEmail" value="ismoss990@gmail.com"/></label>
       <label><span>Mot de passe</span><input type="password" id="adminPass" placeholder="••••••••"/></label>
       <button type="button" class="btn btn-grad" style="width:100%" onclick="connexionAdmin()">Se connecter</button>
@@ -174,7 +174,7 @@
       <div id="tab-manage" class="cache">
         <div class="card">
           <h3 style="margin-top:0">Publier une annonce directe (Active immédiatement)</h3>
-          <label><span>Titre</span><input type="text" id="newAdTitle" maxlength="80" placeholder="Ex : Promo IvoireChat"/></label>
+          <label><span>Titre</span><input type="text" id="newAdTitle" maxlength="80" placeholder="Ex : Promo DjeliBox"/></label>
           <label><span>Message / Accroche</span><textarea id="newAdSub" rows="2" maxlength="180"></textarea></label>
           <label><span>Emplacement</span>
             <select id="newAdPlacement">
@@ -200,10 +200,10 @@
     </section>
   </main>
 
-  <script src="supabase-config.js?v=20261220d"></script>
+  <script src="supabase-config.js?v=20261220e"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261220d"></script>
-  <script src="supabase-sync.js?v=20261220d"></script>
+  <script src="supabase-client.js?v=20261220e"></script>
+  <script src="supabase-sync.js?v=20261220e"></script>
   <script>
     const OWNER_EMAIL = 'ismoss990@gmail.com';
     let allAds = [], allPayouts = [], allReports = [], revenueEvents = [], revFilter = 'all', currentUser = null;
@@ -251,7 +251,7 @@
         return;
       }
       if (!password) {
-        errEl.textContent = 'Entre le mot de passe de ton compte IvoireChat.';
+        errEl.textContent = 'Entre le mot de passe de ton compte DjeliBox.';
         return;
       }
       try {

@@ -6,45 +6,60 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-<meta name="apple-mobile-web-app-title" content="IvoireChat"/>
+<meta name="apple-mobile-web-app-title" content="DjeliBox"/>
 <link rel="apple-touch-icon" href="icon-192.png"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://ytygsafphvowblfdghch.supabase.co wss://ytygsafphvowblfdghch.supabase.co https://nominatim.openstreetmap.org https://cdn.jsdelivr.net https://unpkg.com; object-src 'none'; base-uri 'self';"/>
-<title>IvoireChat</title>
+<title>DjeliBox</title>
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#FF6B00"/>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FF9820'/%3E%3Cstop offset='100%25' stop-color='%23FF5100'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cpath d='M22 46c0-13 11.5-23.5 26.5-23.5S75 33 75 46 63.5 69.5 48.5 69.5c-4.2 0-8.2-.8-11.8-2.2L23 73l4.1-11.6C23.8 57.1 22 51.8 22 46z' fill='%23fff'/%3E%3Ccircle cx='37' cy='46' r='3.8' fill='%23FF6A00'/%3E%3Ccircle cx='49' cy='46' r='3.8' fill='%23FF6A00'/%3E%3Ccircle cx='61' cy='46' r='3.8' fill='%23FF6A00'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/png" href="icon-192.png"/>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261220d" rel="stylesheet"/>
-<link href="composer-bars.css?v=20261220d" rel="stylesheet"/>
+<link href="style.css?v=20261220e" rel="stylesheet"/>
+<link href="composer-bars.css?v=20261220e" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
 <div class="splash-deco" aria-hidden="true">
-  <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
-    <circle cx="200" cy="360" r="190" fill="none" stroke="rgba(255,122,0,0.12)" stroke-width="1.5"/>
-    <circle cx="200" cy="360" r="270" fill="none" stroke="rgba(255,122,0,0.09)" stroke-width="1.5" stroke-dasharray="6 8"/>
-    <path d="M20 500 Q 180 420 380 480" fill="none" stroke="rgba(255,122,0,0.11)" stroke-width="1.5"/>
+  <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;opacity:0.06;">
+    <defs>
+      <pattern id="db-splash-doodles" width="120" height="120" patternUnits="userSpaceOnUse">
+        <rect x="14" y="18" width="38" height="24" rx="10" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M22 42 L18 50 L28 42" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="88" cy="30" r="14" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M84 30 L88 34 L94 26" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="64" y="72" width="42" height="26" rx="10" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M98 98 L103 106 L91 98" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#db-splash-doodles)"/>
   </svg>
 </div>
 <div class="splash-centre">
-<div class="logo-wa"><svg viewBox="0 0 100 100" aria-hidden="true">
+  <div class="logo-wa djelibox-logo-tile"><svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
-    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FF9820"/>
-      <stop offset="100%" stop-color="#FF5100"/>
-    </linearGradient>
+    <linearGradient id="dbGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFD166"/><stop offset="100%" stop-color="#E59A12"/></linearGradient>
+    <linearGradient id="dbBlue" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2959AD"/><stop offset="100%" stop-color="#142C59"/></linearGradient>
+    <linearGradient id="dbGreen" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#26A65B"/><stop offset="100%" stop-color="#126133"/></linearGradient>
   </defs>
-  <rect x="4" y="4" width="92" height="92" rx="24" fill="url(#g1)"/>
-  <path d="M21 46c0-13.2 11.6-23.5 26.5-23.5S74 32.8 74 46 62.4 69.5 47.5 69.5c-4.2 0-8.2-.8-11.8-2.2L22 73l4.1-11.6C22.8 57.1 21 51.8 21 46z" fill="#fff"/>
-  <circle cx="36.5" cy="46" r="3.8" fill="#FF6A00"/>
-  <circle cx="48.5" cy="46" r="3.8" fill="#FF6A00"/>
-  <circle cx="60.5" cy="46" r="3.8" fill="#FF6A00"/>
+  <rect x="6" y="6" width="228" height="228" rx="52" fill="#141A21" stroke="rgba(255,255,255,0.12)" stroke-width="4"/>
+  <g stroke="#0D1217" stroke-width="3.5" stroke-linejoin="round">
+    <polygon points="120,30 198,73 120,116 42,73" fill="url(#dbGold)"/>
+    <path d="M38,79 L116,122 L116,198 L76,176 L56,195 L62,168 L38,154 Z" fill="url(#dbBlue)"/>
+    <path d="M202,79 L124,122 L124,198 L164,176 L184,195 L178,168 L202,154 Z" fill="url(#dbGreen)"/>
+  </g>
+  <path d="M105,58 L118,57 L126,61 L136,61 L144,65 L149,75 L156,83 L165,85 L167,91 L158,102 L151,113 L151,124 L146,136 L139,149 L133,163 L126,172 L120,174 L115,167 L113,153 L109,139 L106,127 L102,118 L92,117 L82,114 L75,107 L71,98 L72,88 L77,79 L85,70 L95,62 Z" fill="#FFFFFF" stroke="#0D1217" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M158,140 L163,143 L161,155 L155,162 L152,158 L154,146 Z" fill="#FFFFFF" stroke="#0D1217" stroke-width="2"/>
+  <circle cx="106" cy="100" r="5.4" fill="#1D3E7A"/>
+  <circle cx="121" cy="100" r="5.4" fill="#F2A91E"/>
+  <circle cx="136" cy="100" r="5.4" fill="#197B43"/>
 </svg></div>
-<h1>IvoireChat</h1><p>Rapproche les cœurs au-delà des frontières</p>
+  <h1>Djeli<span class="db-gold-txt">Box</span></h1>
+  <p>Rapproche les cœurs, au-delà des frontières.</p>
 </div>
-<div class="barre-chargement"><div class="remplissage"></div></div>
+<div class="db-typing-loader" aria-label="Chargement"><span></span><span></span><span></span></div>
+<div class="barre-chargement" style="display:none"><div class="remplissage"></div></div>
 </div>
 <div class="ecran" id="login">
 <div class="lang-top"><button class="lang-btn actif" onclick="changerLangue('fr')">Français</button><button class="lang-btn" onclick="changerLangue('en')">English</button><button class="lang-btn" onclick="changerLangue('es')">Español</button></div>
@@ -63,8 +78,8 @@
   <circle cx="48.5" cy="46" r="3.8" fill="#FF6A00"/>
   <circle cx="60.5" cy="46" r="3.8" fill="#FF6A00"/>
 </svg></div>
-<h1>IvoireChat</h1>
-<h2>Bienvenue sur IvoireChat</h2>
+<h1>DjeliBox</h1>
+<h2>Bienvenue sur DjeliBox</h2>
 </div>
 <div class="choix-auth"><button class="choix-btn actif" id="btnConnexion" onclick="basculerAuth('connexion')">Se Connecter</button><button class="choix-btn" id="btnInscription" onclick="basculerAuth('inscription')">S'inscrire</button></div>
 <div class="choix-methode"><button class="methode-btn actif" id="btnEmail" onclick="basculerMethode('email')"><svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"></path></svg> Par E-mail</button><button class="methode-btn" id="btnTel" onclick="basculerMethode('tel')" aria-describedby="smsIndisponible"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"></path></svg> Par SMS <span class="badge-bientot">Bientôt</span></button></div>
@@ -85,7 +100,7 @@
 <div class="separateur"><span>ou</span></div>
 <button class="btn-google" onclick="continuerGoogle()"><span class="google-logo"><svg viewbox="0 0 48 48"><path d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" fill="#FFC107"></path><path d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" fill="#FF3D00"></path><path d="M24 44c5.4 0 10.2-2.1 13.8-5.5l-6.4-5.4C29.4 34.8 26.8 36 24 36c-5 0-9.3-3.3-10.8-7.9l-6.5 5C9.9 39.6 16.3 44 24 44z" fill="#4CAF50"></path><path d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.4l6.4 5.4C41.6 35.2 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z" fill="#1976D2"></path></svg></span><span id="texteGoogle">Continuer avec Google</span></button>
 <p class="petit-texte" id="texteBas">Pas encore de compte ? <b onclick="basculerAuth('inscription')">Inscris-toi</b></p>
-<p class="petit-texte mention-legale-auth">En utilisant IvoireChat, tu acceptes nos <b onclick="ouvrirMentionsLegales('cgu')">Conditions d’utilisation</b> et notre <b onclick="ouvrirMentionsLegales('confidentialite')">Politique de confidentialité</b>.</p>
+<p class="petit-texte mention-legale-auth">En utilisant DjeliBox, tu acceptes nos <b onclick="ouvrirMentionsLegales('cgu')">Conditions d’utilisation</b> et notre <b onclick="ouvrirMentionsLegales('confidentialite')">Politique de confidentialité</b>.</p>
 </div>
 </div>
 <div class="popup cache" id="popupOublie"><div class="popup-carte"><h3>Mot de passe oublié ?</h3><p>Choisis comment recevoir le lien de réinitialisation :</p>
@@ -103,7 +118,7 @@
 <button class="btn-blanc" onclick="fermerModifierContact()">Annuler</button></div></div>
 
 <div class="ecran" id="app">
-<header id="topBar"><div class="header-gauche"><div class="avatar-moi" id="avatarMoi">I</div><button aria-label="Rechercher" class="btn-icone btn-loupe-top" id="btnLoupe" onclick="basculerRechercheTop()"><span class="material-icons">search</span></button><b>IvoireChat</b></div><div class="header-icons"><button aria-label="Notifications" class="btn-icone" onclick="aller('notifications')"><span class="material-icons">notifications_none</span><span class="badge-notif cache" id="badgeNotifications">0</span></button><button aria-label="Menu" class="btn-icone" onclick="ouvrirMenu3Points()"><span class="material-icons">more_vert</span></button></div><div class="menu-principal cache" id="menuPrincipal">
+<header id="topBar"><div class="header-gauche"><div class="avatar-moi" id="avatarMoi">I</div><button aria-label="Rechercher" class="btn-icone btn-loupe-top" id="btnLoupe" onclick="basculerRechercheTop()"><span class="material-icons">search</span></button><b>DjeliBox</b></div><div class="header-icons"><button aria-label="Notifications" class="btn-icone" onclick="aller('notifications')"><span class="material-icons">notifications_none</span><span class="badge-notif cache" id="badgeNotifications">0</span></button><button aria-label="Menu" class="btn-icone" onclick="ouvrirMenu3Points()"><span class="material-icons">more_vert</span></button></div><div class="menu-principal cache" id="menuPrincipal">
 <div class="menu-contextuel" data-menu-section="chats">
 <button onclick="actionMenuPrincipal('chats-archives')"><span class="material-icons">archive</span> Discussions archivées</button>
 <button onclick="actionMenuPrincipal('chats-favoris')"><span class="material-icons">star</span> Messages favoris</button>
@@ -136,7 +151,7 @@
 </div>
 </div></header>
 
-<div class="page" id="page-notifications"><div class="entete-notifications"><button class="retour-reglages" onclick="retourNotifications()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h3>Notifications</h3><button class="lien-appels" onclick="toutMarquerNotificationsLues()">Tout lire</button></div><p class="note-reglage">Activités et alertes de ton compte IvoireChat.</p><div class="liste-notifications" id="listeNotifications"></div><button class="btn-blanc" onclick="supprimerToutesNotifications()">Effacer les notifications</button></div>
+<div class="page" id="page-notifications"><div class="entete-notifications"><button class="retour-reglages" onclick="retourNotifications()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h3>Notifications</h3><button class="lien-appels" onclick="toutMarquerNotificationsLues()">Tout lire</button></div><p class="note-reglage">Activités et alertes de ton compte DjeliBox.</p><div class="liste-notifications" id="listeNotifications"></div><button class="btn-blanc" onclick="supprimerToutesNotifications()">Effacer les notifications</button></div>
 
 <div class="page actif" id="page-chats"><div class="zone-scroll" onscroll="gererScroll(this)"><div class="wrap-recherche wrap-recherche-depliable cache" id="wrapRechercheChats"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechChats" oninput="rechercherChats(this.value)" placeholder="Rechercher dans Chats"/><button type="button" class="btn-fermer-rech" onclick="basculerRechercheTop(false)" aria-label="Fermer la recherche"><span class="material-icons">close</span></button></div></div><div class="chats-onglets-ligne" role="tablist" aria-label="Navigation principale Chats"><button type="button" id="tabSegmentChats" class="chats-onglet-tab actif" role="tab" aria-selected="true" onclick="basculerOngletChats('chats')">Chats <span id="badgeTabChats" class="ic-tab-badge cache">0</span></button><button type="button" id="tabSegmentVip" class="chats-onglet-tab" role="tab" aria-selected="false" onclick="basculerOngletChats('vip')">Canaux VIP <span id="badgeTabVip" class="ic-tab-badge cache">0</span></button><button type="button" id="tabSegmentBoutiques" class="chats-onglet-tab" role="tab" aria-selected="false" onclick="basculerOngletChats('boutiques')">Boutiques <span id="badgeTabBoutiques" class="ic-tab-badge cache">0</span></button></div><div id="vueCanauxVipApercu" class="vue-boutiques-pro cache">
 <section class="ic-discovery-hero ic-channel-hero"><div class="ic-hero-copy"><span class="ic-eyebrow">COMMUNAUTÉS & CRÉATEURS</span><h2>Les idées se partagent ici.</h2><p>Découvre des chaînes publiques, des espaces VIP et des créateurs qui publient régulièrement.</p><div class="ic-hero-actions"><button type="button" onclick="ouvrirCreationCanal()"><span class="material-icons">add</span> Créer une chaîne</button><span class="ic-hero-note"><span class="material-icons">verified</span> Public · VIP · Business</span></div></div><div class="ic-hero-art" aria-hidden="true"><span class="ic-orbit ic-orbit-one"></span><span class="ic-orbit ic-orbit-two"></span><span class="material-icons ic-hero-main-icon">campaign</span><span class="ic-hero-mini ic-mini-one">✦</span><span class="ic-hero-mini ic-mini-two">●</span></div></section>
@@ -152,7 +167,7 @@
 
 <div class="page page-secondaire" id="page-groupes"><h3 class="titre-page">Groupes</h3><div class="zone-scroll groupes-scroll" onscroll="gererScroll(this)"><button class="btn-gradient" onclick="creerGroupe()"><span class="material-icons">group_add</span> Créer un groupe</button><div class="vide" id="groupesVide"><p>Aucun groupe pour le moment</p><small>Crée un groupe, pas de limite de membres</small></div><div id="listeGroupes"></div></div></div>
 
-<div class="page" id="page-contacts"><div class="zone-scroll" onscroll="gererScroll(this)"><section class="ic-page-intro"><span class="ic-eyebrow">TON RÉSEAU</span><h2>Contacts</h2><p>Retrouve tes proches et invite de nouvelles personnes à rejoindre IvoireChat.</p></section><div class="wrap-recherche wrap-recherche-depliable cache" id="wrapRechercheContacts"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechContacts" oninput="rechercherContactsUI(this.value)" placeholder="Rechercher par nom, e-mail ou numéro"/><button type="button" class="btn-fermer-rech" onclick="basculerRechercheTop(false)" aria-label="Fermer la recherche"><span class="material-icons">close</span></button></div></div><button class="btn-blanc acces-contacts" onclick="demanderContacts()"><span class="material-icons">contacts</span> Autoriser l'accès aux contacts</button><p class="statut-contacts" id="statutContacts"></p><h4 class="titre-section">Sur IvoireChat</h4><div id="listeContacts"></div><h4 class="titre-section">Contacts du téléphone</h4><p class="note-contacts">Les contacts sélectionnés depuis ton téléphone apparaîtront ici. Tu pourras inviter ceux qui ne sont pas encore inscrits.</p><div id="listeContactsTel"></div></div><button class="fab" onclick="ouvrirMenuContactsPlus()"><span class="material-icons">add</span></button><div class="menu-contacts-plus cache" id="menuContactsPlus"><button onclick="ajouterContactManuel()"><span class="material-icons">person_add_alt</span> Ajouter un contact</button><button onclick="inviterAmi()"><span class="material-icons">share</span> Inviter un ami</button><button onclick="fermerMenuContactsPlus();scannerQRInvitation()"><span class="material-icons">qr_code_scanner</span> Scanner un QR code</button></div></div>
+<div class="page" id="page-contacts"><div class="zone-scroll" onscroll="gererScroll(this)"><section class="ic-page-intro"><span class="ic-eyebrow">TON RÉSEAU</span><h2>Contacts</h2><p>Retrouve tes proches et invite de nouvelles personnes à rejoindre DjeliBox.</p></section><div class="wrap-recherche wrap-recherche-depliable cache" id="wrapRechercheContacts"><div class="barre-recherche"><span class="material-icons">search</span><input id="rechContacts" oninput="rechercherContactsUI(this.value)" placeholder="Rechercher par nom, e-mail ou numéro"/><button type="button" class="btn-fermer-rech" onclick="basculerRechercheTop(false)" aria-label="Fermer la recherche"><span class="material-icons">close</span></button></div></div><button class="btn-blanc acces-contacts" onclick="demanderContacts()"><span class="material-icons">contacts</span> Autoriser l'accès aux contacts</button><p class="statut-contacts" id="statutContacts"></p><h4 class="titre-section">Sur DjeliBox</h4><div id="listeContacts"></div><h4 class="titre-section">Contacts du téléphone</h4><p class="note-contacts">Les contacts sélectionnés depuis ton téléphone apparaîtront ici. Tu pourras inviter ceux qui ne sont pas encore inscrits.</p><div id="listeContactsTel"></div></div><button class="fab" onclick="ouvrirMenuContactsPlus()"><span class="material-icons">add</span></button><div class="menu-contacts-plus cache" id="menuContactsPlus"><button onclick="ajouterContactManuel()"><span class="material-icons">person_add_alt</span> Ajouter un contact</button><button onclick="inviterAmi()"><span class="material-icons">share</span> Inviter un ami</button><button onclick="fermerMenuContactsPlus();scannerQRInvitation()"><span class="material-icons">qr_code_scanner</span> Scanner un QR code</button></div></div>
 
 
 <div class="popup cache" id="popupProfilContact" onclick="if(event.target===this)fermerProfilContact()"><div class="popup-carte profil-contact-carte"><button class="fermer-profil-contact" onclick="fermerProfilContact()" aria-label="Fermer">×</button><div class="avatar profil-contact-avatar" id="profilContactAvatar">?</div><h3 id="profilContactNom">Contact</h3><p id="profilContactStatut" class="profil-contact-statut"></p><p id="profilContactIdentifiants"></p><p id="profilContactBio"></p><button type="button" id="btnEcrireProfilContact" class="btn-gradient btn-ecrire-profil-contact cache" onclick="ecrireDepuisProfilContact()"><span class="material-icons">chat_bubble_outline</span> Envoyer un message</button><button type="button" id="btnVoirBoutiqueProfilContact" class="btn-boutique-profil-contact cache" onclick="ouvrirBoutiqueDepuisProfilContact()"><span class="material-icons">storefront</span> Voir la Boutique Pro</button><div class="actions-profil-contact"><button type="button" onclick="actionAppelProfilContact('vocal')"><span class="material-icons">call</span> Appeler</button><button type="button" onclick="actionAppelProfilContact('video')"><span class="material-icons">videocam</span> Vidéo</button></div><small>Informations disponibles sur cet appareil</small></div></div>
@@ -487,7 +502,7 @@
 <section class="profil-carte-principale"><div class="profil-avatar-zone"><div class="avatar-photo profil-avatar-grand" onclick="document.getElementById('inputPhoto').click()"><img id="photoProfil" src="" style="display:none"/><span id="lettreProfil">I</span><div class="badge-camera"><span class="material-icons">photo_camera</span></div></div></div><div class="profil-identite"><h2 id="profilNomAffiche">Mon profil</h2><b class="profil-pseudo" id="profilPseudoAffiche">@ivoirechat</b><span class="profil-statut"><i></i><span id="profilStatutAffiche">En ligne</span></span><p id="profilBioAffiche">Ajoute une courte présentation à ton profil.</p></div><button class="profil-modifier" type="button" onclick="basculerEditionProfil()"><span class="material-icons">edit</span> Modifier</button></section>
 <input accept="image/*" id="inputPhoto" onchange="changerPhoto(event)" style="display:none" type="file">
 <div class="profil-infos-rapides"><div><span class="material-icons">cake</span><b id="profilNaissanceAffiche">À renseigner</b><small>Date de naissance</small></div><div><span class="material-icons">call</span><b id="profilTelAffiche">Numéro non renseigné</b><small>Téléphone</small></div><button type="button" onclick="ouvrirMonQRCode()"><span class="material-icons">qr_code_2</span><b>Mon QR Code</b><small>Partager mon profil</small></button></div>
-<details class="profil-edition" id="editionProfil"><summary class="profil-edition-summary">Fermer l’édition du profil</summary><div class="profil-centre"><label>Nom complet<input id="inputNom" placeholder="Votre nom"></label><label>Nom d'utilisateur<input id="inputPseudo" placeholder="@nom.utilisateur" maxlength="30"></label><label>Identifiant IvoireChat<div class="ligne-id-copie"><input id="inputIdentifiant" placeholder="Créé automatiquement" readonly><button type="button" class="btn-copie-id" onclick="copierIdentifiantProfil()" aria-label="Copier l’identifiant"><span class="material-icons">content_copy</span> Copier</button></div></label><small class="aide-profil">Identifiant unique de ton compte IvoireChat.</small><label>Date de naissance<input id="inputNaissance" type="date"></label><label>E-mail<input id="inputEmail" placeholder="E-mail" readonly></label><button class="btn-blanc" type="button" onclick="ouvrirModifierContact('email')">Modifier mon e-mail</button><small class="aide-profil" id="visibiliteEmailProfil">Visible par : Tout le monde</small><label>Numéro de téléphone</label><div class="tel-ligne"><select id="indicatifProfil"><option selected="" value="+225">+225 (Côte d'Ivoire)</option><option value="+221">+221 (Sénégal)</option><option value="+223">+223 (Mali)</option><option value="+226">+226 (Burkina Faso)</option><option value="+227">+227 (Niger)</option><option value="+224">+224 (Guinée)</option><option value="+229">+229 (Bénin)</option><option value="+228">+228 (Togo)</option><option value="+237">+237 (Cameroun)</option><option value="+243">+243 (RD Congo)</option><option value="+242">+242 (Congo)</option><option value="+241">+241 (Gabon)</option><option value="+233">+233 (Ghana)</option><option value="+234">+234 (Nigeria)</option><option value="+212">+212 (Maroc)</option><option value="+213">+213 (Algérie)</option><option value="+216">+216 (Tunisie)</option><option value="+33">+33 (France)</option><option value="+32">+32 (Belgique)</option><option value="+41">+41 (Suisse)</option><option value="+34">+34 (Espagne)</option><option value="+39">+39 (Italie)</option><option value="+49">+49 (Allemagne)</option><option value="+44">+44 (Royaume-Uni)</option><option value="+1">+1 (USA / Canada)</option><option value="+55">+55 (Brésil)</option><option value="+52">+52 (Mexique)</option><option value="+509">+509 (Haïti)</option></select><input id="inputTel" type="tel" placeholder="Ex: 07 07 07 07 07"></div><button class="btn-blanc" type="button" onclick="ouvrirModifierContact('tel')">Modifier mon numéro</button><small class="aide-profil" id="visibiliteTelProfil">Visible par : Tout le monde</small><label>À propos de moi<textarea id="inputBio" placeholder="Présente-toi en quelques mots..."></textarea></label><button class="btn-gradient" onclick="sauverProfil()"><span class="material-icons">save</span> Enregistrer</button><p id="etatProfil" class="etat-formulaire" role="status"></p></div></details>
+<details class="profil-edition" id="editionProfil"><summary class="profil-edition-summary">Fermer l’édition du profil</summary><div class="profil-centre"><label>Nom complet<input id="inputNom" placeholder="Votre nom"></label><label>Nom d'utilisateur<input id="inputPseudo" placeholder="@nom.utilisateur" maxlength="30"></label><label>Identifiant DjeliBox<div class="ligne-id-copie"><input id="inputIdentifiant" placeholder="Créé automatiquement" readonly><button type="button" class="btn-copie-id" onclick="copierIdentifiantProfil()" aria-label="Copier l’identifiant"><span class="material-icons">content_copy</span> Copier</button></div></label><small class="aide-profil">Identifiant unique de ton compte DjeliBox.</small><label>Date de naissance<input id="inputNaissance" type="date"></label><label>E-mail<input id="inputEmail" placeholder="E-mail" readonly></label><button class="btn-blanc" type="button" onclick="ouvrirModifierContact('email')">Modifier mon e-mail</button><small class="aide-profil" id="visibiliteEmailProfil">Visible par : Tout le monde</small><label>Numéro de téléphone</label><div class="tel-ligne"><select id="indicatifProfil"><option selected="" value="+225">+225 (Côte d'Ivoire)</option><option value="+221">+221 (Sénégal)</option><option value="+223">+223 (Mali)</option><option value="+226">+226 (Burkina Faso)</option><option value="+227">+227 (Niger)</option><option value="+224">+224 (Guinée)</option><option value="+229">+229 (Bénin)</option><option value="+228">+228 (Togo)</option><option value="+237">+237 (Cameroun)</option><option value="+243">+243 (RD Congo)</option><option value="+242">+242 (Congo)</option><option value="+241">+241 (Gabon)</option><option value="+233">+233 (Ghana)</option><option value="+234">+234 (Nigeria)</option><option value="+212">+212 (Maroc)</option><option value="+213">+213 (Algérie)</option><option value="+216">+216 (Tunisie)</option><option value="+33">+33 (France)</option><option value="+32">+32 (Belgique)</option><option value="+41">+41 (Suisse)</option><option value="+34">+34 (Espagne)</option><option value="+39">+39 (Italie)</option><option value="+49">+49 (Allemagne)</option><option value="+44">+44 (Royaume-Uni)</option><option value="+1">+1 (USA / Canada)</option><option value="+55">+55 (Brésil)</option><option value="+52">+52 (Mexique)</option><option value="+509">+509 (Haïti)</option></select><input id="inputTel" type="tel" placeholder="Ex: 07 07 07 07 07"></div><button class="btn-blanc" type="button" onclick="ouvrirModifierContact('tel')">Modifier mon numéro</button><small class="aide-profil" id="visibiliteTelProfil">Visible par : Tout le monde</small><label>À propos de moi<textarea id="inputBio" placeholder="Présente-toi en quelques mots..."></textarea></label><button class="btn-gradient" onclick="sauverProfil()"><span class="material-icons">save</span> Enregistrer</button><p id="etatProfil" class="etat-formulaire" role="status"></p></div></details>
 <div class="profil-groupe-titre">Compte</div>
 <div class="profil-menu-liste">
 <button onclick="ouvrirRubriqueProfil('confidentialite')"><span class="material-icons">shield</span><span><b>Confidentialité</b><small>Visibilité du profil, numéro et statut</small></span><span class="material-icons">chevron_right</span></button>
@@ -497,7 +512,7 @@
 <button onclick="ouvrirRubriqueProfil('boutique')"><span class="material-icons">storefront</span><span><b>Compte Pro &amp; Boutique</b><small>Badge vérifié, catalogue multi-devises et commandes</small></span><span id="badgeProfilBoutiqueTotal" class="badge-cmd-pro cache">0</span><span class="material-icons">chevron_right</span></button>
 <button onclick="ouvrirRubriqueProfil('canaux')"><span class="material-icons">campaign</span><span><b>Mes Canaux (Publics &amp; VIP)</b><small>Créer un canal, gérer les abonnés et demandes VIP</small></span><span id="badgeProfilCanauxDemandes" class="badge-cmd-pro cache">0</span><span class="material-icons">chevron_right</span></button>
 <button onclick="ouvrirRubriqueProfil('wallet')"><span class="material-icons">account_balance_wallet</span><span><b>Mon Portefeuille &amp; Pièces</b><small>Recharger, cadeaux, gains créateur et retraits</small></span><span id="badgeProfilWalletCoins" class="badge-cmd-pro">0 F</span><span class="material-icons">chevron_right</span></button>
-<button type="button" onclick="window.open('ads.html','_blank','noopener,noreferrer')"><span class="material-icons">ads_click</span><span><b>Faire de la pub sur IvoireChat</b><small>Espace annonceurs pour boutiques, créateurs et entreprises</small></span><span class="material-icons">open_in_new</span></button>
+<button type="button" onclick="window.open('ads.html','_blank','noopener,noreferrer')"><span class="material-icons">ads_click</span><span><b>Faire de la pub sur DjeliBox</b><small>Espace annonceurs pour boutiques, créateurs et entreprises</small></span><span class="material-icons">open_in_new</span></button>
 </div>
 <div class="profil-groupe-titre">Préférences</div>
 <div class="profil-menu-liste">
@@ -509,7 +524,7 @@
 <div class="profil-menu-liste">
 <button onclick="ouvrirRubriqueProfil('aide')"><span class="material-icons">support_agent</span><span><b>Aide et assistance</b><small>Guide d’utilisation et support</small></span><span class="material-icons">chevron_right</span></button>
 </div>
-<button class="profil-deconnexion" onclick="deconnexion()"><span class="material-icons">logout</span> Se déconnecter</button><p class="profil-version">IvoireChat • Édition Lancement (600 places)</p>
+<button class="profil-deconnexion" onclick="deconnexion()"><span class="material-icons">logout</span> Se déconnecter</button><p class="profil-version">DjeliBox • Édition Lancement (600 places)</p>
 </div>
 <section class="profil-rubrique-detail cache" id="reglage-apparence">
   <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Apparence</h4></div>
@@ -624,7 +639,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small>Mes Pièces IvoireChat</small>
+      <small>Mes Pièces DjeliBox</small>
       <b id="walletCoinsDisplay">0 F</b>
       <span>Pour envoyer des cadeaux &amp; payer des accès VIP</span>
     </div>
@@ -903,7 +918,7 @@
   </div>
   <div class="reglage-groupe-label">À propos</div>
   <div class="reglage-carte reglage-carte-pad reglage-apropos">
-    <b>IvoireChat</b>
+    <b>DjeliBox</b>
     <small>« Rapproche les cœurs, au-delà des frontières »</small>
     <small>Version Web • Propulsée par Supabase & WebRTC</small>
   </div>
@@ -1017,7 +1032,7 @@
 <div id="menuContextuel" class="menu-contextuel cache"></div><div id="popupArchives" class="menu-contextuel cache"></div><div id="popupContactsPartage" class="menu-contextuel cache"></div><div id="popupEditionMessage" class="menu-contextuel cache"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" referrerpolicy="no-referrer" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s);"></script>
 <div class="popup cache" id="popupDeconnexion" role="dialog" aria-modal="true" aria-labelledby="titrePopupDeconnexion" onclick="if(event.target===this)fermerPopupDeconnexion()"><div class="popup-carte popup-deconnexion-carte"><div class="popup-deconnexion-icone"><span class="material-icons">logout</span></div><h3 id="titrePopupDeconnexion">Se déconnecter ?</h3><p>Tu veux te déconnecter ? Tes données locales seront conservées sur cet appareil.</p><div class="actions-popup-deconnexion"><button type="button" class="btn-blanc" onclick="fermerPopupDeconnexion()">Non</button><button type="button" class="btn-gradient" onclick="confirmerDeconnexion()">Oui</button></div></div></div>
-<div class="popup cache" id="popupAjouterContact" role="dialog" aria-modal="true" aria-labelledby="titreAjouterContact" onclick="if(event.target===this)fermerAjouterContact()"><div class="popup-carte ajouter-contact-carte"><button class="invitation-fermer" onclick="fermerAjouterContact()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">person_add</span><h3 id="titreAjouterContact">Ajouter un contact</h3><p>Recherche par nom, @pseudo, e-mail, téléphone ou identifiant IvoireChat.</p></div><div class="recherche-ajout-contact"><span class="material-icons">search</span><input id="inputAjoutContact" type="search" placeholder="Ex. @sako.ismael, +225..., ivc-..." oninput="rechercherContactAjout(this.value)"></div><div id="resultatAjoutContact" class="resultat-ajout-contact"></div><div class="actions-ajout-contact"><button type="button" class="btn-blanc" onclick="fermerAjouterContact();scannerQRInvitation()"><span class="material-icons">qr_code_scanner</span> Scanner un QR code</button><button type="button" class="btn-blanc" onclick="fermerAjouterContact();inviterAmi()"><span class="material-icons">share</span> Inviter un ami</button></div></div></div>
+<div class="popup cache" id="popupAjouterContact" role="dialog" aria-modal="true" aria-labelledby="titreAjouterContact" onclick="if(event.target===this)fermerAjouterContact()"><div class="popup-carte ajouter-contact-carte"><button class="invitation-fermer" onclick="fermerAjouterContact()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">person_add</span><h3 id="titreAjouterContact">Ajouter un contact</h3><p>Recherche par nom, @pseudo, e-mail, téléphone ou identifiant DjeliBox.</p></div><div class="recherche-ajout-contact"><span class="material-icons">search</span><input id="inputAjoutContact" type="search" placeholder="Ex. @sako.ismael, +225..., ivc-..." oninput="rechercherContactAjout(this.value)"></div><div id="resultatAjoutContact" class="resultat-ajout-contact"></div><div class="actions-ajout-contact"><button type="button" class="btn-blanc" onclick="fermerAjouterContact();scannerQRInvitation()"><span class="material-icons">qr_code_scanner</span> Scanner un QR code</button><button type="button" class="btn-blanc" onclick="fermerAjouterContact();inviterAmi()"><span class="material-icons">share</span> Inviter un ami</button></div></div></div>
 <div class="popup cache" id="popupMessagesFavoris" role="dialog" aria-modal="true" aria-labelledby="titreMessagesFavoris" onclick="if(event.target===this)fermerMessagesFavoris()"><div class="popup-carte favoris-carte"><button class="invitation-fermer" onclick="fermerMessagesFavoris()" aria-label="Fermer">×</button><div class="invitation-entete"><span class="material-icons">star</span><h3 id="titreMessagesFavoris">Messages favoris</h3><p>Retrouve ici tous tes messages enregistrés avec une étoile.</p></div><div id="listeMessagesFavoris" class="liste-messages-favoris"></div></div></div>
 <div class="popup cache" id="popupNoterBoutique" role="dialog" aria-modal="true" onclick="if(event.target===this)fermerNoterBoutique()">
   <div class="popup-carte boutique-pro-modale" style="max-width:420px">
@@ -1047,7 +1062,7 @@
       <b>Signaler un contenu</b>
       <span style="width:32px"></span>
     </div>
-    <p id="signalementCibleTxt" class="reglage-sous-texte" style="margin:0 0 10px">Aide-nous à garder IvoireChat sûr.</p>
+    <p id="signalementCibleTxt" class="reglage-sous-texte" style="margin:0 0 10px">Aide-nous à garder DjeliBox sûr.</p>
     <label class="reglage-champ"><span>Motif du signalement</span>
       <select id="signalementMotif">
         <option value="Arnaque / Fraude">Arnaque / Fraude</option>
@@ -1062,13 +1077,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261220d"></script>
+<script src="supabase-config.js?v=20261220e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261220d"></script>
-<script src="supabase-sync.js?v=20261220d"></script>
-<script src="appels-webrtc.js?v=20261220d"></script>
-<script src="cadeaux-images.js?v=20261220d"></script>
-<script src="app-nouveau.js?v=20261220d"></script>
+<script src="supabase-client.js?v=20261220e"></script>
+<script src="supabase-sync.js?v=20261220e"></script>
+<script src="appels-webrtc.js?v=20261220e"></script>
+<script src="cadeaux-images.js?v=20261220e"></script>
+<script src="app-nouveau.js?v=20261220e"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
@@ -1209,7 +1224,7 @@
 <div id="popupRecuIvoire" class="popup cache" onclick="if(event.target===this)fermerRecuIvoire()">
   <div class="popup-carte recu-modal-carte">
     <div class="popup-entete-pro">
-      <div><b>Reçu officiel IvoireChat</b><small id="recuIvoireRef">REF</small></div>
+      <div><b>Reçu officiel DjeliBox</b><small id="recuIvoireRef">REF</small></div>
       <button type="button" class="btn-fermer-cadeaux" onclick="fermerRecuIvoire()" aria-label="Fermer">×</button>
     </div>
     <canvas id="recuIvoireCanvas" width="720" height="900" class="recu-canvas"></canvas>

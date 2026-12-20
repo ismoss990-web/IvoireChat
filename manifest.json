@@ -1,6 +1,6 @@
 {
-  "name": "IvoireChat",
-  "short_name": "IvoireChat",
+  "name": "DjeliBox",
+  "short_name": "DjeliBox",
   "description": "Messagerie instantanée, vocaux, stories et appels audio/vidéo.",
   "start_url": "./",
   "scope": "./",
