@@ -8241,3 +8241,90 @@ body.sombre #app .boite-boutique-form .ic-composer-pill #boiteBoutiqueInput {
   font-size: 20px !important;
   color: #fff !important;
 }
+
+/* === IVOIRECHAT v20261219q: CANAUX COMPACTS, CONTRASTE LÉGENDES & TOUCH GUARD === */
+
+/* Requête 2: Compresser légèrement les cartes, photos & boutons des canaux (sans padding sur .canal-posts-liste) */
+#app .canal-post-row > .canal-post-card {
+  max-width: calc(100% - 48px) !important;
+  margin: 5px 0 !important;
+  padding: 10px 11px !important;
+  border-radius: 15px !important;
+}
+#app .canal-post-row.is-comment > .canal-post-card {
+  margin-left: 10px !important;
+  max-width: calc(100% - 58px) !important;
+}
+#app .canal-post-card.has-media {
+  padding: 0 !important;
+}
+#app .canal-post-card.has-media .canal-post-media,
+#app .canal-post-media {
+  max-height: 225px !important;
+}
+#app .canal-post-card.has-media .canal-post-head {
+  padding: 7px 10px 5px !important;
+}
+#app .canal-post-card.has-media .canal-post-texte {
+  padding: 6px 10px 3px !important;
+  font-size: 13.5px !important;
+  line-height: 1.38 !important;
+}
+#app .canal-post-card.has-media .canal-cta-stack {
+  padding: 3px 10px 3px !important;
+}
+#app .canal-post-card.has-media .canal-post-foot {
+  padding: 5px 10px 8px !important;
+}
+#app .canal-product-card {
+  padding: 7px 8px !important;
+  gap: 8px !important;
+  border-radius: 12px !important;
+}
+#app .canal-product-thumb {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 9px !important;
+}
+#app .canal-cta-btn,
+#app .btn-voir-plus-canal {
+  min-height: 36px !important;
+  padding: 7px 12px !important;
+  font-size: 13.5px !important;
+  border-radius: 11px !important;
+}
+
+/* Requête 3: Légendes & sous-textes plus lisibles (gris foncé en mode clair, clair en mode sombre) */
+#app .canal-post-texte,
+#app .canal-post-card p,
+#app .canal-post-head-main b {
+  color: #1e293b !important;
+}
+#app .canal-post-head-main small,
+#app .canal-post-meta,
+#app .canal-detail-topbar small,
+#app .canal-vues-count,
+#app .canal-post-foot small {
+  color: #374151 !important;
+  opacity: 0.92 !important;
+}
+body.sombre #app .canal-post-texte,
+body.sombre #app .canal-post-card p,
+body.sombre #app .canal-post-head-main b {
+  color: #f1f5f9 !important;
+}
+body.sombre #app .canal-post-head-main small,
+body.sombre #app .canal-post-meta,
+body.sombre #app .canal-detail-topbar small,
+body.sombre #app .canal-vues-count,
+body.sombre #app .canal-post-foot small {
+  color: #cbd5e1 !important;
+  opacity: 0.9 !important;
+}
+
+/* Requête 4: Éviter les sélections/appels natifs en conflit avec l'appui long sur les messages */
+#app #messagesBox .msg {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
