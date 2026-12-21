@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261221h" rel="stylesheet"/>
+<link href="style.css?v=20261221i" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -621,8 +621,8 @@
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
       <small>Mes Pièces DjeliBox</small>
-      <b id="walletCoinsDisplay">0 F</b>
-      <span>Pour envoyer des cadeaux &amp; payer des accès VIP</span>
+      <b id="walletCoinsDisplay">0 pièces</b>
+      <span id="walletCoinsEquiv">≈ 0 FCFA · 1 pièce = 5 FCFA</span>
     </div>
     <div class="wallet-stat-card earnings">
       <small>Mes Gains Créateur (70 % Cadeaux • 85 % VIP)</small>
@@ -633,11 +633,11 @@
   <div class="reglage-carte reglage-carte-pad">
     <h4 class="reglage-sous-titre" style="margin-top:0">Recharger mes Pièces</h4>
     <div class="wallet-packs-row" id="walletPacksRow">
-      <button type="button" class="wallet-pack-btn actif" data-amount="500" onclick="selectionnerPackPieces(500)">500 F</button>
-      <button type="button" class="wallet-pack-btn" data-amount="1000" onclick="selectionnerPackPieces(1000)">1 000 F</button>
-      <button type="button" class="wallet-pack-btn" data-amount="2000" onclick="selectionnerPackPieces(2000)">2 000 F</button>
-      <button type="button" class="wallet-pack-btn" data-amount="5000" onclick="selectionnerPackPieces(5000)">5 000 F</button>
-      <button type="button" class="wallet-pack-btn" data-amount="10000" onclick="selectionnerPackPieces(10000)">10 000 F</button>
+      <button type="button" class="wallet-pack-btn actif" data-amount="500" onclick="selectionnerPackPieces(500)"><b>100 pièces</b><small>500 F</small></button>
+      <button type="button" class="wallet-pack-btn" data-amount="1000" onclick="selectionnerPackPieces(1000)"><b>200 pièces</b><small>1 000 F</small></button>
+      <button type="button" class="wallet-pack-btn" data-amount="2500" onclick="selectionnerPackPieces(2500)"><b>525 pièces</b><small>2 500 F · +5 %</small></button>
+      <button type="button" class="wallet-pack-btn" data-amount="5000" onclick="selectionnerPackPieces(5000)"><b>1 080 pièces</b><small>5 000 F · +8 %</small></button>
+      <button type="button" class="wallet-pack-btn" data-amount="10000" onclick="selectionnerPackPieces(10000)"><b>2 200 pièces</b><small>10 000 F · +10 %</small></button>
     </div>
     <label class="reglage-champ"><span>Moyen de paiement</span>
       <select id="walletRechargeMethod">
@@ -648,7 +648,7 @@
         <option value="card">Carte bancaire (Visa / Mastercard)</option>
       </select>
     </label>
-    <button type="button" class="btn-gradient" id="btnRechargerWallet" onclick="lancerRechargePieces()">Recharger 500 FCFA</button>
+    <button type="button" class="btn-gradient" id="btnRechargerWallet" onclick="lancerRechargePieces()">Recharger 100 pièces (500 FCFA)</button>
     <p id="etatWalletRecharge" class="reglage-statut"></p>
   </div>
   <div class="reglage-carte reglage-carte-pad">
@@ -1058,13 +1058,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261221h"></script>
+<script src="supabase-config.js?v=20261221i"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261221h"></script>
-<script src="supabase-sync.js?v=20261221h"></script>
-<script src="appels-webrtc.js?v=20261221h"></script>
-<script src="cadeaux-images.js?v=20261221h"></script>
-<script src="app-nouveau.js?v=20261221h"></script>
+<script src="supabase-client.js?v=20261221i"></script>
+<script src="supabase-sync.js?v=20261221i"></script>
+<script src="appels-webrtc.js?v=20261221i"></script>
+<script src="cadeaux-images.js?v=20261221i"></script>
+<script src="app-nouveau.js?v=20261221i"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

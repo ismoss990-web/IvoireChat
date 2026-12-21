@@ -2137,7 +2137,7 @@
     const amount = Math.max(100, Number(amountFcfa) || 0);
     const sb = client();
     const w = await s.getMyWallet(userId);
-    const nextCoins = (Number(w.coins_balance) || 0) + amount; // 1 Pièce = 1 FCFA
+    const nextCoins = (Number(w.coins_balance) || 0) + amount; // Stockage interne en FCFA (affichage UI : 1 pièce = 5 FCFA)
     const ref = "TEST-" + Date.now().toString(36).toUpperCase();
     const { error: errUp } = await sb
       .from("wallets")

@@ -2607,10 +2607,14 @@ body.sombre .cadeau-svg-card{background:#252a28;border-color:rgba(255,255,255,.0
 .wallet-stat-card small{font-size:11px;opacity:.9}
 .wallet-stat-card b{font-size:20px;font-weight:800}
 .wallet-stat-card span{font-size:11px;opacity:.85}
-.wallet-packs-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.wallet-pack-btn{border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.wallet-packs-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.wallet-pack-btn{border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;border-radius:12px;padding:10px 10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.wallet-pack-btn b{font-size:13.5px;font-weight:800}
+.wallet-pack-btn small{font-size:11px;font-weight:600;opacity:.78}
+.wallet-pack-btn:last-child{grid-column:1 / -1}
 body.sombre .wallet-pack-btn{border-color:rgba(255,255,255,.16)}
 .wallet-pack-btn.actif{background:#FF7A00;color:#fff;border-color:#FF7A00}
+.wallet-pack-btn.actif small{opacity:.95}
 
 /* Canaux VIP Exclusifs */
 .canal-vip-onglets{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:rgba(123,47,247,.06)}

@@ -13,7 +13,7 @@
       --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#38bdf8;--pink:#ec4899;
     }
     *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
+    html{color-scheme:dark;}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
     .shell{display:flex;min-height:100dvh}
     .sidebar{width:248px;flex:0 0 248px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;position:sticky;top:0;height:100dvh;overflow-y:auto}
     .brand{display:flex;align-items:center;gap:10px;padding:4px 6px 16px;border-bottom:1px solid var(--border);margin-bottom:12px}
@@ -359,11 +359,27 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261221h"></script>
+  <script src="supabase-config.js?v=20261221i"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261221h"></script>
-  <script src="supabase-sync.js?v=20261221h"></script>
+  <script src="supabase-client.js?v=20261221i"></script>
+  <script src="supabase-sync.js?v=20261221i"></script>
   <script>
+    function getSb() {
+      return window.ivoireSupabase?.supabase || getSb() || null;
+    }
+    function attendreSb(timeoutMs = 6000) {
+      const existant = getSb();
+      if (existant) return Promise.resolve(existant);
+      return new Promise((resolve) => {
+        let fini = false;
+        const done = (val) => { if (!fini) { fini = true; resolve(val || null); } };
+        const timer = setTimeout(() => done(getSb()), timeoutMs);
+        document.addEventListener('ivoirechat-supabase-ready', () => {
+          clearTimeout(timer);
+          done(getSb());
+        }, { once: true });
+      });
+    }
     let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], allOrders = [], revenueEvents = [];
     let revFilter = 'all', chFilter = 'all', currentUser = null;
 
@@ -438,8 +454,8 @@
       const err = document.getElementById('loginErr');
       err.textContent = '';
       try {
-        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
-        if (!sb) throw new Error('Supabase non initialisé.');
+        const sb = await attendreSb(6000);
+        if (!sb) throw new Error('Supabase non initialisé (vérifie ta connexion Internet).');
         const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
         if (error) throw error;
         currentUser = data.user;
@@ -450,14 +466,14 @@
     }
 
     async function deconnexionAdmin() {
-      try { await (window.ivoireSupabase?.getClient?.() || window.supabaseClient)?.auth?.signOut(); } catch (_) {}
+      try { await (getSb())?.auth?.signOut(); } catch (_) {}
       location.reload();
     }
 
     async function chargerDonneesAdmin() {
       try {
         const sync = window.ivoireDataSync || {};
-        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
+        const sb = getSb();
 
         allAds = sync.listSponsoredAds ? await sync.listSponsoredAds() : [];
         allPayouts = sync.listAllPayoutRequests ? await sync.listAllPayoutRequests() : [];
@@ -794,7 +810,7 @@
 
     (async () => {
       try {
-        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
+        const sb = await attendreSb(6000);
         const { data } = await sb?.auth?.getSession() || {};
         if (data?.session?.user) {
           currentUser = data.session.user;

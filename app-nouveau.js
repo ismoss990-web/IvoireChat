@@ -9381,7 +9381,18 @@ function trouverCadeauCatalogue(labelOrId) {
 }
 
 function fcfaEnPieces(fcfa) { return Math.max(1, Math.round((Number(fcfa) || 0) / 5)); }
+function fcfaEnPiecesSolde(fcfa) { return Math.max(0, Math.floor((Number(fcfa) || 0) / 5)); }
+function calculerPiecesPackRecharge(fcfa) {
+  const n = Number(fcfa) || 0;
+  const base = Math.floor(n / 5);
+  if (n >= 10000) return Math.round(base * 1.10);
+  if (n >= 5000) return Math.round(base * 1.08);
+  if (n >= 2500) return Math.round(base * 1.05);
+  return base;
+}
 window.fcfaEnPieces = fcfaEnPieces;
+window.fcfaEnPiecesSolde = fcfaEnPiecesSolde;
+window.calculerPiecesPackRecharge = calculerPiecesPackRecharge;
 function renderGrilleCadeaux() {
   const grid = document.getElementById('canalCadeauxGrid');
   if (!grid) return;
@@ -9558,7 +9569,7 @@ async function envoyerCadeauDiscussion(giftId) {
       if (e?.code === 'SOLDE_INSUFFISANT') {
         ouvrirConfirmationIvoire(
           'Solde insuffisant',
-          `Ton solde actuel est de ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F. Veux-tu recharger tes Pièces DjeliBox ?`,
+          `Ton solde actuel est de ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces (≈ ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F). Veux-tu recharger tes Pièces DjeliBox ?`,
           'Recharger',
           () => { document.getElementById('discussionCadeauxModal')?.classList.add('cache'); document.body.classList.remove('en-discussion'); aller('profil'); ouvrirRubriqueProfil('wallet'); }
         );
@@ -9570,7 +9581,7 @@ async function envoyerCadeauDiscussion(giftId) {
   }
   const inp = document.getElementById('inputMsg');
   if (inp) {
-    inp.value = `🎁 Cadeau envoyé : ${g.label} (${g.price.toLocaleString('fr-FR')} F)`;
+    inp.value = `🎁 Cadeau envoyé : ${g.label} (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces)`;
     if (typeof envoyerMsg === 'function') envoyerMsg();
   }
   animerCadeauRecu(g);
@@ -9605,7 +9616,7 @@ async function ouvrirMenuCadeauCanal() {
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
         ]);
         const soldeEl = document.getElementById('cadeauxSoldePieces');
-        if (soldeEl) soldeEl.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR');
+        if (soldeEl) soldeEl.textContent = fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR');
       } catch (_) {}
     }
   }
@@ -9624,7 +9635,7 @@ function animerCadeauRecu(g) {
   const host = document.getElementById('popupCanalDetail') || document.body;
   const fx = document.createElement('div');
   fx.className = 'cadeau-envoi-anim';
-  fx.innerHTML = `<div class="cadeau-envoi-bulle">${cadeauSvgMarkup(g)}<b>${echapperHTML(g.label)}</b><span>${g.price.toLocaleString('fr-FR')} FCFA</span></div>`;
+  fx.innerHTML = `<div class="cadeau-envoi-bulle">${cadeauSvgMarkup(g)}<b>${echapperHTML(g.label)}</b><span>${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces</span></div>`;
   host.appendChild(fx);
   setTimeout(() => fx.remove(), 1900);
 }
@@ -9645,7 +9656,7 @@ async function envoyerCadeauCanal(giftIdOrLabel) {
         if (e?.code === 'SOLDE_INSUFFISANT') {
           ouvrirConfirmationIvoire(
             'Solde insuffisant',
-            `Solde actuel : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F. Recharger pour envoyer « ${g.label} » (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces) ?`,
+            `Solde actuel : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces (≈ ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F). Recharger pour envoyer « ${g.label} » (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces) ?`,
             'Recharger',
             () => ouvrirRechargeDepuisCadeau()
           );
@@ -9710,7 +9721,7 @@ async function payerAccesCanalVip() {
   if (!ch || !uid || prix <= 0) return;
   ouvrirConfirmationIvoire(
     'Accès VIP',
-    `Activer l’accès à « ${ch.title} » pour ${prix.toLocaleString('fr-FR')} FCFA (${ch.vipDurationDays || 30} jours) avec ton solde de Pièces DjeliBox ?`,
+    `Activer l’accès à « ${ch.title} » pour ${fcfaEnPieces(prix).toLocaleString('fr-FR')} pièces (${prix.toLocaleString('fr-FR')} FCFA · ${ch.vipDurationDays || 30} jours) avec ton solde de Pièces DjeliBox ?`,
     'Activer',
     async () => {
       try {
@@ -10067,7 +10078,7 @@ window.chargerMesCanauxProfil = chargerMesCanauxProfil;
 
 function actualiserBadgeWalletProfil() {
   const b = document.getElementById('badgeProfilWalletCoins');
-  if (b) b.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR') + ' F';
+  if (b) b.textContent = fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR') + ' pièces';
 }
 
 function selectionnerPackPieces(amount) {
@@ -10076,7 +10087,7 @@ function selectionnerPackPieces(amount) {
     btn.classList.toggle('actif', Number(btn.dataset.amount) === packPiecesSelectionne);
   });
   const btn = document.getElementById('btnRechargerWallet');
-  if (btn) btn.textContent = `Recharger ${packPiecesSelectionne.toLocaleString('fr-FR')} FCFA`;
+  if (btn) btn.textContent = `Recharger ${calculerPiecesPackRecharge(packPiecesSelectionne).toLocaleString('fr-FR')} pièces (${packPiecesSelectionne.toLocaleString('fr-FR')} FCFA)`;
 }
 window.selectionnerPackPieces = selectionnerPackPieces;
 
@@ -10087,7 +10098,11 @@ async function chargerPortefeuilleProfil() {
     monPortefeuilleCache = await window.ivoireDataSync.getMyWallet(uid);
     const cd = document.getElementById('walletCoinsDisplay');
     const ed = document.getElementById('walletEarningsDisplay');
-    if (cd) cd.textContent = Number(monPortefeuilleCache.coins_balance || 0).toLocaleString('fr-FR') + ' F';
+    const soldeFcfa = Number(monPortefeuilleCache.coins_balance || 0);
+    const soldePieces = fcfaEnPiecesSolde(soldeFcfa);
+    if (cd) cd.textContent = soldePieces.toLocaleString('fr-FR') + ' pièces';
+    const ce = document.getElementById('walletCoinsEquiv');
+    if (ce) ce.textContent = `≈ ${soldeFcfa.toLocaleString('fr-FR')} FCFA · 1 pièce = 5 FCFA`;
     if (ed) ed.textContent = Number(monPortefeuilleCache.earnings_fcfa || 0).toLocaleString('fr-FR') + ' F';
     actualiserBadgeWalletProfil();
     const box = document.getElementById('listeWalletTransactions');
@@ -10114,7 +10129,7 @@ async function lancerRechargePieces() {
   if (etat) etat.textContent = 'Traitement (mode pré-branchement)…';
   try {
     const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, packPiecesSelectionne, method);
-    if (etat) etat.textContent = `Solde crédité (mode test) : ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA • Réf. ${res.reference}`;
+    if (etat) etat.textContent = `Solde crédité (mode test) : ${fcfaEnPiecesSolde(res.coins_balance).toLocaleString('fr-FR')} pièces (≈ ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA) • Réf. ${res.reference}`;
     await chargerPortefeuilleProfil();
   } catch (e) {
     if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL monétisation.');
