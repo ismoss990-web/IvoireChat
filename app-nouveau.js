@@ -9260,25 +9260,25 @@ var CATALOGUE_CADEAUX_IVOIRECHAT = [
   { id: 'coeur', label: 'Cœur', price: 100, c1: '#FF758F', c2: '#E63946', shape: 'heart' },
   { id: 'bravo', label: 'Bravo', price: 100, c1: '#FFB703', c2: '#FB8500', shape: 'star' },
   { id: 'cafe', label: 'Café', price: 100, c1: '#B08968', c2: '#7F5539', shape: 'cup' },
-  { id: 'pouce', label: 'Pouce Or', price: 100, c1: '#F59E0B', c2: '#D97706', shape: 'badge' },
+  { id: 'pouce', label: 'Pouce', price: 100, c1: '#F59E0B', c2: '#D97706', shape: 'badge' },
   { id: 'bonbon', label: 'Bonbon', price: 100, c1: '#EC4899', c2: '#DB2777', shape: 'gem' },
   { id: 'etincelle', label: 'Étincelle', price: 100, c1: '#FBBF24', c2: '#F59E0B', shape: 'spark' },
   // 200 FCFA
-  { id: 'flamme', label: 'Flamme', price: 200, c1: '#FF7A00', c2: '#EA580C', shape: 'flame' },
-  { id: 'etoile', label: 'Étoile', price: 200, c1: '#FACC15', c2: '#EAB308', shape: 'star' },
-  { id: 'confettis', label: 'Confettis', price: 200, c1: '#8B5CF6', c2: '#EC4899', shape: 'spark' },
-  { id: 'eclair', label: 'Éclair', price: 200, c1: '#38BDF8', c2: '#0284C7', shape: 'bolt' },
-  { id: 'cible', label: 'Cible', price: 200, c1: '#EF4444', c2: '#B91C1C', shape: 'target' },
-  { id: 'trefle', label: 'Trèfle', price: 200, c1: '#22C55E', c2: '#15803D', shape: 'badge' },
-  { id: 'jus', label: 'Jus Frais', price: 200, c1: '#FB923C', c2: '#EA580C', shape: 'cup' },
+  { id: 'flamme', label: 'Flamme', price: 250, c1: '#FF7A00', c2: '#EA580C', shape: 'flame' },
+  { id: 'etoile', label: 'Étoile', price: 250, c1: '#FACC15', c2: '#EAB308', shape: 'star' },
+  { id: 'confettis', label: 'Confettis', price: 250, c1: '#8B5CF6', c2: '#EC4899', shape: 'spark' },
+  { id: 'eclair', label: 'Éclair', price: 250, c1: '#38BDF8', c2: '#0284C7', shape: 'bolt' },
+  { id: 'cible', label: 'Cible', price: 250, c1: '#EF4444', c2: '#B91C1C', shape: 'target' },
+  { id: 'trefle', label: 'Trèfle', price: 250, c1: '#22C55E', c2: '#15803D', shape: 'badge' },
+  { id: 'jus', label: 'Jus Frais', price: 250, c1: '#FB923C', c2: '#EA580C', shape: 'cup' },
   // 300 FCFA
-  { id: 'cadeau', label: 'Cadeau', price: 300, c1: '#F43F5E', c2: '#BE123C', shape: 'gift' },
-  { id: 'medaille', label: 'Médaille', price: 300, c1: '#FBBF24', c2: '#B45309', shape: 'trophy' },
-  { id: 'vibe', label: 'Vibe', price: 300, c1: '#A855F7', c2: '#7E22CE', shape: 'music' },
-  { id: 'ballon', label: 'Ballon', price: 300, c1: '#3B82F6', c2: '#1D4ED8', shape: 'badge' },
-  { id: 'partvip', label: 'Part VIP', price: 300, c1: '#F97316', c2: '#C2410C', shape: 'gift' },
-  { id: 'casque', label: 'Casque', price: 300, c1: '#06B6D4', c2: '#0E7490', shape: 'music' },
-  { id: 'fleur', label: 'Fleur', price: 300, c1: '#F472B6', c2: '#DB2777', shape: 'spark' },
+  { id: 'cadeau', label: 'Cadeau', price: 250, c1: '#F43F5E', c2: '#BE123C', shape: 'gift' },
+  { id: 'medaille', label: 'Médaille', price: 250, c1: '#FBBF24', c2: '#B45309', shape: 'trophy' },
+  { id: 'vibe', label: 'Vibe', price: 250, c1: '#A855F7', c2: '#7E22CE', shape: 'music' },
+  { id: 'ballon', label: 'Ballon', price: 250, c1: '#3B82F6', c2: '#1D4ED8', shape: 'badge' },
+  { id: 'partvip', label: 'Billet Fun', price: 250, c1: '#F97316', c2: '#C2410C', shape: 'gift' },
+  { id: 'casque', label: 'Casque', price: 250, c1: '#06B6D4', c2: '#0E7490', shape: 'music' },
+  { id: 'fleur', label: 'Fleur', price: 250, c1: '#F472B6', c2: '#DB2777', shape: 'spark' },
   // 500 FCFA
   { id: 'bouquet', label: 'Bouquet', price: 500, c1: '#FB7185', c2: '#E11D48', shape: 'heart' },
   { id: 'tchin', label: 'Tchin', price: 500, c1: '#FBBF24', c2: '#D97706', shape: 'cup' },
@@ -9302,7 +9302,7 @@ var CATALOGUE_CADEAUX_IVOIRECHAT = [
   { id: 'dragon', label: 'Dragon Or', price: 2000, c1: '#F97316', c2: '#B91C1C', shape: 'flame' },
   { id: 'statuette', label: 'Statuette Or', price: 2000, c1: '#FBBF24', c2: '#92400E', shape: 'trophy' },
   // Collection Premium Afrique — cadeaux 3D haute valeur
-  { id: 'couronne_africaine', label: 'Couronne Africaine', price: 2000, c1: '#FACC15', c2: '#CA8A04', shape: 'gift', hasImg: true, pack: 'luxe' },
+  { id: 'couronne_africaine', label: 'Couronne Africaine', price: 3000, c1: '#FACC15', c2: '#CA8A04', shape: 'gift', hasImg: true, pack: 'luxe' },
   { id: 'djembe_royal_3d', label: 'Djembé Royal 3D', price: 2000, c1: '#D97706', c2: '#78350F', shape: 'gift', hasImg: true, pack: 'luxe' },
   { id: 'coeur_afrique', label: 'Cœur d’Afrique', price: 2000, c1: '#F59E0B', c2: '#15803D', shape: 'gift', hasImg: true, pack: 'luxe' },
   { id: 'bouquet_africain', label: 'Bouquet Royal', price: 2000, c1: '#F472B6', c2: '#BE123C', shape: 'gift', hasImg: true, pack: 'luxe' },
@@ -9323,19 +9323,19 @@ var CATALOGUE_CADEAUX_IVOIRECHAT = [
   { id: 'clap_cinema', label: 'Clap Cinéma', price: 20000, c1: '#FACC15', c2: '#111827', shape: 'gift', hasImg: true, pack: 'luxe' },
   { id: 'diamant_royal', label: 'Diamant Royal', price: 20000, c1: '#FDE68A', c2: '#CA8A04', shape: 'gift', hasImg: true, pack: 'luxe' },
   // Collection Culture & Côte d'Ivoire (images 3D)
-  { id: 'noix_coco', label: 'Noix de Coco', price: 150, c1: '#22C55E', c2: '#15803D', shape: 'cup', hasImg: true, pack: 'culture' },
-  { id: 'djembe_royal', label: 'Djembé Royal', price: 300, c1: '#D97706', c2: '#78350F', shape: 'trophy', hasImg: true, pack: 'culture' },
-  { id: 'attieke_vip', label: 'Attiéké VIP', price: 500, c1: '#F59E0B', c2: '#B45309', shape: 'gift', hasImg: true, pack: 'culture' },
+  { id: 'noix_coco', label: 'Noix de Coco', price: 500, c1: '#22C55E', c2: '#15803D', shape: 'cup', hasImg: true, pack: 'culture' },
+  { id: 'djembe_royal', label: 'Djembé Royal', price: 1000, c1: '#D97706', c2: '#78350F', shape: 'trophy', hasImg: true, pack: 'culture' },
+  { id: 'attieke_vip', label: 'Attiéké VIP', price: 1000, c1: '#F59E0B', c2: '#B45309', shape: 'gift', hasImg: true, pack: 'culture' },
   { id: 'tissu_kita', label: 'Tissu Kita', price: 500, c1: '#FF7A00', c2: '#15803D', shape: 'badge', hasImg: true, pack: 'culture' },
-  { id: 'elephant_ivoire', label: 'Éléphant Ivoire', price: 1500, c1: '#FBBF24', c2: '#92400E', shape: 'crown', hasImg: true, pack: 'culture' },
-  { id: 'masque_or', label: 'Masque d’Or', price: 1500, c1: '#FACC15', c2: '#7B2FF7', shape: 'crown', hasImg: true, pack: 'culture' },
-  { id: 'basilique', label: 'Basilique', price: 2500, c1: '#F59E0B', c2: '#92400E', shape: 'crown', hasImg: true, pack: 'culture' },
+  { id: 'elephant_ivoire', label: 'Éléphant Ivoire', price: 2000, c1: '#FBBF24', c2: '#92400E', shape: 'crown', hasImg: true, pack: 'culture' },
+  { id: 'masque_or', label: 'Masque d’Or', price: 2000, c1: '#FACC15', c2: '#7B2FF7', shape: 'crown', hasImg: true, pack: 'culture' },
+  { id: 'basilique', label: 'Basilique', price: 3000, c1: '#F59E0B', c2: '#92400E', shape: 'crown', hasImg: true, pack: 'culture' },
   { id: 'soleil_abidjan', label: 'Soleil d’Abidjan', price: 3000, c1: '#FBBF24', c2: '#EA580C', shape: 'star', hasImg: true, pack: 'culture' },
   // Collection VIP Luxe (images 3D)
-  { id: 'the_royal', label: 'Thé Royal', price: 200, c1: '#F59E0B', c2: '#92400E', shape: 'cup', hasImg: true, pack: 'luxe' },
-  { id: 'cle_vip', label: 'Clé VIP', price: 500, c1: '#FBBF24', c2: '#B45309', shape: 'gem', hasImg: true, pack: 'luxe' },
+  { id: 'the_royal', label: 'Thé Royal', price: 1000, c1: '#F59E0B', c2: '#92400E', shape: 'cup', hasImg: true, pack: 'culture' },
+  { id: 'cle_vip', label: 'Clé VIP', price: 1000, c1: '#FBBF24', c2: '#B45309', shape: 'gem', hasImg: true, pack: 'culture' },
   { id: 'parfum_luxe', label: 'Parfum Luxe', price: 1000, c1: '#F59E0B', c2: '#C2410C', shape: 'gem', hasImg: true, pack: 'luxe' },
-  { id: 'montre_or', label: 'Montre Or', price: 1500, c1: '#FACC15', c2: '#7B2FF7', shape: 'badge', hasImg: true, pack: 'luxe' },
+  { id: 'montre_or', label: 'Montre Or', price: 2000, c1: '#FACC15', c2: '#7B2FF7', shape: 'badge', hasImg: true, pack: 'luxe' },
   { id: 'lingot_or', label: 'Lingot d’Or', price: 2000, c1: '#FACC15', c2: '#92400E', shape: 'trophy', hasImg: true, pack: 'luxe' },
   { id: 'phenix', label: 'Phénix', price: 3000, c1: '#FF7A00', c2: '#7B2FF7', shape: 'flame', hasImg: true, pack: 'luxe' },
   { id: 'jet_prive', label: 'Jet Privé', price: 5000, c1: '#E2E8F0', c2: '#CA8A04', shape: 'rocket', hasImg: true, pack: 'luxe' },
@@ -9390,6 +9390,13 @@ function calculerPiecesPackRecharge(fcfa) {
   if (n >= 2500) return Math.round(base * 1.05);
   return base;
 }
+function formaterEquivFx(fcfa) {
+  const n = Number(fcfa) || 0;
+  const eur = (n / 655.96).toFixed(2).replace('.', ',');
+  const usd = (n / 600).toFixed(2).replace('.', ',');
+  return `≈ ${eur} € · ${usd} $`;
+}
+window.formaterEquivFx = formaterEquivFx;
 window.fcfaEnPieces = fcfaEnPieces;
 window.fcfaEnPiecesSolde = fcfaEnPiecesSolde;
 window.calculerPiecesPackRecharge = calculerPiecesPackRecharge;
@@ -9457,9 +9464,9 @@ window.filtrerCadeauxParPalier = filtrerCadeauxParPalier;
 
 
 var cadeauContexteActif = 'canal';
-var discGiftTierFiltre = 0;
+var discGiftTierFiltre = '3d';
 function filtrerCadeauxDiscussion(palier, btn) {
-  discGiftTierFiltre = Number(palier) || 0;
+  discGiftTierFiltre = String(palier || '3d').toLowerCase();
   document.querySelectorAll('#discCadeauxPaliers .palier-tab').forEach(b => b.classList.toggle('actif', b === btn));
   renderGrilleCadeauxDiscussion();
 }
@@ -9469,14 +9476,21 @@ function renderGrilleCadeauxDiscussion() {
   const grid = document.getElementById('discCadeauxGrid');
   const cat = (Array.isArray(window.CATALOGUE_CADEAUX_IVOIRECHAT) && window.CATALOGUE_CADEAUX_IVOIRECHAT.length) ? window.CATALOGUE_CADEAUX_IVOIRECHAT : (typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined' && Array.isArray(CATALOGUE_CADEAUX_IVOIRECHAT) ? CATALOGUE_CADEAUX_IVOIRECHAT : []);
   if (!grid || !cat.length) return;
-  const items = (discGiftTierFiltre > 0
-    ? cat.filter(g => Number(g.price) === Number(discGiftTierFiltre))
-    : cat).slice().sort((a, b) => {
-      const ia = a && a.hasImg ? 0 : 1;
-      const ib = b && b.hasImg ? 0 : 1;
-      if (ia !== ib) return ia - ib;
-      return (Number(a.price) || 0) - (Number(b.price) || 0);
-    });
+  const palierRaw = String(discGiftTierFiltre || '3d').toLowerCase();
+  const items = cat.filter(g => {
+    const p = Number(g.price) || 0;
+    if (palierRaw === '3d') return !!g.hasImg;
+    if (palierRaw === 'all') return true;
+    if (palierRaw === 'petits') return p <= 500;
+    if (palierRaw === 'vip') return p >= 1000 && p <= 3000;
+    if (palierRaw === 'luxe') return p >= 5000;
+    return p === Number(palierRaw);
+  }).slice().sort((a, b) => {
+    const ia = a && a.hasImg ? 0 : 1;
+    const ib = b && b.hasImg ? 0 : 1;
+    if (ia !== ib) return ia - ib;
+    return (Number(a.price) || 0) - (Number(b.price) || 0);
+  });
   grid.innerHTML = items.length ? items.map(g => {
     const tierClass = g.price >= 1500 ? 'tier-luxe' : (g.price >= 500 ? 'tier-or' : '');
     const isLuxe = g.pack === 'luxe';
@@ -9497,7 +9511,7 @@ async function ouvrirCadeauDiscussionNormale() {
   const c = mesChats[discussionActive];
   if (!c) return;
   cadeauContexteActif = 'discussion';
-  discGiftTierFiltre = 0;
+  discGiftTierFiltre = '3d';
   let picker = document.getElementById('discussionCadeauxModal');
   if (!picker) {
     picker = document.createElement('div');
@@ -9507,28 +9521,18 @@ async function ouvrirCadeauDiscussionNormale() {
     picker.onclick = (e) => { if (e.target === picker) picker.classList.add('cache'); };
     picker.innerHTML = `<div class="popup-carte" style="width:100%;max-width:520px;box-sizing:border-box;padding:14px 12px;overflow:hidden;">
       <div class="cadeaux-picker-head" style="flex-shrink:0;">
-        <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 F</small></div>
+        <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 pièces · 1 pièce = 5 FCFA</small></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="btn-recharger-mini" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache');document.body.classList.remove('en-discussion');aller('profil');ouvrirRubriqueProfil('wallet');">+ Recharger</button>
           <button type="button" class="btn-fermer-cadeaux" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache')">×</button>
         </div>
       </div>
       <div id="discCadeauxPaliers" class="cadeaux-paliers-tabs" style="flex-shrink:0;">
-        <button type="button" class="palier-tab actif" onclick="filtrerCadeauxDiscussion(0, this)">Tous (56)</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(100, this)">100 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(150, this)">150 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(200, this)">200 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(300, this)">300 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(500, this)">500 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(1000, this)">1 000 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(1500, this)">1 500 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(2000, this)">2 000 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(2500, this)">2 500 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(3000, this)">3 000 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(5000, this)">5 000 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(10000, this)">10 000 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(15000, this)">15 000 F</button>
-        <button type="button" class="palier-tab" onclick="filtrerCadeauxDiscussion(20000, this)">20 000 F</button>
+        <button type="button" class="palier-tab actif" data-palier="3d" onclick="filtrerCadeauxDiscussion('3d', this)">3D Afrique</button>
+        <button type="button" class="palier-tab" data-palier="all" onclick="filtrerCadeauxDiscussion('all', this)">Tous</button>
+        <button type="button" class="palier-tab" data-palier="petits" onclick="filtrerCadeauxDiscussion('petits', this)">Classiques</button>
+        <button type="button" class="palier-tab" data-palier="vip" onclick="filtrerCadeauxDiscussion('vip', this)">VIP</button>
+        <button type="button" class="palier-tab" data-palier="luxe" onclick="filtrerCadeauxDiscussion('luxe', this)">Luxe</button>
       </div>
       <div id="discCadeauxScroll" style="height:56vh;max-height:440px;min-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 14px;box-sizing:border-box;">
         <div id="discCadeauxGrid" class="cadeaux-svg-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;"></div>
@@ -9537,8 +9541,9 @@ async function ouvrirCadeauDiscussionNormale() {
     (document.getElementById('app') || document.body).appendChild(picker);
   }
   picker.classList.remove('cache');
+  document.querySelectorAll('#discCadeauxPaliers .palier-tab').forEach(b => b.classList.toggle('actif', b.dataset.palier === '3d'));
   const soldeEl = document.getElementById('discCadeauxSoldeLbl');
-  if (soldeEl) soldeEl.textContent = `Solde : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F • 70% pour ${c.nom || 'le contact'}`;
+  if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces · 1 pièce = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
   renderGrilleCadeauxDiscussion();
   const uid = uidCompteActif();
   if (uid && window.ivoireDataSync?.getMyWallet) {
@@ -9547,7 +9552,7 @@ async function ouvrirCadeauDiscussionNormale() {
         window.ivoireDataSync.getMyWallet(uid),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
       ]);
-      if (soldeEl) soldeEl.textContent = `Solde : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F • 70% pour ${c.nom || 'le contact'}`;
+      if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces · 1 pièce = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
     } catch (_) {}
   }
 }
@@ -10081,15 +10086,42 @@ function actualiserBadgeWalletProfil() {
   if (b) b.textContent = fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR') + ' pièces';
 }
 
+var piecesPersoSelectionnees = 0;
 function selectionnerPackPieces(amount) {
+  piecesPersoSelectionnees = 0;
   packPiecesSelectionne = Number(amount) || 500;
+  const inp = document.getElementById('walletCustomPieces');
+  if (inp) inp.value = '';
+  const eq = document.getElementById('walletCustomEquiv');
+  if (eq) eq.textContent = '1 pièce = 5 FCFA · ≈ repères indicatifs en € / $';
   document.querySelectorAll('#walletPacksRow .wallet-pack-btn').forEach(btn => {
     btn.classList.toggle('actif', Number(btn.dataset.amount) === packPiecesSelectionne);
   });
   const btn = document.getElementById('btnRechargerWallet');
   if (btn) btn.textContent = `Recharger ${calculerPiecesPackRecharge(packPiecesSelectionne).toLocaleString('fr-FR')} pièces (${packPiecesSelectionne.toLocaleString('fr-FR')} FCFA)`;
 }
+function saisirPiecesPersonnalisees(val) {
+  const raw = Math.floor(Number(val) || 0);
+  const eq = document.getElementById('walletCustomEquiv');
+  const btn = document.getElementById('btnRechargerWallet');
+  if (!val || raw <= 0) {
+    piecesPersoSelectionnees = 0;
+    selectionnerPackPieces(packPiecesSelectionne || 500);
+    return;
+  }
+  document.querySelectorAll('#walletPacksRow .wallet-pack-btn').forEach(b => b.classList.remove('actif'));
+  piecesPersoSelectionnees = raw;
+  const fcfa = raw * 5;
+  if (raw < 100) {
+    if (eq) eq.textContent = `Minimum 100 pièces (500 FCFA) · ${fcfa.toLocaleString('fr-FR')} FCFA (${formaterEquivFx(fcfa)})`;
+    if (btn) btn.textContent = 'Minimum 100 pièces (500 FCFA)';
+    return;
+  }
+  if (eq) eq.textContent = `${raw.toLocaleString('fr-FR')} pièces = ${fcfa.toLocaleString('fr-FR')} FCFA · ${formaterEquivFx(fcfa)}`;
+  if (btn) btn.textContent = `Recharger ${raw.toLocaleString('fr-FR')} pièces (${fcfa.toLocaleString('fr-FR')} FCFA)`;
+}
 window.selectionnerPackPieces = selectionnerPackPieces;
+window.saisirPiecesPersonnalisees = saisirPiecesPersonnalisees;
 
 async function chargerPortefeuilleProfil() {
   const uid = uidCompteActif();
@@ -10125,11 +10157,19 @@ async function lancerRechargePieces() {
   const etat = document.getElementById('etatWalletRecharge');
   const btn = document.getElementById('btnRechargerWallet');
   if (!uid || !window.ivoireDataSync?.rechargeCoinsSandbox) return;
+  const estPerso = piecesPersoSelectionnees > 0;
+  if (estPerso && piecesPersoSelectionnees < 100) {
+    if (etat) etat.textContent = 'Le montant personnalisé minimum est de 100 pièces (500 FCFA).';
+    return;
+  }
+  const montantFcfa = estPerso ? piecesPersoSelectionnees * 5 : packPiecesSelectionne;
   if (btn) btn.disabled = true;
   if (etat) etat.textContent = 'Traitement (mode pré-branchement)…';
   try {
-    const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, packPiecesSelectionne, method);
-    if (etat) etat.textContent = `Solde crédité (mode test) : ${fcfaEnPiecesSolde(res.coins_balance).toLocaleString('fr-FR')} pièces (≈ ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA) • Réf. ${res.reference}`;
+    const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, montantFcfa, method, estPerso);
+    const credP = fcfaEnPiecesSolde(res.credited_fcfa || montantFcfa);
+    const soldeP = fcfaEnPiecesSolde(res.coins_balance);
+    if (etat) etat.textContent = `+${credP.toLocaleString('fr-FR')} pièces créditées (mode test) · Nouveau solde : ${soldeP.toLocaleString('fr-FR')} pièces (≈ ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA) • Réf. ${res.reference}`;
     await chargerPortefeuilleProfil();
   } catch (e) {
     if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL monétisation.');

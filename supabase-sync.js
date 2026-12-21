@@ -2103,7 +2103,8 @@
     mode: "sandbox", // Passer à "live" quand l'agrégateur est connecté
     provider: "cinetpay",
     giftCommissionPct: 30,
-    vipCommissionPct: 15
+    vipCommissionPct: 15,
+    shopCommissionPct: 4
   };
 
   s.getMyWallet = async function (userId) {
@@ -2133,11 +2134,18 @@
     return data || [];
   };
 
-  s.rechargeCoinsSandbox = async function (userId, amountFcfa, method = "wave") {
-    const amount = Math.max(100, Number(amountFcfa) || 0);
+  s.rechargeCoinsSandbox = async function (userId, amountFcfa, method = "wave", isCustom = false) {
+    const amount = Math.max(500, Number(amountFcfa) || 0);
+    let bonusRate = 0;
+    if (!isCustom) {
+      if (amount >= 10000) bonusRate = 0.10;
+      else if (amount >= 5000) bonusRate = 0.08;
+      else if (amount >= 2500) bonusRate = 0.05;
+    }
+    const creditFcfa = Math.round(amount * (1 + bonusRate));
     const sb = client();
     const w = await s.getMyWallet(userId);
-    const nextCoins = (Number(w.coins_balance) || 0) + amount; // Stockage interne en FCFA (affichage UI : 1 pièce = 5 FCFA)
+    const nextCoins = (Number(w.coins_balance) || 0) + creditFcfa; // Stockage interne en FCFA (affichage UI : 1 pièce = 5 FCFA)
     const ref = "TEST-" + Date.now().toString(36).toUpperCase();
     const { error: errUp } = await sb
       .from("wallets")
@@ -2150,13 +2158,13 @@
       amount_fcfa: amount,
       commission_fcfa: 0,
       net_fcfa: amount,
-      coins_delta: amount,
+      coins_delta: creditFcfa,
       reference: ref,
       provider: "sandbox_" + method,
       status: "completed",
-      meta: { mode: "pre_branchement", method }
+      meta: { mode: "pre_branchement", method, is_custom: !!isCustom, bonus_rate: bonusRate, credited_fcfa: creditFcfa }
     });
-    return { coins_balance: nextCoins, reference: ref };
+    return { coins_balance: nextCoins, credited_fcfa: creditFcfa, paid_fcfa: amount, bonus_rate: bonusRate, reference: ref };
   };
 
   s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "") {

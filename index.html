@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261221j" rel="stylesheet"/>
+<link href="style.css?v=20261221l" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -633,11 +633,19 @@
   <div class="reglage-carte reglage-carte-pad">
     <h4 class="reglage-sous-titre" style="margin-top:0">Recharger mes Pièces</h4>
     <div class="wallet-packs-row" id="walletPacksRow">
-      <button type="button" class="wallet-pack-btn actif" data-amount="500" onclick="selectionnerPackPieces(500)"><b>100 pièces</b><small>500 F</small></button>
-      <button type="button" class="wallet-pack-btn" data-amount="1000" onclick="selectionnerPackPieces(1000)"><b>200 pièces</b><small>1 000 F</small></button>
-      <button type="button" class="wallet-pack-btn" data-amount="2500" onclick="selectionnerPackPieces(2500)"><b>525 pièces</b><small>2 500 F · +5 %</small></button>
-      <button type="button" class="wallet-pack-btn" data-amount="5000" onclick="selectionnerPackPieces(5000)"><b>1 080 pièces</b><small>5 000 F · +8 %</small></button>
-      <button type="button" class="wallet-pack-btn" data-amount="10000" onclick="selectionnerPackPieces(10000)"><b>2 200 pièces</b><small>10 000 F · +10 %</small></button>
+      <button type="button" class="wallet-pack-btn actif" data-amount="500" onclick="selectionnerPackPieces(500)"><b>100 pièces</b><small>500 F</small><span class="pack-fx">≈ 0,76 € · 0,83 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="1000" onclick="selectionnerPackPieces(1000)"><b>200 pièces</b><small>1 000 F</small><span class="pack-fx">≈ 1,52 € · 1,67 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="2500" onclick="selectionnerPackPieces(2500)"><b>525 pièces</b><small>2 500 F · +5 %</small><span class="pack-fx">≈ 3,81 € · 4,17 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="5000" onclick="selectionnerPackPieces(5000)"><b>1 080 pièces</b><small>5 000 F · +8 %</small><span class="pack-fx">≈ 7,62 € · 8,33 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="10000" onclick="selectionnerPackPieces(10000)"><b>2 200 pièces</b><small>10 000 F · +10 %</small><span class="pack-fx">≈ 15,24 € · 16,67 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="20000" onclick="selectionnerPackPieces(20000)"><b>4 400 pièces</b><small>20 000 F · +10 %</small><span class="pack-fx">≈ 30,49 € · 33,33 $</span></button>
+    </div>
+    <div class="wallet-custom-box">
+      <label class="reglage-champ" style="margin:0">
+        <span>Ou un autre nombre de pièces (min. 100 · sans bonus)</span>
+        <input type="number" id="walletCustomPieces" min="100" step="50" inputmode="numeric" placeholder="Ex : 750 ou 4000" oninput="saisirPiecesPersonnalisees(this.value)"/>
+      </label>
+      <small id="walletCustomEquiv" class="wallet-custom-equiv">1 pièce = 5 FCFA · ≈ repères indicatifs en € / $</small>
     </div>
     <label class="reglage-champ"><span>Moyen de paiement</span>
       <select id="walletRechargeMethod">
@@ -1058,13 +1066,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261221j"></script>
+<script src="supabase-config.js?v=20261221l"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261221j"></script>
-<script src="supabase-sync.js?v=20261221j"></script>
-<script src="appels-webrtc.js?v=20261221j"></script>
-<script src="cadeaux-images.js?v=20261221j"></script>
-<script src="app-nouveau.js?v=20261221j"></script>
+<script src="supabase-client.js?v=20261221l"></script>
+<script src="supabase-sync.js?v=20261221l"></script>
+<script src="appels-webrtc.js?v=20261221l"></script>
+<script src="cadeaux-images.js?v=20261221l"></script>
+<script src="app-nouveau.js?v=20261221l"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
