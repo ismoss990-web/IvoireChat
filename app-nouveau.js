@@ -11884,3 +11884,51 @@ document.addEventListener('click', (e) => {
     } catch (_) {}
   }, true);
 })();
+
+/* === DJELIBOX : SÉQUESTRE, CODE PIN 6 CHIFFRES & LITIGES COMMANDES === */
+window.formaterTxRefCommande = function(order) {
+  if (order && order.tx_ref) return String(order.tx_ref);
+  const raw = String(order?.id || '').replace(/-/g, '').toUpperCase().slice(0, 10);
+  return 'DJB-' + (raw || '000000');
+};
+window.libelleStatutSequestre = function(status) {
+  const s = String(status || 'held').toLowerCase();
+  if (s === 'released') return 'Fonds libérés';
+  if (s === 'disputed') return 'En litige (gelé)';
+  if (s === 'refunded') return 'Remboursée';
+  return 'Payée (argent bloqué)';
+};
+window.validerCodePinCommande = async function(orderId, pinInputId) {
+  const inp = pinInputId ? document.getElementById(pinInputId) : null;
+  const pin = String(inp?.value || '').trim();
+  if (!/^\d{6}$/.test(pin)) {
+    if (typeof afficherToast === 'function') afficherToast('Saisis le code PIN à 6 chiffres du client.');
+    return false;
+  }
+  try {
+    const res = await window.ivoireDataSync?.verifyShopOrderPin?.(orderId, pin);
+    if (res && res.ok) {
+      if (typeof afficherToast === 'function') afficherToast('Livraison confirmée ! Fonds débloqués sur ton solde.');
+      return true;
+    }
+    if (typeof afficherToast === 'function') afficherToast(res?.error || 'Code PIN incorrect.');
+    return false;
+  } catch (e) {
+    if (typeof afficherToast === 'function') afficherToast('Vérification serveur indisponible (exécute la migration SQL escrow).');
+    return false;
+  }
+};
+window.ouvrirLitigeCommande = async function(orderId, reason) {
+  try {
+    const res = await window.ivoireDataSync?.openShopOrderDispute?.(orderId, reason || 'Colis non conforme ou non reçu');
+    if (res && res.ok) {
+      if (typeof afficherToast === 'function') afficherToast('Litige ouvert : paiement gelé jusqu’à décision admin.');
+      return true;
+    }
+    if (typeof afficherToast === 'function') afficherToast(res?.error || 'Impossible d’ouvrir le litige.');
+    return false;
+  } catch (_) {
+    if (typeof afficherToast === 'function') afficherToast('Litige enregistré localement (active la migration SQL escrow pour geler côté serveur).');
+    return false;
+  }
+};

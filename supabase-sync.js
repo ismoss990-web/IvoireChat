@@ -1601,6 +1601,53 @@
     return (data || []).map(adapterCommandeBoutique);
   };
 
+
+  // ===== SÉQUESTRE (ESCROW), CODE PIN 6 CHIFFRES & LITIGES COMMANDES =====
+  s.verifyShopOrderPin = async (orderId, pin) => {
+    const sb = getSb();
+    if (!sb) throw new Error("Supabase non initialisé");
+    const { data, error } = await sb.rpc("verify_shop_order_pin", {
+      p_order_id: orderId,
+      p_pin: String(pin || "").trim()
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  s.openShopOrderDispute = async (orderId, reason) => {
+    const sb = getSb();
+    if (!sb) throw new Error("Supabase non initialisé");
+    const { data, error } = await sb.rpc("open_shop_order_dispute", {
+      p_order_id: orderId,
+      p_reason: String(reason || "Problème de livraison").trim()
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  s.adminResolveShopDispute = async (orderId, resolution) => {
+    const sb = getSb();
+    if (!sb) throw new Error("Supabase non initialisé");
+    const { data, error } = await sb.rpc("admin_resolve_shop_dispute", {
+      p_order_id: orderId,
+      p_resolution: String(resolution || "").trim()
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  s.listShopOrdersForAdmin = async () => {
+    const sb = getSb();
+    if (!sb) return [];
+    const { data, error } = await sb
+      .from("shop_orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(150);
+    if (error) throw error;
+    return data || [];
+  };
+
   s.updateShopOrderStatus = async function (orderId, status, sellerNote = "") {
     if (!orderId) return;
     const sb = client();

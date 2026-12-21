@@ -3,262 +3,318 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <meta name="theme-color" content="#141A21"/>
-  <title>DjeliBox Ads — Portail Annonceurs</title>
+  <meta name="theme-color" content="#0F141A"/>
+  <title>DjeliBox Ads — Studio Annonceurs</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <style>
     :root{
-      --bg:#101418;--card:#181e24;--card2:#1f272e;--border:rgba(255,255,255,.10);
-      --txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7;--green:#22c55e;--red:#ef4444;
+      --bg:#0d1117;--sidebar:#11161d;--card:#161c24;--card2:#1c242e;--border:rgba(255,255,255,.08);
+      --txt:#f3f4f6;--muted:#8b949e;--orange:#FF7A00;--violet:#7B2FF7;--green:#22c55e;--red:#ef4444;--blue:#38bdf8;
     }
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border);background:rgba(16,20,24,.96);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
-    .brand img{width:28px;height:28px;border-radius:8px;object-fit:cover;display:block}
-    .brand small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
-    .container{max-width:860px;margin:0 auto;padding:16px}
+    .shell{display:flex;min-height:100dvh}
+    .sidebar{width:240px;flex:0 0 240px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;position:sticky;top:0;height:100dvh;overflow-y:auto}
+    .brand{display:flex;align-items:center;gap:10px;padding:4px 6px 16px;border-bottom:1px solid var(--border);margin-bottom:12px}
+    .brand img{width:34px;height:34px;border-radius:10px;object-fit:cover}
+    .brand b{display:block;font-size:15.5px}
+    .brand small{display:block;font-size:11px;color:var(--muted)}
+    .nav-group{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);padding:12px 10px 5px;font-weight:700}
+    .nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;border:0;background:transparent;color:#cbd5e1;font-size:13px;font-weight:600;cursor:pointer;text-align:left;margin-bottom:2px}
+    .nav-btn:hover{background:rgba(255,255,255,.05);color:#fff}
+    .nav-btn.actif{background:linear-gradient(135deg,rgba(255,122,0,.22),rgba(123,47,247,.22));color:#fff;border:1px solid rgba(255,122,0,.35)}
+    .nav-btn .material-icons{font-size:18px}
+    .nav-pill{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.09);color:#e2e8f0}
+    .main{flex:1;min-width:0;display:flex;flex-direction:column}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;border-bottom:1px solid var(--border);background:rgba(13,17,23,.9);backdrop-filter:blur(10px);position:sticky;top:0;z-index:15}
+    .topbar h1{margin:0;font-size:17px;font-weight:800}
+    .content{padding:20px 22px;max-width:1240px;width:100%;margin:0 auto}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:16px}
+    .kpi{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:4px}
+    .kpi.hero{background:linear-gradient(135deg,rgba(255,122,0,.18),rgba(123,47,247,.18));border-color:rgba(255,122,0,.38)}
+    .kpi small{color:var(--muted);font-size:11.5px;font-weight:600}
+    .kpi b{font-size:22px;font-weight:800}
+    .bento{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-bottom:16px}
+    .studio{display:grid;grid-template-columns:1.4fr .95fr;gap:16px;align-items:start}
+    .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
-    .card h3{margin:0 0 10px;font-size:15.5px;display:flex;align-items:center;gap:7px}
-    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-    .kpi{padding:13px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
-    .kpi.kpi-main{background:linear-gradient(135deg,rgba(255,122,0,.20),rgba(123,47,247,.20));border-color:rgba(255,122,0,.42)}
-    .kpi small{display:block;color:var(--muted);font-size:11px;font-weight:600}
-    .kpi b{font-size:20px;font-weight:800;display:block;margin-top:3px}
-    .tabs{display:flex;gap:7px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-    .tab{border:1px solid var(--border);background:transparent;color:var(--txt);padding:8px 13px;border-radius:999px;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
-    .tab.actif{background:linear-gradient(135deg,var(--orange),var(--violet));border-color:transparent;color:#fff}
-    .subtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
-    .subtab{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-    .subtab.actif{background:var(--orange);border-color:var(--orange);color:#fff}
-    label{display:block;margin-bottom:10px;font-size:13px}
-    label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
-    input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#101418;color:var(--txt);font-size:13.5px}
-    textarea{resize:vertical;min-height:68px}
-    .packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:14px}
-    .pack{border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;background:rgba(255,255,255,.03)}
+    .card-grid .card{margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between}
+    .card h3{margin:0 0 12px;font-size:14.5px;display:flex;align-items:center;gap:7px}
+    .packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    .pack{border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;background:rgba(255,255,255,.025)}
     .pack.actif{border-color:var(--orange);background:rgba(255,122,0,.12)}
-    .pack b{display:block;font-size:14px;margin-bottom:4px}
-    .pack span{font-size:16px;font-weight:800;color:var(--orange)}
-    .pack small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
-    .btn{border:none;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px}
-    .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;width:100%}
-    .btn-ghost{background:rgba(255,255,255,.08);color:var(--txt);border:1px solid var(--border)}
-    .btn-red{background:#dc2626;color:#fff}
+    .pack b{display:block;font-size:13.5px;margin-bottom:3px}
+    .pack span{font-size:15.5px;font-weight:800;color:var(--orange)}
+    .pack small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+    .bar-row{margin-bottom:11px}
+    .bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+    .bar-track{height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--violet))}
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    label{display:block;margin-bottom:10px;font-size:12.5px}
+    label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
+    input,select,textarea{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#0d1117;color:var(--txt);font-size:13.5px}
+    textarea{resize:vertical;min-height:68px}
+    .btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+    .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;width:100%;justify-content:center;padding:11px}
+    .btn-ghost{background:rgba(255,255,255,.07);color:var(--txt);border:1px solid var(--border)}
     .btn-green{background:#16a34a;color:#fff}
-    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-    .banner{padding:12px 14px;border-radius:12px;background:rgba(123,47,247,.14);border:1px solid rgba(123,47,247,.35);font-size:12.5px;margin-bottom:14px;line-height:1.4}
     .badge{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}
-    .st-active{background:rgba(22,163,74,.20);color:#4ade80}
-    .st-pending{background:rgba(245,158,11,.20);color:#fbbf24}
-    .st-rejected,.st-paused{background:rgba(239,68,68,.20);color:#f87171}
-    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .item-line{padding:12px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--border);margin-bottom:10px}
-    .muted{color:var(--muted);font-size:12.5px}
+    .st-active{background:rgba(22,163,74,.18);color:#4ade80}
+    .st-pending{background:rgba(245,158,11,.18);color:#fbbf24}
+    .st-rejected,.st-paused{background:rgba(239,68,68,.18);color:#f87171}
+    .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+    .subtab{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+    .subtab.actif{background:var(--orange);border-color:var(--orange);color:#fff}
     .toast{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px;border:1px solid var(--border);background:var(--card2)}
     .toast.ok{border-color:rgba(34,197,94,.45);color:#86efac}
     .toast.err{border-color:rgba(239,68,68,.45);color:#fca5a5}
-    .preview-box{border:1px dashed rgba(255,255,255,.22);border-radius:14px;padding:12px;background:#11161b}
-    .preview-card{border-radius:14px;overflow:hidden;background:#1c232a;border:1px solid var(--border);max-width:340px;margin:0 auto}
-    .preview-card img{width:100%;max-height:180px;object-fit:cover;display:block}
-    .preview-card-body{padding:12px}
-    .preview-cta{display:inline-block;margin-top:8px;padding:7px 14px;border-radius:999px;background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;font-weight:700;font-size:12px}
+    .muted{color:var(--muted);font-size:12.5px}
     .refusal-box{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#fca5a5;font-size:12px}
+    .preview-sticky{position:sticky;top:76px}
+    .phone-mock{border-radius:26px;border:2px solid rgba(255,255,255,.14);background:#0c1015;padding:12px;max-width:310px;margin:0 auto}
+    .preview-card{border-radius:16px;overflow:hidden;background:#1a222b;border:1px solid var(--border)}
+    .preview-card img{width:100%;max-height:190px;object-fit:cover;display:block}
+    .preview-card-body{padding:13px}
+    .preview-cta{display:inline-block;margin-top:10px;padding:7px 14px;border-radius:999px;background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;font-weight:700;font-size:12px}
     .cache{display:none!important}
-    @media print{.topbar,.tabs,.no-print{display:none!important}body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff}}
+    .mobile-menu-btn{display:none}
+    @media(max-width:960px){
+      .bento,.studio{grid-template-columns:1fr}
+      .packs{grid-template-columns:1fr}
+      .sidebar{position:fixed;left:-260px;z-index:40;transition:left .2s ease;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+      .sidebar.open{left:0}
+      .mobile-menu-btn{display:inline-flex}
+      .content{padding:14px}
+      .topbar{padding:12px 14px}
+    }
+    @media print{.sidebar,.topbar,.no-print{display:none!important}body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff}}
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <img src="icon-192.png" alt="DjeliBox"/>
-      <div>DjeliBox Ads<small>Portail Annonceurs</small></div>
-    </div>
-    <div class="row">
-      <a href="./" class="btn btn-ghost" style="text-decoration:none">Ouvrir DjeliBox</a>
-      <button type="button" id="btnLogout" class="btn btn-ghost cache" onclick="deconnexion()">Déconnexion</button>
-    </div>
-  </header>
-
-  <main class="container">
-    <div id="adsNotice" class="toast cache"></div>
-
-    <section id="loginCard" class="card" style="max-width:440px;margin:40px auto">
-      <h2 style="margin-top:0">Espace Annonceur</h2>
-      <p class="muted">Connecte-toi avec ton compte DjeliBox pour lancer et suivre tes campagnes publicitaires.</p>
+  <!-- Connexion -->
+  <div id="loginCard" style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:18px">
+    <div class="card" style="max-width:410px;width:100%;padding:26px">
+      <div class="brand" style="border:0;padding:0 0 14px;margin:0 0 10px">
+        <img src="icon-192.png" alt="DjeliBox"/>
+        <div><b>DjeliBox Ads</b><small>Studio Annonceurs</small></div>
+      </div>
       <label><span>E-mail</span><input type="email" id="adsEmail" placeholder="vous@gmail.com"/></label>
       <label><span>Mot de passe</span><input type="password" id="adsPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')connexion()"/></label>
       <button type="button" class="btn btn-grad" onclick="connexion()">Se connecter</button>
-      <p id="loginErr" style="color:#f87171;font-size:13px;margin-bottom:0"></p>
-    </section>
+      <p id="loginErr" style="color:#f87171;font-size:12.5px;margin:10px 0 0"></p>
+    </div>
+  </div>
 
-    <section id="adsApp" class="cache">
-      <nav class="tabs" id="adsTabs">
-        <button type="button" class="tab actif" data-tab="stats" onclick="changerOngletAds('stats')">Aperçu &amp; Stats</button>
-        <button type="button" class="tab" data-tab="campaigns" onclick="changerOngletAds('campaigns')">📢 Mes campagnes (<span id="adsCount">0</span>)</button>
-        <button type="button" class="tab" data-tab="create" onclick="changerOngletAds('create')">➕ Nouvelle campagne</button>
-        <button type="button" class="tab" data-tab="billing" onclick="changerOngletAds('billing')">Facturation</button>
-        <button type="button" class="tab" data-tab="profile" onclick="changerOngletAds('profile')">Profil annonceur</button>
-        <button type="button" class="tab" data-tab="guide" onclick="changerOngletAds('guide')">Guide &amp; Support</button>
-      </nav>
-
-      <!-- 1. APERÇU & STATS -->
-      <div id="adstab-stats">
-        <div class="kpis">
-          <div class="kpi kpi-main"><small>Vues (Impressions)</small><b id="stViews">0</b></div>
-          <div class="kpi"><small>Clics</small><b id="stClicks">0</b></div>
-          <div class="kpi"><small>Taux de clic (CTR)</small><b id="stCtr">0 %</b></div>
-          <div class="kpi"><small>Campagnes actives</small><b id="stActive">0</b></div>
-          <div class="kpi"><small>Budget engagé</small><b id="stBudget">0 FCFA</b></div>
-        </div>
-        <div class="card">
-          <h3>Performance par campagne</h3>
-          <div id="statsListBox" class="muted">Aucune campagne pour le moment.</div>
-        </div>
+  <!-- Studio Annonceur -->
+  <div id="adsApp" class="shell cache">
+    <aside class="sidebar" id="adsSidebar">
+      <div class="brand">
+        <img src="icon-192.png" alt="DjeliBox"/>
+        <div><b>DjeliBox Ads</b><small>Studio Annonceurs</small></div>
       </div>
 
-      <!-- 2. MES CAMPAGNES -->
-      <div id="adstab-campaigns" class="cache">
-        <div class="subtabs">
-          <button type="button" class="subtab actif" onclick="filtrerCampagnes('all',this)">Toutes</button>
-          <button type="button" class="subtab" onclick="filtrerCampagnes('active',this)">Actives</button>
-          <button type="button" class="subtab" onclick="filtrerCampagnes('pending',this)">En attente</button>
-          <button type="button" class="subtab" onclick="filtrerCampagnes('paused',this)">En pause</button>
-          <button type="button" class="subtab" onclick="filtrerCampagnes('rejected',this)">Refusées</button>
+      <div class="nav-group">Performance</div>
+      <button type="button" class="nav-btn actif" data-tab="stats" onclick="changerOngletAds('stats')"><span class="material-icons">dashboard</span>Tableau de bord</button>
+      <button type="button" class="nav-btn" data-tab="campaigns" onclick="changerOngletAds('campaigns')"><span class="material-icons">campaign</span>Mes campagnes<span class="nav-pill" id="adsCount">0</span></button>
+
+      <div class="nav-group">Création</div>
+      <button type="button" class="nav-btn" data-tab="create" onclick="changerOngletAds('create')"><span class="material-icons">add_circle</span>Nouvelle campagne</button>
+
+      <div class="nav-group">Compte</div>
+      <button type="button" class="nav-btn" data-tab="billing" onclick="changerOngletAds('billing')"><span class="material-icons">receipt_long</span>Facturation</button>
+      <button type="button" class="nav-btn" data-tab="profile" onclick="changerOngletAds('profile')"><span class="material-icons">business</span>Profil annonceur</button>
+      <button type="button" class="nav-btn" data-tab="guide" onclick="changerOngletAds('guide')"><span class="material-icons">help_outline</span>Guide &amp; Support</button>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="row">
+          <button type="button" class="btn btn-ghost mobile-menu-btn" onclick="document.getElementById('adsSidebar').classList.toggle('open')"><span class="material-icons" style="font-size:18px">menu</span></button>
+          <h1 id="adsPageTitle">Tableau de bord</h1>
         </div>
-        <div id="campaignsListBox" class="muted">Chargement…</div>
-      </div>
+        <div class="row">
+          <button type="button" class="btn btn-ghost" onclick="changerOngletAds('create')"><span class="material-icons" style="font-size:16px">add</span>Créer</button>
+          <a href="./" class="btn btn-ghost" style="text-decoration:none">Ouvrir DjeliBox</a>
+          <button type="button" class="btn btn-ghost" onclick="deconnexion()"><span class="material-icons" style="font-size:16px">logout</span></button>
+        </div>
+      </header>
 
-      <!-- 3. NOUVELLE CAMPAGNE -->
-      <div id="adstab-create" class="cache">
-        <div class="card">
-          <h3>1. Choisis ton emplacement &amp; forfait</h3>
-          <div class="packs" id="packsGrid">
-            <div class="pack actif" data-placement="canaux" data-budget="5000" onclick="choisirPack(this)">
-              <b>Liste des Canaux</b><span>5 000 FCFA</span><small>Visibilité continue dans l’annuaire des canaux.</small>
+      <div class="content">
+        <div id="adsNotice" class="toast cache"></div>
+
+        <!-- 1. TABLEAU DE BORD -->
+        <section id="adstab-stats">
+          <div class="kpi-grid">
+            <div class="kpi hero"><small>Vues (Impressions)</small><b id="stViews">0</b></div>
+            <div class="kpi"><small>Clics totaux</small><b id="stClicks">0</b></div>
+            <div class="kpi"><small>Taux de clic (CTR)</small><b id="stCtr">0.0 %</b></div>
+            <div class="kpi"><small>Campagnes actives</small><b id="stActive">0</b></div>
+            <div class="kpi"><small>Budget engagé</small><b id="stBudget">0 FCFA</b></div>
+          </div>
+
+          <div class="bento">
+            <div class="card" style="margin:0">
+              <h3><span class="material-icons" style="color:var(--orange);font-size:18px">bar_chart</span>Audience par campagne</h3>
+              <div id="statsBarsBox" class="muted">Aucune campagne pour le moment.</div>
             </div>
-            <div class="pack" data-placement="stories" data-budget="7500" onclick="choisirPack(this)">
-              <b>Stories</b><span>7 500 FCFA</span><small>Plein écran entre les stories des utilisateurs.</small>
+            <div class="card" style="margin:0">
+              <h3><span class="material-icons" style="color:var(--violet);font-size:18px">rocket_launch</span>Action rapide</h3>
+              <p class="muted" style="margin-top:0">Lance une nouvelle publicité dans les **Canaux** ou les **Stories** avec aperçu en direct.</p>
+              <button type="button" class="btn btn-grad" onclick="changerOngletAds('create')"><span class="material-icons" style="font-size:17px">add</span>Nouvelle campagne</button>
             </div>
-            <div class="pack" data-placement="both" data-budget="10000" onclick="choisirPack(this)">
-              <b>Canaux + Stories</b><span>10 000 FCFA</span><small>Double couverture maximale.</small>
-            </div>
           </div>
 
-          <h3>2. Détails de ton annonce</h3>
-          <div class="grid-2">
-            <label><span>Titre</span><input id="adTitle" placeholder="Ex. Nouvelle collection Abidjan" oninput="majApercuPub()"/></label>
-            <label><span>Texte du bouton (CTA)</span><input id="adCta" value="Voir l’offre" oninput="majApercuPub()"/></label>
-          </div>
-          <label><span>Description</span><textarea id="adBody" placeholder="Décris brièvement ton offre…" oninput="majApercuPub()"></textarea></label>
-          <div class="grid-2">
-            <label><span>Image / Vidéo (URL)</span><input id="adMedia" placeholder="https://..." oninput="majApercuPub()"/></label>
-            <label><span>Lien de destination</span><input id="adUrl" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
-          </div>
+          <div id="statsCardsGrid" class="card-grid"></div>
+        </section>
 
-          <h3>3. Dates &amp; ciblage simple</h3>
-          <div class="grid-2">
-            <label><span>Date de début</span><input type="date" id="adStartDate"/></label>
-            <label><span>Date de fin</span><input type="date" id="adEndDate"/></label>
-            <label><span>Zone / Pays</span>
-              <select id="adTargetZone">
-                <option value="afrique-ouest">Afrique de l’Ouest (XOF)</option>
-                <option value="afrique-centrale">Afrique centrale (XAF)</option>
-                <option value="toute-afrique">Toute l’Afrique</option>
-                <option value="diaspora">International / Diaspora</option>
-              </select>
-            </label>
-            <label><span>Catégorie de canaux</span>
-              <select id="adTargetCat">
-                <option value="all">Toutes catégories</option>
-                <option value="commerce">Mode &amp; Commerce</option>
-                <option value="trading">Trading &amp; Finance</option>
-                <option value="tech">Tech &amp; Services</option>
-                <option value="sport">Sport &amp; Culture</option>
-              </select>
-            </label>
+        <!-- 2. MES CAMPAGNES (GRILLE DE CARTES) -->
+        <section id="adstab-campaigns" class="cache">
+          <div class="subtabs">
+            <button type="button" class="subtab actif" onclick="filtrerCampagnes('all',this)">Toutes</button>
+            <button type="button" class="subtab" onclick="filtrerCampagnes('active',this)">Actives</button>
+            <button type="button" class="subtab" onclick="filtrerCampagnes('pending',this)">En attente</button>
+            <button type="button" class="subtab" onclick="filtrerCampagnes('paused',this)">En pause</button>
+            <button type="button" class="subtab" onclick="filtrerCampagnes('rejected',this)">Refusées</button>
           </div>
+          <div id="campaignsGrid" class="card-grid"></div>
+        </section>
 
-          <h3 style="margin-top:6px">Aperçu en direct</h3>
-          <div class="preview-box" style="margin-bottom:14px">
-            <div class="preview-card">
-              <img id="prevImg" src="" alt="" style="display:none"/>
-              <div class="preview-card-body">
-                <div class="row"><small class="badge st-pending" id="prevBadge">Sponsorisé · Canaux</small></div>
-                <b id="prevTitle" style="display:block;font-size:15px;margin-top:6px">Titre de ton annonce</b>
-                <p id="prevBody" class="muted" style="margin:4px 0 0">La description apparaîtra ici…</p>
-                <span class="preview-cta" id="prevCta">Voir l’offre</span>
+        <!-- 3. STUDIO NOUVELLE CAMPAGNE (CÔTE À CÔTE + APERÇU LIVE) -->
+        <section id="adstab-create" class="cache">
+          <div class="studio">
+            <div class="card" style="margin:0">
+              <h3>1. Emplacement &amp; forfait</h3>
+              <div class="packs" id="packsGrid">
+                <div class="pack actif" data-placement="canaux" data-budget="5000" onclick="choisirPack(this)">
+                  <b>Canaux</b><span>5 000 FCFA</span><small>Visibilité dans l’annuaire.</small>
+                </div>
+                <div class="pack" data-placement="stories" data-budget="7500" onclick="choisirPack(this)">
+                  <b>Stories</b><span>7 500 FCFA</span><small>Plein écran vertical.</small>
+                </div>
+                <div class="pack" data-placement="both" data-budget="10000" onclick="choisirPack(this)">
+                  <b>Canaux + Stories</b><span>10 000 FCFA</span><small>Double portée.</small>
+                </div>
               </div>
+
+              <h3>2. Contenu de l’annonce</h3>
+              <div class="grid-2">
+                <label><span>Titre</span><input id="adTitle" placeholder="Ex. Nouvelle collection" oninput="majApercuPub()"/></label>
+                <label><span>Texte du bouton (CTA)</span><input id="adCta" value="Voir l’offre" oninput="majApercuPub()"/></label>
+              </div>
+              <label><span>Description</span><textarea id="adBody" placeholder="Décris brièvement ton offre…" oninput="majApercuPub()"></textarea></label>
+              <div class="grid-2">
+                <label><span>Image / Vidéo (URL)</span><input id="adMedia" placeholder="https://..." oninput="majApercuPub()"/></label>
+                <label><span>Lien de destination</span><input id="adUrl" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
+              </div>
+
+              <h3>3. Dates &amp; ciblage</h3>
+              <div class="grid-2">
+                <label><span>Date de début</span><input type="date" id="adStartDate"/></label>
+                <label><span>Date de fin</span><input type="date" id="adEndDate"/></label>
+                <label><span>Zone / Pays</span>
+                  <select id="adTargetZone">
+                    <option value="afrique-ouest">Afrique de l’Ouest (XOF)</option>
+                    <option value="afrique-centrale">Afrique centrale (XAF)</option>
+                    <option value="toute-afrique">Toute l’Afrique</option>
+                    <option value="diaspora">International / Diaspora</option>
+                  </select>
+                </label>
+                <label><span>Catégorie</span>
+                  <select id="adTargetCat">
+                    <option value="all">Toutes catégories</option>
+                    <option value="commerce">Mode &amp; Commerce</option>
+                    <option value="trading">Trading &amp; Finance</option>
+                    <option value="tech">Tech &amp; Services</option>
+                    <option value="sport">Sport &amp; Culture</option>
+                  </select>
+                </label>
+              </div>
+
+              <button type="button" class="btn btn-grad" id="btnSubmitAd" onclick="soumettreCampagne()">Soumettre ma campagne (5 000 FCFA)</button>
+            </div>
+
+            <div class="card preview-sticky" style="margin:0">
+              <h3><span class="material-icons" style="color:var(--orange);font-size:18px">smartphone</span>Aperçu mobile en direct</h3>
+              <div class="phone-mock">
+                <div class="preview-card">
+                  <img id="prevImg" src="" alt="" style="display:none"/>
+                  <div class="preview-card-body">
+                    <span class="badge st-pending" id="prevBadge">Sponsorisé · Canaux</span>
+                    <b id="prevTitle" style="display:block;font-size:15.5px;margin-top:8px">Titre de ton annonce</b>
+                    <p id="prevBody" class="muted" style="margin:5px 0 0">La description apparaîtra ici…</p>
+                    <span class="preview-cta" id="prevCta">Voir l’offre</span>
+                  </div>
+                </div>
+              </div>
+              <p class="muted" style="text-align:center;margin:10px 0 0">Rendu estimé sur DjeliBox mobile.</p>
             </div>
           </div>
+        </section>
 
-          <button type="button" class="btn btn-grad" id="btnSubmitAd" onclick="soumettreCampagne()">Soumettre ma campagne (5 000 FCFA)</button>
-        </div>
-      </div>
-
-      <!-- 4. FACTURATION -->
-      <div id="adstab-billing" class="cache">
-        <div class="card">
-          <div class="row">
-            <div>
-              <h3 style="margin:0">Historique &amp; reçus de campagne</h3>
-              <p class="muted" style="margin:4px 0 0">Total engagé : <b id="billTotal">0 FCFA</b></p>
+        <!-- 4. FACTURATION -->
+        <section id="adstab-billing" class="cache">
+          <div class="card">
+            <div class="row">
+              <div><h3 style="margin:0">Reçus &amp; historique des campagnes</h3><p class="muted" style="margin:4px 0 0">Total engagé : <b id="billTotal">0 FCFA</b></p></div>
+              <button type="button" class="btn btn-ghost no-print" onclick="window.print()"><span class="material-icons" style="font-size:16px">print</span>Imprimer le reçu</button>
             </div>
-            <button type="button" class="btn btn-ghost no-print" onclick="window.print()">Imprimer le reçu</button>
           </div>
-          <div id="billingListBox" style="margin-top:12px" class="muted">Aucune transaction.</div>
-        </div>
-      </div>
+          <div id="billingGrid" class="card-grid"></div>
+        </section>
 
-      <!-- 5. PROFIL ANNONCEUR -->
-      <div id="adstab-profile" class="cache">
-        <div class="card">
-          <h3>Informations de l’entreprise</h3>
-          <div class="grid-2">
-            <label><span>Nom commercial / Marque</span><input id="profBrand" placeholder="Ex. Boutique Kente Plus"/></label>
-            <label><span>Téléphone / WhatsApp</span><input id="profPhone" placeholder="+225 …"/></label>
-            <label><span>E-mail de facturation</span><input id="profEmail" placeholder="contact@entreprise.com"/></label>
-            <label><span>Ville &amp; Pays</span><input id="profCity" placeholder="Abidjan, Côte d’Ivoire"/></label>
+        <!-- 5. PROFIL ANNONCEUR -->
+        <section id="adstab-profile" class="cache">
+          <div class="card" style="max-width:680px">
+            <h3>Informations de l’entreprise</h3>
+            <div class="grid-2">
+              <label><span>Nom commercial / Marque</span><input id="profBrand" placeholder="Ex. Boutique Kente Plus"/></label>
+              <label><span>Téléphone / WhatsApp</span><input id="profPhone" placeholder="+225 …"/></label>
+              <label><span>E-mail de facturation</span><input id="profEmail" placeholder="contact@entreprise.com"/></label>
+              <label><span>Ville &amp; Pays</span><input id="profCity" placeholder="Abidjan, Côte d’Ivoire"/></label>
+            </div>
+            <button type="button" class="btn btn-grad" onclick="sauvegarderProfilAnnonceur()">Enregistrer le profil</button>
           </div>
-          <button type="button" class="btn btn-grad" onclick="sauvegarderProfilAnnonceur()">Enregistrer le profil</button>
-        </div>
-      </div>
+        </section>
 
-      <!-- 6. GUIDE & SUPPORT -->
-      <div id="adstab-guide" class="cache">
-        <div class="card">
-          <h3>Formats recommandés &amp; règles</h3>
-          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--muted)">
-            <li><b>Stories</b> : format vertical 9:16 (ex. 1080 × 1920 px), visuel lisible en 3 secondes.</li>
-            <li><b>Liste des Canaux</b> : format horizontal 16:9 ou carré 1:1, titre court (&lt; 45 caractères).</li>
-            <li><b>Règles</b> : aucun contenu frauduleux, trompeur ou interdit. Toute campagne est validée par l’administrateur avant diffusion.</li>
-            <li><b>Paiements internationaux</b> : en phase de test, les paiements passent par validation manuelle avant le branchement de l’agrégateur (Mobile Money &amp; cartes).</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>Contacter le support annonceur</h3>
-          <label><span>Sujet</span><input id="supSubject" placeholder="Ex. Question sur ma campagne refusée"/></label>
-          <label><span>Message</span><textarea id="supMessage" placeholder="Explique brièvement ta demande…"></textarea></label>
-          <button type="button" class="btn btn-grad" onclick="envoyerSupportAnnonceur()">Envoyer la demande</button>
-        </div>
+        <!-- 6. GUIDE & SUPPORT -->
+        <section id="adstab-guide" class="cache">
+          <div class="bento">
+            <div class="card" style="margin:0">
+              <h3>Formats recommandés &amp; règles</h3>
+              <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.75;color:var(--muted)">
+                <li><b>Stories</b> : vertical 9:16 (1080 × 1920 px), message lisible en 3 secondes.</li>
+                <li><b>Liste des Canaux</b> : 16:9 ou carré 1:1, titre court (&lt; 45 caractères).</li>
+                <li><b>Validation</b> : toute campagne est vérifiée par l’administrateur avant diffusion.</li>
+                <li><b>Anti-fraude</b> : les achats boutiques liés à tes pubs utilisent un séquestre avec code PIN à 6 chiffres.</li>
+              </ul>
+            </div>
+            <div class="card" style="margin:0">
+              <h3>Contacter le support</h3>
+              <label><span>Sujet</span><input id="supSubject" placeholder="Ex. Question sur ma campagne"/></label>
+              <label><span>Message</span><textarea id="supMessage" placeholder="Explique brièvement…"></textarea></label>
+              <button type="button" class="btn btn-grad" onclick="envoyerSupportAnnonceur()">Envoyer</button>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
-  <script src="supabase-config.js?v=20261221f"></script>
+  <script src="supabase-config.js?v=20261221g"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261221f"></script>
-  <script src="supabase-sync.js?v=20261221f"></script>
+  <script src="supabase-client.js?v=20261221g"></script>
+  <script src="supabase-sync.js?v=20261221g"></script>
   <script>
     let myAds = [], currentUser = null, adFilter = 'all';
     let selectedPlacement = 'canaux', selectedBudget = 5000;
     const PROFILE_KEY = 'djelibox_advertiser_profile';
     const SUPPORT_KEY = 'djelibox_support_tickets';
     const AD_REFUSALS_KEY = 'djelibox_ad_refusals';
+    const TITLES = { stats: 'Tableau de bord', campaigns: 'Mes campagnes', create: 'Nouvelle campagne', billing: 'Facturation & reçus', profile: 'Profil annonceur', guide: 'Guide & Support' };
 
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function fmtFcfa(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' FCFA'; }
     function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; } }
     function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -273,10 +329,10 @@
     }
 
     function changerOngletAds(tab) {
-      document.querySelectorAll('#adsTabs .tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
-      ['stats','campaigns','create','billing','profile','guide'].forEach(t => {
-        document.getElementById('adstab-' + t)?.classList.toggle('cache', t !== tab);
-      });
+      document.querySelectorAll('#adsSidebar .nav-btn').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
+      Object.keys(TITLES).forEach(t => document.getElementById('adstab-' + t)?.classList.toggle('cache', t !== tab));
+      const pt = document.getElementById('adsPageTitle'); if (pt) pt.textContent = TITLES[tab] || 'Ads';
+      document.getElementById('adsSidebar')?.classList.remove('open');
     }
 
     function filtrerCampagnes(st, btn) {
@@ -302,14 +358,13 @@
       const url = document.getElementById('adMedia').value.trim();
       const img = document.getElementById('prevImg');
       if (url && /^https?:\/\//i.test(url)) { img.src = url; img.style.display = 'block'; }
-      else { img.style.display = 'none'; }
+      else img.style.display = 'none';
     }
 
     async function connexion() {
       const email = document.getElementById('adsEmail').value.trim();
       const pass = document.getElementById('adsPass').value;
-      const err = document.getElementById('loginErr');
-      err.textContent = '';
+      const err = document.getElementById('loginErr'); err.textContent = '';
       try {
         const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
         if (!sb) throw new Error('Supabase non initialisé.');
@@ -318,17 +373,13 @@
         currentUser = data.user;
         document.getElementById('loginCard').classList.add('cache');
         document.getElementById('adsApp').classList.remove('cache');
-        document.getElementById('btnLogout').classList.remove('cache');
         chargerProfilUI();
         await chargerCampagnes();
       } catch (e) { err.textContent = e.message || 'Connexion échouée.'; }
     }
 
     async function deconnexion() {
-      try {
-        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
-        await sb?.auth?.signOut();
-      } catch (_) {}
+      try { await (window.ivoireSupabase?.getClient?.() || window.supabaseClient)?.auth?.signOut(); } catch (_) {}
       location.reload();
     }
 
@@ -338,116 +389,103 @@
         myAds = currentUser ? all.filter(a => !a.owner_id || a.owner_id === currentUser.id || a.created_by === currentUser.id) : all;
         if (!myAds.length && all.length && !all.some(a => a.owner_id)) myAds = all;
         document.getElementById('adsCount').textContent = String(myAds.length);
-        renderStats();
-        renderCampaigns();
-        renderBilling();
-      } catch (e) {
-        notice('Erreur de chargement : ' + (e.message || e), 'err');
-      }
+        renderStats(); renderCampaigns(); renderBilling();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
     function renderStats() {
       const views = myAds.reduce((s, a) => s + Number(a.views_count || a.views || 0), 0);
       const clicks = myAds.reduce((s, a) => s + Number(a.clicks_count || a.clicks || 0), 0);
       const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : '0.0';
-      const active = myAds.filter(a => a.status === 'active').length;
-      const budget = myAds.reduce((s, a) => s + Number(a.budget_fcfa || a.budget || 0), 0);
       document.getElementById('stViews').textContent = views.toLocaleString('fr-FR');
       document.getElementById('stClicks').textContent = clicks.toLocaleString('fr-FR');
       document.getElementById('stCtr').textContent = ctr + ' %';
-      document.getElementById('stActive').textContent = String(active);
-      document.getElementById('stBudget').textContent = fmtFcfa(budget);
-      const box = document.getElementById('statsListBox');
-      if (!myAds.length) { box.innerHTML = 'Aucune campagne pour le moment.'; return; }
-      box.innerHTML = myAds.map(a => {
+      document.getElementById('stActive').textContent = String(myAds.filter(a => a.status === 'active').length);
+      document.getElementById('stBudget').textContent = fmtFcfa(myAds.reduce((s, a) => s + Number(a.budget_fcfa || a.budget || 0), 0));
+
+      const maxV = Math.max(1, ...myAds.map(a => Number(a.views_count || a.views || 0)));
+      document.getElementById('statsBarsBox').innerHTML = myAds.length ? myAds.slice(0, 6).map(a => {
+        const v = Number(a.views_count || a.views || 0);
+        return `<div class="bar-row"><div class="bar-label"><span>${esc(a.title || 'Campagne')}</span><b>${v} vues</b></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(v > 0 ? 6 : 0, Math.round((v / maxV) * 100))}%"></div></div></div>`;
+      }).join('') : 'Aucune campagne pour le moment.';
+
+      document.getElementById('statsCardsGrid').innerHTML = myAds.map(a => {
         const v = Number(a.views_count || a.views || 0), c = Number(a.clicks_count || a.clicks || 0);
         const r = v > 0 ? ((c / v) * 100).toFixed(1) : '0.0';
-        return `<div class="item-line row">
-          <div><b>${esc(a.title || 'Campagne')}</b><div class="muted">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div></div>
-          <div class="muted"><b>${v}</b> vues · <b>${c}</b> clics · CTR <b>${r}%</b></div>
+        const st = a.status || 'pending';
+        return `<div class="card">
+          <div class="row"><b>${esc(a.title || 'Campagne')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
+          <div class="muted" style="margin:6px 0">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div>
+          <div class="row" style="margin-top:8px;font-size:12.5px"><span><b>${v}</b> vues</span><span><b>${c}</b> clics</span><span>CTR <b>${r}%</b></span></div>
         </div>`;
       }).join('');
     }
 
     function renderCampaigns() {
-      const box = document.getElementById('campaignsListBox');
+      const box = document.getElementById('campaignsGrid');
       const refusals = readJson(AD_REFUSALS_KEY, {});
       const list = adFilter === 'all' ? myAds : myAds.filter(a => (a.status || 'pending') === adFilter);
-      if (!list.length) { box.innerHTML = '<div class="card muted">Aucune campagne dans cette catégorie.</div>'; return; }
-      box.innerHTML = list.map(a => {
+      box.innerHTML = list.length ? list.map(a => {
         const st = a.status || 'pending';
-        const stCls = st === 'active' ? 'st-active' : (st === 'pending' ? 'st-pending' : 'st-rejected');
         const reason = st === 'rejected' ? (a.rejection_reason || refusals[a.id] || '') : '';
         return `<div class="card">
-          <div class="row">
-            <div><b>${esc(a.title || 'Sans titre')}</b><div class="muted">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div></div>
-            <span class="badge ${stCls}">${esc(st)}</span>
+          <div>
+            <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
+            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div>
+            ${a.body ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.body)}</p>` : ''}
+            ${reason ? `<div class="refusal-box"><b>Motif du refus :</b> ${esc(reason)}</div>` : ''}
           </div>
-          ${a.body ? `<p style="font-size:13px;margin:8px 0">${esc(a.body)}</p>` : ''}
-          ${reason ? `<div class="refusal-box"><b>Motif du refus :</b> ${esc(reason)}</div>` : ''}
           <div class="row" style="justify-content:flex-start;margin-top:10px">
-            ${st === 'active' ? `<button class="btn btn-ghost" onclick="togglePause('${esc(a.id)}','paused')">Mettre en pause</button>` : ''}
+            ${st === 'active' ? `<button class="btn btn-ghost" onclick="togglePause('${esc(a.id)}','paused')">Pause</button>` : ''}
             ${st === 'paused' ? `<button class="btn btn-green" onclick="togglePause('${esc(a.id)}','active')">Relancer</button>` : ''}
             <button class="btn btn-ghost" onclick="dupliquerCampagne('${esc(a.id)}')">Dupliquer</button>
           </div>
         </div>`;
-      }).join('');
+      }).join('') : '<div class="card muted">Aucune campagne dans cette catégorie.</div>';
     }
 
     function renderBilling() {
-      const total = myAds.reduce((s, a) => s + Number(a.budget_fcfa || a.budget || 0), 0);
-      document.getElementById('billTotal').textContent = fmtFcfa(total);
-      const box = document.getElementById('billingListBox');
-      if (!myAds.length) { box.innerHTML = 'Aucune transaction.'; return; }
-      box.innerHTML = myAds.map(a => `
-        <div class="item-line row">
-          <div><b>${esc(a.title || 'Campagne')}</b><div class="muted">${a.created_at ? new Date(a.created_at).toLocaleDateString('fr-FR') : '—'} · Statut : ${esc(a.status || 'pending')}</div></div>
-          <b>${fmtFcfa(a.budget_fcfa || a.budget || 0)}</b>
-        </div>`).join('');
+      document.getElementById('billTotal').textContent = fmtFcfa(myAds.reduce((s, a) => s + Number(a.budget_fcfa || a.budget || 0), 0));
+      document.getElementById('billingGrid').innerHTML = myAds.length ? myAds.map(a => `
+        <div class="card">
+          <div class="row"><b>${esc(a.title || 'Campagne')}</b><span class="badge st-pending">${esc(a.status || 'pending')}</span></div>
+          <div class="muted" style="margin:6px 0">${a.created_at ? new Date(a.created_at).toLocaleDateString('fr-FR') : '—'}</div>
+          <b style="font-size:18px;color:var(--orange)">${fmtFcfa(a.budget_fcfa || a.budget || 0)}</b>
+        </div>`).join('') : '<div class="card muted">Aucune transaction.</div>';
     }
 
     async function togglePause(id, status) {
-      try {
-        await window.ivoireDataSync.updateSponsoredAd(id, { status });
-        notice('Campagne mise à jour.');
-        await chargerCampagnes();
-      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      try { await window.ivoireDataSync.updateSponsoredAd(id, { status }); notice('Campagne mise à jour.'); await chargerCampagnes(); }
+      catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
-
     function dupliquerCampagne(id) {
-      const a = myAds.find(x => String(x.id) === String(id));
-      if (!a) return;
+      const a = myAds.find(x => String(x.id) === String(id)); if (!a) return;
       document.getElementById('adTitle').value = (a.title || '') + ' (copie)';
       document.getElementById('adBody').value = a.body || '';
       document.getElementById('adMedia').value = a.media_url || '';
       document.getElementById('adUrl').value = a.target_url || '';
       document.getElementById('adCta').value = a.cta_label || 'Voir l’offre';
-      majApercuPub();
-      changerOngletAds('create');
-      notice('Campagne dupliquée — modifie et soumets quand tu es prêt.');
+      majApercuPub(); changerOngletAds('create');
+      notice('Campagne dupliquée.');
     }
-
     async function soumettreCampagne() {
       const title = document.getElementById('adTitle').value.trim();
-      if (!title) { notice('Ajoute un titre pour ta campagne.', 'err'); return; }
+      if (!title) { notice('Ajoute un titre.', 'err'); return; }
       try {
         await window.ivoireDataSync.createSponsoredAd({
-          title,
-          placement: selectedPlacement,
+          title, placement: selectedPlacement,
           body: document.getElementById('adBody').value.trim(),
           mediaUrl: document.getElementById('adMedia').value.trim(),
           targetUrl: document.getElementById('adUrl').value.trim(),
           ctaLabel: document.getElementById('adCta').value.trim() || 'Voir l’offre',
-          budgetFcfa: selectedBudget,
-          status: 'pending'
+          budgetFcfa: selectedBudget, status: 'pending'
         });
-        notice('Campagne soumise avec succès ! Elle sera examinée par l’administrateur.');
+        notice('Campagne soumise ! En attente de validation.');
         document.getElementById('adTitle').value = '';
         document.getElementById('adBody').value = '';
-        majApercuPub();
-        await chargerCampagnes();
-        changerOngletAds('campaigns');
-      } catch (e) { notice('Erreur soumission : ' + (e.message || e), 'err'); }
+        majApercuPub(); await chargerCampagnes(); changerOngletAds('campaigns');
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
     function chargerProfilUI() {
@@ -464,24 +502,18 @@
         email: document.getElementById('profEmail').value.trim(),
         city: document.getElementById('profCity').value.trim()
       });
-      notice('Profil annonceur enregistré.');
+      notice('Profil enregistré.');
     }
-
     function envoyerSupportAnnonceur() {
       const subject = document.getElementById('supSubject').value.trim();
       const message = document.getElementById('supMessage').value.trim();
       if (!subject || !message) { notice('Remplis le sujet et le message.', 'err'); return; }
       const list = readJson(SUPPORT_KEY, []);
-      list.unshift({
-        subject, message,
-        from: currentUser?.email || 'Annonceur',
-        status: 'open',
-        at: new Date().toISOString()
-      });
+      list.unshift({ subject, message, from: currentUser?.email || 'Annonceur', status: 'open', at: new Date().toISOString() });
       writeJson(SUPPORT_KEY, list);
       document.getElementById('supSubject').value = '';
       document.getElementById('supMessage').value = '';
-      notice('Demande envoyée au support DjeliBox.');
+      notice('Demande envoyée au support.');
     }
 
     (async () => {
@@ -492,7 +524,6 @@
           currentUser = data.session.user;
           document.getElementById('loginCard').classList.add('cache');
           document.getElementById('adsApp').classList.remove('cache');
-          document.getElementById('btnLogout').classList.remove('cache');
           chargerProfilUI();
           await chargerCampagnes();
         }

@@ -3,322 +3,368 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <meta name="theme-color" content="#141A21"/>
-  <title>DjeliBox Admin — Centre de Gestion Plateforme</title>
+  <meta name="theme-color" content="#0F141A"/>
+  <title>DjeliBox Admin — Tableau de bord Propriétaire</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <style>
     :root{
-      --bg:#101418;--card:#181e24;--card2:#1f272e;--border:rgba(255,255,255,.10);
-      --txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7;
-      --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#38bdf8;
+      --bg:#0d1117;--sidebar:#11161d;--card:#161c24;--card2:#1c242e;--border:rgba(255,255,255,.08);
+      --txt:#f3f4f6;--muted:#8b949e;--orange:#FF7A00;--violet:#7B2FF7;
+      --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#38bdf8;--pink:#ec4899;
     }
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);background:rgba(16,20,24,.96);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
-    .brand img{width:28px;height:28px;border-radius:8px;object-fit:cover;display:block}
-    .brand small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
-    .container{max-width:1060px;margin:0 auto;padding:16px}
+    .shell{display:flex;min-height:100dvh}
+    .sidebar{width:248px;flex:0 0 248px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;position:sticky;top:0;height:100dvh;overflow-y:auto}
+    .brand{display:flex;align-items:center;gap:10px;padding:4px 6px 16px;border-bottom:1px solid var(--border);margin-bottom:12px}
+    .brand img{width:34px;height:34px;border-radius:10px;object-fit:cover}
+    .brand b{display:block;font-size:15.5px;letter-spacing:-.2px}
+    .brand small{display:block;font-size:11px;color:var(--muted)}
+    .nav-group{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);padding:12px 10px 5px;font-weight:700}
+    .nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;border:0;background:transparent;color:#cbd5e1;font-size:13px;font-weight:600;cursor:pointer;text-align:left;transition:background .14s,color .14s;margin-bottom:2px}
+    .nav-btn:hover{background:rgba(255,255,255,.05);color:#fff}
+    .nav-btn.actif{background:linear-gradient(135deg,rgba(255,122,0,.22),rgba(123,47,247,.22));color:#fff;border:1px solid rgba(255,122,0,.35)}
+    .nav-btn .material-icons{font-size:18px;opacity:.9}
+    .nav-pill{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.09);color:#e2e8f0}
+    .nav-pill.hot{background:rgba(239,68,68,.24);color:#fca5a5}
+    .nav-pill.warn{background:rgba(245,158,11,.22);color:#fcd34d}
+    .main{flex:1;min-width:0;display:flex;flex-direction:column}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;border-bottom:1px solid var(--border);background:rgba(13,17,23,.9);backdrop-filter:blur(10px);position:sticky;top:0;z-index:15}
+    .topbar h1{margin:0;font-size:17px;font-weight:800}
+    .content{padding:20px 22px;max-width:1280px;width:100%;margin:0 auto}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px;margin-bottom:16px}
+    .kpi{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+    .kpi.hero{background:linear-gradient(135deg,rgba(255,122,0,.18),rgba(123,47,247,.18));border-color:rgba(255,122,0,.38)}
+    .kpi-head{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:600}
+    .kpi-ico{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+    .kpi b{font-size:22px;font-weight:800;letter-spacing:-.4px}
+    .kpi small{font-size:11.5px;color:var(--muted)}
+    .bento{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-bottom:16px}
+    .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
-    .card h3{margin:0 0 10px;font-size:15.5px;display:flex;align-items:center;gap:7px}
-    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
-    .kpi{padding:13px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
-    .kpi.kpi-total{background:linear-gradient(135deg,rgba(255,122,0,.20),rgba(123,47,247,.20));border-color:rgba(255,122,0,.42)}
-    .kpi.kpi-gifts{border-left:3px solid #ec4899}
-    .kpi.kpi-vip{border-left:3px solid var(--violet)}
-    .kpi.kpi-ads{border-left:3px solid var(--orange)}
-    .kpi.kpi-shop{border-left:3px solid var(--green)}
-    .kpi.kpi-blue{border-left:3px solid var(--blue)}
-    .kpi small{color:var(--muted);font-size:11px;font-weight:600}
-    .kpi b{font-size:20px;font-weight:800}
-    .kpi span{font-size:11px;color:var(--muted)}
-    .adm-priority-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
-    .adm-priority-card{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:14px;background:var(--card);border:1px solid var(--border);cursor:pointer;transition:border-color .15s}
-    .adm-priority-card:hover{border-color:var(--orange)}
-    .adm-priority-card small{display:block;font-size:11px;color:var(--muted)}
-    .adm-priority-card b{font-size:14px}
-    .adm-p-count{min-width:28px;height:28px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
-    .p-orange{background:rgba(255,122,0,.18);color:#ffb36b}
-    .p-violet{background:rgba(123,47,247,.20);color:#c4b5fd}
-    .p-red{background:rgba(239,68,68,.20);color:#fca5a5}
-    .p-green{background:rgba(34,197,94,.18);color:#86efac}
-    .tabs{display:flex;gap:7px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-    .tab{border:1px solid var(--border);background:transparent;color:var(--txt);padding:8px 13px;border-radius:999px;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
-    .tab.actif{background:linear-gradient(135deg,var(--orange),var(--violet));border-color:transparent;color:#fff}
-    .subtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
-    .subtab{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-    .subtab.actif{background:var(--orange);border-color:var(--orange);color:#fff}
-    label{display:block;margin-bottom:10px;font-size:13px}
-    label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
-    input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#101418;color:var(--txt);font-size:13.5px}
-    textarea{resize:vertical;min-height:68px}
-    .btn{border:none;border-radius:10px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12.5px;transition:opacity .15s}
-    .btn:hover{opacity:.9}
+    .card-grid .card{margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between}
+    .card h3{margin:0 0 12px;font-size:14.5px;display:flex;align-items:center;gap:7px}
+    .bar-row{margin-bottom:11px}
+    .bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+    .bar-track{height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+    .btn{border:0;border-radius:10px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
     .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff}
     .btn-green{background:#16a34a;color:#fff}
     .btn-red{background:#dc2626;color:#fff}
-    .btn-ghost{background:rgba(255,255,255,.08);color:var(--txt);border:1px solid var(--border)}
-    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+    .btn-ghost{background:rgba(255,255,255,.07);color:var(--txt);border:1px solid var(--border)}
     .badge{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}
-    .st-active,.st-paid,.st-resolved,.st-ok{background:rgba(22,163,74,.20);color:#4ade80}
-    .st-pending,.st-open{background:rgba(245,158,11,.20);color:#fbbf24}
-    .st-rejected,.st-paused,.st-suspended,.st-dismissed{background:rgba(239,68,68,.20);color:#f87171}
-    .st-info{background:rgba(56,189,248,.18);color:#7dd3fc}
+    .st-active,.st-paid,.st-resolved,.st-ok,.st-released{background:rgba(22,163,74,.18);color:#4ade80}
+    .st-pending,.st-open,.st-held{background:rgba(245,158,11,.18);color:#fbbf24}
+    .st-rejected,.st-paused,.st-suspended,.st-dismissed,.st-disputed,.st-refunded{background:rgba(239,68,68,.18);color:#f87171}
+    .st-info{background:rgba(56,189,248,.16);color:#7dd3fc}
+    label{display:block;margin-bottom:10px;font-size:12.5px}
+    label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
+    input,select,textarea{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#0d1117;color:var(--txt);font-size:13.5px}
+    textarea{resize:vertical;min-height:68px}
+    .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+    .subtab{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+    .subtab.actif{background:var(--orange);border-color:var(--orange);color:#fff}
     .toast{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px;border:1px solid var(--border);background:var(--card2)}
     .toast.ok{border-color:rgba(34,197,94,.45);color:#86efac}
     .toast.err{border-color:rgba(239,68,68,.45);color:#fca5a5}
-    .item-line{padding:12px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--border);margin-bottom:10px}
     .muted{color:var(--muted);font-size:12.5px}
-    .cache{display:none!important}
     .tbl-wrap{overflow-x:auto}
     table{width:100%;border-collapse:collapse;font-size:12.5px}
-    th,td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
-    th{color:var(--muted);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
-    .switch-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--border);margin-bottom:8px}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+    th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+    .switch-row{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--border);margin-bottom:10px}
     .switch-row input[type="checkbox"]{width:18px;height:18px;accent-color:var(--orange)}
+    .item-line{padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--border);margin-bottom:8px}
+    .cache{display:none!important}
+    .mobile-menu-btn{display:none}
+    @media(max-width:900px){
+      .bento{grid-template-columns:1fr}
+      .sidebar{position:fixed;left:-270px;z-index:40;transition:left .2s ease;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+      .sidebar.open{left:0}
+      .mobile-menu-btn{display:inline-flex}
+      .content{padding:14px}
+      .topbar{padding:12px 14px}
+    }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <img src="icon-192.png" alt="DjeliBox"/>
-      <div>DjeliBox Admin<small>Gestion complète de la plateforme</small></div>
-    </div>
-    <div class="row">
-      <a href="ads.html" class="btn btn-ghost" style="text-decoration:none">Portail Annonceurs</a>
-      <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()">Actualiser</button>
-      <button type="button" id="btnLogout" class="btn btn-ghost cache" onclick="deconnexionAdmin()">Déconnexion</button>
-    </div>
-  </header>
-
-  <main class="container">
-    <div id="admNotice" class="toast cache"></div>
-
-    <section id="loginCard" class="card" style="max-width:440px;margin:40px auto">
-      <h2 style="margin-top:0">Connexion Propriétaire</h2>
-      <p class="muted">Accès réservé au propriétaire de la plateforme DjeliBox.</p>
+  <!-- Écran connexion propriétaire -->
+  <div id="loginCard" style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:18px">
+    <div class="card" style="max-width:410px;width:100%;padding:26px">
+      <div class="brand" style="border:0;padding:0 0 14px;margin:0 0 10px">
+        <img src="icon-192.png" alt="DjeliBox"/>
+        <div><b>DjeliBox Admin</b><small>Espace Propriétaire</small></div>
+      </div>
       <label><span>E-mail</span><input type="email" id="adminEmail" value="ismoss990@gmail.com"/></label>
       <label><span>Mot de passe</span><input type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')connexionAdmin()"/></label>
-      <button type="button" class="btn btn-grad" style="width:100%" onclick="connexionAdmin()">Se connecter</button>
-      <p id="loginErr" style="color:#f87171;font-size:13px;margin-bottom:0"></p>
-    </section>
+      <button type="button" class="btn btn-grad" style="width:100%;justify-content:center;padding:11px" onclick="connexionAdmin()">Se connecter</button>
+      <p id="loginErr" style="color:#f87171;font-size:12.5px;margin:10px 0 0"></p>
+    </div>
+  </div>
 
-    <section id="adminApp" class="cache">
-      <div class="adm-priority-grid">
-        <div class="adm-priority-card" onclick="changerOngletAdmin('pending')">
-          <div><small>À valider</small><b>Demandes Pubs</b></div>
-          <span class="adm-p-count p-orange" id="topPendingCount">0</span>
-        </div>
-        <div class="adm-priority-card" onclick="changerOngletAdmin('payouts')">
-          <div><small>En attente</small><b>Retraits</b></div>
-          <span class="adm-p-count p-violet" id="topPayoutsCount">0</span>
-        </div>
-        <div class="adm-priority-card" onclick="changerOngletAdmin('reports')">
-          <div><small>Modération</small><b>Signalements</b></div>
-          <span class="adm-p-count p-red" id="topReportsCount">0</span>
-        </div>
-        <div class="adm-priority-card" onclick="changerOngletAdmin('support')">
-          <div><small>Assistance</small><b>Support</b></div>
-          <span class="adm-p-count p-green" id="topSupportCount">0</span>
-        </div>
+  <!-- Tableau de bord principal -->
+  <div id="adminApp" class="shell cache">
+    <aside class="sidebar" id="admSidebar">
+      <div class="brand">
+        <img src="icon-192.png" alt="DjeliBox"/>
+        <div><b>DjeliBox Admin</b><small>Centre de commande</small></div>
       </div>
 
-      <nav class="tabs" id="adminTabs">
-        <button type="button" class="tab actif" data-tab="overview" onclick="changerOngletAdmin('overview')">Vue d’ensemble</button>
-        <button type="button" class="tab" data-tab="revenue" onclick="changerOngletAdmin('revenue')">Revenus</button>
-        <button type="button" class="tab" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes Pubs (<span id="tabPendingCount">0</span>)</button>
-        <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer Pub</button>
-        <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits (<span id="tabPayoutsCount">0</span>)</button>
-        <button type="button" class="tab" data-tab="reports" onclick="changerOngletAdmin('reports')">🚩 Signalements (<span id="tabReportsCount">0</span>)</button>
-        <button type="button" class="tab" data-tab="users" onclick="changerOngletAdmin('users')">Utilisateurs</button>
-        <button type="button" class="tab" data-tab="channels" onclick="changerOngletAdmin('channels')">Canaux</button>
-        <button type="button" class="tab" data-tab="shops" onclick="changerOngletAdmin('shops')">Boutiques Pro</button>
-        <button type="button" class="tab" data-tab="economy" onclick="changerOngletAdmin('economy')">Pièces &amp; Cadeaux</button>
-        <button type="button" class="tab" data-tab="settings" onclick="changerOngletAdmin('settings')">Paramètres</button>
-        <button type="button" class="tab" data-tab="support" onclick="changerOngletAdmin('support')">Support</button>
-      </nav>
+      <div class="nav-group">Pilotage</div>
+      <button type="button" class="nav-btn actif" data-tab="overview" onclick="changerOngletAdmin('overview')"><span class="material-icons">dashboard</span>Vue d’ensemble</button>
+      <button type="button" class="nav-btn" data-tab="revenue" onclick="changerOngletAdmin('revenue')"><span class="material-icons">payments</span>Revenus</button>
 
-      <!-- 1. VUE D'ENSEMBLE -->
-      <div id="tab-overview">
-        <div class="kpis" id="overviewKpis">
-          <div class="kpi kpi-total"><small>Revenus nets plateforme</small><b id="ovTotalRev">0 FCFA</b><span>Commissions + Pubs</span></div>
-          <div class="kpi kpi-blue"><small>Utilisateurs chargés</small><b id="ovUsers">0</b><span>Comptes actifs / inscrits</span></div>
-          <div class="kpi kpi-vip"><small>Canaux</small><b id="ovChannels">0</b><span id="ovChannelsSub">Publics &amp; VIP</span></div>
-          <div class="kpi kpi-shop"><small>Boutiques Pro</small><b id="ovShops">0</b><span>Vitrines référencées</span></div>
-          <div class="kpi kpi-ads"><small>Campagnes Pubs</small><b id="ovAdsActive">0</b><span id="ovAdsPending">0 en attente</span></div>
-          <div class="kpi kpi-gifts"><small>Signalements ouverts</small><b id="ovReportsOpen">0</b><span>Comptes, canaux &amp; posts</span></div>
+      <div class="nav-group">Régie &amp; Paiements</div>
+      <button type="button" class="nav-btn" data-tab="pending" onclick="changerOngletAdmin('pending')"><span class="material-icons">campaign</span>Demandes Pubs<span class="nav-pill warn" id="tabPendingCount">0</span></button>
+      <button type="button" class="nav-btn" data-tab="manage" onclick="changerOngletAdmin('manage')"><span class="material-icons">add_box</span>Créer une Pub</button>
+      <button type="button" class="nav-btn" data-tab="payouts" onclick="changerOngletAdmin('payouts')"><span class="material-icons">account_balance_wallet</span>Retraits<span class="nav-pill warn" id="tabPayoutsCount">0</span></button>
+
+      <div class="nav-group">Sécurité &amp; Litiges</div>
+      <button type="button" class="nav-btn" data-tab="reports" onclick="changerOngletAdmin('reports')"><span class="material-icons">flag</span>Signalements<span class="nav-pill hot" id="tabReportsCount">0</span></button>
+      <button type="button" class="nav-btn" data-tab="disputes" onclick="changerOngletAdmin('disputes')"><span class="material-icons">gavel</span>Litiges Commandes<span class="nav-pill hot" id="tabDisputesCount">0</span></button>
+      <button type="button" class="nav-btn" data-tab="support" onclick="changerOngletAdmin('support')"><span class="material-icons">support_agent</span>Support<span class="nav-pill" id="tabSupportCount">0</span></button>
+
+      <div class="nav-group">Plateforme</div>
+      <button type="button" class="nav-btn" data-tab="users" onclick="changerOngletAdmin('users')"><span class="material-icons">group</span>Utilisateurs</button>
+      <button type="button" class="nav-btn" data-tab="channels" onclick="changerOngletAdmin('channels')"><span class="material-icons">forum</span>Canaux</button>
+      <button type="button" class="nav-btn" data-tab="shops" onclick="changerOngletAdmin('shops')"><span class="material-icons">storefront</span>Boutiques Pro</button>
+      <button type="button" class="nav-btn" data-tab="economy" onclick="changerOngletAdmin('economy')"><span class="material-icons">monetization_on</span>Pièces &amp; Cadeaux</button>
+      <button type="button" class="nav-btn" data-tab="settings" onclick="changerOngletAdmin('settings')"><span class="material-icons">settings</span>Paramètres</button>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="row">
+          <button type="button" class="btn btn-ghost mobile-menu-btn" onclick="document.getElementById('admSidebar').classList.toggle('open')"><span class="material-icons" style="font-size:18px">menu</span></button>
+          <h1 id="pageTitle">Vue d’ensemble</h1>
         </div>
-        <div class="grid-2">
-          <div class="card">
-            <h3><span class="material-icons" style="font-size:18px;color:var(--orange)">bolt</span>Actions prioritaires</h3>
-            <div id="ovActionsList" class="muted">Chargement…</div>
-          </div>
-          <div class="card">
-            <h3><span class="material-icons" style="font-size:18px;color:var(--blue)">history</span>Journal récent d’activité</h3>
-            <div id="ovJournalList" class="muted">Aucune action enregistrée.</div>
-          </div>
+        <div class="row">
+          <a href="ads.html" class="btn btn-ghost" style="text-decoration:none"><span class="material-icons" style="font-size:16px">campaign</span>Portail Annonceurs</a>
+          <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()"><span class="material-icons" style="font-size:16px">refresh</span>Actualiser</button>
+          <button type="button" class="btn btn-ghost" onclick="deconnexionAdmin()"><span class="material-icons" style="font-size:16px">logout</span></button>
         </div>
-      </div>
+      </header>
 
-      <!-- 2. REVENUS -->
-      <div id="tab-revenue" class="cache">
-        <div class="kpis">
-          <div class="kpi kpi-total"><small>Total Revenus</small><b id="kpiTotal">0 FCFA</b><span>Toutes sources</span></div>
-          <div class="kpi kpi-gifts"><small>Cadeaux (30 %)</small><b id="kpiGifts">0 FCFA</b><span id="kpiGiftsSub">0 envois</span></div>
-          <div class="kpi kpi-vip"><small>Canaux VIP (15 %)</small><b id="kpiVip">0 FCFA</b><span id="kpiVipSub">0 abonnements</span></div>
-          <div class="kpi kpi-ads"><small>Publicités (100 %)</small><b id="kpiAds">0 FCFA</b><span id="kpiAdsSub">0 campagnes</span></div>
-          <div class="kpi kpi-shop"><small>Boutiques Pro</small><b id="kpiShop">0 FCFA</b><span id="kpiShopSub">0 ventes</span></div>
-        </div>
-        <div class="subtabs">
-          <button type="button" class="subtab actif" data-rev="all" onclick="filtrerRevenus('all',this)">Tout</button>
-          <button type="button" class="subtab" data-rev="gift" onclick="filtrerRevenus('gift',this)">🎁 Cadeaux (30 %)</button>
-          <button type="button" class="subtab" data-rev="vip" onclick="filtrerRevenus('vip',this)">👑 Canaux VIP (15 %)</button>
-          <button type="button" class="subtab" data-rev="ad" onclick="filtrerRevenus('ad',this)">📢 Publicités (100 %)</button>
-          <button type="button" class="subtab" data-rev="shop" onclick="filtrerRevenus('shop',this)">🛍️ Boutiques Pro</button>
-        </div>
-        <div id="revenueDetails"></div>
-      </div>
+      <div class="content">
+        <div id="admNotice" class="toast cache"></div>
 
-      <!-- 3. DEMANDES PUBS -->
-      <div id="tab-pending" class="cache"></div>
-
-      <!-- 4. CRÉER PUB -->
-      <div id="tab-manage" class="cache">
-        <div class="card">
-          <h3>Publier une annonce directe (Active immédiatement)</h3>
-          <div class="grid-2">
-            <label><span>Titre</span><input id="newAdTitle" placeholder="Ex. Soldes Abidjan"/></label>
-            <label><span>Emplacement</span>
-              <select id="newAdPlacement">
-                <option value="canaux">Liste des Canaux</option>
-                <option value="stories">Stories</option>
-                <option value="both">Canaux + Stories</option>
-              </select>
-            </label>
-          </div>
-          <label><span>Texte</span><textarea id="newAdBody" placeholder="Description courte…"></textarea></label>
-          <div class="grid-2">
-            <label><span>Image / Vidéo (URL)</span><input id="newAdMedia" placeholder="https://..."/></label>
-            <label><span>Lien / Destination</span><input id="newAdUrl" placeholder="https://..."/></label>
-          </div>
-          <div class="grid-2">
-            <label><span>Bouton (CTA)</span><input id="newAdCta" value="Voir"/></label>
-            <label><span>Budget (FCFA)</span><input type="number" id="newAdBudget" value="5000"/></label>
-          </div>
-          <button type="button" class="btn btn-grad" onclick="publierAnnonceDirecte()">Publier l’annonce</button>
-        </div>
-      </div>
-
-      <!-- 5. RETRAITS -->
-      <div id="tab-payouts" class="cache"></div>
-
-      <!-- 6. SIGNALEMENTS -->
-      <div id="tab-reports" class="cache"></div>
-
-      <!-- 7. UTILISATEURS -->
-      <div id="tab-users" class="cache">
-        <div class="card">
-          <div class="row" style="margin-bottom:10px">
-            <h3 style="margin:0">Utilisateurs de la plateforme</h3>
-            <span class="badge st-info" id="usersCountBadge">0</span>
-          </div>
-          <input id="userSearchInput" placeholder="Rechercher par nom, e-mail ou pseudo…" oninput="renderUsers()" style="margin-bottom:12px"/>
-          <div id="usersListBox" class="tbl-wrap muted">Chargement…</div>
-        </div>
-      </div>
-
-      <!-- 8. CANAUX -->
-      <div id="tab-channels" class="cache">
-        <div class="card">
-          <div class="row" style="margin-bottom:10px">
-            <h3 style="margin:0">Canaux (Publics &amp; VIP)</h3>
-            <div class="subtabs" style="margin:0">
-              <button type="button" class="subtab actif" onclick="filtrerCanaux('all',this)">Tous</button>
-              <button type="button" class="subtab" onclick="filtrerCanaux('public',this)">Publics</button>
-              <button type="button" class="subtab" onclick="filtrerCanaux('vip',this)">VIP</button>
+        <!-- 1. VUE D'ENSEMBLE (BENTO DASHBOARD) -->
+        <section id="tab-overview">
+          <div class="kpi-grid">
+            <div class="kpi hero">
+              <div class="kpi-head">Revenus nets plateforme<span class="kpi-ico" style="background:rgba(255,122,0,.22);color:#ffb36b"><span class="material-icons">trending_up</span></span></div>
+              <b id="ovTotalRev">0 FCFA</b><small>Commissions + Publicités</small>
+            </div>
+            <div class="kpi">
+              <div class="kpi-head">Utilisateurs<span class="kpi-ico" style="background:rgba(56,189,248,.18);color:#7dd3fc"><span class="material-icons">group</span></span></div>
+              <b id="ovUsers">0</b><small>Profils inscrits</small>
+            </div>
+            <div class="kpi">
+              <div class="kpi-head">Canaux &amp; Boutiques<span class="kpi-ico" style="background:rgba(123,47,247,.20);color:#c4b5fd"><span class="material-icons">storefront</span></span></div>
+              <b id="ovChShops">0</b><small id="ovChShopsSub">0 canaux · 0 boutiques</small>
+            </div>
+            <div class="kpi">
+              <div class="kpi-head">Alertes ouvertes<span class="kpi-ico" style="background:rgba(239,68,68,.18);color:#fca5a5"><span class="material-icons">notifications_active</span></span></div>
+              <b id="ovAlerts">0</b><small id="ovAlertsSub">Pubs, retraits, signalements</small>
             </div>
           </div>
-          <div id="channelsListBox" class="muted">Chargement…</div>
-        </div>
-      </div>
 
-      <!-- 9. BOUTIQUES PRO -->
-      <div id="tab-shops" class="cache">
-        <div class="card">
-          <h3>Boutiques Pro</h3>
-          <div id="shopsListBox" class="muted">Chargement…</div>
-        </div>
-      </div>
-
-      <!-- 10. PIÈCES & CADEAUX -->
-      <div id="tab-economy" class="cache">
-        <div class="kpis">
-          <div class="kpi kpi-total"><small>Valeur de référence</small><b>1 pièce = 5 FCFA</b><span>Compétitif vs TikTok &amp; Telegram</span></div>
-          <div class="kpi kpi-gifts"><small>Cadeaux au catalogue</small><b>76 cadeaux</b><span>36 images 3D · 40 SVG</span></div>
-          <div class="kpi kpi-vip"><small>Gammes actives</small><b>5 onglets</b><span>3D Afrique, Tous, Classiques, VIP, Luxe</span></div>
-        </div>
-        <div class="card">
-          <h3>Grille recommandée des packs de recharge</h3>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>Pack</th><th>Prix de base</th><th>Bonus suggéré</th><th>Total crédité</th></tr></thead>
-              <tbody>
-                <tr><td>Découverte</td><td>500 FCFA</td><td>—</td><td><b>100 pièces</b></td></tr>
-                <tr><td>Standard</td><td>1 000 FCFA</td><td>—</td><td><b>200 pièces</b></td></tr>
-                <tr><td>Plus</td><td>2 500 FCFA</td><td>+5 %</td><td><b>525 pièces</b></td></tr>
-                <tr><td>Créateur</td><td>5 000 FCFA</td><td>+8 %</td><td><b>1 080 pièces</b></td></tr>
-                <tr><td>Prestige</td><td>10 000 FCFA</td><td>+10 %</td><td><b>2 200 pièces</b></td></tr>
-              </tbody>
-            </table>
+          <div class="bento">
+            <div class="card" style="margin:0">
+              <h3><span class="material-icons" style="color:var(--orange);font-size:18px">bar_chart</span>Répartition des revenus</h3>
+              <div id="ovRevenueBars"></div>
+            </div>
+            <div class="card" style="margin:0">
+              <h3><span class="material-icons" style="color:var(--amber);font-size:18px">bolt</span>Actions prioritaires</h3>
+              <div id="ovActionsList" class="muted">Chargement…</div>
+            </div>
           </div>
-          <p class="muted" style="margin:10px 0 0">Les calculs internes Supabase restent en FCFA : l’affichage public applique la conversion <code>1 pièce = 5 FCFA</code>.</p>
-        </div>
-      </div>
 
-      <!-- 11. PARAMÈTRES & SÉCURITÉ -->
-      <div id="tab-settings" class="cache">
-        <div class="card">
-          <h3>Commissions &amp; règles de la plateforme</h3>
-          <div class="grid-2">
-            <label><span>Commission Cadeaux (%)</span><input type="number" id="setCommGift" min="0" max="90"/></label>
-            <label><span>Commission Canaux VIP (%)</span><input type="number" id="setCommVip" min="0" max="90"/></label>
+          <div class="card">
+            <h3><span class="material-icons" style="color:var(--blue);font-size:18px">history</span>Dernières actions administrateur</h3>
+            <div id="ovJournalList" class="card-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"></div>
           </div>
-          <label><span>Annonce globale (bandeau affiché à tous)</span><input id="setGlobalBanner" placeholder="Ex. Maintenance prévue dimanche à 02h00"/></label>
-          <label><span>Mots ou domaines bloqués (séparés par des virgules)</span><textarea id="setBlockedWords" placeholder="ex. arnaque, bit.ly, spam"></textarea></label>
-          <div class="switch-row">
-            <div><b style="font-size:13.5px">Mode maintenance</b><div class="muted">Prépare l’état de maintenance côté administration</div></div>
-            <input type="checkbox" id="setMaintenance"/>
-          </div>
-          <button type="button" class="btn btn-grad" onclick="sauvegarderParametresAdmin()">Enregistrer les paramètres</button>
-          <p class="muted" style="margin:8px 0 0">Stocké dans le navigateur pour cette session propriétaire (prêt à être relié à une table <code>platform_settings</code> Supabase).</p>
-        </div>
-        <div class="card">
-          <div class="row" style="margin-bottom:8px">
-            <h3 style="margin:0">Journal des actions admin</h3>
-            <button type="button" class="btn btn-ghost" onclick="effacerJournalAdmin()">Vider</button>
-          </div>
-          <div id="adminJournalBox" class="muted">Aucune action enregistrée.</div>
-        </div>
-      </div>
+        </section>
 
-      <!-- 12. SUPPORT -->
-      <div id="tab-support" class="cache">
-        <div class="card">
-          <h3>Support &amp; demandes d’assistance</h3>
-          <p class="muted" style="margin-top:0">Centralise les tickets d’aide et litiges de paiement. Les demandes créées depuis le portail annonceur (<code>ads.html</code>) apparaissent aussi ici sur ce navigateur.</p>
-          <div id="supportListBox" class="muted">Aucune demande de support pour le moment.</div>
-        </div>
-      </div>
-    </section>
-  </main>
+        <!-- 2. REVENUS -->
+        <section id="tab-revenue" class="cache">
+          <div class="kpi-grid">
+            <div class="kpi hero"><div class="kpi-head">Total net</div><b id="kpiTotal">0 FCFA</b><small>Toutes sources</small></div>
+            <div class="kpi"><div class="kpi-head">Cadeaux (30 %)</div><b id="kpiGifts">0 FCFA</b><small id="kpiGiftsSub">0 envois</small></div>
+            <div class="kpi"><div class="kpi-head">Canaux VIP (15 %)</div><b id="kpiVip">0 FCFA</b><small id="kpiVipSub">0 abonnements</small></div>
+            <div class="kpi"><div class="kpi-head">Publicités (100 %)</div><b id="kpiAds">0 FCFA</b><small id="kpiAdsSub">0 campagnes</small></div>
+            <div class="kpi"><div class="kpi-head">Boutiques Pro</div><b id="kpiShop">0 FCFA</b><small id="kpiShopSub">0 ventes</small></div>
+          </div>
+          <div class="subtabs">
+            <button type="button" class="subtab actif" onclick="filtrerRevenus('all',this)">Tout</button>
+            <button type="button" class="subtab" onclick="filtrerRevenus('gift',this)">🎁 Cadeaux</button>
+            <button type="button" class="subtab" onclick="filtrerRevenus('vip',this)">👑 Canaux VIP</button>
+            <button type="button" class="subtab" onclick="filtrerRevenus('ad',this)">📢 Publicités</button>
+            <button type="button" class="subtab" onclick="filtrerRevenus('shop',this)">🛍️ Boutiques Pro</button>
+          </div>
+          <div id="revenueDetails" class="card-grid"></div>
+        </section>
 
-  <script src="supabase-config.js?v=20261221f"></script>
+        <!-- 3. DEMANDES PUBS -->
+        <section id="tab-pending" class="cache">
+          <div id="pendingAdsGrid" class="card-grid"></div>
+        </section>
+
+        <!-- 4. CRÉER PUB (STUDIO CÔTE À CÔTE) -->
+        <section id="tab-manage" class="cache">
+          <div class="bento">
+            <div class="card" style="margin:0">
+              <h3>Publier une annonce directe (Active immédiatement)</h3>
+              <div class="grid-2">
+                <label><span>Titre</span><input id="newAdTitle" placeholder="Ex. Soldes Abidjan" oninput="majApercuAdmin()"/></label>
+                <label><span>Emplacement</span>
+                  <select id="newAdPlacement" onchange="majApercuAdmin()">
+                    <option value="canaux">Liste des Canaux</option>
+                    <option value="stories">Stories</option>
+                    <option value="both">Canaux + Stories</option>
+                  </select>
+                </label>
+              </div>
+              <label><span>Description</span><textarea id="newAdBody" placeholder="Description courte…" oninput="majApercuAdmin()"></textarea></label>
+              <div class="grid-2">
+                <label><span>Image / Vidéo (URL)</span><input id="newAdMedia" placeholder="https://..." oninput="majApercuAdmin()"/></label>
+                <label><span>Lien / Destination</span><input id="newAdUrl" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
+              </div>
+              <div class="grid-2">
+                <label><span>Bouton (CTA)</span><input id="newAdCta" value="Voir" oninput="majApercuAdmin()"/></label>
+                <label><span>Budget (FCFA)</span><input type="number" id="newAdBudget" value="5000"/></label>
+              </div>
+              <button type="button" class="btn btn-grad" style="width:100%;justify-content:center;padding:11px" onclick="publierAnnonceDirecte()">Publier immédiatement</button>
+            </div>
+            <div class="card" style="margin:0">
+              <h3><span class="material-icons" style="color:var(--violet);font-size:18px">visibility</span>Aperçu en direct</h3>
+              <div style="border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#0f141a">
+                <img id="admPrevImg" src="" alt="" style="width:100%;max-height:210px;object-fit:cover;display:none"/>
+                <div style="padding:14px">
+                  <span class="badge st-info" id="admPrevBadge">Sponsorisé · Canaux</span>
+                  <b id="admPrevTitle" style="display:block;font-size:16px;margin-top:8px">Titre de l’annonce</b>
+                  <p id="admPrevBody" class="muted" style="margin:5px 0 12px">La description apparaîtra ici…</p>
+                  <span class="badge" style="background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;padding:7px 14px;font-size:12px" id="admPrevCta">Voir</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. RETRAITS -->
+        <section id="tab-payouts" class="cache">
+          <div id="payoutsGrid" class="card-grid"></div>
+        </section>
+
+        <!-- 6. SIGNALEMENTS -->
+        <section id="tab-reports" class="cache">
+          <div id="reportsGrid" class="card-grid"></div>
+        </section>
+
+        <!-- 7. LITIGES COMMANDES (SÉQUESTRE & PIN) -->
+        <section id="tab-disputes" class="cache">
+          <div class="card">
+            <h3><span class="material-icons" style="color:var(--red);font-size:18px">gavel</span>Commandes sous séquestre &amp; litiges</h3>
+            <p class="muted" style="margin:0">Chaque commande possède un numéro unique (<code>tx_ref</code>) et un code PIN à 6 chiffres vérifié côté serveur. Utilise <b>Libérer au vendeur</b> ou <b>Rembourser le client</b> pour trancher un litige.</p>
+          </div>
+          <div id="disputesGrid" class="card-grid"></div>
+        </section>
+
+        <!-- 8. UTILISATEURS -->
+        <section id="tab-users" class="cache">
+          <div class="card">
+            <div class="row" style="margin-bottom:10px">
+              <h3 style="margin:0">Annuaire des utilisateurs</h3>
+              <span class="badge st-info" id="usersCountBadge">0</span>
+            </div>
+            <input id="userSearchInput" placeholder="Rechercher par nom, e-mail ou pseudo…" oninput="renderUsers()" style="margin-bottom:12px"/>
+            <div id="usersListBox" class="tbl-wrap muted">Chargement…</div>
+          </div>
+        </section>
+
+        <!-- 9. CANAUX -->
+        <section id="tab-channels" class="cache">
+          <div class="subtabs">
+            <button type="button" class="subtab actif" onclick="filtrerCanaux('all',this)">Tous</button>
+            <button type="button" class="subtab" onclick="filtrerCanaux('public',this)">Publics</button>
+            <button type="button" class="subtab" onclick="filtrerCanaux('vip',this)">VIP</button>
+          </div>
+          <div id="channelsGrid" class="card-grid"></div>
+        </section>
+
+        <!-- 10. BOUTIQUES PRO -->
+        <section id="tab-shops" class="cache">
+          <div id="shopsGrid" class="card-grid"></div>
+        </section>
+
+        <!-- 11. PIÈCES & CADEAUX -->
+        <section id="tab-economy" class="cache">
+          <div class="kpi-grid">
+            <div class="kpi hero"><div class="kpi-head">Taux de référence</div><b>1 pièce = 5 FCFA</b><small>Compétitif vs TikTok &amp; Telegram</small></div>
+            <div class="kpi"><div class="kpi-head">Catalogue</div><b>76 cadeaux</b><small>36 images 3D · 40 SVG</small></div>
+            <div class="kpi"><div class="kpi-head">Gammes actives</div><b>5 onglets</b><small>3D Afrique, Tous, Classiques, VIP, Luxe</small></div>
+          </div>
+          <div class="card">
+            <h3>Packs de recharge recommandés</h3>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Pack</th><th>Prix de base</th><th>Bonus</th><th>Crédité</th></tr></thead>
+                <tbody>
+                  <tr><td>Découverte</td><td>500 FCFA</td><td>—</td><td><b>100 pièces</b></td></tr>
+                  <tr><td>Standard</td><td>1 000 FCFA</td><td>—</td><td><b>200 pièces</b></td></tr>
+                  <tr><td>Plus</td><td>2 500 FCFA</td><td>+5 %</td><td><b>525 pièces</b></td></tr>
+                  <tr><td>Créateur</td><td>5 000 FCFA</td><td>+8 %</td><td><b>1 080 pièces</b></td></tr>
+                  <tr><td>Prestige</td><td>10 000 FCFA</td><td>+10 %</td><td><b>2 200 pièces</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 12. PARAMÈTRES -->
+        <section id="tab-settings" class="cache">
+          <div class="bento">
+            <div class="card" style="margin:0">
+              <h3>Commissions &amp; règles</h3>
+              <div class="grid-2">
+                <label><span>Commission Cadeaux (%)</span><input type="number" id="setCommGift" min="0" max="90"/></label>
+                <label><span>Commission Canaux VIP (%)</span><input type="number" id="setCommVip" min="0" max="90"/></label>
+              </div>
+              <label><span>Annonce globale</span><input id="setGlobalBanner" placeholder="Ex. Maintenance dimanche 02h00"/></label>
+              <label><span>Mots ou liens bloqués</span><textarea id="setBlockedWords" placeholder="ex. arnaque, bit.ly"></textarea></label>
+              <div class="switch-row">
+                <div><b style="font-size:13px">Mode maintenance</b><div class="muted">État enregistré côté propriétaire</div></div>
+                <input type="checkbox" id="setMaintenance"/>
+              </div>
+              <button type="button" class="btn btn-grad" onclick="sauvegarderParametresAdmin()">Enregistrer</button>
+            </div>
+            <div class="card" style="margin:0">
+              <div class="row" style="margin-bottom:8px">
+                <h3 style="margin:0">Journal complet</h3>
+                <button type="button" class="btn btn-ghost" onclick="effacerJournalAdmin()">Vider</button>
+              </div>
+              <div id="adminJournalBox" class="muted">Aucune action.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 13. SUPPORT -->
+        <section id="tab-support" class="cache">
+          <div id="supportGrid" class="card-grid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="supabase-config.js?v=20261221g"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261221f"></script>
-  <script src="supabase-sync.js?v=20261221f"></script>
+  <script src="supabase-client.js?v=20261221g"></script>
+  <script src="supabase-sync.js?v=20261221g"></script>
   <script>
-    let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], revenueEvents = [];
+    let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], allOrders = [], revenueEvents = [];
     let revFilter = 'all', chFilter = 'all', currentUser = null;
 
     const SETTINGS_KEY = 'djelibox_admin_settings';
@@ -326,10 +372,15 @@
     const SUPPORT_KEY = 'djelibox_support_tickets';
     const USER_OVERRIDES_KEY = 'djelibox_admin_user_overrides';
     const AD_REFUSALS_KEY = 'djelibox_ad_refusals';
+    const TITLES = {
+      overview: 'Vue d’ensemble', revenue: 'Revenus & Commissions', pending: 'Demandes Pubs',
+      manage: 'Créer une Pub', payouts: 'Retraits créateurs', reports: 'Signalements',
+      disputes: 'Litiges Commandes (Séquestre & PIN)', support: 'Support client',
+      users: 'Utilisateurs', channels: 'Canaux Publics & VIP', shops: 'Boutiques Pro',
+      economy: 'Pièces & Cadeaux', settings: 'Paramètres & Sécurité'
+    };
 
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function fmtFcfa(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' FCFA'; }
     function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; } }
     function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -351,10 +402,11 @@
     }
 
     function changerOngletAdmin(tab) {
-      document.querySelectorAll('#adminTabs .tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
-      ['overview','revenue','pending','manage','payouts','reports','users','channels','shops','economy','settings','support'].forEach(t => {
-        document.getElementById('tab-' + t)?.classList.toggle('cache', t !== tab);
-      });
+      document.querySelectorAll('#admSidebar .nav-btn').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
+      Object.keys(TITLES).forEach(t => document.getElementById('tab-' + t)?.classList.toggle('cache', t !== tab));
+      const pt = document.getElementById('pageTitle');
+      if (pt) pt.textContent = TITLES[tab] || 'Admin';
+      document.getElementById('admSidebar')?.classList.remove('open');
     }
 
     function filtrerRevenus(type, btn) {
@@ -362,11 +414,22 @@
       btn.closest('.subtabs')?.querySelectorAll('.subtab').forEach(b => b.classList.toggle('actif', b === btn));
       renderRevenueDetails();
     }
-
     function filtrerCanaux(type, btn) {
       chFilter = type;
       btn.closest('.subtabs')?.querySelectorAll('.subtab').forEach(b => b.classList.toggle('actif', b === btn));
       renderChannels();
+    }
+
+    function majApercuAdmin() {
+      document.getElementById('admPrevTitle').textContent = document.getElementById('newAdTitle').value.trim() || 'Titre de l’annonce';
+      document.getElementById('admPrevBody').textContent = document.getElementById('newAdBody').value.trim() || 'La description apparaîtra ici…';
+      document.getElementById('admPrevCta').textContent = document.getElementById('newAdCta').value.trim() || 'Voir';
+      const pl = document.getElementById('newAdPlacement').value;
+      document.getElementById('admPrevBadge').textContent = 'Sponsorisé · ' + (pl === 'stories' ? 'Stories' : (pl === 'both' ? 'Canaux + Stories' : 'Canaux'));
+      const url = document.getElementById('newAdMedia').value.trim();
+      const img = document.getElementById('admPrevImg');
+      if (url && /^https?:\/\//i.test(url)) { img.src = url; img.style.display = 'block'; }
+      else img.style.display = 'none';
     }
 
     async function connexionAdmin() {
@@ -382,18 +445,12 @@
         currentUser = data.user;
         document.getElementById('loginCard').classList.add('cache');
         document.getElementById('adminApp').classList.remove('cache');
-        document.getElementById('btnLogout').classList.remove('cache');
         await chargerDonneesAdmin();
-      } catch (e) {
-        err.textContent = e.message || 'Connexion échouée.';
-      }
+      } catch (e) { err.textContent = e.message || 'Connexion échouée.'; }
     }
 
     async function deconnexionAdmin() {
-      try {
-        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
-        await sb?.auth?.signOut();
-      } catch (_) {}
+      try { await (window.ivoireSupabase?.getClient?.() || window.supabaseClient)?.auth?.signOut(); } catch (_) {}
       location.reload();
     }
 
@@ -406,11 +463,10 @@
         allPayouts = sync.listAllPayoutRequests ? await sync.listAllPayoutRequests() : [];
         allReports = sync.listModerationReports ? await sync.listModerationReports() : [];
         const txs = sync.listAllWalletTransactions ? await sync.listAllWalletTransactions() : [];
-
         try { allChannels = sync.listChannels ? await sync.listChannels() : []; } catch (_) { allChannels = []; }
         try { allShops = sync.listProShops ? await sync.listProShops() : []; } catch (_) { allShops = []; }
+        try { allOrders = sync.listShopOrdersForAdmin ? await sync.listShopOrdersForAdmin() : []; } catch (_) { allOrders = []; }
 
-        // Utilisateurs depuis la table profiles (tolère RLS / colonnes variables)
         allUsers = [];
         if (sb) {
           try {
@@ -419,45 +475,38 @@
           } catch (_) {}
         }
 
-        // Construire les revenus
         revenueEvents = [];
         (txs || []).forEach(tx => {
           const amt = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
           const kind = String(tx.kind || tx.type || '').toLowerCase();
-          if (kind.includes('gift') || kind.includes('cadeau')) {
-            revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé', gross: amt, net: Math.round(amt * 0.30), at: tx.created_at });
-          } else if (kind.includes('vip')) {
-            revenueEvents.push({ type: 'vip', label: 'Abonnement VIP', gross: amt, net: Math.round(amt * 0.15), at: tx.created_at });
-          } else if (kind.includes('shop') || kind.includes('order')) {
-            revenueEvents.push({ type: 'shop', label: 'Commande Boutique', gross: amt, net: amt, at: tx.created_at });
-          }
+          if (kind.includes('gift') || kind.includes('cadeau')) revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé', net: Math.round(amt * 0.30), at: tx.created_at });
+          else if (kind.includes('vip')) revenueEvents.push({ type: 'vip', label: 'Abonnement VIP', net: Math.round(amt * 0.15), at: tx.created_at });
+          else if (kind.includes('shop') || kind.includes('order')) revenueEvents.push({ type: 'shop', label: 'Commande Boutique', net: amt, at: tx.created_at });
         });
         (allAds || []).filter(a => a.status === 'active' || a.status === 'paused').forEach(a => {
           const b = Number(a.budget_fcfa || a.budget || 0);
-          if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub : ' + (a.title || 'Campagne'), gross: b, net: b, at: a.created_at });
+          if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub : ' + (a.title || 'Campagne'), net: b, at: a.created_at });
         });
 
-        // Compteurs
         const pendAds = allAds.filter(a => a.status === 'pending').length;
         const pendPay = allPayouts.filter(p => p.status === 'pending').length;
         const openRep = allReports.filter(r => r.status === 'open' || r.status === 'pending' || !r.status).length;
+        const openDisp = allOrders.filter(o => o.escrow_status === 'disputed').length;
         const openSup = readJson(SUPPORT_KEY, []).filter(t => t.status !== 'resolved').length;
 
         const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        setTxt('topPendingCount', pendAds);
         setTxt('tabPendingCount', pendAds);
-        setTxt('topPayoutsCount', pendPay);
         setTxt('tabPayoutsCount', pendPay);
-        // FIX BUG : c'était "openReps" (ReferenceError) qui empêchait renderReports() de s'exécuter !
-        setTxt('topReportsCount', openRep);
         setTxt('tabReportsCount', openRep);
-        setTxt('topSupportCount', openSup);
+        setTxt('tabDisputesCount', openDisp);
+        setTxt('tabSupportCount', openSup);
 
-        renderOverview(pendAds, pendPay, openRep);
+        renderOverview(pendAds, pendPay, openRep, openDisp);
         renderRevenue();
         renderPendingAds(allAds);
         renderPayouts(allPayouts);
         renderReports(allReports);
+        renderDisputes(allOrders);
         renderUsers();
         renderChannels();
         renderShops();
@@ -466,29 +515,40 @@
         chargerParametresUI();
       } catch (e) {
         console.error(e);
-        notice('Erreur lors du chargement des données admin : ' + (e.message || e), 'err');
+        notice('Erreur de chargement : ' + (e.message || e), 'err');
       }
     }
 
-    function renderOverview(pendAds, pendPay, openRep) {
-      const totalNet = revenueEvents.reduce((s, r) => s + (Number(r.net) || 0), 0);
-      const activeAds = allAds.filter(a => a.status === 'active').length;
-      const vipCh = allChannels.filter(c => c.is_vip || String(c.type || '').toLowerCase() === 'vip').length;
-
-      document.getElementById('ovTotalRev').textContent = fmtFcfa(totalNet);
+    function renderOverview(pendAds, pendPay, openRep, openDisp) {
+      const sum = (t) => revenueEvents.filter(e => e.type === t).reduce((s, e) => s + e.net, 0);
+      const g = sum('gift'), v = sum('vip'), a = sum('ad'), sh = sum('shop');
+      const total = g + v + a + sh;
+      document.getElementById('ovTotalRev').textContent = fmtFcfa(total);
       document.getElementById('ovUsers').textContent = String(allUsers.length);
-      document.getElementById('ovChannels').textContent = String(allChannels.length);
-      document.getElementById('ovChannelsSub').textContent = `${vipCh} VIP · ${Math.max(0, allChannels.length - vipCh)} publics`;
-      document.getElementById('ovShops').textContent = String(allShops.length);
-      document.getElementById('ovAdsActive').textContent = String(activeAds);
-      document.getElementById('ovAdsPending').textContent = `${pendAds} en attente`;
-      document.getElementById('ovReportsOpen').textContent = String(openRep);
+      document.getElementById('ovChShops').textContent = String(allChannels.length + allShops.length);
+      document.getElementById('ovChShopsSub').textContent = `${allChannels.length} canaux · ${allShops.length} boutiques`;
+      document.getElementById('ovAlerts').textContent = String(pendAds + pendPay + openRep + openDisp);
+      document.getElementById('ovAlertsSub').textContent = `${pendAds} pubs · ${pendPay} retraits · ${openRep} signalements`;
+
+      const maxVal = Math.max(1, g, v, a, sh);
+      const bars = [
+        ['Cadeaux (30 %)', g, 'linear-gradient(90deg,#ec4899,#f472b6)'],
+        ['Canaux VIP (15 %)', v, 'linear-gradient(90deg,#7B2FF7,#a78bfa)'],
+        ['Publicités (100 %)', a, 'linear-gradient(90deg,#FF7A00,#fbbf24)'],
+        ['Boutiques Pro', sh, 'linear-gradient(90deg,#16a34a,#4ade80)']
+      ];
+      document.getElementById('ovRevenueBars').innerHTML = bars.map(([lbl, val, bg]) => `
+        <div class="bar-row">
+          <div class="bar-label"><span>${lbl}</span><b>${fmtFcfa(val)}</b></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(val > 0 ? 6 : 0, Math.round((val / maxVal) * 100))}%;background:${bg}"></div></div>
+        </div>`).join('');
 
       const actions = [];
-      if (pendAds > 0) actions.push(`<div class="item-line row"><span>📢 <b>${pendAds}</b> demande(s) de pub à valider</span><button class="btn btn-grad" onclick="changerOngletAdmin('pending')">Voir</button></div>`);
-      if (pendPay > 0) actions.push(`<div class="item-line row"><span>💸 <b>${pendPay}</b> retrait(s) créateur en attente</span><button class="btn btn-grad" onclick="changerOngletAdmin('payouts')">Traiter</button></div>`);
-      if (openRep > 0) actions.push(`<div class="item-line row"><span>🚩 <b>${openRep}</b> signalement(s) ouvert(s)</span><button class="btn btn-red" onclick="changerOngletAdmin('reports')">Modérer</button></div>`);
-      document.getElementById('ovActionsList').innerHTML = actions.length ? actions.join('') : '<p class="muted" style="margin:0">Aucune urgence en attente 🎉</p>';
+      if (pendAds > 0) actions.push(`<div class="item-line row"><span>📢 <b>${pendAds}</b> pub(s) à valider</span><button class="btn btn-grad" onclick="changerOngletAdmin('pending')">Ouvrir</button></div>`);
+      if (pendPay > 0) actions.push(`<div class="item-line row"><span>💸 <b>${pendPay}</b> retrait(s) en attente</span><button class="btn btn-grad" onclick="changerOngletAdmin('payouts')">Traiter</button></div>`);
+      if (openRep > 0) actions.push(`<div class="item-line row"><span>🚩 <b>${openRep}</b> signalement(s)</span><button class="btn btn-red" onclick="changerOngletAdmin('reports')">Modérer</button></div>`);
+      if (openDisp > 0) actions.push(`<div class="item-line row"><span>⚖️ <b>${openDisp}</b> litige(s) commande</span><button class="btn btn-red" onclick="changerOngletAdmin('disputes')">Trancher</button></div>`);
+      document.getElementById('ovActionsList').innerHTML = actions.length ? actions.join('') : '<p class="muted" style="margin:0">Aucune urgence en attente.</p>';
     }
 
     function renderRevenue() {
@@ -509,72 +569,55 @@
 
     function renderRevenueDetails() {
       const box = document.getElementById('revenueDetails');
-      if (!box) return;
       const list = revFilter === 'all' ? revenueEvents : revenueEvents.filter(e => e.type === revFilter);
-      if (!list.length) { box.innerHTML = '<div class="card muted">Aucune transaction dans cette catégorie.</div>'; return; }
-      box.innerHTML = list.slice(0, 80).map(e => `
-        <div class="item-line row">
-          <div><b>${esc(e.label)}</b><div class="muted">${e.at ? new Date(e.at).toLocaleString('fr-FR') : '—'}</div></div>
-          <b style="color:var(--green)">+${fmtFcfa(e.net)}</b>
-        </div>`).join('');
+      box.innerHTML = list.length ? list.slice(0, 60).map(e => `
+        <div class="card">
+          <div class="row"><b>${esc(e.label)}</b><span class="badge st-ok">+${fmtFcfa(e.net)}</span></div>
+          <div class="muted" style="margin-top:6px">${e.at ? new Date(e.at).toLocaleString('fr-FR') : '—'}</div>
+        </div>`).join('') : '<div class="card muted">Aucune transaction dans cette catégorie.</div>';
     }
 
     function renderPendingAds(list) {
-      const box = document.getElementById('tab-pending');
-      if (!box) return;
-      if (!list.length) { box.innerHTML = '<div class="card muted">Aucune campagne publicitaire.</div>'; return; }
-      box.innerHTML = list.map(a => {
+      const box = document.getElementById('pendingAdsGrid');
+      box.innerHTML = list.length ? list.map(a => {
         const st = a.status || 'pending';
         const stCls = st === 'active' ? 'st-active' : (st === 'pending' ? 'st-pending' : 'st-rejected');
         return `<div class="card">
-          <div class="row">
-            <div><b>${esc(a.title || 'Sans titre')}</b><div class="muted">${esc(a.placement || 'canaux')} · Budget : ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div></div>
-            <span class="badge ${stCls}">${esc(st)}</span>
+          <div>
+            <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${stCls}">${esc(st)}</span></div>
+            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div>
+            ${a.body ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.body)}</p>` : ''}
+            ${st === 'pending' ? `<input id="refusMotif-${esc(a.id)}" placeholder="Motif de refus optionnel" style="margin-bottom:8px"/>` : ''}
           </div>
-          ${a.body ? `<p style="font-size:13px;margin:8px 0">${esc(a.body)}</p>` : ''}
-          ${a.target_url ? `<div class="muted" style="margin-bottom:8px">Lien : ${esc(a.target_url)}</div>` : ''}
-          <div class="row" style="justify-content:flex-start">
-            ${st === 'pending' ? `<button class="btn btn-green" onclick="majAd('${esc(a.id)}','active')">Approuver &amp; Diffuser</button><button class="btn btn-red" onclick="refuserAdAvecMotif('${esc(a.id)}')">Refuser</button>` : ''}
+          <div class="row" style="justify-content:flex-start;margin-top:8px">
+            ${st === 'pending' ? `<button class="btn btn-green" onclick="majAd('${esc(a.id)}','active')">Valider</button><button class="btn btn-red" onclick="refuserAdAvecMotif('${esc(a.id)}')">Refuser</button>` : ''}
             ${st === 'active' ? `<button class="btn btn-ghost" onclick="majAd('${esc(a.id)}','paused')">Pause</button>` : ''}
             ${st === 'paused' ? `<button class="btn btn-green" onclick="majAd('${esc(a.id)}','active')">Activer</button>` : ''}
             <button class="btn btn-red" onclick="supprimerAd('${esc(a.id)}')">Supprimer</button>
           </div>
-          ${st === 'pending' ? `<input id="refusMotif-${esc(a.id)}" placeholder="Motif de refus optionnel (visible par l’annonceur)" style="margin-top:8px"/>` : ''}
         </div>`;
-      }).join('');
+      }).join('') : '<div class="card muted">Aucune campagne publicitaire.</div>';
     }
 
     async function majAd(id, status) {
-      try {
-        await window.ivoireDataSync.updateSponsoredAd(id, { status });
-        logAction(`Campagne ${id} → ${status}`);
-        notice('Campagne mise à jour.');
-        await chargerDonneesAdmin();
-      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      try { await window.ivoireDataSync.updateSponsoredAd(id, { status }); logAction(`Pub ${id} → ${status}`); notice('Campagne mise à jour.'); await chargerDonneesAdmin(); }
+      catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
     async function refuserAdAvecMotif(id) {
-      const inp = document.getElementById('refusMotif-' + id);
-      const reason = String(inp?.value || 'Non conforme aux règles publicitaires.').trim();
-      const map = readJson(AD_REFUSALS_KEY, {});
-      map[id] = reason;
-      writeJson(AD_REFUSALS_KEY, map);
+      const reason = String(document.getElementById('refusMotif-' + id)?.value || 'Non conforme aux règles.').trim();
+      const map = readJson(AD_REFUSALS_KEY, {}); map[id] = reason; writeJson(AD_REFUSALS_KEY, map);
       await majAd(id, 'rejected');
     }
     async function supprimerAd(id) {
-      try {
-        await window.ivoireDataSync.deleteSponsoredAd(id);
-        logAction(`Campagne ${id} supprimée`);
-        notice('Campagne supprimée.');
-        await chargerDonneesAdmin();
-      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      try { await window.ivoireDataSync.deleteSponsoredAd(id); logAction(`Pub ${id} supprimée`); notice('Campagne supprimée.'); await chargerDonneesAdmin(); }
+      catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
     async function publierAnnonceDirecte() {
+      const title = document.getElementById('newAdTitle').value.trim();
+      if (!title) { notice('Ajoute un titre.', 'err'); return; }
       try {
-        const title = document.getElementById('newAdTitle').value.trim();
-        if (!title) { notice('Ajoute un titre.', 'err'); return; }
         await window.ivoireDataSync.createSponsoredAd({
-          title,
-          placement: document.getElementById('newAdPlacement').value,
+          title, placement: document.getElementById('newAdPlacement').value,
           body: document.getElementById('newAdBody').value.trim(),
           mediaUrl: document.getElementById('newAdMedia').value.trim(),
           targetUrl: document.getElementById('newAdUrl').value.trim(),
@@ -583,39 +626,28 @@
           status: 'active'
         });
         logAction(`Annonce directe publiée : ${title}`);
-        notice('Annonce publiée et active !');
+        notice('Annonce publiée !');
         document.getElementById('newAdTitle').value = '';
         document.getElementById('newAdBody').value = '';
+        majApercuAdmin();
         await chargerDonneesAdmin();
-      } catch (e) { notice('Erreur publication : ' + (e.message || e), 'err'); }
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
     function renderPayouts(list) {
-      const box = document.getElementById('tab-payouts');
-      if (!box) return;
-      if (!list.length) { box.innerHTML = '<div class="card muted">Aucune demande de retrait.</div>'; return; }
-      box.innerHTML = list.map(p => {
+      const box = document.getElementById('payoutsGrid');
+      box.innerHTML = list.length ? list.map(p => {
         const st = p.status || 'pending';
-        const stCls = st === 'paid' ? 'st-paid' : (st === 'pending' ? 'st-pending' : 'st-rejected');
-        return `<div class="card row">
-          <div>
-            <b>${fmtFcfa(p.amount_fcfa || p.amount || 0)}</b>
-            <div class="muted">${esc(p.creator_name || p.user_id || 'Créateur')} · ${esc(p.method || 'Mobile Money')} · ${esc(p.account_info || '')}</div>
-          </div>
-          <div class="row">
-            <span class="badge ${stCls}">${esc(st)}</span>
-            ${st === 'pending' ? `<button class="btn btn-green" onclick="traiterRetrait('${esc(p.id)}','paid')">Marquer payé</button><button class="btn btn-red" onclick="traiterRetrait('${esc(p.id)}','rejected')">Refuser</button>` : ''}
-          </div>
+        return `<div class="card">
+          <div class="row"><b style="font-size:18px">${fmtFcfa(p.amount_fcfa || p.amount || 0)}</b><span class="badge ${st==='paid'?'st-paid':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
+          <div class="muted" style="margin:6px 0 10px">${esc(p.creator_name || p.user_id || 'Créateur')} · ${esc(p.method || 'Mobile Money')} · ${esc(p.account_info || '')}</div>
+          ${st === 'pending' ? `<div class="row" style="justify-content:flex-start"><button class="btn btn-green" onclick="traiterRetrait('${esc(p.id)}','paid')">Marquer payé</button><button class="btn btn-red" onclick="traiterRetrait('${esc(p.id)}','rejected')">Refuser</button></div>` : ''}
         </div>`;
-      }).join('');
+      }).join('') : '<div class="card muted">Aucune demande de retrait.</div>';
     }
     async function traiterRetrait(id, status) {
-      try {
-        await window.ivoireDataSync.processPayoutRequest(id, status);
-        logAction(`Retrait ${id} → ${status}`);
-        notice('Demande de retrait mise à jour.');
-        await chargerDonneesAdmin();
-      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      try { await window.ivoireDataSync.processPayoutRequest(id, status); logAction(`Retrait ${id} → ${status}`); notice('Retrait mis à jour.'); await chargerDonneesAdmin(); }
+      catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
     function labelTypeSignalement(t) {
@@ -627,33 +659,49 @@
       return t || 'Contenu';
     }
     function renderReports(list) {
-      const box = document.getElementById('tab-reports');
-      if (!box) return;
-      if (!list.length) { box.innerHTML = '<div class="card muted">Aucun signalement enregistré.</div>'; return; }
-      box.innerHTML = list.map(r => {
+      const box = document.getElementById('reportsGrid');
+      box.innerHTML = list.length ? list.map(r => {
         const st = r.status || 'open';
-        const stCls = st === 'resolved' ? 'st-resolved' : (st === 'dismissed' ? 'st-dismissed' : 'st-open');
-        const typeLbl = labelTypeSignalement(r.target_type);
         return `<div class="card">
-          <div class="row">
-            <div>
-              <span class="badge st-info" style="margin-right:6px">${esc(typeLbl)}</span>
-              <b>${esc(r.target_name || r.target_id || 'Cible inconnue')}</b>
-              <div class="muted" style="margin-top:4px">Signalé par : ${esc(r.reporter_name || 'Utilisateur')} · ${r.created_at ? new Date(r.created_at).toLocaleString('fr-FR') : '—'}</div>
+          <div>
+            <div class="row">
+              <span><span class="badge st-info" style="margin-right:6px">${esc(labelTypeSignalement(r.target_type))}</span><b>${esc(r.target_name || r.target_id || 'Cible')}</b></span>
+              <span class="badge ${st==='resolved'?'st-resolved':(st==='dismissed'?'st-dismissed':'st-open')}">${esc(st)}</span>
             </div>
-            <span class="badge ${stCls}">${esc(st)}</span>
+            <div class="muted" style="margin:5px 0 8px">Par ${esc(r.reporter_name || 'Utilisateur')} · ${r.created_at ? new Date(r.created_at).toLocaleString('fr-FR') : '—'}</div>
+            <p style="font-size:12.5px;margin:0 0 4px"><b>Motif :</b> ${esc(r.reason || 'Non précisé')}</p>
+            ${r.details ? `<p class="muted" style="margin:0 0 8px">${esc(r.details)}</p>` : ''}
           </div>
-          <p style="font-size:13px;margin:8px 0 4px"><b>Motif :</b> ${esc(r.reason || 'Non précisé')}</p>
-          ${r.details ? `<p class="muted" style="margin:0 0 10px">${esc(r.details)}</p>` : ''}
-          ${(st === 'open' || st === 'pending') ? `<div class="row" style="justify-content:flex-start"><button class="btn btn-green" onclick="traiterSignalement('${esc(r.id)}','resolved')">Marquer traité</button><button class="btn btn-ghost" onclick="traiterSignalement('${esc(r.id)}','dismissed')">Ignorer</button></div>` : ''}
+          ${(st === 'open' || st === 'pending') ? `<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn btn-green" onclick="traiterSignalement('${esc(r.id)}','resolved')">Marquer traité</button><button class="btn btn-ghost" onclick="traiterSignalement('${esc(r.id)}','dismissed')">Ignorer</button></div>` : ''}
         </div>`;
-      }).join('');
+      }).join('') : '<div class="card muted">Aucun signalement enregistré.</div>';
     }
     async function traiterSignalement(id, status) {
+      try { await window.ivoireDataSync.updateModerationReportStatus(id, status); logAction(`Signalement ${id} → ${status}`); notice('Signalement mis à jour.'); await chargerDonneesAdmin(); }
+      catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+    }
+
+    function renderDisputes(list) {
+      const box = document.getElementById('disputesGrid');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map(o => {
+        const es = o.escrow_status || 'held';
+        const txRef = o.tx_ref || ('DJB-' + String(o.id || '').replace(/-/g,'').toUpperCase().slice(0,10));
+        return `<div class="card">
+          <div>
+            <div class="row"><b>${esc(txRef)}</b><span class="badge st-${esc(es)}">${esc(es)}</span></div>
+            <div class="muted" style="margin:5px 0">${esc(o.buyer_name || 'Client')} · <b>${fmtFcfa(o.total_amount || 0)}</b></div>
+            ${o.dispute_reason ? `<p style="font-size:12.5px;color:#fca5a5;margin:6px 0"><b>Litige :</b> ${esc(o.dispute_reason)}</p>` : ''}
+          </div>
+          ${es === 'disputed' ? `<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn btn-green" onclick="resoudreLitige('${esc(o.id)}','release')">Libérer au vendeur</button><button class="btn btn-red" onclick="resoudreLitige('${esc(o.id)}','refund')">Rembourser client</button></div>` : ''}
+        </div>`;
+      }).join('') : '<div class="card muted">Aucune commande sous séquestre retournée (exécute <code>supabase-migration-escrow-pin.sql</code> dans Supabase pour activer).</div>';
+    }
+    async function resoudreLitige(id, resolution) {
       try {
-        await window.ivoireDataSync.updateModerationReportStatus(id, status);
-        logAction(`Signalement ${id} → ${status}`);
-        notice('Signalement mis à jour.');
+        await window.ivoireDataSync.adminResolveShopDispute(id, resolution);
+        logAction(`Litige commande ${id} → ${resolution}`);
+        notice('Décision enregistrée.');
         await chargerDonneesAdmin();
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
@@ -661,79 +709,44 @@
     function renderUsers() {
       const box = document.getElementById('usersListBox');
       const badge = document.getElementById('usersCountBadge');
-      if (!box) return;
       const q = String(document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
       const ov = readJson(USER_OVERRIDES_KEY, {});
-      const list = allUsers.filter(u => {
-        if (!q) return true;
-        return [u.display_name, u.full_name, u.username, u.email, u.id].some(v => String(v || '').toLowerCase().includes(q));
-      });
+      const list = allUsers.filter(u => !q || [u.display_name, u.full_name, u.username, u.email, u.id].some(v => String(v || '').toLowerCase().includes(q)));
       if (badge) badge.textContent = String(list.length);
-      if (!allUsers.length) {
-        box.innerHTML = '<p class="muted" style="margin:0">Aucun profil retourné par Supabase (vérifie la politique RLS de lecture pour l’admin sur la table <code>profiles</code>).</p>';
-        return;
-      }
-      box.innerHTML = `<table><thead><tr><th>Utilisateur</th><th>Pseudo / E-mail</th><th>Statut</th><th>Actions</th></tr></thead><tbody>` +
+      if (!allUsers.length) { box.innerHTML = '<p class="muted" style="margin:0">Aucun profil retourné (vérifie la politique RLS admin sur <code>profiles</code>).</p>'; return; }
+      box.innerHTML = `<table><thead><tr><th>Utilisateur</th><th>Identifiant</th><th>Statut</th><th>Actions</th></tr></thead><tbody>` +
         list.slice(0, 100).map(u => {
-          const uid = u.id;
-          const local = ov[uid] || {};
-          const suspended = !!local.suspended;
-          const verified = !!(local.verified || u.is_verified);
-          return `<tr>
-            <td><b>${esc(u.display_name || u.full_name || 'Sans nom')}</b> ${verified ? '<span class="badge st-info">Vérifié</span>' : ''}</td>
-            <td class="muted">${esc(u.username ? '@' + u.username : '')} ${esc(u.email || '')}</td>
-            <td><span class="badge ${suspended ? 'st-suspended' : 'st-ok'}">${suspended ? 'Suspendu' : 'Actif'}</span></td>
-            <td>
-              <button class="btn btn-ghost" onclick="toggleUserFlag('${esc(uid)}','verified')">${verified ? 'Retirer badge' : 'Vérifier'}</button>
-              <button class="btn ${suspended ? 'btn-green' : 'btn-red'}" onclick="toggleUserFlag('${esc(uid)}','suspended')">${suspended ? 'Réactiver' : 'Suspendre'}</button>
-            </td>
-          </tr>`;
+          const uid = u.id, local = ov[uid] || {}, susp = !!local.suspended, ver = !!(local.verified || u.is_verified);
+          return `<tr><td><b>${esc(u.display_name || u.full_name || 'Sans nom')}</b> ${ver ? '<span class="badge st-info">Vérifié</span>' : ''}</td>
+          <td class="muted">${esc(u.username ? '@'+u.username : '')} ${esc(u.email || '')}</td>
+          <td><span class="badge ${susp?'st-suspended':'st-ok'}">${susp?'Suspendu':'Actif'}</span></td>
+          <td><button class="btn btn-ghost" onclick="toggleUserFlag('${esc(uid)}','verified')">${ver?'Retirer':'Vérifier'}</button>
+          <button class="btn ${susp?'btn-green':'btn-red'}" onclick="toggleUserFlag('${esc(uid)}','suspended')">${susp?'Réactiver':'Suspendre'}</button></td></tr>`;
         }).join('') + `</tbody></table>`;
     }
     function toggleUserFlag(uid, flag) {
-      const ov = readJson(USER_OVERRIDES_KEY, {});
-      ov[uid] = ov[uid] || {};
-      ov[uid][flag] = !ov[uid][flag];
-      writeJson(USER_OVERRIDES_KEY, ov);
-      logAction(`Utilisateur ${uid} : ${flag} = ${ov[uid][flag]}`);
-      renderUsers();
+      const ov = readJson(USER_OVERRIDES_KEY, {}); ov[uid] = ov[uid] || {}; ov[uid][flag] = !ov[uid][flag];
+      writeJson(USER_OVERRIDES_KEY, ov); logAction(`Utilisateur ${uid} : ${flag} = ${ov[uid][flag]}`); renderUsers();
     }
 
     function renderChannels() {
-      const box = document.getElementById('channelsListBox');
-      if (!box) return;
+      const box = document.getElementById('channelsGrid');
       const list = allChannels.filter(c => {
-        const isVip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
-        if (chFilter === 'vip') return isVip;
-        if (chFilter === 'public') return !isVip;
-        return true;
+        const vip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
+        return chFilter === 'vip' ? vip : (chFilter === 'public' ? !vip : true);
       });
-      if (!list.length) { box.innerHTML = '<p class="muted" style="margin:0">Aucun canal trouvé.</p>'; return; }
-      box.innerHTML = list.map(c => {
-        const isVip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
-        return `<div class="item-line row">
-          <div>
-            <b>${esc(c.title || c.name || 'Canal')}</b>
-            <span class="badge ${isVip ? 'st-pending' : 'st-info'}" style="margin-left:6px">${isVip ? 'VIP' : 'Public'}</span>
-            <div class="muted">${esc(c.category || 'Général')} · ${Number(c.subscribers_count || c.members_count || 0)} abonné(s)</div>
-          </div>
-          <span class="badge st-ok">Actif</span>
-        </div>`;
-      }).join('');
+      box.innerHTML = list.length ? list.map(c => {
+        const vip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
+        return `<div class="card"><div class="row"><b>${esc(c.title || c.name || 'Canal')}</b><span class="badge ${vip?'st-pending':'st-info'}">${vip?'VIP':'Public'}</span></div>
+          <div class="muted" style="margin-top:6px">${esc(c.category || 'Général')} · ${Number(c.subscribers_count || c.members_count || 0)} abonné(s)</div></div>`;
+      }).join('') : '<div class="card muted">Aucun canal trouvé.</div>';
     }
 
     function renderShops() {
-      const box = document.getElementById('shopsListBox');
-      if (!box) return;
-      if (!allShops.length) { box.innerHTML = '<p class="muted" style="margin:0">Aucune boutique Pro enregistrée.</p>'; return; }
-      box.innerHTML = allShops.map(s => `
-        <div class="item-line row">
-          <div>
-            <b>${esc(s.name || s.shop_name || 'Boutique')}</b>
-            <div class="muted">${esc(s.category || 'Commerce')} · ${esc(s.city || s.location || '')}</div>
-          </div>
-          <span class="badge ${s.is_verified ? 'st-info' : 'st-ok'}">${s.is_verified ? 'Vérifiée' : 'Active'}</span>
-        </div>`).join('');
+      const box = document.getElementById('shopsGrid');
+      box.innerHTML = allShops.length ? allShops.map(s => `
+        <div class="card"><div class="row"><b>${esc(s.name || s.shop_name || 'Boutique')}</b><span class="badge ${s.is_verified?'st-info':'st-ok'}">${s.is_verified?'Vérifiée':'Active'}</span></div>
+        <div class="muted" style="margin-top:6px">${esc(s.category || 'Commerce')} · ${esc(s.city || s.location || '')}</div></div>`).join('') : '<div class="card muted">Aucune boutique Pro enregistrée.</div>';
     }
 
     function chargerParametresUI() {
@@ -745,60 +758,40 @@
       document.getElementById('setMaintenance').checked = !!s.maintenance;
     }
     function sauvegarderParametresAdmin() {
-      const s = {
+      writeJson(SETTINGS_KEY, {
         commGift: Number(document.getElementById('setCommGift').value || 30),
         commVip: Number(document.getElementById('setCommVip').value || 15),
         globalBanner: document.getElementById('setGlobalBanner').value.trim(),
         blockedWords: document.getElementById('setBlockedWords').value.trim(),
         maintenance: document.getElementById('setMaintenance').checked
-      };
-      writeJson(SETTINGS_KEY, s);
-      logAction('Paramètres plateforme mis à jour');
-      notice('Paramètres enregistrés.');
+      });
+      logAction('Paramètres mis à jour'); notice('Paramètres enregistrés.');
     }
 
     function renderJournal() {
       const list = readJson(JOURNAL_KEY, []);
-      const html = list.length
-        ? list.slice(0, 20).map(j => `<div class="item-line" style="padding:8px 10px"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleString('fr-FR')}</div></div>`).join('')
-        : 'Aucune action enregistrée.';
-      const b1 = document.getElementById('adminJournalBox'); if (b1) b1.innerHTML = html;
-      const b2 = document.getElementById('ovJournalList'); if (b2) b2.innerHTML = list.slice(0, 5).map(j => `<div class="item-line" style="padding:7px 10px"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleTimeString('fr-FR')}</div></div>`).join('') || 'Aucune action enregistrée.';
+      const b1 = document.getElementById('adminJournalBox');
+      if (b1) b1.innerHTML = list.length ? list.slice(0, 20).map(j => `<div class="item-line"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleString('fr-FR')}</div></div>`).join('') : 'Aucune action.';
+      const b2 = document.getElementById('ovJournalList');
+      if (b2) b2.innerHTML = list.length ? list.slice(0, 4).map(j => `<div class="item-line" style="margin:0"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleTimeString('fr-FR')}</div></div>`).join('') : '<div class="muted">Aucune action enregistrée.</div>';
     }
-    function effacerJournalAdmin() {
-      writeJson(JOURNAL_KEY, []);
-      renderJournal();
-      notice('Journal vidé.');
-    }
+    function effacerJournalAdmin() { writeJson(JOURNAL_KEY, []); renderJournal(); notice('Journal vidé.'); }
 
     function renderSupport() {
-      const box = document.getElementById('supportListBox');
-      if (!box) return;
+      const box = document.getElementById('supportGrid');
       const list = readJson(SUPPORT_KEY, []);
-      if (!list.length) { box.innerHTML = 'Aucune demande de support pour le moment.'; return; }
-      box.innerHTML = list.map((t, idx) => `
-        <div class="item-line">
-          <div class="row">
-            <b>${esc(t.subject || 'Demande d’aide')}</b>
-            <span class="badge ${t.status === 'resolved' ? 'st-resolved' : 'st-open'}">${t.status === 'resolved' ? 'Résolu' : 'Ouvert'}</span>
-          </div>
-          <p style="font-size:13px;margin:6px 0">${esc(t.message || '')}</p>
-          <div class="row">
-            <span class="muted">${esc(t.from || 'Annonceur / Utilisateur')} · ${t.at ? new Date(t.at).toLocaleString('fr-FR') : ''}</span>
-            ${t.status !== 'resolved' ? `<button class="btn btn-green" onclick="resoudreSupport(${idx})">Marquer résolu</button>` : ''}
-          </div>
-        </div>`).join('');
+      box.innerHTML = list.length ? list.map((t, i) => `
+        <div class="card">
+          <div><div class="row"><b>${esc(t.subject || 'Demande')}</b><span class="badge ${t.status==='resolved'?'st-resolved':'st-open'}">${t.status==='resolved'?'Résolu':'Ouvert'}</span></div>
+          <p style="font-size:12.5px;margin:8px 0">${esc(t.message || '')}</p><div class="muted">${esc(t.from || '')} · ${t.at ? new Date(t.at).toLocaleString('fr-FR') : ''}</div></div>
+          ${t.status !== 'resolved' ? `<div style="margin-top:8px"><button class="btn btn-green" onclick="resoudreSupport(${i})">Marquer résolu</button></div>` : ''}
+        </div>`).join('') : '<div class="card muted">Aucune demande de support.</div>';
     }
-    function resoudreSupport(idx) {
-      const list = readJson(SUPPORT_KEY, []);
-      if (list[idx]) list[idx].status = 'resolved';
-      writeJson(SUPPORT_KEY, list);
-      logAction('Ticket support marqué résolu');
-      renderSupport();
-      chargerDonneesAdmin();
+    function resoudreSupport(i) {
+      const list = readJson(SUPPORT_KEY, []); if (list[i]) list[i].status = 'resolved';
+      writeJson(SUPPORT_KEY, list); logAction('Ticket support résolu'); renderSupport(); chargerDonneesAdmin();
     }
 
-    // Restauration auto de la session
     (async () => {
       try {
         const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
@@ -807,7 +800,6 @@
           currentUser = data.session.user;
           document.getElementById('loginCard').classList.add('cache');
           document.getElementById('adminApp').classList.remove('cache');
-          document.getElementById('btnLogout').classList.remove('cache');
           await chargerDonneesAdmin();
         }
       } catch (_) {}
