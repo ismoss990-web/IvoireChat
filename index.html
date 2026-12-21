@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261221c" rel="stylesheet"/>
+<link href="style.css?v=20261221e" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -404,7 +404,7 @@
       <div class="cadeaux-picker-head">
         <div>
           <b>🎁 Envoyer un cadeau</b>
-          <small>Solde : <span id="cadeauxSoldePieces">0</span> Pièces (FCFA)</small>
+          <small>Solde : <span id="cadeauxSoldePieces">0</span> pièces · 1 pièce = 5 FCFA</small>
         </div>
         <div class="cadeaux-picker-head-actions">
           <button type="button" class="btn-recharger-mini" onclick="ouvrirRechargeDepuisCadeau()">+ Recharger</button>
@@ -414,9 +414,9 @@
       <div class="cadeaux-paliers-tabs" id="cadeauxPaliersTabs">
         <button type="button" class="palier-tab actif" data-palier="3d" onclick="filtrerCadeauxParPalier('3d')">3D Afrique</button>
         <button type="button" class="palier-tab" data-palier="all" onclick="filtrerCadeauxParPalier('all')">Tous</button>
-        <button type="button" class="palier-tab" data-palier="petits" onclick="filtrerCadeauxParPalier('petits')">100–500 F</button>
-        <button type="button" class="palier-tab" data-palier="vip" onclick="filtrerCadeauxParPalier('vip')">1 000–3 000 F</button>
-        <button type="button" class="palier-tab" data-palier="luxe" onclick="filtrerCadeauxParPalier('luxe')">5 000+ F</button>
+        <button type="button" class="palier-tab" data-palier="petits" onclick="filtrerCadeauxParPalier('petits')">Classiques</button>
+        <button type="button" class="palier-tab" data-palier="vip" onclick="filtrerCadeauxParPalier('vip')">VIP</button>
+        <button type="button" class="palier-tab" data-palier="luxe" onclick="filtrerCadeauxParPalier('luxe')">Luxe</button>
       </div>
       <div id="canalCadeauxGrid" class="cadeaux-svg-grid"><p style="grid-column:1/-1;text-align:center;font-size:12.5px;color:#6b7280;padding:18px 8px;">Chargement des cadeaux…</p></div>
     </div>
@@ -436,9 +436,9 @@
       <input type="file" id="canalPostDocInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" hidden onchange="selectionnerMediaPostCanal(event)"/>
       <input type="file" id="canalPostAudioInput" accept="audio/*" hidden onchange="selectionnerMediaPostCanal(event)"/>
       <div class="ic-composer-pill">
-        <button type="button" id="btnCanalPlus" class="canal-ico-btn" onclick="basculerMenuPlusCanal()" aria-label="Options de publication"><span class="material-icons">add</span></button>
+        <button type="button" id="btnCanalPlus" onclick="basculerMenuPlusCanal()" aria-label="Options de publication"><span class="material-icons">add</span></button>
         <textarea id="canalPostInput" rows="1" placeholder="Publier dans le canal..." oninput="surSaisiePostCanal()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();publierDansCanal();}"></textarea>
-        <button type="button" id="btnCanalGiftInComposer" class="canal-ico-btn cache" onclick="ouvrirMenuCadeauCanal()" aria-label="Envoyer un cadeau">🎁</button>
+        <button type="button" id="btnCanalGiftInComposer" class="cache" onclick="ouvrirMenuCadeauCanal()" aria-label="Envoyer un cadeau">🎁</button>
       </div>
       <button type="button" id="btnCanalMic" class="canal-send-btn canal-mic-btn" onclick="enregistrerVocalCanal()" aria-label="Enregistrer une note vocale"><span class="material-icons">mic</span></button>
       <button type="button" id="btnCanalSend" class="canal-send-btn cache" onclick="publierDansCanal()" aria-label="Publier"><span class="material-icons">send</span></button>
@@ -1058,13 +1058,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261221c"></script>
+<script src="supabase-config.js?v=20261221e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261221c"></script>
-<script src="supabase-sync.js?v=20261221c"></script>
-<script src="appels-webrtc.js?v=20261221c"></script>
-<script src="cadeaux-images.js?v=20261221c"></script>
-<script src="app-nouveau.js?v=20261221c"></script>
+<script src="supabase-client.js?v=20261221e"></script>
+<script src="supabase-sync.js?v=20261221e"></script>
+<script src="appels-webrtc.js?v=20261221e"></script>
+<script src="cadeaux-images.js?v=20261221e"></script>
+<script src="app-nouveau.js?v=20261221e"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

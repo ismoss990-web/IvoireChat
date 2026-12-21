@@ -9351,12 +9351,14 @@ function trouverCadeauCatalogue(labelOrId) {
   return hit || null;
 }
 
+function fcfaEnPieces(fcfa) { return Math.max(1, Math.round((Number(fcfa) || 0) / 5)); }
+window.fcfaEnPieces = fcfaEnPieces;
 function renderGrilleCadeaux() {
   const grid = document.getElementById('canalCadeauxGrid');
   if (!grid) return;
   try {
     const soldeEl = document.getElementById('cadeauxSoldePieces');
-    if (soldeEl) soldeEl.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR');
+    if (soldeEl) soldeEl.textContent = Math.floor((Number(monPortefeuilleCache?.coins_balance || 0)) / 5).toLocaleString('fr-FR');
     const palierRaw = String(palierCadeauActif || '3d').toLowerCase();
     document.querySelectorAll('#cadeauxPaliersTabs .palier-tab').forEach(b => {
       b.classList.toggle('actif', String(b.dataset.palier || '').toLowerCase() === palierRaw);
@@ -9383,10 +9385,10 @@ function renderGrilleCadeaux() {
     grid.setAttribute('data-gifts-count', String(items.length));
     grid.setAttribute('data-gifts-v', '20261218j');
     if (!items.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;font-size:13px;color:#374151;padding:24px 12px;">Aucun cadeau pour ${palier} F (catalogue: ${cat.length}).</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;font-size:13px;color:#374151;padding:24px 12px;">Aucun cadeau dans cette catégorie (catalogue: ${cat.length}).</div>`;
       return;
     }
-    const tierClass = palier >= 1000 ? 'tier-prestige' : (palier >= 500 ? 'tier-or' : 'tier-base');
+    const tierClass = 'tier-base';
     const esc = (v) => (typeof echapperHTML === 'function' ? echapperHTML(v) : String(v || ''));
     const mk = (g) => {
       const isLuxe = g.pack === 'luxe';
@@ -9394,10 +9396,10 @@ function renderGrilleCadeaux() {
       const col = isLuxe ? '#f8fafc' : '#111827';
       const pcol = isLuxe ? '#facc15' : '#ea580c';
       const icoHtml = (typeof cadeauSvgMarkup === 'function') ? cadeauSvgMarkup(g) : '🎁';
-      return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')" style="display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:5px !important;min-height:98px !important;padding:8px 4px !important;border-radius:14px !important;border:1px solid ${isLuxe ? 'rgba(250,204,21,.5)' : 'rgba(0,0,0,.12)'} !important;background:${bg} !important;color:${col} !important;cursor:pointer;box-sizing:border-box !important;width:100% !important;visibility:visible !important;opacity:1 !important;">
+      return `<button type="button" class="cadeau-svg-card ${Number(g.price) >= 1000 ? 'tier-prestige' : (Number(g.price) >= 500 ? 'tier-or' : 'tier-base')} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')" style="display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:5px !important;min-height:98px !important;padding:8px 4px !important;border-radius:14px !important;border:1px solid ${isLuxe ? 'rgba(250,204,21,.5)' : 'rgba(0,0,0,.12)'} !important;background:${bg} !important;color:${col} !important;cursor:pointer;box-sizing:border-box !important;width:100% !important;visibility:visible !important;opacity:1 !important;">
         <span class="cadeau-svg-ico" style="display:flex !important;align-items:center !important;justify-content:center !important;width:${g.hasImg ? 62 : 42}px !important;height:${g.hasImg ? 62 : 42}px !important;flex-shrink:0 !important;visibility:visible !important;opacity:1 !important;">${icoHtml}</span>
         <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${esc(g.label)}</b>
-        <small style="font-size:10.5px;font-weight:800;color:${pcol} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${Number(g.price).toLocaleString('fr-FR')} F</small>
+        <small style="font-size:10.5px;font-weight:800;color:${pcol} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces</small>
       </button>`;
     };
     grid.innerHTML = items.map(mk).join('');
@@ -9444,7 +9446,7 @@ function renderGrilleCadeauxDiscussion() {
     return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauDiscussion('${g.id}')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:98px;padding:8px 4px;border-radius:14px;border:1px solid ${isLuxe ? 'rgba(250,204,21,.45)' : 'rgba(0,0,0,.1)'};background:${bg};color:${col};cursor:pointer;box-sizing:border-box;width:100%;">
       <span class="cadeau-svg-ico" style="display:flex;align-items:center;justify-content:center;width:${g.hasImg ? 62 : 42}px;height:${g.hasImg ? 62 : 42}px;flex-shrink:0;">${cadeauSvgMarkup(g)}</span>
       <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col};display:block;">${echapperHTML(g.label)}</b>
-      <small style="font-size:10.5px;font-weight:800;color:${pcol};display:block;">${Number(g.price).toLocaleString('fr-FR')} F</small>
+      <small style="font-size:10.5px;font-weight:800;color:${pcol};display:block;">${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces</small>
     </button>`;
   }).join('') : '<p style="grid-column:1/-1;text-align:center;font-size:12.5px;opacity:.75;padding:16px;">Aucun cadeau pour ce palier.</p>';
 }
@@ -9614,7 +9616,7 @@ async function envoyerCadeauCanal(giftIdOrLabel) {
         if (e?.code === 'SOLDE_INSUFFISANT') {
           ouvrirConfirmationIvoire(
             'Solde insuffisant',
-            `Solde actuel : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F. Recharger pour envoyer « ${g.label} » (${Number(g.price).toLocaleString('fr-FR')} F) ?`,
+            `Solde actuel : ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F. Recharger pour envoyer « ${g.label} » (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces) ?`,
             'Recharger',
             () => ouvrirRechargeDepuisCadeau()
           );

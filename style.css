@@ -2523,11 +2523,10 @@ body.sombre #app .btn-appel-icone .material-icons{
 .canal-cadeaux-picker{display:flex;gap:6px;padding:8px 12px;border-top:1px solid rgba(128,128,128,.15);overflow-x:auto}
 .canal-cadeaux-picker button{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,122,0,.35);background:rgba(255,122,0,.1);font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
 
-.canal-composer-bar,.canal-footer-abonne{
+.canal-footer-abonne{
   display:flex;align-items:center;gap:8px;padding:9px 12px calc(12px + env(safe-area-inset-bottom));
   border-top:1px solid rgba(128,128,128,.16);background:#fff;flex-shrink:0;
 }
-.canal-composer-bar input{flex:1;padding:9px 14px;border-radius:999px;border:1px solid #dfe5e2;background:#f4f6f5;font-size:13.5px}
 .canal-ico-btn{width:38px;height:38px;border-radius:50%;border:none;background:#f1f4f2;color:#374151;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:18px}
 .canal-send-btn{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,#FF7A00,#8B3DFF);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .canal-mute-pill{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid #dfe5e2;background:#f4f6f5;font-size:13px;font-weight:700;cursor:pointer}
@@ -2547,12 +2546,12 @@ body.sombre .canal-row-cat,
 body.sombre .canal-rx-pill{background:#252c29;border-color:#343e3a;color:#dce4e0}
 body.sombre .canal-rx-pill.actif{background:rgba(255,122,0,.22);border-color:#FF7A00;color:#ffb36b}
 body.sombre .canal-pinned-banner,
-body.sombre .canal-composer-bar,
+
 body.sombre .canal-footer-abonne,
 body.sombre #popupCanalDetail .boutique-pro-modale,
 body.sombre #popupCreationCanal .boutique-pro-modale,
 body.sombre #popupGestionCanal .boutique-pro-modale{background:#151918;color:#f1f5f3;border-color:#262c29}
-body.sombre .canal-composer-bar input,
+
 body.sombre .canal-search-bar input,
 body.sombre .canal-mute-pill,
 body.sombre .canal-ico-btn{background:#222825;border-color:#333c38;color:#f1f5f3}
@@ -5828,7 +5827,6 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing:border-box !important;
 }
-#app .canal-detail-modale #canalComposerBar,
 #app .canal-detail-modale #barreEnregistrementVocalCanal{
   position:absolute !important;
   left:0 !important;
@@ -5844,30 +5842,11 @@ button.canal-post-cta-btn{width:100%;border:none;font:inherit;cursor:pointer;box
   box-shadow:none !important;
   pointer-events:none !important;
 }
-#app .canal-detail-modale #canalComposerBar.cache,
 #app .canal-detail-modale #barreEnregistrementVocalCanal.cache{
   display:none !important;
 }
-#app .canal-detail-modale #canalComposerBar > *,
 #app .canal-detail-modale #barreEnregistrementVocalCanal > *{
   pointer-events:auto !important;
-}
-#app .canal-detail-modale #canalComposerBar input[type="text"],
-#app .canal-detail-modale #canalComposerBar textarea{
-  flex:1 !important;
-  min-height:44px !important;
-  border-radius:999px !important;
-  padding:11px 16px !important;
-  background:rgba(255,255,255,0.88) !important;
-  -webkit-backdrop-filter:blur(18px) saturate(160%) !important;
-  backdrop-filter:blur(18px) saturate(160%) !important;
-  border:1px solid rgba(255,255,255,0.74) !important;
-  box-shadow:0 6px 20px rgba(0,0,0,0.10) !important;
-  color:#111827 !important;
-  box-sizing:border-box !important;
-}
-#app .canal-detail-modale #canalComposerBar button{
-  box-shadow:0 6px 18px rgba(0,0,0,0.10) !important;
 }
 #app .canal-detail-modale #btnDescendreCanal{
   bottom:calc(78px + env(safe-area-inset-bottom, 0px)) !important;
@@ -5900,8 +5879,6 @@ body.sombre #app .canal-detail-modale .canal-topbar #btnCanalMenuAdmin,
 body.sombre #app .canal-detail-modale .canal-topbar .canal-topbar-infos,
 body.sombre #app .canal-detail-modale #canalPinnedBanner,
 body.sombre #app .canal-detail-modale #canalVipOngletsBar,
-body.sombre #app .canal-detail-modale #canalComposerBar input[type="text"],
-body.sombre #app .canal-detail-modale #canalComposerBar textarea,
 body.sombre #app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-suppr,
 body.sombre #app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-pause,
 body.sombre #app .canal-detail-modale #barreEnregistrementVocalCanal .btn-vocal-envoi,
