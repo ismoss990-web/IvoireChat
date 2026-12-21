@@ -471,11 +471,18 @@
           else if (mk === "audio") audioBytes += b;
         } else if (stat.type === "transport") {
           transportBytes += Number(stat.bytesReceived || 0) + Number(stat.bytesSent || 0);
+        } else if (stat.type === "candidate-pair" && (stat.state === "succeeded" || stat.nominated)) {
+          transportBytes = Math.max(transportBytes, Number(stat.bytesReceived || 0) + Number(stat.bytesSent || 0));
         }
       });
       if (audioBytes === 0 && videoBytes === 0 && transportBytes > 0) {
         if (kindHint === "video") videoBytes = transportBytes;
         else audioBytes = transportBytes;
+      }
+      // Fallback fiable si le navigateur mobile retourne 0 octet via getStats()
+      if (audioBytes === 0 && videoBytes === 0 && typeof callSeconds === "number" && callSeconds > 0) {
+        if (kindHint === "video") videoBytes = callSeconds * 32 * 1024;
+        else audioBytes = callSeconds * 8 * 1024;
       }
       const prev = _recordedStatsDelta.get(peerConn) || { audioBytes: 0, videoBytes: 0, counted: false };
       const deltaAudio = Math.max(0, audioBytes - prev.audioBytes);

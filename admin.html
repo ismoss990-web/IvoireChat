@@ -3,105 +3,103 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>DjeliBox Admin — Régie &amp; Revenus Propriétaire</title>
+  <meta name="theme-color" content="#141A21"/>
+  <title>DjeliBox Admin — Centre de Gestion Plateforme</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <style>
-    :root{--bg:#141716;--card:#1d2220;--border:rgba(255,255,255,.1);--txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7;--green:#22c55e}
+    :root{
+      --bg:#101418;--card:#181e24;--card2:#1f272e;--border:rgba(255,255,255,.10);
+      --txt:#f3f4f6;--muted:#9ca3af;--orange:#FF7A00;--violet:#7B2FF7;
+      --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#38bdf8;
+    }
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh}
-    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:rgba(20,23,22,.95);position:sticky;top:0;z-index:10}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
-    .brand-dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--violet))}
-    .container{max-width:980px;margin:0 auto;padding:18px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);background:rgba(16,20,24,.96);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+    .brand img{width:28px;height:28px;border-radius:8px;object-fit:cover;display:block}
+    .brand small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+    .container{max-width:1060px;margin:0 auto;padding:16px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
-    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:14px}
-    .kpi{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
-    .kpi.kpi-total{background:linear-gradient(135deg,rgba(255,122,0,.22),rgba(123,47,247,.22));border-color:rgba(255,122,0,.45)}
+    .card h3{margin:0 0 10px;font-size:15.5px;display:flex;align-items:center;gap:7px}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+    .kpi{padding:13px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+    .kpi.kpi-total{background:linear-gradient(135deg,rgba(255,122,0,.20),rgba(123,47,247,.20));border-color:rgba(255,122,0,.42)}
     .kpi.kpi-gifts{border-left:3px solid #ec4899}
-    .kpi.kpi-vip{border-left:3px solid #7B2FF7}
-    .kpi.kpi-ads{border-left:3px solid #FF7A00}
-    .kpi.kpi-shop{border-left:3px solid #22c55e}
-    .kpi small{color:var(--muted);font-size:11.5px;font-weight:600}
-    .kpi b{font-size:21px;font-weight:800}
+    .kpi.kpi-vip{border-left:3px solid var(--violet)}
+    .kpi.kpi-ads{border-left:3px solid var(--orange)}
+    .kpi.kpi-shop{border-left:3px solid var(--green)}
+    .kpi.kpi-blue{border-left:3px solid var(--blue)}
+    .kpi small{color:var(--muted);font-size:11px;font-weight:600}
+    .kpi b{font-size:20px;font-weight:800}
     .kpi span{font-size:11px;color:var(--muted)}
-    .tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
-    .tab{border:1px solid var(--border);background:transparent;color:var(--txt);padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
-    .tab.actif{background:linear-gradient(135deg,var(--orange),var(--violet));border-color:transparent}
+    .adm-priority-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+    .adm-priority-card{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:14px;background:var(--card);border:1px solid var(--border);cursor:pointer;transition:border-color .15s}
+    .adm-priority-card:hover{border-color:var(--orange)}
+    .adm-priority-card small{display:block;font-size:11px;color:var(--muted)}
+    .adm-priority-card b{font-size:14px}
+    .adm-p-count{min-width:28px;height:28px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+    .p-orange{background:rgba(255,122,0,.18);color:#ffb36b}
+    .p-violet{background:rgba(123,47,247,.20);color:#c4b5fd}
+    .p-red{background:rgba(239,68,68,.20);color:#fca5a5}
+    .p-green{background:rgba(34,197,94,.18);color:#86efac}
+    .tabs{display:flex;gap:7px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+    .tab{border:1px solid var(--border);background:transparent;color:var(--txt);padding:8px 13px;border-radius:999px;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+    .tab.actif{background:linear-gradient(135deg,var(--orange),var(--violet));border-color:transparent;color:#fff}
     .subtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
     .subtab{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
     .subtab.actif{background:var(--orange);border-color:var(--orange);color:#fff}
     label{display:block;margin-bottom:10px;font-size:13px}
     label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
-    input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#121514;color:var(--txt);font-size:14px}
-    .btn{border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:13px}
+    input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#101418;color:var(--txt);font-size:13.5px}
+    textarea{resize:vertical;min-height:68px}
+    .btn{border:none;border-radius:10px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12.5px;transition:opacity .15s}
+    .btn:hover{opacity:.9}
     .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff}
-    .btn-ok{background:#16a34a;color:#fff}
-    .btn-warn{background:#d97706;color:#fff}
-    .btn-del{background:#dc2626;color:#fff}
-    .btn-ghost{background:rgba(255,255,255,.08);color:var(--txt)}
+    .btn-green{background:#16a34a;color:#fff}
+    .btn-red{background:#dc2626;color:#fff}
+    .btn-ghost{background:rgba(255,255,255,.08);color:var(--txt);border:1px solid var(--border)}
     .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800}
-    .st-active,.st-paid{background:rgba(22,163,74,.2);color:#4ade80}
-    .st-pending{background:rgba(245,158,11,.2);color:#fbbf24}
-    .st-paused,.st-rejected{background:rgba(239,68,68,.2);color:#f87171}
-    .src-badge{padding:3px 8px;border-radius:8px;font-size:11px;font-weight:800;display:inline-block}
-    .src-gift{background:rgba(236,72,153,.18);color:#f472b6}
-    .src-vip{background:rgba(123,47,247,.22);color:#c084fc}
-    .src-ad{background:rgba(255,122,0,.2);color:#fb923c}
-    .src-shop{background:rgba(34,197,94,.18);color:#4ade80}
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+    .badge{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}
+    .st-active,.st-paid,.st-resolved,.st-ok{background:rgba(22,163,74,.20);color:#4ade80}
+    .st-pending,.st-open{background:rgba(245,158,11,.20);color:#fbbf24}
+    .st-rejected,.st-paused,.st-suspended,.st-dismissed{background:rgba(239,68,68,.20);color:#f87171}
+    .st-info{background:rgba(56,189,248,.18);color:#7dd3fc}
+    .toast{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px;border:1px solid var(--border);background:var(--card2)}
+    .toast.ok{border-color:rgba(34,197,94,.45);color:#86efac}
+    .toast.err{border-color:rgba(239,68,68,.45);color:#fca5a5}
+    .item-line{padding:12px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--border);margin-bottom:10px}
+    .muted{color:var(--muted);font-size:12.5px}
     .cache{display:none!important}
-    .banner{padding:12px 14px;border-radius:12px;background:rgba(255,122,0,.12);border:1px solid rgba(255,122,0,.3);font-size:12.5px;margin-bottom:14px;line-height:1.4}
-
-    /* DjeliBox — interface modernisée du portail professionnel */
-    body{background:radial-gradient(circle at 8% 0%,rgba(255,122,0,.13),transparent 30%),radial-gradient(circle at 95% 15%,rgba(123,47,247,.12),transparent 28%),#101612}
-    .topbar{padding:15px max(18px,calc((100vw - 980px)/2));backdrop-filter:blur(18px);border-bottom-color:rgba(255,255,255,.12)}
-    .brand{letter-spacing:-.3px}.brand-dot{width:14px;height:14px;box-shadow:0 0 0 5px rgba(255,122,0,.12)}
-    .container{padding:24px 18px 48px}.card{border-radius:20px;padding:20px;background:linear-gradient(145deg,#202723,#1a211d);box-shadow:0 12px 32px rgba(0,0,0,.13)}
-    h1,h2,h3{letter-spacing:-.45px}h1{font-size:clamp(24px,5vw,34px)}
-    input,select,textarea{min-height:43px;border-radius:12px;background:#121a15;border-color:rgba(255,255,255,.14)}
-    input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,122,0,.35);border-color:#FF7A00}
-    .pack{border-radius:16px;padding:15px;transition:transform .16s,border-color .16s}.pack:hover{transform:translateY(-2px)}
-    .btn{border-radius:12px;min-height:42px}.btn-grad{background:linear-gradient(120deg,#FF7A00,#7B2FF7);box-shadow:0 7px 18px rgba(255,122,0,.18)}
-    .banner{border-radius:15px;line-height:1.55}.badge{letter-spacing:.2px}
-    @media(max-width:520px){.container{padding:17px 13px 36px}.card{padding:16px;border-radius:17px}.topbar{padding:13px 14px}.brand{font-size:15px}}
-
-    .adm-mode-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);color:#fcd34d}
-    .adm-priority-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-    @media(max-width:640px){.adm-priority-grid{grid-template-columns:1fr}}
-    .adm-priority-card{background:#181e1b;border:1px solid #2a332d;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:transform .12s ease}
-    .adm-priority-card:hover{transform:translateY(-1px);border-color:rgba(255,122,0,.45)}
-    .adm-priority-card small{display:block;font-size:11px;color:#9ca3af}
-    .adm-priority-card b{font-size:14px;color:#fff}
-    .adm-p-count{min-width:30px;height:30px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:800;padding:0 8px}
-    .p-orange{background:rgba(255,122,0,.2);color:#fb923c}
-    .p-green{background:rgba(16,185,129,.2);color:#34d399}
-    .p-red{background:rgba(239,68,68,.2);color:#f87171}
-    .tabs{background:#181e1b;border:1px solid #262e29;border-radius:999px;padding:5px;margin-bottom:16px}
-    .tab{border-radius:999px !important}
-    .kpi-total{grid-column:1 / -1;background:linear-gradient(135deg,rgba(255,122,0,.18),rgba(123,47,247,.16)) !important;border-color:rgba(255,122,0,.4) !important}
-
-    .kpis{grid-template-columns:repeat(2,1fr) !important}
-    @media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr) !important}}
-    .tabs{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(120px,1fr)) !important;border-radius:16px !important;gap:5px !important}
-    .tab{white-space:normal !important;text-align:center !important;padding:9px 8px !important;font-size:12px !important}
+    .tbl-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:12.5px}
+    th,td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+    th{color:var(--muted);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
+    .switch-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--border);margin-bottom:8px}
+    .switch-row input[type="checkbox"]{width:18px;height:18px;accent-color:var(--orange)}
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>DjeliBox • Espace Propriétaire</span><span class="adm-mode-badge">Mode Pré-branchement</span></div>
+    <div class="brand">
+      <img src="icon-192.png" alt="DjeliBox"/>
+      <div>DjeliBox Admin<small>Gestion complète de la plateforme</small></div>
+    </div>
     <div class="row">
-      <span id="ownerEmailBadge" style="font-size:12px;color:#9ca3af"></span>
+      <a href="ads.html" class="btn btn-ghost" style="text-decoration:none">Portail Annonceurs</a>
       <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()">Actualiser</button>
-      <button type="button" id="btnLogoutAdmin" class="btn btn-ghost cache" onclick="deconnexionAdmin()">Déconnexion</button>
+      <button type="button" id="btnLogout" class="btn btn-ghost cache" onclick="deconnexionAdmin()">Déconnexion</button>
     </div>
   </header>
 
   <main class="container">
-    <section id="loginBox" class="card" style="max-width:420px;margin:40px auto">
+    <div id="admNotice" class="toast cache"></div>
+
+    <section id="loginCard" class="card" style="max-width:440px;margin:40px auto">
       <h2 style="margin-top:0">Connexion Propriétaire</h2>
-      <p style="font-size:13px;color:#9ca3af">Accès strictement réservé au compte propriétaire d’DjeliBox.</p>
+      <p class="muted">Accès réservé au propriétaire de la plateforme DjeliBox.</p>
       <label><span>E-mail</span><input type="email" id="adminEmail" value="ismoss990@gmail.com"/></label>
-      <label><span>Mot de passe</span><input type="password" id="adminPass" placeholder="••••••••"/></label>
+      <label><span>Mot de passe</span><input type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')connexionAdmin()"/></label>
       <button type="button" class="btn btn-grad" style="width:100%" onclick="connexionAdmin()">Se connecter</button>
       <p id="loginErr" style="color:#f87171;font-size:13px;margin-bottom:0"></p>
     </section>
@@ -113,445 +111,707 @@
           <span class="adm-p-count p-orange" id="topPendingCount">0</span>
         </div>
         <div class="adm-priority-card" onclick="changerOngletAdmin('payouts')">
-          <div><small>À traiter</small><b>Retraits Créateurs</b></div>
-          <span class="adm-p-count p-green" id="topPayoutsCount">0</span>
+          <div><small>En attente</small><b>Retraits</b></div>
+          <span class="adm-p-count p-violet" id="topPayoutsCount">0</span>
         </div>
         <div class="adm-priority-card" onclick="changerOngletAdmin('reports')">
           <div><small>Modération</small><b>Signalements</b></div>
           <span class="adm-p-count p-red" id="topReportsCount">0</span>
         </div>
+        <div class="adm-priority-card" onclick="changerOngletAdmin('support')">
+          <div><small>Assistance</small><b>Support</b></div>
+          <span class="adm-p-count p-green" id="topSupportCount">0</span>
+        </div>
       </div>
 
-      <div class="tabs">
-        <button type="button" class="tab actif" data-tab="revenue" onclick="changerOngletAdmin('revenue')">Revenus</button>
+      <nav class="tabs" id="adminTabs">
+        <button type="button" class="tab actif" data-tab="overview" onclick="changerOngletAdmin('overview')">Vue d’ensemble</button>
+        <button type="button" class="tab" data-tab="revenue" onclick="changerOngletAdmin('revenue')">Revenus</button>
         <button type="button" class="tab" data-tab="pending" onclick="changerOngletAdmin('pending')">Demandes Pubs (<span id="tabPendingCount">0</span>)</button>
         <button type="button" class="tab" data-tab="manage" onclick="changerOngletAdmin('manage')">Créer Pub</button>
-        <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits</button>
+        <button type="button" class="tab" data-tab="payouts" onclick="changerOngletAdmin('payouts')">Retraits (<span id="tabPayoutsCount">0</span>)</button>
         <button type="button" class="tab" data-tab="reports" onclick="changerOngletAdmin('reports')">🚩 Signalements (<span id="tabReportsCount">0</span>)</button>
+        <button type="button" class="tab" data-tab="users" onclick="changerOngletAdmin('users')">Utilisateurs</button>
+        <button type="button" class="tab" data-tab="channels" onclick="changerOngletAdmin('channels')">Canaux</button>
+        <button type="button" class="tab" data-tab="shops" onclick="changerOngletAdmin('shops')">Boutiques Pro</button>
+        <button type="button" class="tab" data-tab="economy" onclick="changerOngletAdmin('economy')">Pièces &amp; Cadeaux</button>
+        <button type="button" class="tab" data-tab="settings" onclick="changerOngletAdmin('settings')">Paramètres</button>
+        <button type="button" class="tab" data-tab="support" onclick="changerOngletAdmin('support')">Support</button>
+      </nav>
+
+      <!-- 1. VUE D'ENSEMBLE -->
+      <div id="tab-overview">
+        <div class="kpis" id="overviewKpis">
+          <div class="kpi kpi-total"><small>Revenus nets plateforme</small><b id="ovTotalRev">0 FCFA</b><span>Commissions + Pubs</span></div>
+          <div class="kpi kpi-blue"><small>Utilisateurs chargés</small><b id="ovUsers">0</b><span>Comptes actifs / inscrits</span></div>
+          <div class="kpi kpi-vip"><small>Canaux</small><b id="ovChannels">0</b><span id="ovChannelsSub">Publics &amp; VIP</span></div>
+          <div class="kpi kpi-shop"><small>Boutiques Pro</small><b id="ovShops">0</b><span>Vitrines référencées</span></div>
+          <div class="kpi kpi-ads"><small>Campagnes Pubs</small><b id="ovAdsActive">0</b><span id="ovAdsPending">0 en attente</span></div>
+          <div class="kpi kpi-gifts"><small>Signalements ouverts</small><b id="ovReportsOpen">0</b><span>Comptes, canaux &amp; posts</span></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3><span class="material-icons" style="font-size:18px;color:var(--orange)">bolt</span>Actions prioritaires</h3>
+            <div id="ovActionsList" class="muted">Chargement…</div>
+          </div>
+          <div class="card">
+            <h3><span class="material-icons" style="font-size:18px;color:var(--blue)">history</span>Journal récent d’activité</h3>
+            <div id="ovJournalList" class="muted">Aucune action enregistrée.</div>
+          </div>
+        </div>
       </div>
 
-      <div class="kpis">
-        <div class="kpi kpi-total">
-          <small>Total Revenus Plateforme</small>
-          <b id="kpiTotalRev">0 F</b>
-          <span>Cadeaux + VIP + Publicités</span>
+      <!-- 2. REVENUS -->
+      <div id="tab-revenue" class="cache">
+        <div class="kpis">
+          <div class="kpi kpi-total"><small>Total Revenus</small><b id="kpiTotal">0 FCFA</b><span>Toutes sources</span></div>
+          <div class="kpi kpi-gifts"><small>Cadeaux (30 %)</small><b id="kpiGifts">0 FCFA</b><span id="kpiGiftsSub">0 envois</span></div>
+          <div class="kpi kpi-vip"><small>Canaux VIP (15 %)</small><b id="kpiVip">0 FCFA</b><span id="kpiVipSub">0 abonnements</span></div>
+          <div class="kpi kpi-ads"><small>Publicités (100 %)</small><b id="kpiAds">0 FCFA</b><span id="kpiAdsSub">0 campagnes</span></div>
+          <div class="kpi kpi-shop"><small>Boutiques Pro</small><b id="kpiShop">0 FCFA</b><span id="kpiShopSub">0 ventes</span></div>
         </div>
-        <div class="kpi kpi-gifts">
-          <small>🎁 Cadeaux (30 %)</small>
-          <b id="kpiGiftsComm">0 F</b>
-          <span id="kpiGiftsSub">0 cadeau • 0 F brut</span>
+        <div class="subtabs">
+          <button type="button" class="subtab actif" data-rev="all" onclick="filtrerRevenus('all',this)">Tout</button>
+          <button type="button" class="subtab" data-rev="gift" onclick="filtrerRevenus('gift',this)">🎁 Cadeaux (30 %)</button>
+          <button type="button" class="subtab" data-rev="vip" onclick="filtrerRevenus('vip',this)">👑 Canaux VIP (15 %)</button>
+          <button type="button" class="subtab" data-rev="ad" onclick="filtrerRevenus('ad',this)">📢 Publicités (100 %)</button>
+          <button type="button" class="subtab" data-rev="shop" onclick="filtrerRevenus('shop',this)">🛍️ Boutiques Pro</button>
         </div>
-        <div class="kpi kpi-vip">
-          <small>👑 Canaux VIP (15 %)</small>
-          <b id="kpiVipComm">0 F</b>
-          <span id="kpiVipSub">0 accès • 0 F brut</span>
-        </div>
-        <div class="kpi kpi-ads">
-          <small>📢 Publicités (100 %)</small>
-          <b id="kpiAdsRev">0 F</b>
-          <span id="kpiAdsSub">0 vue • 0 clic • 0 en attente</span>
-        </div>
-        <div class="kpi kpi-shop">
-          <small>🛍️ Boutiques Pro</small>
-          <b id="kpiShopVol">0 F</b>
-          <span id="kpiShopSub">0 commande • direct vendeur</span>
-        </div>
+        <div id="revenueDetails"></div>
       </div>
 
-      <div id="tab-revenue">
-        <div class="subtabs" id="revFilterTabs">
-          <button type="button" class="subtab actif" data-src="all" onclick="filtrerRevenusAdmin('all')">Tout</button>
-          <button type="button" class="subtab" data-src="gift" onclick="filtrerRevenusAdmin('gift')">🎁 Cadeaux (30 %)</button>
-          <button type="button" class="subtab" data-src="vip" onclick="filtrerRevenusAdmin('vip')">👑 Canaux VIP (15 %)</button>
-          <button type="button" class="subtab" data-src="ad" onclick="filtrerRevenusAdmin('ad')">📢 Publicités (100 %)</button>
-          <button type="button" class="subtab" data-src="shop" onclick="filtrerRevenusAdmin('shop')">🛍️ Boutiques Pro</button>
-        </div>
-        <div id="revenueDetailsList"></div>
-      </div>
-
+      <!-- 3. DEMANDES PUBS -->
       <div id="tab-pending" class="cache"></div>
 
+      <!-- 4. CRÉER PUB -->
       <div id="tab-manage" class="cache">
         <div class="card">
-          <h3 style="margin-top:0">Publier une annonce directe (Active immédiatement)</h3>
-          <label><span>Titre</span><input type="text" id="newAdTitle" maxlength="80" placeholder="Ex : Promo DjeliBox"/></label>
-          <label><span>Message / Accroche</span><textarea id="newAdSub" rows="2" maxlength="180"></textarea></label>
-          <label><span>Emplacement</span>
-            <select id="newAdPlacement">
-              <option value="all_placements">Canaux Publics + Stories (Visibilité Max)</option>
-              <option value="both">Canaux Publics (Liste + Fil)</option>
-              <option value="stories">Stories uniquement (Plein écran)</option>
-              <option value="channels_list">Liste des Canaux uniquement</option>
-              <option value="channel_feed">Intérieur des Canaux uniquement</option>
-            </select>
-          </label>
-          <label><span>Bouton (CTA)</span><input type="text" id="newAdCta" value="Découvrir" maxlength="24"/></label>
-          <label><span>Lier une Boutique Pro (optionnel)</span><select id="newAdShopOwner"><option value="">Aucune (utiliser le lien URL)</option></select></label>
-          <label><span>Lien URL</span><input type="url" id="newAdUrl" placeholder="https://..."/></label>
-          <label><span>Image / Visuel (optionnel)</span><input type="file" id="newAdImg" accept="image/*"/></label>
-          <button type="button" class="btn btn-grad" onclick="creerPubDirecte()">Publier l’annonce</button>
-          <p id="newAdStatus" style="font-size:13px;color:#4ade80"></p>
+          <h3>Publier une annonce directe (Active immédiatement)</h3>
+          <div class="grid-2">
+            <label><span>Titre</span><input id="newAdTitle" placeholder="Ex. Soldes Abidjan"/></label>
+            <label><span>Emplacement</span>
+              <select id="newAdPlacement">
+                <option value="canaux">Liste des Canaux</option>
+                <option value="stories">Stories</option>
+                <option value="both">Canaux + Stories</option>
+              </select>
+            </label>
+          </div>
+          <label><span>Texte</span><textarea id="newAdBody" placeholder="Description courte…"></textarea></label>
+          <div class="grid-2">
+            <label><span>Image / Vidéo (URL)</span><input id="newAdMedia" placeholder="https://..."/></label>
+            <label><span>Lien / Destination</span><input id="newAdUrl" placeholder="https://..."/></label>
+          </div>
+          <div class="grid-2">
+            <label><span>Bouton (CTA)</span><input id="newAdCta" value="Voir"/></label>
+            <label><span>Budget (FCFA)</span><input type="number" id="newAdBudget" value="5000"/></label>
+          </div>
+          <button type="button" class="btn btn-grad" onclick="publierAnnonceDirecte()">Publier l’annonce</button>
         </div>
-        <div id="allAdsList"></div>
       </div>
 
+      <!-- 5. RETRAITS -->
       <div id="tab-payouts" class="cache"></div>
+
+      <!-- 6. SIGNALEMENTS -->
       <div id="tab-reports" class="cache"></div>
+
+      <!-- 7. UTILISATEURS -->
+      <div id="tab-users" class="cache">
+        <div class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h3 style="margin:0">Utilisateurs de la plateforme</h3>
+            <span class="badge st-info" id="usersCountBadge">0</span>
+          </div>
+          <input id="userSearchInput" placeholder="Rechercher par nom, e-mail ou pseudo…" oninput="renderUsers()" style="margin-bottom:12px"/>
+          <div id="usersListBox" class="tbl-wrap muted">Chargement…</div>
+        </div>
+      </div>
+
+      <!-- 8. CANAUX -->
+      <div id="tab-channels" class="cache">
+        <div class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h3 style="margin:0">Canaux (Publics &amp; VIP)</h3>
+            <div class="subtabs" style="margin:0">
+              <button type="button" class="subtab actif" onclick="filtrerCanaux('all',this)">Tous</button>
+              <button type="button" class="subtab" onclick="filtrerCanaux('public',this)">Publics</button>
+              <button type="button" class="subtab" onclick="filtrerCanaux('vip',this)">VIP</button>
+            </div>
+          </div>
+          <div id="channelsListBox" class="muted">Chargement…</div>
+        </div>
+      </div>
+
+      <!-- 9. BOUTIQUES PRO -->
+      <div id="tab-shops" class="cache">
+        <div class="card">
+          <h3>Boutiques Pro</h3>
+          <div id="shopsListBox" class="muted">Chargement…</div>
+        </div>
+      </div>
+
+      <!-- 10. PIÈCES & CADEAUX -->
+      <div id="tab-economy" class="cache">
+        <div class="kpis">
+          <div class="kpi kpi-total"><small>Valeur de référence</small><b>1 pièce = 5 FCFA</b><span>Compétitif vs TikTok &amp; Telegram</span></div>
+          <div class="kpi kpi-gifts"><small>Cadeaux au catalogue</small><b>76 cadeaux</b><span>36 images 3D · 40 SVG</span></div>
+          <div class="kpi kpi-vip"><small>Gammes actives</small><b>5 onglets</b><span>3D Afrique, Tous, Classiques, VIP, Luxe</span></div>
+        </div>
+        <div class="card">
+          <h3>Grille recommandée des packs de recharge</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Pack</th><th>Prix de base</th><th>Bonus suggéré</th><th>Total crédité</th></tr></thead>
+              <tbody>
+                <tr><td>Découverte</td><td>500 FCFA</td><td>—</td><td><b>100 pièces</b></td></tr>
+                <tr><td>Standard</td><td>1 000 FCFA</td><td>—</td><td><b>200 pièces</b></td></tr>
+                <tr><td>Plus</td><td>2 500 FCFA</td><td>+5 %</td><td><b>525 pièces</b></td></tr>
+                <tr><td>Créateur</td><td>5 000 FCFA</td><td>+8 %</td><td><b>1 080 pièces</b></td></tr>
+                <tr><td>Prestige</td><td>10 000 FCFA</td><td>+10 %</td><td><b>2 200 pièces</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="margin:10px 0 0">Les calculs internes Supabase restent en FCFA : l’affichage public applique la conversion <code>1 pièce = 5 FCFA</code>.</p>
+        </div>
+      </div>
+
+      <!-- 11. PARAMÈTRES & SÉCURITÉ -->
+      <div id="tab-settings" class="cache">
+        <div class="card">
+          <h3>Commissions &amp; règles de la plateforme</h3>
+          <div class="grid-2">
+            <label><span>Commission Cadeaux (%)</span><input type="number" id="setCommGift" min="0" max="90"/></label>
+            <label><span>Commission Canaux VIP (%)</span><input type="number" id="setCommVip" min="0" max="90"/></label>
+          </div>
+          <label><span>Annonce globale (bandeau affiché à tous)</span><input id="setGlobalBanner" placeholder="Ex. Maintenance prévue dimanche à 02h00"/></label>
+          <label><span>Mots ou domaines bloqués (séparés par des virgules)</span><textarea id="setBlockedWords" placeholder="ex. arnaque, bit.ly, spam"></textarea></label>
+          <div class="switch-row">
+            <div><b style="font-size:13.5px">Mode maintenance</b><div class="muted">Prépare l’état de maintenance côté administration</div></div>
+            <input type="checkbox" id="setMaintenance"/>
+          </div>
+          <button type="button" class="btn btn-grad" onclick="sauvegarderParametresAdmin()">Enregistrer les paramètres</button>
+          <p class="muted" style="margin:8px 0 0">Stocké dans le navigateur pour cette session propriétaire (prêt à être relié à une table <code>platform_settings</code> Supabase).</p>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:8px">
+            <h3 style="margin:0">Journal des actions admin</h3>
+            <button type="button" class="btn btn-ghost" onclick="effacerJournalAdmin()">Vider</button>
+          </div>
+          <div id="adminJournalBox" class="muted">Aucune action enregistrée.</div>
+        </div>
+      </div>
+
+      <!-- 12. SUPPORT -->
+      <div id="tab-support" class="cache">
+        <div class="card">
+          <h3>Support &amp; demandes d’assistance</h3>
+          <p class="muted" style="margin-top:0">Centralise les tickets d’aide et litiges de paiement. Les demandes créées depuis le portail annonceur (<code>ads.html</code>) apparaissent aussi ici sur ce navigateur.</p>
+          <div id="supportListBox" class="muted">Aucune demande de support pour le moment.</div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <script src="supabase-config.js?v=20261221e"></script>
+  <script src="supabase-config.js?v=20261221f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261221e"></script>
-  <script src="supabase-sync.js?v=20261221e"></script>
+  <script src="supabase-client.js?v=20261221f"></script>
+  <script src="supabase-sync.js?v=20261221f"></script>
   <script>
-    const OWNER_EMAIL = 'ismoss990@gmail.com';
-    let allAds = [], allPayouts = [], allReports = [], revenueEvents = [], revFilter = 'all', currentUser = null;
+    let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], revenueEvents = [];
+    let revFilter = 'all', chFilter = 'all', currentUser = null;
 
-    function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-    function fmtF(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' F'; }
+    const SETTINGS_KEY = 'djelibox_admin_settings';
+    const JOURNAL_KEY = 'djelibox_admin_journal';
+    const SUPPORT_KEY = 'djelibox_support_tickets';
+    const USER_OVERRIDES_KEY = 'djelibox_admin_user_overrides';
+    const AD_REFUSALS_KEY = 'djelibox_ad_refusals';
 
-    async function attendreSupabase() {
-      for (let i = 0; i < 40; i++) {
-        if (window.ivoireSupabase?.supabase) return window.ivoireSupabase.supabase;
-        await new Promise(r => setTimeout(r, 150));
-      }
-      return null;
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function fmtFcfa(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' FCFA'; }
+    function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; } }
+    function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+
+    function notice(msg, type = 'ok') {
+      const el = document.getElementById('admNotice');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'toast ' + type;
+      clearTimeout(notice._t);
+      notice._t = setTimeout(() => el.classList.add('cache'), 3500);
     }
 
-    async function verifierSessionAdmin() {
-      const sb = await attendreSupabase();
-      if (!sb) {
-        document.getElementById('loginErr').textContent = 'Connexion au serveur impossible. Recharge la page.';
-        return;
-      }
-      const { data } = await sb.auth.getSession();
-      const user = data?.session?.user || null;
-      if (user && String(user.email || '').toLowerCase() === OWNER_EMAIL) {
-        currentUser = user;
-        document.getElementById('loginBox').classList.add('cache');
-        document.getElementById('adminApp').classList.remove('cache');
-        document.getElementById('btnLogoutAdmin').classList.remove('cache');
-        document.getElementById('ownerEmailBadge').textContent = user.email;
-        chargerDonneesAdmin();
-      } else {
-        document.getElementById('loginBox').classList.remove('cache');
-        document.getElementById('adminApp').classList.add('cache');
-        if (user) document.getElementById('loginErr').textContent = 'Accès refusé : compte non propriétaire (' + user.email + ').';
-      }
+    function logAction(text) {
+      const list = readJson(JOURNAL_KEY, []);
+      list.unshift({ at: new Date().toISOString(), text: String(text || '') });
+      writeJson(JOURNAL_KEY, list.slice(0, 60));
+      renderJournal();
+    }
+
+    function changerOngletAdmin(tab) {
+      document.querySelectorAll('#adminTabs .tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
+      ['overview','revenue','pending','manage','payouts','reports','users','channels','shops','economy','settings','support'].forEach(t => {
+        document.getElementById('tab-' + t)?.classList.toggle('cache', t !== tab);
+      });
+    }
+
+    function filtrerRevenus(type, btn) {
+      revFilter = type;
+      btn.closest('.subtabs')?.querySelectorAll('.subtab').forEach(b => b.classList.toggle('actif', b === btn));
+      renderRevenueDetails();
+    }
+
+    function filtrerCanaux(type, btn) {
+      chFilter = type;
+      btn.closest('.subtabs')?.querySelectorAll('.subtab').forEach(b => b.classList.toggle('actif', b === btn));
+      renderChannels();
     }
 
     async function connexionAdmin() {
       const email = document.getElementById('adminEmail').value.trim();
-      const password = document.getElementById('adminPass').value;
-      const errEl = document.getElementById('loginErr');
-      errEl.textContent = '';
-      if (email.toLowerCase() !== OWNER_EMAIL) {
-        errEl.textContent = 'Seul le compte propriétaire (' + OWNER_EMAIL + ') est autorisé.';
-        return;
-      }
-      if (!password) {
-        errEl.textContent = 'Entre le mot de passe de ton compte DjeliBox.';
-        return;
-      }
+      const pass = document.getElementById('adminPass').value;
+      const err = document.getElementById('loginErr');
+      err.textContent = '';
       try {
-        const sb = await attendreSupabase();
-        if (!sb) { errEl.textContent = 'Serveur Supabase indisponible. Recharge la page.'; return; }
-        errEl.style.color = '#9ca3af';
-        errEl.textContent = 'Connexion en cours…';
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) {
-          errEl.style.color = '#f87171';
-          errEl.textContent = window.ivoireSupabase?.messageErreur ? window.ivoireSupabase.messageErreur(error) : error.message;
-          return;
-        }
-        errEl.textContent = '';
-        verifierSessionAdmin();
+        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
+        if (!sb) throw new Error('Supabase non initialisé.');
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+        currentUser = data.user;
+        document.getElementById('loginCard').classList.add('cache');
+        document.getElementById('adminApp').classList.remove('cache');
+        document.getElementById('btnLogout').classList.remove('cache');
+        await chargerDonneesAdmin();
       } catch (e) {
-        errEl.style.color = '#f87171';
-        errEl.textContent = e?.message || 'Erreur de connexion.';
+        err.textContent = e.message || 'Connexion échouée.';
       }
     }
 
     async function deconnexionAdmin() {
-      const sb = await attendreSupabase();
-      if (sb) await sb.auth.signOut();
+      try {
+        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
+        await sb?.auth?.signOut();
+      } catch (_) {}
       location.reload();
-    }
-
-    function changerOngletAdmin(tab) {
-      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === tab));
-      ['revenue', 'pending', 'manage', 'payouts', 'reports'].forEach(t => document.getElementById('tab-' + t).classList.toggle('cache', t !== tab));
-    }
-
-    function filtrerRevenusAdmin(src) {
-      revFilter = src;
-      document.querySelectorAll('#revFilterTabs .subtab').forEach(b => b.classList.toggle('actif', b.dataset.src === src));
-      renderRevenueDetails();
     }
 
     async function chargerDonneesAdmin() {
       try {
-        const sb = await attendreSupabase();
-        allAds = await window.ivoireDataSync.listSponsoredAds('all');
-        allPayouts = window.ivoireDataSync.listAllPayoutRequests ? await window.ivoireDataSync.listAllPayoutRequests() : [];
-        allReports = window.ivoireDataSync.listModerationReports ? await window.ivoireDataSync.listModerationReports() : [];
-        const txs = window.ivoireDataSync.listAllWalletTransactions ? await window.ivoireDataSync.listAllWalletTransactions(200) : [];
+        const sync = window.ivoireDataSync || {};
+        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
 
-        let shopOrders = [];
-        try {
-          const { data: ordData } = await sb.from('shop_orders').select('*').order('created_at', { ascending: false }).limit(100);
-          shopOrders = ordData || [];
-        } catch (_) {}
+        allAds = sync.listSponsoredAds ? await sync.listSponsoredAds() : [];
+        allPayouts = sync.listAllPayoutRequests ? await sync.listAllPayoutRequests() : [];
+        allReports = sync.listModerationReports ? await sync.listModerationReports() : [];
+        const txs = sync.listAllWalletTransactions ? await sync.listAllWalletTransactions() : [];
 
-        // 1) Cadeaux (on prend gift_sent pour éviter de doubler avec gift_received)
-        const giftTxs = txs.filter(t => t.tx_type === 'gift_sent');
-        const giftsGross = giftTxs.reduce((s, t) => s + (Number(t.amount_fcfa) || 0), 0);
-        const giftsComm = giftTxs.reduce((s, t) => s + (Number(t.commission_fcfa) || 0), 0);
+        try { allChannels = sync.listChannels ? await sync.listChannels() : []; } catch (_) { allChannels = []; }
+        try { allShops = sync.listProShops ? await sync.listProShops() : []; } catch (_) { allShops = []; }
 
-        // 2) Canaux VIP
-        const vipTxs = txs.filter(t => t.tx_type === 'vip_pass');
-        const vipGross = vipTxs.reduce((s, t) => s + (Number(t.amount_fcfa) || 0), 0);
-        const vipComm = vipTxs.reduce((s, t) => s + (Number(t.commission_fcfa) || 0), 0);
+        // Utilisateurs depuis la table profiles (tolère RLS / colonnes variables)
+        allUsers = [];
+        if (sb) {
+          try {
+            const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(200);
+            if (!error && Array.isArray(data)) allUsers = data;
+          } catch (_) {}
+        }
 
-        // 3) Publicités Sponsorisées (actives ou en pause = payées/approuvées)
-        const pendingAds = allAds.filter(a => a.status === 'pending');
-        const paidAds = allAds.filter(a => a.status === 'active' || a.status === 'paused');
-        const adsRev = paidAds.reduce((s, a) => s + (Number(a.budgetFcfa) || 0), 0);
-        const adsViews = allAds.reduce((s, a) => s + (a.viewsCount || 0), 0);
-        const adsClicks = allAds.reduce((s, a) => s + (a.clicksCount || 0), 0);
-
-        // 4) Boutiques Pro
-        const shopVol = shopOrders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0);
-
-        // Mise à jour KPIs séparés
-        document.getElementById('kpiTotalRev').textContent = fmtF(giftsComm + vipComm + adsRev);
-        document.getElementById('kpiGiftsComm').textContent = fmtF(giftsComm);
-        document.getElementById('kpiGiftsSub').textContent = `${giftTxs.length} cadeau(x) • ${fmtF(giftsGross)} brut`;
-        document.getElementById('kpiVipComm').textContent = fmtF(vipComm);
-        document.getElementById('kpiVipSub').textContent = `${vipTxs.length} accès • ${fmtF(vipGross)} brut`;
-        document.getElementById('kpiAdsRev').textContent = fmtF(adsRev);
-        document.getElementById('kpiAdsSub').textContent = `${adsViews} vue(s) • ${adsClicks} clic(s) • ${pendingAds.length} en attente`;
-        document.getElementById('kpiShopVol').textContent = fmtF(shopVol);
-        document.getElementById('kpiShopSub').textContent = `${shopOrders.length} commande(s) • paiement direct vendeur`;
-        document.getElementById('tabPendingCount').textContent = pendingAds.length;
-        const tpc = document.getElementById('topPendingCount'); if (tpc) tpc.textContent = pendingAds.length;
-
-        // Construction du journal unifié mais clairement étiqueté par source
+        // Construire les revenus
         revenueEvents = [];
-        giftTxs.forEach(t => revenueEvents.push({
-          src: 'gift',
-          date: t.created_at,
-          title: 'Cadeau : ' + (t.meta?.label || 'Cadeau virtuel'),
-          sub: `Brut : ${fmtF(t.amount_fcfa)} • Part créateur : ${fmtF((Number(t.amount_fcfa)||0) - (Number(t.commission_fcfa)||0))}`,
-          platformNet: Number(t.commission_fcfa) || 0
-        }));
-        vipTxs.forEach(t => revenueEvents.push({
-          src: 'vip',
-          date: t.created_at,
-          title: 'Accès Canal VIP : ' + (t.meta?.label || 'Canal VIP'),
-          sub: `Brut : ${fmtF(t.amount_fcfa)} • Part créateur : ${fmtF((Number(t.amount_fcfa)||0) - (Number(t.commission_fcfa)||0))}`,
-          platformNet: Number(t.commission_fcfa) || 0
-        }));
-        paidAds.forEach(a => revenueEvents.push({
-          src: 'ad',
-          date: a.createdAt,
-          title: 'Publicité : ' + a.title,
-          sub: `${labelPlacement(a.placement)} • 👁 ${a.viewsCount || 0} vues • 👆 ${a.clicksCount || 0} clics`,
-          platformNet: Number(a.budgetFcfa) || 0
-        }));
-        shopOrders.forEach(o => revenueEvents.push({
-          src: 'shop',
-          date: o.created_at,
-          title: 'Commande Boutique Pro (' + (o.buyer_name || 'Client') + ')',
-          sub: `Total commande : ${fmtF(o.total_amount)} • Statut : ${o.status} (paiement direct vendeur)`,
-          platformNet: 0
-        }));
-        revenueEvents.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-
-        try {
-          const [{ data: pros }, { data: chans }] = await Promise.all([
-            sb.from('profiles').select('id, display_name, pro_shop_name, pro_shop_id').eq('is_pro', true).limit(100),
-            sb.from('channels').select('id, title, access_type').order('created_at', { ascending: false }).limit(60)
-          ]);
-          const sel = document.getElementById('newAdShopOwner');
-          if (sel) {
-            const sOpts = (pros || []).map(p => `<option value="${esc(p.pro_shop_id || p.id)}">🛍️ ${esc(p.pro_shop_name || p.display_name || 'Boutique Pro')}</option>`).join('');
-            const cOpts = (chans || []).map(c => `<option value="canal:${esc(c.id)}">📣 Canal : ${esc(c.title)}</option>`).join('');
-            sel.innerHTML = '<option value="">Aucune (utiliser le lien URL)</option>' + sOpts + cOpts;
-            sel.onchange = () => {
-              const u = document.getElementById('newAdUrl');
-              if (!u || !sel.value) return;
-              u.value = sel.value.startsWith('canal:')
-                ? `https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(sel.value.slice(6))}`
-                : `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(sel.value)}`;
-            };
+        (txs || []).forEach(tx => {
+          const amt = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
+          const kind = String(tx.kind || tx.type || '').toLowerCase();
+          if (kind.includes('gift') || kind.includes('cadeau')) {
+            revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé', gross: amt, net: Math.round(amt * 0.30), at: tx.created_at });
+          } else if (kind.includes('vip')) {
+            revenueEvents.push({ type: 'vip', label: 'Abonnement VIP', gross: amt, net: Math.round(amt * 0.15), at: tx.created_at });
+          } else if (kind.includes('shop') || kind.includes('order')) {
+            revenueEvents.push({ type: 'shop', label: 'Commande Boutique', gross: amt, net: amt, at: tx.created_at });
           }
-        } catch (_) {}
-        renderRevenueDetails();
-        renderPending(pendingAds);
-        renderAllAds(allAds);
+        });
+        (allAds || []).filter(a => a.status === 'active' || a.status === 'paused').forEach(a => {
+          const b = Number(a.budget_fcfa || a.budget || 0);
+          if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub : ' + (a.title || 'Campagne'), gross: b, net: b, at: a.created_at });
+        });
+
+        // Compteurs
+        const pendAds = allAds.filter(a => a.status === 'pending').length;
+        const pendPay = allPayouts.filter(p => p.status === 'pending').length;
+        const openRep = allReports.filter(r => r.status === 'open' || r.status === 'pending' || !r.status).length;
+        const openSup = readJson(SUPPORT_KEY, []).filter(t => t.status !== 'resolved').length;
+
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('topPendingCount', pendAds);
+        setTxt('tabPendingCount', pendAds);
+        setTxt('topPayoutsCount', pendPay);
+        setTxt('tabPayoutsCount', pendPay);
+        // FIX BUG : c'était "openReps" (ReferenceError) qui empêchait renderReports() de s'exécuter !
+        setTxt('topReportsCount', openRep);
+        setTxt('tabReportsCount', openRep);
+        setTxt('topSupportCount', openSup);
+
+        renderOverview(pendAds, pendPay, openRep);
+        renderRevenue();
+        renderPendingAds(allAds);
         renderPayouts(allPayouts);
-        const openRep = allReports.filter(r => r.status === 'open').length;
-        const trc = document.getElementById('topReportsCount'); if (trc) trc.textContent = openReps;
-        const repBadge = document.getElementById('tabReportsCount');
-        if (repBadge) repBadge.textContent = openRep;
         renderReports(allReports);
+        renderUsers();
+        renderChannels();
+        renderShops();
+        renderJournal();
+        renderSupport();
+        chargerParametresUI();
       } catch (e) {
         console.error(e);
+        notice('Erreur lors du chargement des données admin : ' + (e.message || e), 'err');
       }
+    }
+
+    function renderOverview(pendAds, pendPay, openRep) {
+      const totalNet = revenueEvents.reduce((s, r) => s + (Number(r.net) || 0), 0);
+      const activeAds = allAds.filter(a => a.status === 'active').length;
+      const vipCh = allChannels.filter(c => c.is_vip || String(c.type || '').toLowerCase() === 'vip').length;
+
+      document.getElementById('ovTotalRev').textContent = fmtFcfa(totalNet);
+      document.getElementById('ovUsers').textContent = String(allUsers.length);
+      document.getElementById('ovChannels').textContent = String(allChannels.length);
+      document.getElementById('ovChannelsSub').textContent = `${vipCh} VIP · ${Math.max(0, allChannels.length - vipCh)} publics`;
+      document.getElementById('ovShops').textContent = String(allShops.length);
+      document.getElementById('ovAdsActive').textContent = String(activeAds);
+      document.getElementById('ovAdsPending').textContent = `${pendAds} en attente`;
+      document.getElementById('ovReportsOpen').textContent = String(openRep);
+
+      const actions = [];
+      if (pendAds > 0) actions.push(`<div class="item-line row"><span>📢 <b>${pendAds}</b> demande(s) de pub à valider</span><button class="btn btn-grad" onclick="changerOngletAdmin('pending')">Voir</button></div>`);
+      if (pendPay > 0) actions.push(`<div class="item-line row"><span>💸 <b>${pendPay}</b> retrait(s) créateur en attente</span><button class="btn btn-grad" onclick="changerOngletAdmin('payouts')">Traiter</button></div>`);
+      if (openRep > 0) actions.push(`<div class="item-line row"><span>🚩 <b>${openRep}</b> signalement(s) ouvert(s)</span><button class="btn btn-red" onclick="changerOngletAdmin('reports')">Modérer</button></div>`);
+      document.getElementById('ovActionsList').innerHTML = actions.length ? actions.join('') : '<p class="muted" style="margin:0">Aucune urgence en attente 🎉</p>';
+    }
+
+    function renderRevenue() {
+      const sum = (t) => revenueEvents.filter(e => e.type === t).reduce((s, e) => s + e.net, 0);
+      const cnt = (t) => revenueEvents.filter(e => e.type === t).length;
+      const g = sum('gift'), v = sum('vip'), a = sum('ad'), sh = sum('shop');
+      document.getElementById('kpiTotal').textContent = fmtFcfa(g + v + a + sh);
+      document.getElementById('kpiGifts').textContent = fmtFcfa(g);
+      document.getElementById('kpiGiftsSub').textContent = cnt('gift') + ' envois';
+      document.getElementById('kpiVip').textContent = fmtFcfa(v);
+      document.getElementById('kpiVipSub').textContent = cnt('vip') + ' abonnements';
+      document.getElementById('kpiAds').textContent = fmtFcfa(a);
+      document.getElementById('kpiAdsSub').textContent = cnt('ad') + ' campagnes';
+      document.getElementById('kpiShop').textContent = fmtFcfa(sh);
+      document.getElementById('kpiShopSub').textContent = cnt('shop') + ' ventes';
+      renderRevenueDetails();
     }
 
     function renderRevenueDetails() {
-      const box = document.getElementById('revenueDetailsList');
-      const list = revFilter === 'all' ? revenueEvents : revenueEvents.filter(e => e.src === revFilter);
-      if (!list.length) {
-        box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune opération enregistrée pour cette catégorie.</p></div>';
-        return;
-      }
-      const badgeMap = {
-        gift: '<span class="src-badge src-gift">🎁 Cadeau (30 %)</span>',
-        vip: '<span class="src-badge src-vip">👑 Canal VIP (15 %)</span>',
-        ad: '<span class="src-badge src-ad">📢 Publicité (100 %)</span>',
-        shop: '<span class="src-badge src-shop">🛍️ Boutique Pro</span>'
-      };
-      box.innerHTML = list.map(ev => `<div class="card">
-        <div class="row">
-          <div>
-            ${badgeMap[ev.src] || ''} <b style="margin-left:6px">${esc(ev.title)}</b>
-            <div style="font-size:12px;color:#9ca3af;margin-top:4px">${esc(ev.sub)} • ${ev.date ? new Date(ev.date).toLocaleString('fr-FR') : ''}</div>
-          </div>
-          <div style="text-align:right">
-            <b style="font-size:16px;color:${ev.platformNet > 0 ? '#4ade80' : '#9ca3af'}">${ev.platformNet > 0 ? '+' + fmtF(ev.platformNet) : 'Direct vendeur'}</b>
-            <div style="font-size:11px;color:#9ca3af">Part plateforme</div>
-          </div>
-        </div>
-      </div>`).join('');
+      const box = document.getElementById('revenueDetails');
+      if (!box) return;
+      const list = revFilter === 'all' ? revenueEvents : revenueEvents.filter(e => e.type === revFilter);
+      if (!list.length) { box.innerHTML = '<div class="card muted">Aucune transaction dans cette catégorie.</div>'; return; }
+      box.innerHTML = list.slice(0, 80).map(e => `
+        <div class="item-line row">
+          <div><b>${esc(e.label)}</b><div class="muted">${e.at ? new Date(e.at).toLocaleString('fr-FR') : '—'}</div></div>
+          <b style="color:var(--green)">+${fmtFcfa(e.net)}</b>
+        </div>`).join('');
     }
 
-    function labelPlacement(p) {
-      return { all_placements: 'Canaux + Stories', stories: 'Stories', both: 'Canaux (Liste + Fil)', channels_list: 'Liste Canaux', channel_feed: 'Fil Canaux' }[p] || p;
-    }
-
-    function renderPending(list) {
+    function renderPendingAds(list) {
       const box = document.getElementById('tab-pending');
-      if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune demande en attente de validation.</p></div>'; return; }
-      box.innerHTML = list.map(a => `<div class="card">
-        <div class="row">
-          <div><b>${esc(a.title)}</b> <span class="badge st-pending">En attente</span><div style="font-size:13px;color:#9ca3af;margin-top:4px">${esc(a.subtitle)}</div></div>
-          <div style="text-align:right;font-size:12px"><b>${fmtF(a.budgetFcfa || 0)}</b><div style="color:#9ca3af">${labelPlacement(a.placement)}</div></div>
-        </div>
-        <div style="font-size:12px;color:#9ca3af;margin:8px 0">Réf. paiement : <b>${esc(a.paymentRef || 'Non fournie')}</b> • Contact : <b>${esc(a.advertiserContact || '-')}</b></div>
-        <div class="row" style="justify-content:flex-start">
-          <button type="button" class="btn btn-ok" onclick="actionPub('${a.id}','active')">Approuver &amp; Diffuser</button>
-          <button type="button" class="btn btn-del" onclick="actionPub('${a.id}','rejected')">Refuser</button>
-        </div>
-      </div>`).join('');
+      if (!box) return;
+      if (!list.length) { box.innerHTML = '<div class="card muted">Aucune campagne publicitaire.</div>'; return; }
+      box.innerHTML = list.map(a => {
+        const st = a.status || 'pending';
+        const stCls = st === 'active' ? 'st-active' : (st === 'pending' ? 'st-pending' : 'st-rejected');
+        return `<div class="card">
+          <div class="row">
+            <div><b>${esc(a.title || 'Sans titre')}</b><div class="muted">${esc(a.placement || 'canaux')} · Budget : ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div></div>
+            <span class="badge ${stCls}">${esc(st)}</span>
+          </div>
+          ${a.body ? `<p style="font-size:13px;margin:8px 0">${esc(a.body)}</p>` : ''}
+          ${a.target_url ? `<div class="muted" style="margin-bottom:8px">Lien : ${esc(a.target_url)}</div>` : ''}
+          <div class="row" style="justify-content:flex-start">
+            ${st === 'pending' ? `<button class="btn btn-green" onclick="majAd('${esc(a.id)}','active')">Approuver &amp; Diffuser</button><button class="btn btn-red" onclick="refuserAdAvecMotif('${esc(a.id)}')">Refuser</button>` : ''}
+            ${st === 'active' ? `<button class="btn btn-ghost" onclick="majAd('${esc(a.id)}','paused')">Pause</button>` : ''}
+            ${st === 'paused' ? `<button class="btn btn-green" onclick="majAd('${esc(a.id)}','active')">Activer</button>` : ''}
+            <button class="btn btn-red" onclick="supprimerAd('${esc(a.id)}')">Supprimer</button>
+          </div>
+          ${st === 'pending' ? `<input id="refusMotif-${esc(a.id)}" placeholder="Motif de refus optionnel (visible par l’annonceur)" style="margin-top:8px"/>` : ''}
+        </div>`;
+      }).join('');
     }
 
-    function renderAllAds(list) {
-      const box = document.getElementById('allAdsList');
-      if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune publicité enregistrée.</p></div>'; return; }
-      box.innerHTML = list.map(a => `<div class="card">
-        <div class="row">
-          <div><b>${esc(a.title)}</b> <span class="badge st-${esc(a.status)}">${esc(a.status)}</span><div style="font-size:12px;color:#9ca3af;margin-top:4px">${labelPlacement(a.placement)} • ${fmtF(a.budgetFcfa || 0)} • 👁 ${a.viewsCount || 0} vues • 👆 ${a.clicksCount || 0} clics</div></div>
-          <div class="row">
-            ${a.status === 'active'
-              ? `<button type="button" class="btn btn-warn" onclick="actionPub('${a.id}','paused')">Pause</button>`
-              : `<button type="button" class="btn btn-ok" onclick="actionPub('${a.id}','active')">Activer</button>`}
-            <button type="button" class="btn btn-del" onclick="supprimerPub('${a.id}')">Supprimer</button>
-          </div>
-        </div>
-      </div>`).join('');
+    async function majAd(id, status) {
+      try {
+        await window.ivoireDataSync.updateSponsoredAd(id, { status });
+        logAction(`Campagne ${id} → ${status}`);
+        notice('Campagne mise à jour.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+    }
+    async function refuserAdAvecMotif(id) {
+      const inp = document.getElementById('refusMotif-' + id);
+      const reason = String(inp?.value || 'Non conforme aux règles publicitaires.').trim();
+      const map = readJson(AD_REFUSALS_KEY, {});
+      map[id] = reason;
+      writeJson(AD_REFUSALS_KEY, map);
+      await majAd(id, 'rejected');
+    }
+    async function supprimerAd(id) {
+      try {
+        await window.ivoireDataSync.deleteSponsoredAd(id);
+        logAction(`Campagne ${id} supprimée`);
+        notice('Campagne supprimée.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+    }
+    async function publierAnnonceDirecte() {
+      try {
+        const title = document.getElementById('newAdTitle').value.trim();
+        if (!title) { notice('Ajoute un titre.', 'err'); return; }
+        await window.ivoireDataSync.createSponsoredAd({
+          title,
+          placement: document.getElementById('newAdPlacement').value,
+          body: document.getElementById('newAdBody').value.trim(),
+          mediaUrl: document.getElementById('newAdMedia').value.trim(),
+          targetUrl: document.getElementById('newAdUrl').value.trim(),
+          ctaLabel: document.getElementById('newAdCta').value.trim() || 'Voir',
+          budgetFcfa: Number(document.getElementById('newAdBudget').value || 5000),
+          status: 'active'
+        });
+        logAction(`Annonce directe publiée : ${title}`);
+        notice('Annonce publiée et active !');
+        document.getElementById('newAdTitle').value = '';
+        document.getElementById('newAdBody').value = '';
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur publication : ' + (e.message || e), 'err'); }
     }
 
     function renderPayouts(list) {
       const box = document.getElementById('tab-payouts');
-      if (!list.length) { box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucune demande de retrait créateur.</p></div>'; return; }
-      box.innerHTML = list.map(p => `<div class="card">
-        <div class="row">
-          <div><b>${esc(p.user_name || 'Créateur')}</b> <span class="badge st-${p.status === 'paid' ? 'active' : p.status}">${esc(p.status)}</span><div style="font-size:13px;color:#9ca3af;margin-top:4px">${fmtF(p.amount_fcfa)} • ${esc(p.method)} : <b>${esc(p.phone_or_account)}</b></div></div>
-          ${p.status === 'pending' ? `<div class="row"><button type="button" class="btn btn-ok" onclick="actionRetrait('${p.id}','paid')">Marquer payé</button><button type="button" class="btn btn-del" onclick="actionRetrait('${p.id}','rejected')">Refuser</button></div>` : ''}
-        </div>
-      </div>`).join('');
+      if (!box) return;
+      if (!list.length) { box.innerHTML = '<div class="card muted">Aucune demande de retrait.</div>'; return; }
+      box.innerHTML = list.map(p => {
+        const st = p.status || 'pending';
+        const stCls = st === 'paid' ? 'st-paid' : (st === 'pending' ? 'st-pending' : 'st-rejected');
+        return `<div class="card row">
+          <div>
+            <b>${fmtFcfa(p.amount_fcfa || p.amount || 0)}</b>
+            <div class="muted">${esc(p.creator_name || p.user_id || 'Créateur')} · ${esc(p.method || 'Mobile Money')} · ${esc(p.account_info || '')}</div>
+          </div>
+          <div class="row">
+            <span class="badge ${stCls}">${esc(st)}</span>
+            ${st === 'pending' ? `<button class="btn btn-green" onclick="traiterRetrait('${esc(p.id)}','paid')">Marquer payé</button><button class="btn btn-red" onclick="traiterRetrait('${esc(p.id)}','rejected')">Refuser</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    async function traiterRetrait(id, status) {
+      try {
+        await window.ivoireDataSync.processPayoutRequest(id, status);
+        logAction(`Retrait ${id} → ${status}`);
+        notice('Demande de retrait mise à jour.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
-    async function actionPub(id, status) {
-      await window.ivoireDataSync.updateSponsoredAd(id, { status });
-      chargerDonneesAdmin();
+    function labelTypeSignalement(t) {
+      const v = String(t || '').toLowerCase();
+      if (v === 'user' || v === 'account' || v === 'profile' || v === 'compte') return 'Compte';
+      if (v === 'channel' || v === 'canal') return 'Canal';
+      if (v === 'shop' || v === 'boutique') return 'Boutique';
+      if (v === 'post') return 'Publication';
+      return t || 'Contenu';
     }
-
-    async function supprimerPub(id) {
-      if (!window._adDelConfirmId || window._adDelConfirmId !== id) { window._adDelConfirmId = id; const st = document.getElementById('status'); if (st) st.textContent = 'Clique encore sur Supprimer pour confirmer la suppression définitive.'; setTimeout(() => { if (window._adDelConfirmId === id) window._adDelConfirmId = null; }, 4000); return; } window._adDelConfirmId = null;
-      await window.ivoireDataSync.deleteSponsoredAd(id);
-      chargerDonneesAdmin();
-    }
-
-    async function actionRetrait(id, status) {
-      await window.ivoireDataSync.processPayoutRequest(id, status);
-      chargerDonneesAdmin();
-    }
-
     function renderReports(list) {
       const box = document.getElementById('tab-reports');
       if (!box) return;
-      if (!list.length) {
-        box.innerHTML = '<div class="card"><p style="margin:0;color:#9ca3af">Aucun signalement enregistré.</p></div>';
+      if (!list.length) { box.innerHTML = '<div class="card muted">Aucun signalement enregistré.</div>'; return; }
+      box.innerHTML = list.map(r => {
+        const st = r.status || 'open';
+        const stCls = st === 'resolved' ? 'st-resolved' : (st === 'dismissed' ? 'st-dismissed' : 'st-open');
+        const typeLbl = labelTypeSignalement(r.target_type);
+        return `<div class="card">
+          <div class="row">
+            <div>
+              <span class="badge st-info" style="margin-right:6px">${esc(typeLbl)}</span>
+              <b>${esc(r.target_name || r.target_id || 'Cible inconnue')}</b>
+              <div class="muted" style="margin-top:4px">Signalé par : ${esc(r.reporter_name || 'Utilisateur')} · ${r.created_at ? new Date(r.created_at).toLocaleString('fr-FR') : '—'}</div>
+            </div>
+            <span class="badge ${stCls}">${esc(st)}</span>
+          </div>
+          <p style="font-size:13px;margin:8px 0 4px"><b>Motif :</b> ${esc(r.reason || 'Non précisé')}</p>
+          ${r.details ? `<p class="muted" style="margin:0 0 10px">${esc(r.details)}</p>` : ''}
+          ${(st === 'open' || st === 'pending') ? `<div class="row" style="justify-content:flex-start"><button class="btn btn-green" onclick="traiterSignalement('${esc(r.id)}','resolved')">Marquer traité</button><button class="btn btn-ghost" onclick="traiterSignalement('${esc(r.id)}','dismissed')">Ignorer</button></div>` : ''}
+        </div>`;
+      }).join('');
+    }
+    async function traiterSignalement(id, status) {
+      try {
+        await window.ivoireDataSync.updateModerationReportStatus(id, status);
+        logAction(`Signalement ${id} → ${status}`);
+        notice('Signalement mis à jour.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+    }
+
+    function renderUsers() {
+      const box = document.getElementById('usersListBox');
+      const badge = document.getElementById('usersCountBadge');
+      if (!box) return;
+      const q = String(document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
+      const ov = readJson(USER_OVERRIDES_KEY, {});
+      const list = allUsers.filter(u => {
+        if (!q) return true;
+        return [u.display_name, u.full_name, u.username, u.email, u.id].some(v => String(v || '').toLowerCase().includes(q));
+      });
+      if (badge) badge.textContent = String(list.length);
+      if (!allUsers.length) {
+        box.innerHTML = '<p class="muted" style="margin:0">Aucun profil retourné par Supabase (vérifie la politique RLS de lecture pour l’admin sur la table <code>profiles</code>).</p>';
         return;
       }
-      const typeLbl = { shop: '🛍️ Boutique', channel: '📣 Canal', user: '👤 Utilisateur' };
-      const stLbl = { open: 'À traiter', resolved: 'Traité', dismissed: 'Ignoré' };
-      const stCls = { open: 'st-pending', resolved: 'st-active', dismissed: 'st-paused' };
-      box.innerHTML = list.map(r => `<div class="card">
-        <div class="row">
+      box.innerHTML = `<table><thead><tr><th>Utilisateur</th><th>Pseudo / E-mail</th><th>Statut</th><th>Actions</th></tr></thead><tbody>` +
+        list.slice(0, 100).map(u => {
+          const uid = u.id;
+          const local = ov[uid] || {};
+          const suspended = !!local.suspended;
+          const verified = !!(local.verified || u.is_verified);
+          return `<tr>
+            <td><b>${esc(u.display_name || u.full_name || 'Sans nom')}</b> ${verified ? '<span class="badge st-info">Vérifié</span>' : ''}</td>
+            <td class="muted">${esc(u.username ? '@' + u.username : '')} ${esc(u.email || '')}</td>
+            <td><span class="badge ${suspended ? 'st-suspended' : 'st-ok'}">${suspended ? 'Suspendu' : 'Actif'}</span></td>
+            <td>
+              <button class="btn btn-ghost" onclick="toggleUserFlag('${esc(uid)}','verified')">${verified ? 'Retirer badge' : 'Vérifier'}</button>
+              <button class="btn ${suspended ? 'btn-green' : 'btn-red'}" onclick="toggleUserFlag('${esc(uid)}','suspended')">${suspended ? 'Réactiver' : 'Suspendre'}</button>
+            </td>
+          </tr>`;
+        }).join('') + `</tbody></table>`;
+    }
+    function toggleUserFlag(uid, flag) {
+      const ov = readJson(USER_OVERRIDES_KEY, {});
+      ov[uid] = ov[uid] || {};
+      ov[uid][flag] = !ov[uid][flag];
+      writeJson(USER_OVERRIDES_KEY, ov);
+      logAction(`Utilisateur ${uid} : ${flag} = ${ov[uid][flag]}`);
+      renderUsers();
+    }
+
+    function renderChannels() {
+      const box = document.getElementById('channelsListBox');
+      if (!box) return;
+      const list = allChannels.filter(c => {
+        const isVip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
+        if (chFilter === 'vip') return isVip;
+        if (chFilter === 'public') return !isVip;
+        return true;
+      });
+      if (!list.length) { box.innerHTML = '<p class="muted" style="margin:0">Aucun canal trouvé.</p>'; return; }
+      box.innerHTML = list.map(c => {
+        const isVip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
+        return `<div class="item-line row">
           <div>
-            <b>${typeLbl[r.target_type] || esc(r.target_type)} : ${esc(r.target_name || r.target_id)}</b>
-            <span class="badge ${stCls[r.status] || 'st-pending'}" style="margin-left:6px">${stLbl[r.status] || esc(r.status)}</span>
-            <div style="font-size:13px;color:#fbbf24;margin-top:4px">Motif : <b>${esc(r.reason)}</b></div>
-            ${r.details ? `<div style="font-size:12.5px;color:#e5e7eb;margin-top:4px">${esc(r.details)}</div>` : ''}
-            <div style="font-size:11.5px;color:#9ca3af;margin-top:4px">Signalé par ${esc(r.reporter_name || 'Utilisateur')} • ${r.created_at ? new Date(r.created_at).toLocaleString('fr-FR') : ''}</div>
+            <b>${esc(c.title || c.name || 'Canal')}</b>
+            <span class="badge ${isVip ? 'st-pending' : 'st-info'}" style="margin-left:6px">${isVip ? 'VIP' : 'Public'}</span>
+            <div class="muted">${esc(c.category || 'Général')} · ${Number(c.subscribers_count || c.members_count || 0)} abonné(s)</div>
           </div>
-          ${r.status === 'open' ? `<div class="row">
-            <button type="button" class="btn btn-ok" onclick="actionSignalement('${r.id}','resolved')">Marquer traité</button>
-            <button type="button" class="btn btn-ghost" onclick="actionSignalement('${r.id}','dismissed')">Ignorer</button>
-          </div>` : ''}
-        </div>
-      </div>`).join('');
+          <span class="badge st-ok">Actif</span>
+        </div>`;
+      }).join('');
     }
 
-    async function actionSignalement(id, status) {
-      if (window.ivoireDataSync?.updateModerationReportStatus) {
-        await window.ivoireDataSync.updateModerationReportStatus(id, status);
-      }
+    function renderShops() {
+      const box = document.getElementById('shopsListBox');
+      if (!box) return;
+      if (!allShops.length) { box.innerHTML = '<p class="muted" style="margin:0">Aucune boutique Pro enregistrée.</p>'; return; }
+      box.innerHTML = allShops.map(s => `
+        <div class="item-line row">
+          <div>
+            <b>${esc(s.name || s.shop_name || 'Boutique')}</b>
+            <div class="muted">${esc(s.category || 'Commerce')} · ${esc(s.city || s.location || '')}</div>
+          </div>
+          <span class="badge ${s.is_verified ? 'st-info' : 'st-ok'}">${s.is_verified ? 'Vérifiée' : 'Active'}</span>
+        </div>`).join('');
+    }
+
+    function chargerParametresUI() {
+      const s = readJson(SETTINGS_KEY, { commGift: 30, commVip: 15, globalBanner: '', blockedWords: '', maintenance: false });
+      document.getElementById('setCommGift').value = s.commGift;
+      document.getElementById('setCommVip').value = s.commVip;
+      document.getElementById('setGlobalBanner').value = s.globalBanner || '';
+      document.getElementById('setBlockedWords').value = s.blockedWords || '';
+      document.getElementById('setMaintenance').checked = !!s.maintenance;
+    }
+    function sauvegarderParametresAdmin() {
+      const s = {
+        commGift: Number(document.getElementById('setCommGift').value || 30),
+        commVip: Number(document.getElementById('setCommVip').value || 15),
+        globalBanner: document.getElementById('setGlobalBanner').value.trim(),
+        blockedWords: document.getElementById('setBlockedWords').value.trim(),
+        maintenance: document.getElementById('setMaintenance').checked
+      };
+      writeJson(SETTINGS_KEY, s);
+      logAction('Paramètres plateforme mis à jour');
+      notice('Paramètres enregistrés.');
+    }
+
+    function renderJournal() {
+      const list = readJson(JOURNAL_KEY, []);
+      const html = list.length
+        ? list.slice(0, 20).map(j => `<div class="item-line" style="padding:8px 10px"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleString('fr-FR')}</div></div>`).join('')
+        : 'Aucune action enregistrée.';
+      const b1 = document.getElementById('adminJournalBox'); if (b1) b1.innerHTML = html;
+      const b2 = document.getElementById('ovJournalList'); if (b2) b2.innerHTML = list.slice(0, 5).map(j => `<div class="item-line" style="padding:7px 10px"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleTimeString('fr-FR')}</div></div>`).join('') || 'Aucune action enregistrée.';
+    }
+    function effacerJournalAdmin() {
+      writeJson(JOURNAL_KEY, []);
+      renderJournal();
+      notice('Journal vidé.');
+    }
+
+    function renderSupport() {
+      const box = document.getElementById('supportListBox');
+      if (!box) return;
+      const list = readJson(SUPPORT_KEY, []);
+      if (!list.length) { box.innerHTML = 'Aucune demande de support pour le moment.'; return; }
+      box.innerHTML = list.map((t, idx) => `
+        <div class="item-line">
+          <div class="row">
+            <b>${esc(t.subject || 'Demande d’aide')}</b>
+            <span class="badge ${t.status === 'resolved' ? 'st-resolved' : 'st-open'}">${t.status === 'resolved' ? 'Résolu' : 'Ouvert'}</span>
+          </div>
+          <p style="font-size:13px;margin:6px 0">${esc(t.message || '')}</p>
+          <div class="row">
+            <span class="muted">${esc(t.from || 'Annonceur / Utilisateur')} · ${t.at ? new Date(t.at).toLocaleString('fr-FR') : ''}</span>
+            ${t.status !== 'resolved' ? `<button class="btn btn-green" onclick="resoudreSupport(${idx})">Marquer résolu</button>` : ''}
+          </div>
+        </div>`).join('');
+    }
+    function resoudreSupport(idx) {
+      const list = readJson(SUPPORT_KEY, []);
+      if (list[idx]) list[idx].status = 'resolved';
+      writeJson(SUPPORT_KEY, list);
+      logAction('Ticket support marqué résolu');
+      renderSupport();
       chargerDonneesAdmin();
     }
 
-    async function creerPubDirecte() {
-      const title = document.getElementById('newAdTitle').value.trim();
-      const subtitle = document.getElementById('newAdSub').value.trim();
-      const placement = document.getElementById('newAdPlacement').value;
-      const ctaLabel = document.getElementById('newAdCta').value.trim() || 'Découvrir';
-      const rawTargetSel = document.getElementById('newAdShopOwner')?.value || '';
-      const shopOwnerId = rawTargetSel.startsWith('canal:') ? '' : rawTargetSel;
-      let targetUrl = document.getElementById('newAdUrl').value.trim();
-      const file = document.getElementById('newAdImg').files[0];
-      const st = document.getElementById('newAdStatus');
-      if (!title) { st.textContent = 'Entre un titre.'; return; }
-      if (targetUrl && !/^https?:\/\//i.test(targetUrl)) targetUrl = 'https://' + targetUrl;
-      let imageUrl = '';
-      if (file && window.ivoireDataSync.uploadMedia) {
-        const up = await window.ivoireDataSync.uploadMedia(currentUser.id, file, 'ads');
-        imageUrl = up?.url || '';
-      }
-      await window.ivoireDataSync.createSponsoredAd(currentUser.id, { title, subtitle, placement, ctaLabel, targetUrl, shopOwnerId, imageUrl, status: 'active' });
-      document.getElementById('newAdTitle').value = '';
-      document.getElementById('newAdSub').value = '';
-      document.getElementById('newAdUrl').value = '';
-      st.textContent = 'Annonce publiée et active !';
-      chargerDonneesAdmin();
-    }
-
-    window.addEventListener('DOMContentLoaded', verifierSessionAdmin);
+    // Restauration auto de la session
+    (async () => {
+      try {
+        const sb = window.ivoireSupabase?.getClient?.() || window.supabaseClient;
+        const { data } = await sb?.auth?.getSession() || {};
+        if (data?.session?.user) {
+          currentUser = data.session.user;
+          document.getElementById('loginCard').classList.add('cache');
+          document.getElementById('adminApp').classList.remove('cache');
+          document.getElementById('btnLogout').classList.remove('cache');
+          await chargerDonneesAdmin();
+        }
+      } catch (_) {}
+    })();
   </script>
 </body>
 </html>

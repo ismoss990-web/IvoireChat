@@ -2384,8 +2384,11 @@ async function actualiserResumeStockage(){
  try{
   const uid=uidCompteActif()||'local';
   const cData=JSON.parse(localStorage.getItem('ivoirechat-call-data:'+uid)||localStorage.getItem('ivoirechat-call-data:local')||'{}');
-  stats.calls.bytes=Number(cData.totalBytes||(Number(cData.audioBytes||0)+Number(cData.videoBytes||0))||0);
+  const callVidBytes=Number(cData.videoBytes||0);
+  const callAudBytes=Number(cData.audioBytes||0);
+  stats.calls.bytes=Number(cData.totalBytes||(callAudBytes+callVidBytes)||0);
   stats.calls.count=Number(cData.callsCount||0);
+  if(callVidBytes>0){stats.video.bytes+=callVidBytes;stats.video.count=Math.max(stats.video.count, stats.calls.count);}
  }catch(_){}
  let localBytes=0;
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('ivoirechat-')&&k!=='ivoirechat-media-sizes')localBytes+=new Blob([localStorage.getItem(k)||'']).size;}
@@ -11861,3 +11864,23 @@ window.basculerMenuPostCanal = function (btn, ev) {
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.canal-post-menu-wrap')) window.fermerMenusPostsCanal();
 });
+
+// Suivi automatique de la taille des vidéos lues (Canaux & Discussions)
+(function(){
+  if (window.__dbVideoDataHook) return;
+  window.__dbVideoDataHook = true;
+  document.addEventListener('loadedmetadata', function(ev) {
+    const v = ev && ev.target;
+    if (!v || v.tagName !== 'VIDEO') return;
+    const src = v.currentSrc || v.src || '';
+    if (!src || src.startsWith('blob:') || src.startsWith('data:')) return;
+    try {
+      const cache = typeof lireCacheTaillesMedias === 'function' ? lireCacheTaillesMedias() : {};
+      if (cache[src] > 0) return;
+      fetch(src, { method: 'HEAD' }).then(r => {
+        const len = Number(r.headers.get('content-length') || 0);
+        if (len > 0 && typeof sauverTailleMediaCache === 'function') sauverTailleMediaCache(src, len);
+      }).catch(() => {});
+    } catch (_) {}
+  }, true);
+})();
