@@ -40,7 +40,7 @@ var canalLivePeers = {};
 var canalAdViewsTracked = new Set();
 var monPortefeuilleCache = { coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, total_withdrawn_fcfa: 0 };
 var packPiecesSelectionne = 500;
-var palierCadeauActif = 100;
+var palierCadeauActif = '3d';
 var canalOngletVipActif = 'feed';
 var storiesAdsCache = [];
 let mesGroupes = [];
@@ -9357,14 +9357,28 @@ function renderGrilleCadeaux() {
   try {
     const soldeEl = document.getElementById('cadeauxSoldePieces');
     if (soldeEl) soldeEl.textContent = Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR');
-    const palier = Number(palierCadeauActif) || 100;
+    const palierRaw = String(palierCadeauActif || '3d').toLowerCase();
     document.querySelectorAll('#cadeauxPaliersTabs .palier-tab').forEach(b => {
-      b.classList.toggle('actif', Number(b.dataset.palier) === palier);
+      b.classList.toggle('actif', String(b.dataset.palier || '').toLowerCase() === palierRaw);
     });
     const cat = Array.isArray(window.CATALOGUE_CADEAUX_IVOIRECHAT) && window.CATALOGUE_CADEAUX_IVOIRECHAT.length
       ? window.CATALOGUE_CADEAUX_IVOIRECHAT
       : (typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined' && Array.isArray(CATALOGUE_CADEAUX_IVOIRECHAT) ? CATALOGUE_CADEAUX_IVOIRECHAT : []);
-    const items = cat.filter(g => Number(g.price) === palier);
+    const trieCadeaux = (a, b) => {
+      const ia = a && a.hasImg ? 0 : 1;
+      const ib = b && b.hasImg ? 0 : 1;
+      if (ia !== ib) return ia - ib;
+      return (Number(a.price) || 0) - (Number(b.price) || 0);
+    };
+    const items = cat.filter(g => {
+      const p = Number(g.price) || 0;
+      if (palierRaw === '3d') return !!g.hasImg;
+      if (palierRaw === 'all') return true;
+      if (palierRaw === 'petits') return p <= 500;
+      if (palierRaw === 'vip') return p >= 1000 && p <= 3000;
+      if (palierRaw === 'luxe') return p >= 5000;
+      return p === Number(palierRaw);
+    }).slice().sort(trieCadeaux);
     grid.style.cssText = 'display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important;min-height:220px !important;height:auto !important;max-height:42vh !important;overflow-y:auto !important;padding:6px 2px 12px !important;box-sizing:border-box !important;visibility:visible !important;opacity:1 !important;background:transparent !important;';
     grid.setAttribute('data-gifts-count', String(items.length));
     grid.setAttribute('data-gifts-v', '20261218j');
@@ -9394,7 +9408,7 @@ function renderGrilleCadeaux() {
 window.renderGrilleCadeaux = renderGrilleCadeaux;
 
 function filtrerCadeauxParPalier(palier) {
-  palierCadeauActif = Number(palier) || 100;
+  palierCadeauActif = palier === undefined || palier === null || palier === '' ? '3d' : palier;
   renderGrilleCadeaux();
 }
 window.filtrerCadeauxParPalier = filtrerCadeauxParPalier;
@@ -9413,9 +9427,14 @@ function renderGrilleCadeauxDiscussion() {
   const grid = document.getElementById('discCadeauxGrid');
   const cat = (Array.isArray(window.CATALOGUE_CADEAUX_IVOIRECHAT) && window.CATALOGUE_CADEAUX_IVOIRECHAT.length) ? window.CATALOGUE_CADEAUX_IVOIRECHAT : (typeof CATALOGUE_CADEAUX_IVOIRECHAT !== 'undefined' && Array.isArray(CATALOGUE_CADEAUX_IVOIRECHAT) ? CATALOGUE_CADEAUX_IVOIRECHAT : []);
   if (!grid || !cat.length) return;
-  const items = discGiftTierFiltre > 0
+  const items = (discGiftTierFiltre > 0
     ? cat.filter(g => Number(g.price) === Number(discGiftTierFiltre))
-    : cat;
+    : cat).slice().sort((a, b) => {
+      const ia = a && a.hasImg ? 0 : 1;
+      const ib = b && b.hasImg ? 0 : 1;
+      if (ia !== ib) return ia - ib;
+      return (Number(a.price) || 0) - (Number(b.price) || 0);
+    });
   grid.innerHTML = items.length ? items.map(g => {
     const tierClass = g.price >= 1500 ? 'tier-luxe' : (g.price >= 500 ? 'tier-or' : '');
     const isLuxe = g.pack === 'luxe';
