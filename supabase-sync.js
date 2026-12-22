@@ -2086,7 +2086,7 @@
       status: st,
       active: st === "active",
       budget_fcfa: Math.max(0, Number(ad.budgetFcfa ?? ad.budget_fcfa) || 0),
-      payment_ref: String(ad.paymentRef || ad.payment_ref || "").trim().slice(0, 120),
+      payment_ref: (String(ad.paymentRef || ad.payment_ref || "").trim() || ("PUB-" + Date.now().toString(36).toUpperCase())).slice(0, 120),
       advertiser_contact: String(ad.advertiserContact || ad.advertiser_contact || "").trim().slice(0, 120)
     };
     const { data, error } = await sb.from("sponsored_ads").insert(row).select("*").single();

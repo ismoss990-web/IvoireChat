@@ -361,10 +361,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222e"></script>
+  <script src="supabase-config.js?v=20261222f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222e"></script>
-  <script src="supabase-sync.js?v=20261222e"></script>
+  <script src="supabase-client.js?v=20261222f"></script>
+  <script src="supabase-sync.js?v=20261222f"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -477,13 +477,16 @@
         const sync = window.ivoireDataSync || {};
         const sb = getSb();
 
-        allAds = sync.listSponsoredAds ? await sync.listSponsoredAds("all") : [];
-        allPayouts = sync.listAllPayoutRequests ? await sync.listAllPayoutRequests() : [];
-        allReports = sync.listModerationReports ? await sync.listModerationReports() : [];
-        const txs = sync.listAllWalletTransactions ? await sync.listAllWalletTransactions() : [];
-        try { allChannels = sync.listChannels ? await sync.listChannels() : []; } catch (_) { allChannels = []; }
-        try { allShops = sync.listProShops ? await sync.listProShops() : []; } catch (_) { allShops = []; }
-        try { allOrders = sync.listShopOrdersForAdmin ? await sync.listShopOrdersForAdmin() : []; } catch (_) { allOrders = []; }
+        const warnings = [];
+        try { allAds = sync.listSponsoredAds ? await sync.listSponsoredAds("all") : []; } catch (e) { allAds = []; warnings.push('pubs: ' + (e.message || e)); }
+        try { allPayouts = sync.listAllPayoutRequests ? await sync.listAllPayoutRequests() : []; } catch (e) { allPayouts = []; warnings.push('retraits: ' + (e.message || e)); }
+        try { allReports = sync.listModerationReports ? await sync.listModerationReports() : []; } catch (e) { allReports = []; warnings.push('signalements: ' + (e.message || e)); }
+        let txs = [];
+        try { txs = sync.listAllWalletTransactions ? await sync.listAllWalletTransactions(500) : []; } catch (e) { txs = []; warnings.push('transactions: ' + (e.message || e)); }
+        try { allChannels = sync.listChannels ? await sync.listChannels() : []; } catch (e) { allChannels = []; warnings.push('canaux: ' + (e.message || e)); }
+        try { allShops = sync.listProShops ? await sync.listProShops() : []; } catch (e) { allShops = []; warnings.push('boutiques: ' + (e.message || e)); }
+        try { allOrders = sync.listShopOrdersForAdmin ? await sync.listShopOrdersForAdmin() : []; } catch (e) { allOrders = []; warnings.push('commandes: ' + (e.message || e)); }
+        if (warnings.length) notice('Chargement partiel — ' + warnings[0], 'err');
 
         allUsers = [];
         if (sb) {
@@ -494,13 +497,30 @@
         }
 
         revenueEvents = [];
+        window._shopGrossVolume = 0;
         (txs || []).forEach(tx => {
-          const amt = Math.abs(Number(tx.amount_fcfa || tx.net_fcfa || tx.amount || 0));
+          const gross = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
+          const comm = Math.abs(Number(tx.commission_fcfa || 0));
           const kind = String(tx.tx_type || tx.kind || tx.type || '').toLowerCase();
-          if (kind.includes('gift') || kind.includes('cadeau')) revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé', net: Math.round(amt * 0.30), at: tx.created_at });
-          else if (kind.includes('vip')) revenueEvents.push({ type: 'vip', label: 'Abonnement VIP', net: Math.round(amt * 0.15), at: tx.created_at });
-          else if (kind.includes('shop') || kind.includes('order')) revenueEvents.push({ type: 'shop', label: 'Commande Boutique', net: amt, at: tx.created_at });
+          if (kind === 'gift_sent' || (kind.includes('cadeau') && !kind.includes('received'))) {
+            revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at });
+          } else if (kind === 'vip_pass' || (kind.includes('vip') && !kind.includes('earning'))) {
+            revenueEvents.push({ type: 'vip', label: 'Abonnement VIP (15 %)', net: comm > 0 ? comm : Math.round(gross * 0.15), at: tx.created_at });
+          } else if (kind === 'shop_sale' || (kind.includes('shop') && !kind.includes('refund'))) {
+            window._shopGrossVolume += gross;
+            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (4 %)', net: comm > 0 ? comm : Math.round(gross * 0.04), at: tx.created_at });
+          }
         });
+        // Si une commande est libérée sans ligne shop_sale dans txs, on la compte une seule fois
+        const shopCountFromTx = revenueEvents.filter(e => e.type === 'shop').length;
+        if (shopCountFromTx === 0) {
+          (allOrders || []).filter(o => o.escrow_status === 'released').forEach(o => {
+            const gross = Math.abs(Number(o.total_amount || 0));
+            const comm = Math.abs(Number(o.commission_fcfa || 0)) || Math.round(gross * 0.04);
+            window._shopGrossVolume += gross;
+            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (4 %)', net: comm, at: o.funds_released_at || o.updated_at || o.created_at });
+          });
+        }
         (allAds || []).filter(a => a.status === 'active' || a.status === 'paused').forEach(a => {
           const b = Number(a.budgetFcfa ?? (a.budgetFcfa ?? a.budget_fcfa) ?? a.budget ?? 0);
           if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub : ' + (a.title || 'Campagne'), net: b, at: a.createdAt || (a.createdAt || a.created_at) });
@@ -581,7 +601,8 @@
       document.getElementById('kpiAds').textContent = fmtFcfa(a);
       document.getElementById('kpiAdsSub').textContent = cnt('ad') + ' campagnes';
       document.getElementById('kpiShop').textContent = fmtFcfa(sh);
-      document.getElementById('kpiShopSub').textContent = cnt('shop') + ' ventes';
+      const grossVol = Number(window._shopGrossVolume || 0);
+      document.getElementById('kpiShopSub').textContent = cnt('shop') + ' ventes' + (grossVol > 0 ? ' · ' + fmtFcfa(grossVol) + ' volume' : '');
       renderRevenueDetails();
     }
 
@@ -604,7 +625,7 @@
           <div>
             <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${stCls}">${esc(st)}</span></div>
             <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
-            ${a.body ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.body)}</p>` : ''}
+            ${(a.subtitle || a.body) ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.subtitle || a.body)}</p>` : ''}
             ${st === 'pending' ? `<input id="refusMotif-${esc(a.id)}" placeholder="Motif de refus optionnel" style="margin-bottom:8px"/>` : ''}
           </div>
           <div class="row" style="justify-content:flex-start;margin-top:8px">

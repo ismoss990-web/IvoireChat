@@ -12016,6 +12016,7 @@ window.validerCodePinCommande = async function(orderId, pinInputId) {
     const res = await window.ivoireDataSync?.verifyShopOrderPin?.(orderId, pin);
     if (res && res.ok) {
       if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Livraison confirmée ! Fonds débloqués sur ton solde.');
+      if (typeof chargerPortefeuilleProfil === 'function') { try { chargerPortefeuilleProfil(); } catch (_) {} }
       return true;
     }
     if (typeof afficherToastDjeli === 'function') afficherToastDjeli(res?.error || 'Code PIN incorrect.');

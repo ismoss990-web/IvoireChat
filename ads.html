@@ -204,9 +204,18 @@
                 <label><span>Texte du bouton (CTA)</span><input id="adCta" value="Voir l’offre" oninput="majApercuPub()"/></label>
               </div>
               <label><span>Description</span><textarea id="adBody" placeholder="Décris brièvement ton offre…" oninput="majApercuPub()"></textarea></label>
+              <label>
+                <span>Choisir une photo ou une vidéo depuis ton téléphone</span>
+                <input type="file" id="adMediaFile" accept="image/*,video/*" onchange="previsualiserMediaLocalPub(this)"/>
+                <small id="adMediaStatus" class="muted" style="display:block;margin-top:4px">Format photo ou vidéo courte (MP4/WebM).</small>
+              </label>
               <div class="grid-2">
-                <label><span>Image / Vidéo (URL)</span><input id="adMedia" placeholder="https://..." oninput="majApercuPub()"/></label>
+                <label><span>Ou coller une URL (optionnel)</span><input id="adMedia" placeholder="https://..." oninput="majApercuPub()"/></label>
                 <label><span>Lien de destination</span><input id="adUrl" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
+              </div>
+              <div class="grid-2">
+                <label><span>Contact annonceur (WhatsApp / Tél.)</span><input id="adContact" placeholder="Ex. +225 07 00 00 00 00"/></label>
+                <label><span>Référence de paiement (test auto si vide)</span><input id="adPaymentRef" placeholder="Ex. WAVE-12345 (auto en mode test)"/></label>
               </div>
 
               <h3>3. Dates &amp; ciblage</h3>
@@ -239,7 +248,8 @@
               <h3><span class="material-icons" style="color:var(--orange);font-size:18px">smartphone</span>Aperçu mobile en direct</h3>
               <div class="phone-mock">
                 <div class="preview-card">
-                  <img id="prevImg" src="" alt="" style="display:none"/>
+                  <img id="prevImg" src="" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover"/>
+                  <video id="prevVideo" controls playsinline muted style="display:none;width:100%;max-height:220px;object-fit:cover;background:#000"></video>
                   <div class="preview-card-body">
                     <span class="badge st-pending" id="prevBadge">Sponsorisé · Canaux</span>
                     <b id="prevTitle" style="display:block;font-size:15.5px;margin-top:8px">Titre de ton annonce</b>
@@ -302,10 +312,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222e"></script>
+  <script src="supabase-config.js?v=20261222f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222e"></script>
-  <script src="supabase-sync.js?v=20261222e"></script>
+  <script src="supabase-client.js?v=20261222f"></script>
+  <script src="supabase-sync.js?v=20261222f"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -366,15 +376,43 @@
       majApercuPub();
     }
 
+    let selectedMediaFile = null;
+    let selectedMediaPreviewUrl = '';
+    function estUrlVideo(u) { return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(u || '')); }
+    function previsualiserMediaLocalPub(input) {
+      const file = input?.files?.[0] || null;
+      if (selectedMediaPreviewUrl) { try { URL.revokeObjectURL(selectedMediaPreviewUrl); } catch (_) {} selectedMediaPreviewUrl = ''; }
+      selectedMediaFile = file;
+      const st = document.getElementById('adMediaStatus');
+      if (file) {
+        selectedMediaPreviewUrl = URL.createObjectURL(file);
+        if (st) st.textContent = `Fichier prêt : ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} Mo)`;
+      } else if (st) {
+        st.textContent = 'Format photo ou vidéo courte (MP4/WebM).';
+      }
+      majApercuPub();
+    }
     function majApercuPub() {
       document.getElementById('prevTitle').textContent = document.getElementById('adTitle').value.trim() || 'Titre de ton annonce';
       document.getElementById('prevBody').textContent = document.getElementById('adBody').value.trim() || 'La description apparaîtra ici…';
       document.getElementById('prevCta').textContent = document.getElementById('adCta').value.trim() || 'Voir l’offre';
       document.getElementById('prevBadge').textContent = 'Sponsorisé · ' + (selectedPlacement === 'stories' ? 'Stories' : (selectedPlacement === 'both' ? 'Canaux + Stories' : 'Canaux'));
-      const url = document.getElementById('adMedia').value.trim();
+      const url = selectedMediaPreviewUrl || document.getElementById('adMedia').value.trim();
       const img = document.getElementById('prevImg');
-      if (url && /^https?:\/\//i.test(url)) { img.src = url; img.style.display = 'block'; }
-      else img.style.display = 'none';
+      const vid = document.getElementById('prevVideo');
+      const isVid = selectedMediaFile ? selectedMediaFile.type.startsWith('video/') : estUrlVideo(url);
+      if (url && (/^https?:\/\//i.test(url) || /^blob:/i.test(url) || /^data:/i.test(url))) {
+        if (isVid && vid) {
+          vid.src = url; vid.style.display = 'block';
+          if (img) img.style.display = 'none';
+        } else if (img) {
+          img.src = url; img.style.display = 'block';
+          if (vid) { vid.pause?.(); vid.style.display = 'none'; }
+        }
+      } else {
+        if (img) img.style.display = 'none';
+        if (vid) { vid.pause?.(); vid.style.display = 'none'; }
+      }
     }
 
     async function connexion() {
@@ -449,7 +487,7 @@
           <div>
             <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
             <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
-            ${a.body ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.body)}</p>` : ''}
+            ${(a.subtitle || a.body) ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.subtitle || a.body)}</p>` : ''}
             ${reason ? `<div class="refusal-box"><b>Motif du refus :</b> ${esc(reason)}</div>` : ''}
           </div>
           <div class="row" style="justify-content:flex-start;margin-top:10px">
@@ -478,8 +516,8 @@
     function dupliquerCampagne(id) {
       const a = myAds.find(x => String(x.id) === String(id)); if (!a) return;
       document.getElementById('adTitle').value = (a.title || '') + ' (copie)';
-      document.getElementById('adBody').value = a.body || '';
-      document.getElementById('adMedia').value = a.media_url || '';
+      document.getElementById('adBody').value = a.subtitle || a.body || '';
+      document.getElementById('adMedia').value = a.imageUrl || a.media_url || a.image_url || '';
       document.getElementById('adUrl').value = (a.targetUrl || a.target_url) || '';
       document.getElementById('adCta').value = (a.ctaLabel || a.cta_label) || 'Voir l’offre';
       majApercuPub(); changerOngletAds('create');
@@ -488,20 +526,39 @@
     async function soumettreCampagne() {
       const title = document.getElementById('adTitle').value.trim();
       if (!title) { notice('Ajoute un titre.', 'err'); return; }
+      const btn = document.getElementById('btnSubmitAd');
+      const oldTxt = btn ? btn.textContent : '';
       try {
+        if (btn) { btn.disabled = true; btn.textContent = selectedMediaFile ? 'Envoi du média…' : 'Envoi en cours…'; }
+        let imageUrl = document.getElementById('adMedia').value.trim();
+        if (selectedMediaFile && window.ivoireDataSync?.uploadMedia && currentUser?.id) {
+          const uploaded = await window.ivoireDataSync.uploadMedia(currentUser.id, selectedMediaFile, 'ads');
+          if (uploaded?.url) imageUrl = uploaded.url;
+        }
+        const paymentRefInput = (document.getElementById('adPaymentRef')?.value || '').trim();
+        const paymentRef = paymentRefInput || ('PUB-' + Date.now().toString(36).toUpperCase());
+        const advertiserContact = (document.getElementById('adContact')?.value || '').trim();
         await window.ivoireDataSync.createSponsoredAd(currentUser?.id || '', {
           title, placement: selectedPlacement,
           subtitle: document.getElementById('adBody').value.trim(),
-          imageUrl: document.getElementById('adMedia').value.trim(),
+          imageUrl,
           targetUrl: document.getElementById('adUrl').value.trim(),
           ctaLabel: document.getElementById('adCta').value.trim() || 'Voir l’offre',
-          budgetFcfa: selectedBudget, status: 'pending'
+          budgetFcfa: selectedBudget, status: 'pending',
+          paymentRef, advertiserContact
         });
-        notice('Campagne soumise ! En attente de validation.');
+        notice('Campagne soumise ! En attente de validation admin.');
         document.getElementById('adTitle').value = '';
         document.getElementById('adBody').value = '';
+        document.getElementById('adMedia').value = '';
+        if (document.getElementById('adPaymentRef')) document.getElementById('adPaymentRef').value = '';
+        const fInp = document.getElementById('adMediaFile'); if (fInp) fInp.value = '';
+        if (selectedMediaPreviewUrl) { try { URL.revokeObjectURL(selectedMediaPreviewUrl); } catch (_) {} selectedMediaPreviewUrl = ''; }
+        selectedMediaFile = null;
+        const st = document.getElementById('adMediaStatus'); if (st) st.textContent = 'Format photo ou vidéo courte (MP4/WebM).';
         majApercuPub(); await chargerCampagnes(); changerOngletAds('campaigns');
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = oldTxt || `Soumettre ma campagne (${fmtFcfa(selectedBudget)})`; } }
     }
 
     function chargerProfilUI() {
