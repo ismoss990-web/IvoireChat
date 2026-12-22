@@ -897,6 +897,7 @@
     }
   };
 
+  sync._adapterProfil = adapterProfil;
   window.ivoireDataSync = sync;
   document.dispatchEvent(new CustomEvent("ivoirechat-sync-ready"));
 })();
@@ -1200,6 +1201,7 @@
   const s = window.ivoireDataSync;
   if (!s) return;
   const client = () => window.ivoireSupabase?.supabase || window.ivoireSupabase?.client || window.ivoireSupabaseClient;
+  const adapterProfil = typeof s._adapterProfil === "function" ? s._adapterProfil : (p => p);
 
   s.leaveGroup = async function (chatId, uid) {
     const sb = client();
@@ -1999,22 +2001,12 @@
   s.toggleChannelPostReaction = async function (postId, emoji, userId) {
     if (!postId || !emoji || !userId) return null;
     const sb = client();
-    const { data: cur, error: errSel } = await sb
-      .from("channel_posts")
-      .select("reactions")
-      .eq("id", postId)
-      .single();
-    if (errSel) throw errSel;
-    const rx = (cur?.reactions && typeof cur.reactions === "object") ? { ...cur.reactions } : {};
-    const list = Array.isArray(rx[emoji]) ? [...rx[emoji]] : [];
-    const idx = list.indexOf(userId);
-    if (idx >= 0) list.splice(idx, 1);
-    else list.push(userId);
-    if (list.length) rx[emoji] = list;
-    else delete rx[emoji];
-    const { error } = await sb.from("channel_posts").update({ reactions: rx }).eq("id", postId);
+    const { data, error } = await sb.rpc("toggle_channel_post_reaction", {
+      p_post_id: postId,
+      p_emoji: String(emoji).slice(0, 16)
+    });
     if (error) throw error;
-    return rx;
+    return data || {};
   };
 
   s.trackPostView = async function (postId) {
@@ -2094,23 +2086,29 @@
     return adapterPubSponsorisee(data);
   };
 
-  s.updateSponsoredAd = async function (adId, patch) {
+  s.updateSponsoredAd = async function (adId, patch = {}) {
     if (!adId) throw new Error("ID annonce manquant.");
     const sb = client();
-    const row = {};
-    if (patch.status !== undefined) {
-      row.status = patch.status;
-      row.active = patch.status === "active";
+    const targetStatus = patch.status !== undefined
+      ? String(patch.status)
+      : (patch.active !== undefined ? (patch.active ? "active" : "paused") : "");
+    const adminNote = String(patch.adminNote ?? patch.admin_note ?? "").slice(0, 200);
+    if (["active", "paused", "rejected"].includes(targetStatus)) {
+      const { data, error } = await sb.rpc("moderate_sponsored_ad", {
+        p_ad_id: adId,
+        p_status: targetStatus,
+        p_admin_note: adminNote
+      });
+      if (error) {
+        const msg = String(error.message || "");
+        if (msg.includes("ADMIN_ONLY")) throw new Error("Action réservée à l’administrateur DjeliBox.");
+        if (msg.includes("PAYMENT_REFERENCE_REQUIRED")) throw new Error("Référence de paiement requise pour activer cette pub.");
+        if (msg.includes("AD_NOT_FOUND")) throw new Error("Annonce introuvable.");
+        throw error;
+      }
+      return adapterPubSponsorisee(data);
     }
-    if (patch.active !== undefined && patch.status === undefined) {
-      row.active = !!patch.active;
-      row.status = patch.active ? "active" : "paused";
-    }
-    if (patch.adminNote !== undefined) row.admin_note = String(patch.adminNote || "").slice(0, 200);
-    if (patch.placement !== undefined) row.placement = patch.placement;
-    const { data, error } = await sb.from("sponsored_ads").update(row).eq("id", adId).select("*").single();
-    if (error) throw error;
-    return adapterPubSponsorisee(data);
+    throw new Error("Utilise Valider, Refuser ou Pause pour modifier le statut de cette campagne.");
   };
 
   s.deleteSponsoredAd = async function (adId) {

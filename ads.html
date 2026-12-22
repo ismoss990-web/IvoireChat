@@ -312,10 +312,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222f"></script>
+  <script src="supabase-config.js?v=20261222h"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222f"></script>
-  <script src="supabase-sync.js?v=20261222f"></script>
+  <script src="supabase-client.js?v=20261222h"></script>
+  <script src="supabase-sync.js?v=20261222h"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -482,7 +482,7 @@
       const list = adFilter === 'all' ? myAds : myAds.filter(a => (a.status || 'pending') === adFilter);
       box.innerHTML = list.length ? list.map(a => {
         const st = a.status || 'pending';
-        const reason = st === 'rejected' ? (a.rejection_reason || refusals[a.id] || '') : '';
+        const reason = st === 'rejected' ? (a.adminNote || a.admin_note || a.rejection_reason || refusals[a.id] || '') : '';
         return `<div class="card">
           <div>
             <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>

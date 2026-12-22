@@ -361,10 +361,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222f"></script>
+  <script src="supabase-config.js?v=20261222h"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222f"></script>
-  <script src="supabase-sync.js?v=20261222f"></script>
+  <script src="supabase-client.js?v=20261222h"></script>
+  <script src="supabase-sync.js?v=20261222h"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -624,7 +624,9 @@
         return `<div class="card">
           <div>
             <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${stCls}">${esc(st)}</span></div>
-            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
+            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}${(a.paymentRef || a.payment_ref) ? ' · Réf. ' + esc(a.paymentRef || a.payment_ref) : ''}</div>
+            ${(a.advertiserContact || a.advertiser_contact) ? `<div class="muted" style="margin:0 0 6px;font-size:11.5px">Contact : ${esc(a.advertiserContact || a.advertiser_contact)}</div>` : ''}
+            ${(a.imageUrl || a.image_url) ? (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(a.imageUrl || a.image_url) ? `<video src="${esc(a.imageUrl || a.image_url)}" controls playsinline muted style="width:100%;max-height:150px;border-radius:10px;object-fit:cover;background:#000;margin-bottom:8px"></video>` : `<img src="${esc(a.imageUrl || a.image_url)}" alt="" style="width:100%;max-height:150px;border-radius:10px;object-fit:cover;margin-bottom:8px"/>`) : ''}
             ${(a.subtitle || a.body) ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.subtitle || a.body)}</p>` : ''}
             ${st === 'pending' ? `<input id="refusMotif-${esc(a.id)}" placeholder="Motif de refus optionnel" style="margin-bottom:8px"/>` : ''}
           </div>
@@ -638,14 +640,14 @@
       }).join('') : '<div class="card muted">Aucune campagne publicitaire.</div>';
     }
 
-    async function majAd(id, status) {
-      try { await window.ivoireDataSync.updateSponsoredAd(id, { status }); logAction(`Pub ${id} → ${status}`); notice('Campagne mise à jour.'); await chargerDonneesAdmin(); }
+    async function majAd(id, status, adminNote = '') {
+      try { await window.ivoireDataSync.updateSponsoredAd(id, { status, adminNote }); logAction(`Pub ${id} → ${status}`); notice('Campagne mise à jour.'); await chargerDonneesAdmin(); }
       catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
     async function refuserAdAvecMotif(id) {
       const reason = String(document.getElementById('refusMotif-' + id)?.value || 'Non conforme aux règles.').trim();
       const map = readJson(AD_REFUSALS_KEY, {}); map[id] = reason; writeJson(AD_REFUSALS_KEY, map);
-      await majAd(id, 'rejected');
+      await majAd(id, 'rejected', reason);
     }
     async function supprimerAd(id) {
       try { await window.ivoireDataSync.deleteSponsoredAd(id); logAction(`Pub ${id} supprimée`); notice('Campagne supprimée.'); await chargerDonneesAdmin(); }
