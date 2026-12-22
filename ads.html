@@ -333,6 +333,7 @@
               <label><span>Sujet</span><input id="supSubject" placeholder="Ex. Question sur ma campagne"/></label>
               <label><span>Message</span><textarea id="supMessage" placeholder="Explique brièvement…"></textarea></label>
               <button type="button" class="btn btn-grad" onclick="envoyerSupportAnnonceur()">Envoyer</button>
+              <div id="mySupportList" style="margin-top:14px"></div>
             </div>
           </div>
         </section>
@@ -340,10 +341,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222j"></script>
+  <script src="supabase-config.js?v=20261222k"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222j"></script>
-  <script src="supabase-sync.js?v=20261222j"></script>
+  <script src="supabase-client.js?v=20261222k"></script>
+  <script src="supabase-sync.js?v=20261222k"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -457,6 +458,7 @@
         document.getElementById('adsApp').classList.remove('cache');
         chargerProfilUI();
         await chargerCampagnes();
+        chargerMesTicketsSupport();
       } catch (e) { err.textContent = e.message || 'Connexion échouée.'; }
     }
 
@@ -658,16 +660,53 @@
       } catch (e) { notice('Profil enregistré localement (' + (e.message || e) + ')', 'err'); }
       finally { if (btn) { btn.disabled = false; btn.textContent = 'Enregistrer le profil'; } }
     }
-    function envoyerSupportAnnonceur() {
+    async function chargerMesTicketsSupport() {
+      const box = document.getElementById('mySupportList');
+      if (!box) return;
+      let list = [];
+      try {
+        const sb = getSb();
+        if (sb && currentUser?.id) {
+          const { data, error } = await sb.from('support_tickets').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+          if (!error && Array.isArray(data)) list = data;
+        }
+      } catch (_) {}
+      if (!list.length) list = readJson(SUPPORT_KEY, []);
+      box.innerHTML = list.length ? `<h4 style="margin:6px 0 8px;font-size:13px">Mes demandes récentes</h4>` + list.slice(0, 6).map(t => `
+        <div style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);margin-bottom:8px;background:rgba(255,255,255,.02)">
+          <div class="row"><b style="font-size:12.5px">${esc(t.subject || 'Demande')}</b><span class="badge ${t.status==='resolved'?'st-resolved':'st-open'}">${t.status==='resolved'?'Résolu':'Ouvert'}</span></div>
+          <div class="muted" style="font-size:12px;margin-top:4px">${esc(t.message || '')}</div>
+          ${t.admin_reply ? `<div style="font-size:12px;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(34,197,94,.08);color:#86efac"><b>Réponse support :</b> ${esc(t.admin_reply)}</div>` : ''}
+        </div>`).join('') : '';
+    }
+    async function envoyerSupportAnnonceur() {
       const subject = document.getElementById('supSubject').value.trim();
       const message = document.getElementById('supMessage').value.trim();
       if (!subject || !message) { notice('Remplis le sujet et le message.', 'err'); return; }
-      const list = readJson(SUPPORT_KEY, []);
-      list.unshift({ subject, message, from: currentUser?.email || 'Annonceur', status: 'open', at: new Date().toISOString() });
-      writeJson(SUPPORT_KEY, list);
-      document.getElementById('supSubject').value = '';
-      document.getElementById('supMessage').value = '';
-      notice('Demande envoyée au support.');
+      try {
+        const sb = getSb();
+        if (sb && currentUser?.id) {
+          const { error } = await sb.from('support_tickets').insert({
+            user_id: currentUser.id,
+            user_email: currentUser.email || 'Annonceur',
+            subject, message, status: 'open'
+          });
+          if (error) throw error;
+          document.getElementById('supSubject').value = '';
+          document.getElementById('supMessage').value = '';
+          notice('Demande envoyée au support DjeliBox !');
+          await chargerMesTicketsSupport();
+          return;
+        }
+        throw new Error('Hors ligne');
+      } catch (e) {
+        const list = readJson(SUPPORT_KEY, []);
+        list.unshift({ subject, message, from: currentUser?.email || 'Annonceur', status: 'open', at: new Date().toISOString() });
+        writeJson(SUPPORT_KEY, list);
+        document.getElementById('supSubject').value = '';
+        document.getElementById('supMessage').value = '';
+        notice('Demande enregistrée localement (exécute le SQL support_tickets pour l’envoyer en ligne).');
+      }
     }
 
     (async () => {

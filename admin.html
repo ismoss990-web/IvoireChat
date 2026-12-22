@@ -367,10 +367,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222j"></script>
+  <script src="supabase-config.js?v=20261222k"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222j"></script>
-  <script src="supabase-sync.js?v=20261222j"></script>
+  <script src="supabase-client.js?v=20261222k"></script>
+  <script src="supabase-sync.js?v=20261222k"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -388,7 +388,7 @@
         }, { once: true });
       });
     }
-    let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], allOrders = [], revenueEvents = [];
+    let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], allOrders = [], allTickets = [], revenueEvents = [];
     let revFilter = 'all', chFilter = 'all', currentUser = null;
 
     const SETTINGS_KEY = 'djelibox_admin_settings';
@@ -557,7 +557,13 @@
         const pendPay = allPayouts.filter(p => p.status === 'pending').length;
         const openRep = allReports.filter(r => r.status === 'open' || r.status === 'pending' || !r.status).length;
         const openDisp = allOrders.filter(o => o.escrow_status === 'disputed').length;
-        const openSup = readJson(SUPPORT_KEY, []).filter(t => t.status !== 'resolved').length;
+        try {
+          if (sb) {
+            const { data, error } = await sb.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(100);
+            allTickets = (!error && Array.isArray(data)) ? data : readJson(SUPPORT_KEY, []);
+          } else allTickets = readJson(SUPPORT_KEY, []);
+        } catch (_) { allTickets = readJson(SUPPORT_KEY, []); }
+        const openSup = allTickets.filter(t => t.status !== 'resolved').length;
 
         const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
         setTxt('tabPendingCount', pendAds);
@@ -912,17 +918,37 @@
 
     function renderSupport() {
       const box = document.getElementById('supportGrid');
-      const list = readJson(SUPPORT_KEY, []);
-      box.innerHTML = list.length ? list.map((t, i) => `
-        <div class="card">
-          <div><div class="row"><b>${esc(t.subject || 'Demande')}</b><span class="badge ${t.status==='resolved'?'st-resolved':'st-open'}">${t.status==='resolved'?'Résolu':'Ouvert'}</span></div>
-          <p style="font-size:12.5px;margin:8px 0">${esc(t.message || '')}</p><div class="muted">${esc(t.from || '')} · ${t.at ? new Date(t.at).toLocaleString('fr-FR') : ''}</div></div>
-          ${t.status !== 'resolved' ? `<div style="margin-top:8px"><button class="btn btn-green" onclick="resoudreSupport(${i})">Marquer résolu</button></div>` : ''}
-        </div>`).join('') : '<div class="card muted">Aucune demande de support.</div>';
+      const list = allTickets || [];
+      box.innerHTML = list.length ? list.map((t, i) => {
+        const dt = t.created_at || t.at;
+        const from = t.user_email || t.from || 'Utilisateur';
+        return `<div class="card">
+          <div>
+            <div class="row"><b>${esc(t.subject || 'Demande')}</b><span class="badge ${t.status==='resolved'?'st-resolved':'st-open'}">${t.status==='resolved'?'Résolu':'Ouvert'}</span></div>
+            <p style="font-size:12.5px;margin:8px 0">${esc(t.message || '')}</p>
+            <div class="muted" style="margin-bottom:8px">${esc(from)} · ${dt ? new Date(dt).toLocaleString('fr-FR') : ''}</div>
+            ${t.admin_reply ? `<div class="muted" style="font-size:12px;margin:0 0 8px;padding:7px 9px;border-radius:8px;background:rgba(34,197,94,.08)"><b>Réponse envoyée :</b> ${esc(t.admin_reply)}</div>` : ''}
+          </div>
+          ${t.status !== 'resolved' ? `<input id="supReply-${esc(t.id || i)}" placeholder="Réponse au client (optionnel)" style="margin-bottom:8px"/>
+          <div><button class="btn btn-green" onclick="resoudreSupport('${esc(t.id || '')}',${i})">Répondre &amp; marquer résolu</button></div>` : ''}
+        </div>`;
+      }).join('') : '<div class="card muted">Aucune demande de support.</div>';
     }
-    function resoudreSupport(i) {
-      const list = readJson(SUPPORT_KEY, []); if (list[i]) list[i].status = 'resolved';
-      writeJson(SUPPORT_KEY, list); logAction('Ticket support résolu'); renderSupport(); chargerDonneesAdmin();
+    async function resoudreSupport(id, i) {
+      const reply = String(document.getElementById('supReply-' + (id || i))?.value || '').trim();
+      try {
+        const sb = getSb();
+        if (id && sb) {
+          const { error } = await sb.from('support_tickets').update({ status: 'resolved', admin_reply: reply, updated_at: new Date().toISOString() }).eq('id', id);
+          if (error) throw error;
+          logAction('Ticket support résolu');
+          notice('Ticket mis à jour !');
+          await chargerDonneesAdmin();
+          return;
+        }
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); return; }
+      const list = readJson(SUPPORT_KEY, []); if (list[i]) { list[i].status = 'resolved'; list[i].admin_reply = reply; }
+      writeJson(SUPPORT_KEY, list); logAction('Ticket support résolu'); renderSupport(); await chargerDonneesAdmin();
     }
 
     (async () => {

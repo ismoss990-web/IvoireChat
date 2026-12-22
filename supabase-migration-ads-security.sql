@@ -105,7 +105,8 @@ begin
   if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
   if p_event_type not in ('view', 'click') then raise exception 'INVALID_AD_EVENT'; end if;
   if not exists (select 1 from public.sponsored_ads a
-    where a.id = p_ad_id and a.status = 'active' and a.active = true and a.payment_verified = true) then
+    where a.id = p_ad_id and a.status = 'active' and a.active = true
+      and a.payment_verified = true and a.owner_id <> v_uid) then
     return;
   end if;
   insert into public.sponsored_ad_events(ad_id, user_id, event_type)

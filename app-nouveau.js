@@ -540,11 +540,21 @@ function afficherChats(){
  const bandeau=document.getElementById('bandeauFiltreChats');if(bandeau)bandeau.classList.toggle('cache',filtreChatsActif!=='nonlus');
  const items=mesChats.map((c,i)=>({c,i})).filter(x=>!x.c.archive&&!(typeof estDiscussionBoutique==='function'&&estDiscussionBoutique(x.c))&&(filtreChatsActif!=='nonlus'||Number(x.c.nonLus)>0));
  const vide=document.getElementById('chatsVide');if(vide)vide.style.display=items.length?'none':'block';
- liste.innerHTML=items.sort((a,b)=>Number(!!b.c.estDiscussionPersonnelle)-Number(!!a.c.estDiscussionPersonnelle)||(Number(!!b.c.epingle)-Number(!!a.c.epingle))||(Number(b.c.updatedAt)||0)-(Number(a.c.updatedAt)||0)).map(({c,i})=>{const nom=c.estDiscussionPersonnelle?'Vous':(c.nom||'Contact'),dernier=c.dernier||'',heure=c.heure||'',nonLus=Number(c.nonLus)||0;const badgePro='';
+ const _sortedChats=items.sort((a,b)=>Number(!!b.c.estDiscussionPersonnelle)-Number(!!a.c.estDiscussionPersonnelle)||(Number(!!b.c.epingle)-Number(!!a.c.epingle))||(Number(b.c.updatedAt)||0)-(Number(a.c.updatedAt)||0));
+ const _chatAds=(typeof pubsSponsoriseesCache!=='undefined'?pubsSponsoriseesCache:[]).filter(a=>a&&a.active&&(a.placement==='channels_list'||a.placement==='both'||a.placement==='all_placements'));
+ const _chatAdHtml=(_chatAds[0]&&typeof cartePubSponsoriseeHTML==='function')?cartePubSponsoriseeHTML(_chatAds[0],'list'):'';
+ const _chatRows=_sortedChats.map(({c,i},_idx)=>{const nom=c.estDiscussionPersonnelle?'Vous':(c.nom||'Contact'),dernier=c.dernier||'',heure=c.heure||'',nonLus=Number(c.nonLus)||0;const badgePro='';
  if(c.archive)return '';const contenu=c.dernierType==='photo'?'Photo':c.dernierType==='video'?'Vidéo':dernier;
  const stCoche=c.dernierMoi?etatLectureCoche(c,{lu:!!c.dernierLu}):null;const statut=stCoche?`<span class="etat-message ${stCoche.cls}" title="${stCoche.title}">${stCoche.text}</span>`:'';
- return `<div class="chat ${nonLus?'chat-non-lu':''} ${c.epingle&&!c.estDiscussionPersonnelle?'chat-epingle':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,nom)}<div class="chat-infos"><b>${echapperHTML(nom)}${badgePro}${c.epingle&&!c.estDiscussionPersonnelle?'<svg class="chat-pin-svg" viewBox="0 0 24 24" role="img" aria-label="Discussion épinglée"><path d="m16 3 5 5-4 1-3 4v4l-2 2-2-6-6-6 2-2 6 6h4l4-3z"/></svg>':''}</b><small>${c.dernierType==='photo'?'<span class="material-icons mini-media">photo</span>':c.dernierType==='video'?'<span class="material-icons mini-media">videocam</span>':''}${echapperHTML(contenu)}</small></div><div class="chat-droite"><div class="heure ${nonLus?'orange':''}">${echapperHTML(heure)}</div>${nonLus?`<span class="badge-nb">${nonLus}</span>`:statut}</div></div>`;
- }).join('');
+ const _row=`<div class="chat ${nonLus?'chat-non-lu':''} ${c.epingle&&!c.estDiscussionPersonnelle?'chat-epingle':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,nom)}<div class="chat-infos"><b>${echapperHTML(nom)}${badgePro}${c.epingle&&!c.estDiscussionPersonnelle?'<svg class="chat-pin-svg" viewBox="0 0 24 24" role="img" aria-label="Discussion épinglée"><path d="m16 3 5 5-4 1-3 4v4l-2 2-2-6-6-6 2-2 6 6h4l4-3z"/></svg>':''}</b><small>${c.dernierType==='photo'?'<span class="material-icons mini-media">photo</span>':c.dernierType==='video'?'<span class="material-icons mini-media">videocam</span>':''}${echapperHTML(contenu)}</small></div><div class="chat-droite"><div class="heure ${nonLus?'orange':''}">${echapperHTML(heure)}</div>${nonLus?`<span class="badge-nb">${nonLus}</span>`:statut}</div></div>`;
+ return (_chatAdHtml&&_idx===2)?(_row+_chatAdHtml):_row;
+ });
+ if(_chatAdHtml&&_sortedChats.length>0&&_sortedChats.length<=2)_chatRows.push(_chatAdHtml);
+ liste.innerHTML=_chatRows.join('');
+ if(!_chatAds.length&&typeof window.ivoireDataSync?.listSponsoredAds==='function'&&!window._loadingChatAds){
+   window._loadingChatAds=true;
+   window.ivoireDataSync.listSponsoredAds('both').then(ads=>{if(Array.isArray(ads)&&ads.length){pubsSponsoriseesCache=ads;afficherChats();}}).catch(()=>{}).finally(()=>{window._loadingChatAds=false;});
+ }
  if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();}
 function rechercherChats(txt){const t=(txt||'').toLowerCase();const liste=document.getElementById('listeChats');if(!liste)return;const f=mesChats.map((c,i)=>({c,i})).filter(x=>!(typeof estDiscussionBoutique==='function'&&estDiscussionBoutique(x.c))&&((x.c.nom||'').toLowerCase().includes(t)||(x.c.dernier||'').toLowerCase().includes(t)));liste.innerHTML=f.filter(x=>!x.c.archive).map(({c,i})=>`<div class="chat ${c.nonLus?'chat-non-lu':''}" data-chat-index="${i}" onclick="ouvrirDiscussion(${i})">${avatarHTML(c,c.nom||'Contact')}<div class="chat-infos"><b>${echapperHTML(c.nom||'Contact')}</b><small>${echapperHTML(c.dernier||'')}</small></div><div class="chat-droite"><div class="heure">${echapperHTML(c.heure||'')}</div>${c.nonLus?`<span class="badge-nb">${c.nonLus}</span>`:''}</div></div>`).join('');}
 function trouverDiscussionPourUtilisateur(u){return mesChats.findIndex(c=>!c.estGroupe&&identitesEnCommun(c,u));}
@@ -8361,7 +8371,7 @@ function renderPostsCanal(filtre = '') {
   });
   const adsFeed = ch.accessType === 'vip'
     ? []
-    : (pubsSponsoriseesCache || []).filter(a => a.active && (a.placement === 'channel_feed' || a.placement === 'both' || a.placement === 'all_placements'));
+    : (pubsSponsoriseesCache || []).filter(a => a.active && (a.placement === 'channel_feed' || a.placement === 'channels_list' || a.placement === 'both' || a.placement === 'all_placements'));
 
   if (!posts.length) {
     const adHtml = adsFeed[0] ? cartePubSponsoriseeHTML(adsFeed[0], 'feed') : '';
