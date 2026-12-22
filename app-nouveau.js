@@ -1130,7 +1130,7 @@ async function partagerQRInvitation(){const zone=document.getElementById('qrCode
 let scannerStreamIvoire=null,scannerFrameIvoire=null;
 function traiterCodeInvitationRecu(raw){const code=extraireCodeInvitation(raw);if(!code){afficherToastDjeli('Code ou lien d’invitation invalide.');return;}const u=trouverCompteParCodeInvitation(code);if(!u){afficherToastDjeli('Code détecté : '+code+'\nAucun compte local ne correspond sur cet appareil (la recherche entre téléphones sera activée avec Firebase).');return;}if(!uidCompteActif()){localStorage.setItem('ivoirechat-invite-en-attente',code);basculerAuth('inscription');afficherToastDjeli('Invitation de '+(u.nom||'ce contact')+' ('+code+') détectée ! Inscris-toi pour le rejoindre.');return;}if(estMonCompteUtilisateur(u)){afficherToastDjeli('C’est ton propre code QR / code d’invitation ('+code+').');return;}fermerMonQRCode();fermerInvitationAmis();const idx=utilisateurs.indexOf(u);if(idx>=0)voirProfilContact(idx);}
 function validerCodeInvitationManuel(){const inp=document.getElementById('inputCodeInvitationManuel');const val=String(inp?.value||'').trim();if(!val){afficherToastDjeli('Colle un lien ou saisis un code IVC-...');return;}fermerScannerQR();traiterCodeInvitationRecu(val);}
-async function scannerQRInvitation(){let modal=document.getElementById('popupScannerQR');if(!modal){modal=document.createElement('div');modal.id='popupScannerQR';modal.className='popup cache';modal.onclick=e=>{if(e.target===modal)fermerScannerQR();};modal.innerHTML=`<div class="popup-carte qr-carte"><button class="invitation-fermer" onclick="fermerScannerQR()" aria-label="Fermer">×</button><h3>Scanner un QR code</h3><video id="videoScannerQR" autoplay playsinline></video><p id="etatScannerQR">Autorise l’accès à la caméra.</p><div class="qr-manuel-box"><label for="inputCodeInvitationManuel">Ou saisis / colle un code ou lien d’invitation</label><div class="qr-manuel-ligne"><input id="inputCodeInvitationManuel" placeholder="Ex. IVC-9Y12FQ70X"/><button type="button" class="btn-gradient" onclick="validerCodeInvitationManuel()">Valider</button></div></div><button class="btn-blanc" onclick="fermerScannerQR()">Fermer</button></div>`;document.body.appendChild(modal);}modal.classList.remove('cache');const inp=document.getElementById('inputCodeInvitationManuel');if(inp)inp.value='';if(!('BarcodeDetector'in window)){const et=document.getElementById('etatScannerQR');if(et)et.textContent='Caméra QR non prise en charge ici — utilise le champ ci-dessous pour entrer le code ou le lien.';return;}try{scannerStreamIvoire=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=document.getElementById('videoScannerQR');video.srcObject=scannerStreamIvoire;await video.play();const detector=new BarcodeDetector({formats:['qr_code']});const analyser=async()=>{if(modal.classList.contains('cache')||!video.videoWidth)return;try{const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue;document.getElementById('etatScannerQR').textContent='Code détecté !';fermerScannerQR();traiterCodeInvitationRecu(raw);return;}}catch(e){}scannerFrameIvoire=requestAnimationFrame(analyser);};analyser();}catch(e){document.getElementById('etatScannerQR').textContent='Caméra indisponible — saisis ou colle le code d’invitation ci-dessous.';}}
+async function scannerQRInvitation(){let modal=document.getElementById('popupScannerQR');if(!modal){modal=document.createElement('div');modal.id='popupScannerQR';modal.className='popup cache';modal.onclick=e=>{if(e.target===modal)fermerScannerQR();};modal.innerHTML=`<div class="popup-carte qr-carte"><button class="invitation-fermer" onclick="fermerScannerQR()" aria-label="Fermer">×</button><h3>Scanner un QR code</h3><video id="videoScannerQR" autoplay playsinline></video><p id="etatScannerQR">Autorise l’accès à la caméra.</p><div class="qr-manuel-box"><label for="inputCodeInvitationManuel">Ou saisis / colle un code ou lien d’invitation</label><div class="qr-manuel-ligne"><input id="inputCodeInvitationManuel" placeholder="Code IVC-... ou e-mail (ami@gmail.com)"/><button type="button" class="btn-gradient" onclick="validerCodeInvitationManuel()">Valider</button></div></div><button class="btn-blanc" onclick="fermerScannerQR()">Fermer</button></div>`;document.body.appendChild(modal);}modal.classList.remove('cache');const inp=document.getElementById('inputCodeInvitationManuel');if(inp)inp.value='';if(!('BarcodeDetector'in window)){const et=document.getElementById('etatScannerQR');if(et)et.textContent='Caméra QR non prise en charge ici — utilise le champ ci-dessous pour entrer le code ou le lien.';return;}try{scannerStreamIvoire=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=document.getElementById('videoScannerQR');video.srcObject=scannerStreamIvoire;await video.play();const detector=new BarcodeDetector({formats:['qr_code']});const analyser=async()=>{if(modal.classList.contains('cache')||!video.videoWidth)return;try{const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue;document.getElementById('etatScannerQR').textContent='Code détecté !';fermerScannerQR();traiterCodeInvitationRecu(raw);return;}}catch(e){}scannerFrameIvoire=requestAnimationFrame(analyser);};analyser();}catch(e){document.getElementById('etatScannerQR').textContent='Caméra indisponible — saisis ou colle le code d’invitation ci-dessous.';}}
 function fermerScannerQR(){if(scannerFrameIvoire)cancelAnimationFrame(scannerFrameIvoire);scannerFrameIvoire=null;if(scannerStreamIvoire){scannerStreamIvoire.getTracks().forEach(t=>t.stop());scannerStreamIvoire=null;}const v=document.getElementById('videoScannerQR');if(v)v.srcObject=null;document.getElementById('popupScannerQR')?.classList.add('cache');}
 function ajouterContactManuel(){fermerMenuContactsPlus();fermerMenuPrincipal();const p=document.getElementById('popupAjouterContact');if(!p)return;const inp=document.getElementById('inputAjoutContact');if(inp){inp.value='';}rechercherContactAjout('');p.classList.remove('cache');setTimeout(()=>inp?.focus(),60);}
 function fermerAjouterContact(){document.getElementById('popupAjouterContact')?.classList.add('cache');}
@@ -4451,13 +4451,18 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
 (function raccorderQRCodeEtInvitationsCloud() {
   const origTraitement = window.traiterCodeInvitationRecu;
   window.traiterCodeInvitationRecu = async function (raw) {
-    const code = typeof extraireCodeInvitation === 'function' ? extraireCodeInvitation(raw) : '';
-    if (!code) {
-      afficherToastDjeli('Code ou lien d’invitation invalide.');
+    const rawTrim = String(raw || '').trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawTrim);
+    const searchKey = isEmail ? rawTrim.toLowerCase() : (typeof extraireCodeInvitation === 'function' ? extraireCodeInvitation(rawTrim) : rawTrim.toUpperCase());
+    if (!searchKey) {
+      afficherToastDjeli('Code, e-mail ou lien d’invitation invalide.');
       return;
     }
-    const localMatch = typeof trouverCompteParCodeInvitation === 'function' ? trouverCompteParCodeInvitation(code) : null;
-    if (localMatch && localMatch.uid && localMatch.uid !== (typeof uidCompteActif === 'function' ? uidCompteActif() : '')) {
+    const myUid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+    const localMatch = isEmail
+      ? (utilisateurs || []).find(u => String(u.email || '').trim().toLowerCase() === searchKey)
+      : (typeof trouverCompteParCodeInvitation === 'function' ? trouverCompteParCodeInvitation(searchKey) : null);
+    if (localMatch && localMatch.uid && localMatch.uid !== myUid) {
       if (typeof fermerScannerQR === 'function') fermerScannerQR();
       if (typeof fermerInvitationAmis === 'function') fermerInvitationAmis();
       await window.ouvrirDiscussionParNom(localMatch.nom || 'Utilisateur', true, localMatch);
@@ -4465,17 +4470,24 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     }
     if (window.ivoireDataSync?.enabled) {
       try {
-        const myUid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
-        const found = await window.ivoireDataSync.searchProfiles(code, 5);
-        const target = (found || []).find(p => p.uid !== myUid && (String(p.inviteCode || '').toUpperCase() === code || String(p.pseudo || '').toUpperCase() === code)) || (found || []).find(p => p.uid !== myUid);
+        const found = await window.ivoireDataSync.searchProfiles(searchKey, 10);
+        const list = Array.isArray(found) ? found : [];
+        const target = isEmail
+          ? list.find(p => String(p.email || '').trim().toLowerCase() === searchKey)
+          : (list.find(p => p.uid !== myUid && (String(p.codeInvitation || p.inviteCode || '').toUpperCase() === searchKey || String(p.pseudo || '').toUpperCase() === searchKey)) || list.find(p => p.uid !== myUid));
         if (!target) {
-          afficherToastDjeli('Aucun compte DjeliBox trouvé pour le code ' + code + '.');
+          afficherToastDjeli(isEmail ? ('Aucun compte DjeliBox trouvé pour ' + searchKey + '.') : ('Aucun compte DjeliBox trouvé pour le code ' + searchKey + '.'));
           return;
         }
+        if (target.uid === myUid) {
+          afficherToastDjeli('C’est ton propre compte DjeliBox.');
+          return;
+        }
+        const invCode = target.codeInvitation || target.inviteCode || (isEmail ? '' : searchKey);
         const mapped = {
           uid: target.uid, uidLocal: target.uid, nom: target.displayName || 'Utilisateur',
-          pseudo: target.pseudo || '', photoURL: target.photoURL || '', bio: target.bio || '',
-          inviteCode: target.inviteCode || code, codeInvitation: target.inviteCode || code
+          pseudo: target.pseudo || '', email: target.email || '', photoURL: target.photoURL || '', bio: target.bio || '',
+          inviteCode: invCode, codeInvitation: invCode
         };
         if (!utilisateurs.some(u => u.uid === mapped.uid)) utilisateurs.push(mapped);
         await window.ivoireDataSync.addContact(myUid, mapped.uid).catch(() => {});
