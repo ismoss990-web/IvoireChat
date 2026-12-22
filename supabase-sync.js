@@ -1656,7 +1656,7 @@
       updated_at: new Date().toISOString()
     };
     if (sellerNote !== undefined) patch.seller_note = String(sellerNote || "").slice(0, 300);
-    const { data: ord, error } = await sb.from("shop_orders").update(patch).eq("id", orderId).select("buyer_id,shop_name,status").maybeSingle();
+    const { data: ord, error } = await sb.from("shop_orders").update(patch).eq("id", orderId).select("buyer_id,status").maybeSingle();
     if (error) throw error;
     if (ord?.buyer_id && typeof s.createNotification === "function") {
       const labels = {
@@ -2049,24 +2049,37 @@
   };
 
   s.createSponsoredAd = async function (ownerUid, ad) {
-    if (!ownerUid || !ad?.title) throw new Error("Titre de l'annonce requis.");
+    if (ownerUid && typeof ownerUid === "object" && !ad) {
+      ad = ownerUid;
+      ownerUid = ad.ownerId || ad.owner_id || ad.ownerUid || window.ivoireSupabase?.auth?.currentUser?.uid || "";
+    }
+    if (!ownerUid) {
+      try {
+        const sess = await client()?.auth?.getSession();
+        ownerUid = sess?.data?.session?.user?.id || "";
+      } catch (_) {}
+    }
+    if (!ad?.title || !String(ad.title).trim()) throw new Error("Titre de l'annonce requis.");
+    if (!ownerUid) throw new Error("Session expirée : reconnecte-toi pour publier.");
     const sb = client();
+    const placementMap = { canaux: "channels_list", feed: "channel_feed", stories: "stories", both: "both", tous: "all_placements" };
+    const rawPlace = placementMap[String(ad.placement || "").toLowerCase()] || ad.placement;
     const allowedPlacements = ["channels_list", "channel_feed", "stories", "both", "all_placements"];
     const st = ["pending", "active", "paused", "rejected"].includes(ad.status) ? ad.status : "pending";
     const row = {
       owner_id: ownerUid,
       title: String(ad.title).trim().slice(0, 80),
-      subtitle: String(ad.subtitle || "").trim().slice(0, 180),
-      cta_label: String(ad.ctaLabel || "Découvrir").trim().slice(0, 24),
-      target_url: String(ad.targetUrl || "").trim(),
-      shop_owner_id: String(ad.shopOwnerId || "").trim(),
-      image_url: String(ad.imageUrl || "").trim(),
-      placement: allowedPlacements.includes(ad.placement) ? ad.placement : "both",
+      subtitle: String(ad.subtitle || ad.body || "").trim().slice(0, 180),
+      cta_label: String(ad.ctaLabel || ad.cta_label || "Découvrir").trim().slice(0, 24),
+      target_url: String(ad.targetUrl || ad.target_url || "").trim(),
+      shop_owner_id: String(ad.shopOwnerId || ad.shop_owner_id || "").trim(),
+      image_url: String(ad.imageUrl || ad.mediaUrl || ad.image_url || "").trim(),
+      placement: allowedPlacements.includes(rawPlace) ? rawPlace : "both",
       status: st,
       active: st === "active",
-      budget_fcfa: Math.max(0, Number(ad.budgetFcfa) || 0),
-      payment_ref: String(ad.paymentRef || "").trim().slice(0, 120),
-      advertiser_contact: String(ad.advertiserContact || "").trim().slice(0, 120)
+      budget_fcfa: Math.max(0, Number(ad.budgetFcfa ?? ad.budget_fcfa) || 0),
+      payment_ref: String(ad.paymentRef || ad.payment_ref || "").trim().slice(0, 120),
+      advertiser_contact: String(ad.advertiserContact || ad.advertiser_contact || "").trim().slice(0, 120)
     };
     const { data, error } = await sb.from("sponsored_ads").insert(row).select("*").single();
     if (error) throw error;

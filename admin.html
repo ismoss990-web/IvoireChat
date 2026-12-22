@@ -131,7 +131,7 @@
       <button type="button" class="nav-btn" data-tab="users" onclick="changerOngletAdmin('users')"><span class="material-icons">group</span>Utilisateurs</button>
       <button type="button" class="nav-btn" data-tab="channels" onclick="changerOngletAdmin('channels')"><span class="material-icons">forum</span>Canaux</button>
       <button type="button" class="nav-btn" data-tab="shops" onclick="changerOngletAdmin('shops')"><span class="material-icons">storefront</span>Boutiques Pro</button>
-      <button type="button" class="nav-btn" data-tab="economy" onclick="changerOngletAdmin('economy')"><span class="material-icons">monetization_on</span>Pièces &amp; Cadeaux</button>
+      <button type="button" class="nav-btn" data-tab="economy" onclick="changerOngletAdmin('economy')"><span class="material-icons">monetization_on</span>Djélis &amp; Cadeaux</button>
       <button type="button" class="nav-btn" data-tab="settings" onclick="changerOngletAdmin('settings')"><span class="material-icons">settings</span>Paramètres</button>
     </aside>
 
@@ -303,7 +303,7 @@
         <!-- 11. PIÈCES & CADEAUX -->
         <section id="tab-economy" class="cache">
           <div class="kpi-grid">
-            <div class="kpi hero"><div class="kpi-head">Taux de référence</div><b>1 pièce = 5 FCFA</b><small>Compétitif vs TikTok &amp; Telegram</small></div>
+            <div class="kpi hero"><div class="kpi-head">Taux de référence</div><b>1 Djéli = 5 FCFA</b><small>Compétitif vs TikTok &amp; Telegram</small></div>
             <div class="kpi"><div class="kpi-head">Catalogue</div><b>76 cadeaux</b><small>36 images 3D · 40 SVG</small></div>
             <div class="kpi"><div class="kpi-head">Gammes actives</div><b>5 onglets</b><small>3D Afrique, Tous, Classiques, VIP, Luxe</small></div>
           </div>
@@ -313,12 +313,12 @@
               <table>
                 <thead><tr><th>Pack</th><th>Prix de base</th><th>Bonus</th><th>Crédité</th></tr></thead>
                 <tbody>
-                  <tr><td>Découverte</td><td>500 FCFA</td><td>—</td><td><b>100 pièces</b></td></tr>
-                  <tr><td>Standard</td><td>1 000 FCFA</td><td>—</td><td><b>200 pièces</b></td></tr>
-                  <tr><td>Plus</td><td>2 500 FCFA</td><td>+5 %</td><td><b>525 pièces</b></td></tr>
-                  <tr><td>Créateur</td><td>5 000 FCFA</td><td>+8 %</td><td><b>1 080 pièces</b></td></tr>
-                  <tr><td>Prestige</td><td>10 000 FCFA</td><td>+10 %</td><td><b>2 200 pièces</b></td></tr>
-              <tr><td>Grand Luxe</td><td>20 000 FCFA</td><td>+10 %</td><td><b>4 400 pièces</b></td></tr>
+                  <tr><td>Découverte</td><td>500 FCFA</td><td>—</td><td><b>100 Djélis</b></td></tr>
+                  <tr><td>Standard</td><td>1 000 FCFA</td><td>—</td><td><b>200 Djélis</b></td></tr>
+                  <tr><td>Plus</td><td>2 500 FCFA</td><td>+5 %</td><td><b>525 Djélis</b></td></tr>
+                  <tr><td>Créateur</td><td>5 000 FCFA</td><td>+8 %</td><td><b>1 080 Djélis</b></td></tr>
+                  <tr><td>Prestige</td><td>10 000 FCFA</td><td>+10 %</td><td><b>2 200 Djélis</b></td></tr>
+              <tr><td>Grand Luxe</td><td>20 000 FCFA</td><td>+10 %</td><td><b>4 400 Djélis</b></td></tr>
                 </tbody>
               </table>
             </div>
@@ -361,10 +361,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261221l"></script>
+  <script src="supabase-config.js?v=20261222b"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261221l"></script>
-  <script src="supabase-sync.js?v=20261221l"></script>
+  <script src="supabase-client.js?v=20261222b"></script>
+  <script src="supabase-sync.js?v=20261222b"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || getSb() || null;
@@ -395,7 +395,7 @@
       manage: 'Créer une Pub', payouts: 'Retraits créateurs', reports: 'Signalements',
       disputes: 'Litiges Commandes (Séquestre & PIN)', support: 'Support client',
       users: 'Utilisateurs', channels: 'Canaux Publics & VIP', shops: 'Boutiques Pro',
-      economy: 'Pièces & Cadeaux', settings: 'Paramètres & Sécurité'
+      economy: 'Djélis & Cadeaux', settings: 'Paramètres & Sécurité'
     };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
@@ -477,7 +477,7 @@
         const sync = window.ivoireDataSync || {};
         const sb = getSb();
 
-        allAds = sync.listSponsoredAds ? await sync.listSponsoredAds() : [];
+        allAds = sync.listSponsoredAds ? await sync.listSponsoredAds("all") : [];
         allPayouts = sync.listAllPayoutRequests ? await sync.listAllPayoutRequests() : [];
         allReports = sync.listModerationReports ? await sync.listModerationReports() : [];
         const txs = sync.listAllWalletTransactions ? await sync.listAllWalletTransactions() : [];
@@ -495,15 +495,15 @@
 
         revenueEvents = [];
         (txs || []).forEach(tx => {
-          const amt = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
-          const kind = String(tx.kind || tx.type || '').toLowerCase();
+          const amt = Math.abs(Number(tx.amount_fcfa || tx.net_fcfa || tx.amount || 0));
+          const kind = String(tx.tx_type || tx.kind || tx.type || '').toLowerCase();
           if (kind.includes('gift') || kind.includes('cadeau')) revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé', net: Math.round(amt * 0.30), at: tx.created_at });
           else if (kind.includes('vip')) revenueEvents.push({ type: 'vip', label: 'Abonnement VIP', net: Math.round(amt * 0.15), at: tx.created_at });
           else if (kind.includes('shop') || kind.includes('order')) revenueEvents.push({ type: 'shop', label: 'Commande Boutique', net: amt, at: tx.created_at });
         });
         (allAds || []).filter(a => a.status === 'active' || a.status === 'paused').forEach(a => {
-          const b = Number(a.budget_fcfa || a.budget || 0);
-          if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub : ' + (a.title || 'Campagne'), net: b, at: a.created_at });
+          const b = Number(a.budgetFcfa ?? (a.budgetFcfa ?? a.budget_fcfa) ?? a.budget ?? 0);
+          if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub : ' + (a.title || 'Campagne'), net: b, at: a.createdAt || (a.createdAt || a.created_at) });
         });
 
         const pendAds = allAds.filter(a => a.status === 'pending').length;
@@ -603,7 +603,7 @@
         return `<div class="card">
           <div>
             <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${stCls}">${esc(st)}</span></div>
-            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div>
+            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
             ${a.body ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.body)}</p>` : ''}
             ${st === 'pending' ? `<input id="refusMotif-${esc(a.id)}" placeholder="Motif de refus optionnel" style="margin-bottom:8px"/>` : ''}
           </div>
@@ -634,10 +634,10 @@
       const title = document.getElementById('newAdTitle').value.trim();
       if (!title) { notice('Ajoute un titre.', 'err'); return; }
       try {
-        await window.ivoireDataSync.createSponsoredAd({
+        await window.ivoireDataSync.createSponsoredAd(currentUser?.id || '', {
           title, placement: document.getElementById('newAdPlacement').value,
-          body: document.getElementById('newAdBody').value.trim(),
-          mediaUrl: document.getElementById('newAdMedia').value.trim(),
+          subtitle: document.getElementById('newAdBody').value.trim(),
+          imageUrl: document.getElementById('newAdMedia').value.trim(),
           targetUrl: document.getElementById('newAdUrl').value.trim(),
           ctaLabel: document.getElementById('newAdCta').value.trim() || 'Voir',
           budgetFcfa: Number(document.getElementById('newAdBudget').value || 5000),
@@ -765,9 +765,16 @@
 
     function renderShops() {
       const box = document.getElementById('shopsGrid');
-      box.innerHTML = allShops.length ? allShops.map(s => `
-        <div class="card"><div class="row"><b>${esc(s.name || s.shop_name || 'Boutique')}</b><span class="badge ${s.is_verified?'st-info':'st-ok'}">${s.is_verified?'Vérifiée':'Active'}</span></div>
-        <div class="muted" style="margin-top:6px">${esc(s.category || 'Commerce')} · ${esc(s.city || s.location || '')}</div></div>`).join('') : '<div class="card muted">Aucune boutique Pro enregistrée.</div>';
+      const fallbackPro = !allShops.length ? (allUsers || []).filter(u => u && u.is_pro) : [];
+      const list = allShops.length ? allShops : fallbackPro;
+      box.innerHTML = list.length ? list.map(s => {
+        const nom = s.proShopName || s.pro_shop_name || s.displayName || s.display_name || s.name || s.shop_name || 'Boutique Pro';
+        const cat = s.proCategory || s.pro_category || s.category || 'Commerce';
+        const ville = s.proCity || s.pro_city || s.city || s.location || '';
+        const ver = !!(s.isVerified || s.is_verified || s.proVerified || s.is_pro);
+        return `<div class="card"><div class="row"><b>${esc(nom)}</b><span class="badge ${ver?'st-info':'st-ok'}">${ver?'Vérifiée':'Active'}</span></div>
+        <div class="muted" style="margin-top:6px">${esc(cat)}${ville ? ' · ' + esc(ville) : ''}</div></div>`;
+      }).join('') : '<div class="card muted">Aucune boutique Pro enregistrée.</div>';
     }
 
     function chargerParametresUI() {

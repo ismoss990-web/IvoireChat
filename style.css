@@ -7930,3 +7930,68 @@ body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalMic {
     min-height: 42px !important;
   }
 }
+
+/* Fix Messages boutiques mobile alignment & wrapping + Djélis icon */
+#popupMessagesBoutiquesClient { padding: 12px !important; box-sizing: border-box !important; }
+#popupMessagesBoutiquesClient .popup-carte.boutique-pro-modale {
+  width: 100% !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  padding: 14px 12px !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+#popupMessagesBoutiquesClient .boutique-pro-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#popupMessagesBoutiquesClient .reglage-sous-texte {
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+#listeMessagesBoutiquesClient {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+#listeMessagesBoutiquesClient .carte-msg-pro {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+#listeMessagesBoutiquesClient .msg-pro-ligne {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#listeMessagesBoutiquesClient .msg-pro-ligne > div,
+#listeMessagesBoutiquesClient .msg-pro-corps {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+#listeMessagesBoutiquesClient p,
+#listeMessagesBoutiquesClient small,
+#listeMessagesBoutiquesClient b {
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+.djeli-coin-ico {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: -3px;
+  margin-right: 3px;
+  display: inline-block;
+}

@@ -2969,7 +2969,7 @@ function ouvrirEditeurNote(){const e=document.getElementById('editeurNotePerso')
 function fermerEditeurNote(){document.getElementById('editeurNotePerso')?.classList.add('cache');notePersoEnEdition=null;const t=document.getElementById('titreNotePerso'),v=document.getElementById('texteNotePerso');if(t)t.value='';if(v)v.value='';}
 function ouvrirRubriquePerso(r){rubriquePersoActive=r;document.querySelectorAll('.note-rubrique').forEach(b=>b.classList.toggle('active',b.dataset.rubrique===r));const titres={notes:['Mes notes','Tes idées, bien organisées'],documents:['Documents','Tes fichiers conservés sur cet appareil'],photos:['Photos','Tes images personnelles'],videos:['Vidéos','Tes vidéos personnelles'],enregistres:['Éléments enregistrés','Retrouve tes contenus conservés'],favoris:['Favoris','Tes contenus préférés'],corbeille:['Corbeille','Notes supprimées récemment']};const a=titres[r]||titres.notes;document.getElementById('titreRubriquePerso').textContent=a[0];document.getElementById('sousTitreRubriquePerso').textContent=a[1];document.getElementById('btnNouvelleNote').classList.toggle('cache',r!=='notes');fermerEditeurNote();afficherRubriquePerso();}
 function rechercherEspacePerso(v){if(rubriquePersoActive==='notes')afficherNotesPerso(v);else afficherRubriquePerso(v);}
-function afficherRubriquePerso(terme=''){const el=document.getElementById('listeNotesPerso');if(!el)return;const q=String(terme||'').toLowerCase();if(rubriquePersoActive==='notes'){afficherNotesPerso(terme);return;}if(rubriquePersoActive==='corbeille'){const sup=lireNotesPerso().filter(n=>n.supprime&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=sup.length+' élément(s)';el.innerHTML=sup.length?sup.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="restaurerNotePerso('${n.id}')">Restaurer</button><button type="button" onclick="supprimerDefinitivementNotePerso('${n.id}')">Supprimer définitivement</button></footer></article>`).join(''):'<div class="notes-vide"><b>Corbeille vide</b><small>Les notes supprimées apparaîtront ici.</small></div>';return;}if(['documents','photos','videos'].includes(rubriquePersoActive)){const type={documents:'document',photos:'photo',videos:'video'}[rubriquePersoActive];const items=(mediasLocaux||[]).filter(m=>(m.type===type||type==='document'&&['document','fichier'].includes(m.type))&&String(m.nom||'').toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=items.length+' élément(s)';el.innerHTML=items.length?items.map(m=>`<article class="note-perso-carte"><b>${echapperHTML(m.nom||'Fichier')}</b><p>${tailleLisible(m.taille||0)} · ${echapperHTML(m.date||'')}</p><footer><button type="button" onclick="ouvrirMediaPerso('${m.id}')">Ouvrir</button><button type="button" onclick="supprimerMediaPerso('${m.id}')">Supprimer</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément</b><small>Les fichiers ajoutés depuis les pièces jointes apparaîtront ici.</small></div>';return;}const notes=lireNotesPerso().filter(n=>rubriquePersoActive==='favoris'?!!n.favori:!!n.enregistre&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=notes.length+' note(s)';el.innerHTML=notes.length?notes.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="modifierNotePerso('${n.id}')">Modifier</button><button type="button" onclick="basculerFavoriNote('${n.id}')">${n.favori?'Retirer des favoris':'Ajouter aux favoris'}</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément pour le moment</b><small>Les éléments ajoutés à cette rubrique seront affichés ici.</small></div>';}
+function afficherRubriquePerso(terme=''){const el=document.getElementById('listeNotesPerso');if(!el)return;const q=String(terme||'').toLowerCase();if(rubriquePersoActive==='notes'){afficherNotesPerso(terme);return;}if(rubriquePersoActive==='corbeille'){const sup=lireNotesPerso().filter(n=>n.supprime&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=sup.length+' élément(s)';el.innerHTML=sup.length?sup.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="restaurerNotePerso('${n.id}')">Restaurer</button><button type="button" onclick="supprimerDefinitivementNotePerso('${n.id}')">Supprimer définitivement</button></footer></article>`).join(''):'<div class="notes-vide"><b>Corbeille vide</b><small>Les notes supprimées apparaîtront ici.</small></div>';return;}if(['documents','photos','videos'].includes(rubriquePersoActive)){const type={documents:'document',photos:'photo',videos:'video'}[rubriquePersoActive];const items=(mediasLocaux||[]).filter(m=>(m.type===type||type==='document'&&['document','fichier'].includes(m.type))&&String(m.nom||'').toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=items.length+' élément(s)';el.innerHTML=items.length?items.map(m=>`<article class="note-perso-carte"><b>${echapperHTML(m.nom||'Fichier')}</b><p>${tailleLisible(m.taille||0)} · ${echapperHTML(m.date||'')}</p><footer><button type="button" onclick="ouvrirMediaPerso('${m.id}')">Ouvrir</button><button type="button" onclick="supprimerMediaPerso('${m.id}')">Supprimer</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément</b><small>Les fichiers ajoutés depuis les Djélis jointes apparaîtront ici.</small></div>';return;}const notes=lireNotesPerso().filter(n=>rubriquePersoActive==='favoris'?!!n.favori:!!n.enregistre&&String(n.titre+' '+n.texte).toLowerCase().includes(q));document.getElementById('compteurNotesPerso').textContent=notes.length+' note(s)';el.innerHTML=notes.length?notes.map(n=>`<article class="note-perso-carte"><b>${echapperHTML(n.titre||'Sans titre')}</b><p>${echapperHTML(n.texte||'')}</p><footer><button type="button" onclick="modifierNotePerso('${n.id}')">Modifier</button><button type="button" onclick="basculerFavoriNote('${n.id}')">${n.favori?'Retirer des favoris':'Ajouter aux favoris'}</button></footer></article>`).join(''):'<div class="notes-vide"><b>Aucun élément pour le moment</b><small>Les éléments ajoutés à cette rubrique seront affichés ici.</small></div>';}
 function basculerFavoriNote(id){const a=lireNotesPerso(),n=a.find(x=>x.id===id);if(!n)return;n.favori=!n.favori;sauverValeurCompte(CLE_NOTES_PERSO,JSON.stringify(a));afficherRubriquePerso();}
 async function ouvrirMediaPerso(id){const m=(mediasLocaux||[]).find(x=>x.id===id);if(!m)return;try{const rec=await lireFichierLocal(id);if(!rec?.blob){afficherToastDjeli('Fichier introuvable sur cet appareil.');return;}const url=URL.createObjectURL(rec.blob),w=window.open('','_blank');if(!w){URL.revokeObjectURL(url);return;}const e=document.createElement(m.type==='photo'?'img':m.type==='video'?'video':'a');e.src=url;if(e.tagName==='VIDEO')e.controls=true;if(e.tagName==='A'){e.href=url;e.download=m.nom||'document';e.textContent='Ouvrir le document';}e.style.maxWidth='100%';w.document.body.appendChild(e);}catch(e){afficherToastDjeli('Impossible d’ouvrir ce fichier.');}}
 async function supprimerMediaPerso(id){if(!(await confirmerIvoireAsync('Supprimer le fichier','Supprimer ce fichier de cet appareil ?','Supprimer')))return;await supprimerFichierLocal(id);mediasLocaux=mediasLocaux.filter(x=>x.id!==id);sauvegarderListeCompte('ivoirechat-medias',mediasLocaux);afficherRubriquePerso();afficherToastIvoire('Fichier supprimé.','success');}
@@ -4473,9 +4473,9 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
           const bonusOk = await window.ivoireDataSync.claimReferralBonus(mapped.uid);
           if (bonusOk) {
             if (typeof window.ivoireDataSync.createNotification === 'function') {
-              window.ivoireDataSync.createNotification(mapped.uid, 'referral', '🎁 Bonus parrainage', 'Tu as reçu +100 pièces grâce à ton invitation !').catch(() => {});
+              window.ivoireDataSync.createNotification(mapped.uid, 'referral', '🎁 Bonus parrainage', 'Tu as reçu +100 Djélis grâce à ton invitation !').catch(() => {});
             }
-            afficherToastDjeli('🎁 Bienvenue ! +100 pièces ajoutées à ton portefeuille et à celui de ton parrain.');
+            afficherToastDjeli('🎁 Bienvenue ! +100 Djélis ajoutées à ton portefeuille et à celui de ton parrain.');
           }
         }
         if (typeof fermerScannerQR === 'function') fermerScannerQR();
@@ -4838,7 +4838,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
     "Se déconnecter": { en: "Log out", es: "Cerrar sesión" },
     "Enregistrer": { en: "Save", es: "Guardar" },
 
-    // Discussion & pièces jointes
+    // Discussion & Djélis jointes
     "Aucun message pour le moment": { en: "No messages yet", es: "No hay mensajes aún" },
     "Dis bonjour": { en: "Say hello", es: "Di hola" },
     "En train d'écrire...": { en: "Typing...", es: "Escribiendo..." },
@@ -6881,7 +6881,9 @@ async function changerStatutCommandePro(orderId, status) {
       }
     }
     await chargerCommandesRecuesPro();
-  } catch (_) {}
+  } catch (e) {
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Impossible de mettre à jour la commande : ' + (e?.message || 'réessaie'));
+  }
 }
 window.changerStatutCommandePro = changerStatutCommandePro;
 
@@ -7936,7 +7938,7 @@ function ouvrirCreationCanal(canal = null) {
   document.getElementById('canalDescInput').value = canal?.description || '';
   document.getElementById('canalPinnedInput').value = canal?.pinnedMessage || '';
   document.getElementById('canalAllowCommentsInput').checked = !!canal?.allowComments;
-  const vp = document.getElementById('canalVipPriceInput'); if (vp) vp.value = canal?.vipPriceFcfa || 0;
+  const vp = document.getElementById('canalVipPriceInput'); if (vp) vp.value = canal?.vipPriceFcfa ? fcfaEnPiecesSolde(canal.vipPriceFcfa) : 0;
   const vd = document.getElementById('canalVipDurationInput'); if (vd) vd.value = String(canal?.vipDurationDays || 30);
   const ac = document.getElementById('canalAntiCopyInput'); if (ac) ac.checked = canal ? canal.antiCopy !== false : true;
   document.getElementById('titreModalCreationCanal').textContent = canal ? 'Modifier le canal' : 'Créer un canal';
@@ -7960,7 +7962,8 @@ async function enregistrerCanal() {
   const description = String(document.getElementById('canalDescInput')?.value || '').trim();
   const pinnedMessage = String(document.getElementById('canalPinnedInput')?.value || '').trim();
   const allowComments = !!document.getElementById('canalAllowCommentsInput')?.checked;
-  const vipPriceFcfa = Math.max(0, Number(document.getElementById('canalVipPriceInput')?.value || 0));
+  const vipPriceDjeli = Math.max(0, Math.round(Number(document.getElementById('canalVipPriceInput')?.value || 0)));
+  const vipPriceFcfa = vipPriceDjeli * 5; // Stockage interne en FCFA (1 Djéli = 5 FCFA)
   const vipDurationDays = Math.max(1, Number(document.getElementById('canalVipDurationInput')?.value || 30));
   const antiCopy = !!document.getElementById('canalAntiCopyInput')?.checked;
   const etat = document.getElementById('etatCreationCanal');
@@ -8091,7 +8094,7 @@ async function ouvrirDetailCanal(channelId) {
     const notePay = document.getElementById('canalPaywallModeNote');
     if (btnPay) {
       if (Number(ch.vipPriceFcfa) > 0) {
-        btnPay.textContent = `Payer l’accès VIP (${Number(ch.vipPriceFcfa).toLocaleString('fr-FR')} FCFA)`;
+        btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(ch.vipPriceFcfa).toLocaleString('fr-FR')} Djélis)`;
         btnPay.classList.remove('cache');
         notePay?.classList.remove('cache');
       } else {
@@ -9446,7 +9449,7 @@ function renderGrilleCadeaux() {
       return `<button type="button" class="cadeau-svg-card ${Number(g.price) >= 1000 ? 'tier-prestige' : (Number(g.price) >= 500 ? 'tier-or' : 'tier-base')} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauCanal('${g.id}')" style="display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:5px !important;min-height:98px !important;padding:8px 4px !important;border-radius:14px !important;border:1px solid ${isLuxe ? 'rgba(250,204,21,.5)' : 'rgba(0,0,0,.12)'} !important;background:${bg} !important;color:${col} !important;cursor:pointer;box-sizing:border-box !important;width:100% !important;visibility:visible !important;opacity:1 !important;">
         <span class="cadeau-svg-ico" style="display:flex !important;align-items:center !important;justify-content:center !important;width:${g.hasImg ? 62 : 42}px !important;height:${g.hasImg ? 62 : 42}px !important;flex-shrink:0 !important;visibility:visible !important;opacity:1 !important;">${icoHtml}</span>
         <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${esc(g.label)}</b>
-        <small style="font-size:10.5px;font-weight:800;color:${pcol} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces</small>
+        <small style="font-size:10.5px;font-weight:800;color:${pcol} !important;display:block !important;visibility:visible !important;opacity:1 !important;">${fcfaEnPieces(g.price).toLocaleString('fr-FR')} Djélis</small>
       </button>`;
     };
     grid.innerHTML = items.map(mk).join('');
@@ -9500,7 +9503,7 @@ function renderGrilleCadeauxDiscussion() {
     return `<button type="button" class="cadeau-svg-card ${tierClass} ${g.hasImg ? 'has-img-3d' : ''} ${g.pack === 'luxe' ? 'pack-luxe' : (g.pack === 'culture' ? 'pack-culture' : '')}" onclick="envoyerCadeauDiscussion('${g.id}')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:98px;padding:8px 4px;border-radius:14px;border:1px solid ${isLuxe ? 'rgba(250,204,21,.45)' : 'rgba(0,0,0,.1)'};background:${bg};color:${col};cursor:pointer;box-sizing:border-box;width:100%;">
       <span class="cadeau-svg-ico" style="display:flex;align-items:center;justify-content:center;width:${g.hasImg ? 62 : 42}px;height:${g.hasImg ? 62 : 42}px;flex-shrink:0;">${cadeauSvgMarkup(g)}</span>
       <b style="font-size:11.5px;line-height:1.15;text-align:center;color:${col};display:block;">${echapperHTML(g.label)}</b>
-      <small style="font-size:10.5px;font-weight:800;color:${pcol};display:block;">${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces</small>
+      <small style="font-size:10.5px;font-weight:800;color:${pcol};display:block;">${fcfaEnPieces(g.price).toLocaleString('fr-FR')} Djélis</small>
     </button>`;
   }).join('') : '<p style="grid-column:1/-1;text-align:center;font-size:12.5px;opacity:.75;padding:16px;">Aucun cadeau pour ce palier.</p>';
 }
@@ -9521,7 +9524,7 @@ async function ouvrirCadeauDiscussionNormale() {
     picker.onclick = (e) => { if (e.target === picker) picker.classList.add('cache'); };
     picker.innerHTML = `<div class="popup-carte" style="width:100%;max-width:520px;box-sizing:border-box;padding:14px 12px;overflow:hidden;">
       <div class="cadeaux-picker-head" style="flex-shrink:0;">
-        <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 pièces · 1 pièce = 5 FCFA</small></div>
+        <div><b>🎁 Envoyer un cadeau</b><small id="discCadeauxSoldeLbl">Solde : 0 Djélis · 1 Djéli = 5 FCFA</small></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="btn-recharger-mini" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache');document.body.classList.remove('en-discussion');aller('profil');ouvrirRubriqueProfil('wallet');">+ Recharger</button>
           <button type="button" class="btn-fermer-cadeaux" onclick="document.getElementById('discussionCadeauxModal').classList.add('cache')">×</button>
@@ -9543,7 +9546,7 @@ async function ouvrirCadeauDiscussionNormale() {
   picker.classList.remove('cache');
   document.querySelectorAll('#discCadeauxPaliers .palier-tab').forEach(b => b.classList.toggle('actif', b.dataset.palier === '3d'));
   const soldeEl = document.getElementById('discCadeauxSoldeLbl');
-  if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces · 1 pièce = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
+  if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis · 1 Djéli = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
   renderGrilleCadeauxDiscussion();
   const uid = uidCompteActif();
   if (uid && window.ivoireDataSync?.getMyWallet) {
@@ -9552,7 +9555,7 @@ async function ouvrirCadeauDiscussionNormale() {
         window.ivoireDataSync.getMyWallet(uid),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
       ]);
-      if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces · 1 pièce = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
+      if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis · 1 Djéli = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
     } catch (_) {}
   }
 }
@@ -9574,7 +9577,7 @@ async function envoyerCadeauDiscussion(giftId) {
       if (e?.code === 'SOLDE_INSUFFISANT') {
         ouvrirConfirmationIvoire(
           'Solde insuffisant',
-          `Ton solde actuel est de ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces (≈ ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F). Veux-tu recharger tes Pièces DjeliBox ?`,
+          `Ton solde actuel est de ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis (≈ ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F). Veux-tu recharger tes Djélis ?`,
           'Recharger',
           () => { document.getElementById('discussionCadeauxModal')?.classList.add('cache'); document.body.classList.remove('en-discussion'); aller('profil'); ouvrirRubriqueProfil('wallet'); }
         );
@@ -9586,7 +9589,7 @@ async function envoyerCadeauDiscussion(giftId) {
   }
   const inp = document.getElementById('inputMsg');
   if (inp) {
-    inp.value = `🎁 Cadeau envoyé : ${g.label} (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces)`;
+    inp.value = `🎁 Cadeau envoyé : ${g.label} (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} Djélis)`;
     if (typeof envoyerMsg === 'function') envoyerMsg();
   }
   animerCadeauRecu(g);
@@ -9640,7 +9643,7 @@ function animerCadeauRecu(g) {
   const host = document.getElementById('popupCanalDetail') || document.body;
   const fx = document.createElement('div');
   fx.className = 'cadeau-envoi-anim';
-  fx.innerHTML = `<div class="cadeau-envoi-bulle">${cadeauSvgMarkup(g)}<b>${echapperHTML(g.label)}</b><span>${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces</span></div>`;
+  fx.innerHTML = `<div class="cadeau-envoi-bulle">${cadeauSvgMarkup(g)}<b>${echapperHTML(g.label)}</b><span>${fcfaEnPieces(g.price).toLocaleString('fr-FR')} Djélis</span></div>`;
   host.appendChild(fx);
   setTimeout(() => fx.remove(), 1900);
 }
@@ -9661,7 +9664,7 @@ async function envoyerCadeauCanal(giftIdOrLabel) {
         if (e?.code === 'SOLDE_INSUFFISANT') {
           ouvrirConfirmationIvoire(
             'Solde insuffisant',
-            `Solde actuel : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} pièces (≈ ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F). Recharger pour envoyer « ${g.label} » (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} pièces) ?`,
+            `Solde actuel : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis (≈ ${Number(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} F). Recharger pour envoyer « ${g.label} » (${fcfaEnPieces(g.price).toLocaleString('fr-FR')} Djélis) ?`,
             'Recharger',
             () => ouvrirRechargeDepuisCadeau()
           );
@@ -9726,7 +9729,7 @@ async function payerAccesCanalVip() {
   if (!ch || !uid || prix <= 0) return;
   ouvrirConfirmationIvoire(
     'Accès VIP',
-    `Activer l’accès à « ${ch.title} » pour ${fcfaEnPieces(prix).toLocaleString('fr-FR')} pièces (${prix.toLocaleString('fr-FR')} FCFA · ${ch.vipDurationDays || 30} jours) avec ton solde de Pièces DjeliBox ?`,
+    `Activer l’accès à « ${ch.title} » pour ${fcfaEnPieces(prix).toLocaleString('fr-FR')} Djélis (${prix.toLocaleString('fr-FR')} FCFA · ${ch.vipDurationDays || 30} jours) avec ton solde de Djélis ?`,
     'Activer',
     async () => {
       try {
@@ -10083,7 +10086,7 @@ window.chargerMesCanauxProfil = chargerMesCanauxProfil;
 
 function actualiserBadgeWalletProfil() {
   const b = document.getElementById('badgeProfilWalletCoins');
-  if (b) b.textContent = fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR') + ' pièces';
+  if (b) b.textContent = fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR') + ' Djélis';
 }
 
 var piecesPersoSelectionnees = 0;
@@ -10093,12 +10096,12 @@ function selectionnerPackPieces(amount) {
   const inp = document.getElementById('walletCustomPieces');
   if (inp) inp.value = '';
   const eq = document.getElementById('walletCustomEquiv');
-  if (eq) eq.textContent = '1 pièce = 5 FCFA · ≈ repères indicatifs en € / $';
+  if (eq) eq.textContent = '1 Djéli = 5 FCFA · ≈ repères indicatifs en € / $';
   document.querySelectorAll('#walletPacksRow .wallet-pack-btn').forEach(btn => {
     btn.classList.toggle('actif', Number(btn.dataset.amount) === packPiecesSelectionne);
   });
   const btn = document.getElementById('btnRechargerWallet');
-  if (btn) btn.textContent = `Recharger ${calculerPiecesPackRecharge(packPiecesSelectionne).toLocaleString('fr-FR')} pièces (${packPiecesSelectionne.toLocaleString('fr-FR')} FCFA)`;
+  if (btn) btn.textContent = `Recharger ${calculerPiecesPackRecharge(packPiecesSelectionne).toLocaleString('fr-FR')} Djélis (${packPiecesSelectionne.toLocaleString('fr-FR')} FCFA)`;
 }
 function saisirPiecesPersonnalisees(val) {
   const raw = Math.floor(Number(val) || 0);
@@ -10113,12 +10116,12 @@ function saisirPiecesPersonnalisees(val) {
   piecesPersoSelectionnees = raw;
   const fcfa = raw * 5;
   if (raw < 100) {
-    if (eq) eq.textContent = `Minimum 100 pièces (500 FCFA) · ${fcfa.toLocaleString('fr-FR')} FCFA (${formaterEquivFx(fcfa)})`;
-    if (btn) btn.textContent = 'Minimum 100 pièces (500 FCFA)';
+    if (eq) eq.textContent = `Minimum 100 Djélis (500 FCFA) · ${fcfa.toLocaleString('fr-FR')} FCFA (${formaterEquivFx(fcfa)})`;
+    if (btn) btn.textContent = 'Minimum 100 Djélis (500 FCFA)';
     return;
   }
-  if (eq) eq.textContent = `${raw.toLocaleString('fr-FR')} pièces = ${fcfa.toLocaleString('fr-FR')} FCFA · ${formaterEquivFx(fcfa)}`;
-  if (btn) btn.textContent = `Recharger ${raw.toLocaleString('fr-FR')} pièces (${fcfa.toLocaleString('fr-FR')} FCFA)`;
+  if (eq) eq.textContent = `${raw.toLocaleString('fr-FR')} Djélis = ${fcfa.toLocaleString('fr-FR')} FCFA · ${formaterEquivFx(fcfa)}`;
+  if (btn) btn.textContent = `Recharger ${raw.toLocaleString('fr-FR')} Djélis (${fcfa.toLocaleString('fr-FR')} FCFA)`;
 }
 window.selectionnerPackPieces = selectionnerPackPieces;
 window.saisirPiecesPersonnalisees = saisirPiecesPersonnalisees;
@@ -10132,9 +10135,9 @@ async function chargerPortefeuilleProfil() {
     const ed = document.getElementById('walletEarningsDisplay');
     const soldeFcfa = Number(monPortefeuilleCache.coins_balance || 0);
     const soldePieces = fcfaEnPiecesSolde(soldeFcfa);
-    if (cd) cd.textContent = soldePieces.toLocaleString('fr-FR') + ' pièces';
+    if (cd) cd.textContent = soldePieces.toLocaleString('fr-FR') + ' Djélis';
     const ce = document.getElementById('walletCoinsEquiv');
-    if (ce) ce.textContent = `≈ ${soldeFcfa.toLocaleString('fr-FR')} FCFA · 1 pièce = 5 FCFA`;
+    if (ce) ce.textContent = `≈ ${soldeFcfa.toLocaleString('fr-FR')} FCFA · 1 Djéli = 5 FCFA`;
     if (ed) ed.textContent = Number(monPortefeuilleCache.earnings_fcfa || 0).toLocaleString('fr-FR') + ' F';
     actualiserBadgeWalletProfil();
     const box = document.getElementById('listeWalletTransactions');
@@ -10143,7 +10146,7 @@ async function chargerPortefeuilleProfil() {
       if (!txs.length) {
         box.innerHTML = '<p class="reglage-sous-texte">Aucune transaction pour le moment.</p>';
       } else {
-        const labels = { recharge: 'Recharge Pièces', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (85 %)', ad_payment: 'Publicité', payout: 'Retrait' };
+        const labels = { recharge: 'Recharge Djélis', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (85 %)', ad_payment: 'Publicité', payout: 'Retrait' };
         box.innerHTML = txs.map(t => `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small></div><span class="cmd-badge st-confirmed">${Number(t.net_fcfa || t.amount_fcfa || 0).toLocaleString('fr-FR')} F</span></div></article>`).join('');
       }
     }
@@ -10159,7 +10162,7 @@ async function lancerRechargePieces() {
   if (!uid || !window.ivoireDataSync?.rechargeCoinsSandbox) return;
   const estPerso = piecesPersoSelectionnees > 0;
   if (estPerso && piecesPersoSelectionnees < 100) {
-    if (etat) etat.textContent = 'Le montant personnalisé minimum est de 100 pièces (500 FCFA).';
+    if (etat) etat.textContent = 'Le montant personnalisé minimum est de 100 Djélis (500 FCFA).';
     return;
   }
   const montantFcfa = estPerso ? piecesPersoSelectionnees * 5 : packPiecesSelectionne;
@@ -10169,7 +10172,7 @@ async function lancerRechargePieces() {
     const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, montantFcfa, method, estPerso);
     const credP = fcfaEnPiecesSolde(res.credited_fcfa || montantFcfa);
     const soldeP = fcfaEnPiecesSolde(res.coins_balance);
-    if (etat) etat.textContent = `+${credP.toLocaleString('fr-FR')} pièces créditées (mode test) · Nouveau solde : ${soldeP.toLocaleString('fr-FR')} pièces (≈ ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA) • Réf. ${res.reference}`;
+    if (etat) etat.textContent = `+${credP.toLocaleString('fr-FR')} Djélis créditées (mode test) · Nouveau solde : ${soldeP.toLocaleString('fr-FR')} Djélis (≈ ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA) • Réf. ${res.reference}`;
     await chargerPortefeuilleProfil();
   } catch (e) {
     if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL monétisation.');
@@ -10657,8 +10660,7 @@ function actualiserTousLesBadges() {
       .reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
     const shopPendingOrders = (typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : [])
       .filter(o => o && o.status === 'pending').length;
-    const shopTotal = shopClientUnread + shopVendorUnread;
-    setBadge('badgeTabBoutiques', shopTotal + shopPendingOrders);
+    setBadge('badgeTabBoutiques', shopClientUnread);
     setBadge('badgeMessagesBoutiquesClient', shopClientUnread);
     setBadge('badgeProfilBoutiqueTotal', shopVendorUnread + shopPendingOrders);
 

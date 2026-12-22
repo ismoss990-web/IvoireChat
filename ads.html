@@ -302,10 +302,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261221l"></script>
+  <script src="supabase-config.js?v=20261222b"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261221l"></script>
-  <script src="supabase-sync.js?v=20261221l"></script>
+  <script src="supabase-client.js?v=20261222b"></script>
+  <script src="supabase-sync.js?v=20261222b"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || getSb() || null;
@@ -401,38 +401,38 @@
 
     async function chargerCampagnes() {
       try {
-        const all = window.ivoireDataSync?.listSponsoredAds ? await window.ivoireDataSync.listSponsoredAds() : [];
-        myAds = currentUser ? all.filter(a => !a.owner_id || a.owner_id === currentUser.id || a.created_by === currentUser.id) : all;
-        if (!myAds.length && all.length && !all.some(a => a.owner_id)) myAds = all;
+        const all = window.ivoireDataSync?.listSponsoredAds ? await window.ivoireDataSync.listSponsoredAds("all") : [];
+        myAds = currentUser ? all.filter(a => !(a.ownerId ?? a.owner_id) || (a.ownerId ?? a.owner_id) === currentUser.id || a.created_by === currentUser.id) : all;
+        if (!myAds.length && all.length && !all.some(a => (a.ownerId ?? a.owner_id))) myAds = all;
         document.getElementById('adsCount').textContent = String(myAds.length);
         renderStats(); renderCampaigns(); renderBilling();
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
     function renderStats() {
-      const views = myAds.reduce((s, a) => s + Number(a.views_count || a.views || 0), 0);
-      const clicks = myAds.reduce((s, a) => s + Number(a.clicks_count || a.clicks || 0), 0);
+      const views = myAds.reduce((s, a) => s + Number((a.viewsCount ?? a.views_count) || a.views || 0), 0);
+      const clicks = myAds.reduce((s, a) => s + Number((a.clicksCount ?? a.clicks_count) || a.clicks || 0), 0);
       const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : '0.0';
       document.getElementById('stViews').textContent = views.toLocaleString('fr-FR');
       document.getElementById('stClicks').textContent = clicks.toLocaleString('fr-FR');
       document.getElementById('stCtr').textContent = ctr + ' %';
       document.getElementById('stActive').textContent = String(myAds.filter(a => a.status === 'active').length);
-      document.getElementById('stBudget').textContent = fmtFcfa(myAds.reduce((s, a) => s + Number(a.budget_fcfa || a.budget || 0), 0));
+      document.getElementById('stBudget').textContent = fmtFcfa(myAds.reduce((s, a) => s + Number((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0), 0));
 
-      const maxV = Math.max(1, ...myAds.map(a => Number(a.views_count || a.views || 0)));
+      const maxV = Math.max(1, ...myAds.map(a => Number((a.viewsCount ?? a.views_count) || a.views || 0)));
       document.getElementById('statsBarsBox').innerHTML = myAds.length ? myAds.slice(0, 6).map(a => {
-        const v = Number(a.views_count || a.views || 0);
+        const v = Number((a.viewsCount ?? a.views_count) || a.views || 0);
         return `<div class="bar-row"><div class="bar-label"><span>${esc(a.title || 'Campagne')}</span><b>${v} vues</b></div>
           <div class="bar-track"><div class="bar-fill" style="width:${Math.max(v > 0 ? 6 : 0, Math.round((v / maxV) * 100))}%"></div></div></div>`;
       }).join('') : 'Aucune campagne pour le moment.';
 
       document.getElementById('statsCardsGrid').innerHTML = myAds.map(a => {
-        const v = Number(a.views_count || a.views || 0), c = Number(a.clicks_count || a.clicks || 0);
+        const v = Number((a.viewsCount ?? a.views_count) || a.views || 0), c = Number((a.clicksCount ?? a.clicks_count) || a.clicks || 0);
         const r = v > 0 ? ((c / v) * 100).toFixed(1) : '0.0';
         const st = a.status || 'pending';
         return `<div class="card">
           <div class="row"><b>${esc(a.title || 'Campagne')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
-          <div class="muted" style="margin:6px 0">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div>
+          <div class="muted" style="margin:6px 0">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
           <div class="row" style="margin-top:8px;font-size:12.5px"><span><b>${v}</b> vues</span><span><b>${c}</b> clics</span><span>CTR <b>${r}%</b></span></div>
         </div>`;
       }).join('');
@@ -448,7 +448,7 @@
         return `<div class="card">
           <div>
             <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
-            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa(a.budget_fcfa || a.budget || 0)}</div>
+            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
             ${a.body ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.body)}</p>` : ''}
             ${reason ? `<div class="refusal-box"><b>Motif du refus :</b> ${esc(reason)}</div>` : ''}
           </div>
@@ -462,12 +462,12 @@
     }
 
     function renderBilling() {
-      document.getElementById('billTotal').textContent = fmtFcfa(myAds.reduce((s, a) => s + Number(a.budget_fcfa || a.budget || 0), 0));
+      document.getElementById('billTotal').textContent = fmtFcfa(myAds.reduce((s, a) => s + Number((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0), 0));
       document.getElementById('billingGrid').innerHTML = myAds.length ? myAds.map(a => `
         <div class="card">
           <div class="row"><b>${esc(a.title || 'Campagne')}</b><span class="badge st-pending">${esc(a.status || 'pending')}</span></div>
-          <div class="muted" style="margin:6px 0">${a.created_at ? new Date(a.created_at).toLocaleDateString('fr-FR') : '—'}</div>
-          <b style="font-size:18px;color:var(--orange)">${fmtFcfa(a.budget_fcfa || a.budget || 0)}</b>
+          <div class="muted" style="margin:6px 0">${(a.createdAt || a.created_at) ? new Date((a.createdAt || a.created_at)).toLocaleDateString('fr-FR') : '—'}</div>
+          <b style="font-size:18px;color:var(--orange)">${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</b>
         </div>`).join('') : '<div class="card muted">Aucune transaction.</div>';
     }
 
@@ -480,8 +480,8 @@
       document.getElementById('adTitle').value = (a.title || '') + ' (copie)';
       document.getElementById('adBody').value = a.body || '';
       document.getElementById('adMedia').value = a.media_url || '';
-      document.getElementById('adUrl').value = a.target_url || '';
-      document.getElementById('adCta').value = a.cta_label || 'Voir l’offre';
+      document.getElementById('adUrl').value = (a.targetUrl || a.target_url) || '';
+      document.getElementById('adCta').value = (a.ctaLabel || a.cta_label) || 'Voir l’offre';
       majApercuPub(); changerOngletAds('create');
       notice('Campagne dupliquée.');
     }
@@ -489,10 +489,10 @@
       const title = document.getElementById('adTitle').value.trim();
       if (!title) { notice('Ajoute un titre.', 'err'); return; }
       try {
-        await window.ivoireDataSync.createSponsoredAd({
+        await window.ivoireDataSync.createSponsoredAd(currentUser?.id || '', {
           title, placement: selectedPlacement,
-          body: document.getElementById('adBody').value.trim(),
-          mediaUrl: document.getElementById('adMedia').value.trim(),
+          subtitle: document.getElementById('adBody').value.trim(),
+          imageUrl: document.getElementById('adMedia').value.trim(),
           targetUrl: document.getElementById('adUrl').value.trim(),
           ctaLabel: document.getElementById('adCta').value.trim() || 'Voir l’offre',
           budgetFcfa: selectedBudget, status: 'pending'
