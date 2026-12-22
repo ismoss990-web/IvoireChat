@@ -190,7 +190,7 @@ function finaliserSessionSupabase(user, nomSaisi=''){
   const uid=String(user.uid);const email=String(user.email||'').toLowerCase();const nom=nomSaisi||user.displayName||email.split('@')[0]||'Utilisateur';
   let compte=utilisateurs.find(u=>u.uid===uid);
   if(!compte){compte={uid,uidLocal:uid,nom,email,tel:'',statut:'enligne',bio:'',photoURL:user.photoURL||''};utilisateurs.push(compte);}
-  else{compte.nom=nom;compte.email=email;compte.photoURL=user.photoURL||compte.photoURL||'';}
+  else{compte.nom=compte.nom||nom;compte.email=email;compte.photoURL=compte.photoURL||user.photoURL||'';}
   monNom=nom;
   try{
     localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));
@@ -3370,7 +3370,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
         const profileIds=[uid,...contactRefs.map(x=>x.uid),...chatDocs.flatMap(c=>c.members||[])];
         const profiles=await sync.getPublicProfiles(profileIds);
         const profileMap=new Map(profiles.map(p=>[p.uid,p]));const me=profileMap.get(uid)||{};
-        if(me.photoURL){sauverValeurCompte('ivoirechat-photo',me.photoURL);}
+        const _photoLocaleExistante=lireValeurCompte('ivoirechat-photo','');if(me.photoURL){sauverValeurCompte('ivoirechat-photo',me.photoURL);}else if(_photoLocaleExistante){me.photoURL=_photoLocaleExistante;}
         if(me.tel){localStorage.setItem('ivoirechat-tel',me.tel);}
         const otherUids=[...new Set([...contactRefs.map(c=>c.uid),...chatDocs.flatMap(c=>c.members||[])])].filter(id=>id&&id!==uid);
         utilisateurs=[{uid,uidLocal:uid,nom:me.displayName||monNom,email:me.email||'',tel:me.tel||'',pseudo:me.pseudo||'',photoURL:me.photoURL||'',bio:me.bio||'',codeInvitation:me.codeInvitation||'',privacySettings:me.privacySettings||lirePreferences(),statut:me.statut||'enligne',isPro:!!me.isPro,proCategory:me.proCategory||'',proLocation:me.proLocation||'',proHours:me.proHours||'',proDescription:me.proDescription||'',proCurrency:me.proCurrency||'XOF',proPaymentMethods:Array.isArray(me.proPaymentMethods)?me.proPaymentMethods:[],proPaymentLink:me.proPaymentLink||'',proShopName:me.proShopName||'',proSalesTerms:me.proSalesTerms||'',proShopId:me.proShopId||'',proShopAvatar:me.proShopAvatar||'',proShopPhone:me.proShopPhone||''},...otherUids.map(cid=>{const pr=profileMap.get(cid)||{};return {uid:cid,uidLocal:cid,nom:pr.displayName||'Utilisateur',email:pr.email||'',tel:pr.tel||'',pseudo:pr.pseudo||'',photoURL:pr.photoURL||'',bio:pr.bio||'',codeInvitation:pr.codeInvitation||'',privacySettings:pr.privacySettings||{},statut:pr.statut||'horsligne',isPro:!!pr.isPro,proCategory:pr.proCategory||'',proLocation:pr.proLocation||'',proHours:pr.proHours||'',proDescription:pr.proDescription||'',proCurrency:pr.proCurrency||'XOF',proPaymentMethods:Array.isArray(pr.proPaymentMethods)?pr.proPaymentMethods:[],proPaymentLink:pr.proPaymentLink||'',proShopName:pr.proShopName||'',proSalesTerms:pr.proSalesTerms||'',proShopId:pr.proShopId||'',proShopAvatar:pr.proShopAvatar||'',proShopPhone:pr.proShopPhone||''};})];

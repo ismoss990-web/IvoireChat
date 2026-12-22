@@ -170,7 +170,7 @@ const api = {
 
   async enregistrerProfil(uid, infos) {
     if (!supabase || !uid) return;
-    const { data: existant } = await supabase.from("profiles").select("id").eq("id", uid).maybeSingle();
+    const { data: existant } = await supabase.from("profiles").select("id, display_name, photo_url").eq("id", uid).maybeSingle();
     if (!existant) {
       const { error } = await supabase.from("profiles").insert({
         id: uid,
@@ -180,12 +180,11 @@ const api = {
         invite_code: "IVC-" + uid.replace(/[^a-z0-9]/gi, "").slice(-9).toUpperCase()
       });
       if (error) throw error;
-    } else if (infos.displayName || infos.photoURL) {
-      await supabase.from("profiles").update({
-        ...(infos.displayName ? { display_name: infos.displayName } : {}),
-        ...(infos.photoURL ? { photo_url: infos.photoURL } : {}),
-        last_seen: new Date().toISOString()
-      }).eq("id", uid);
+    } else {
+      const maj = { last_seen: new Date().toISOString() };
+      if (!String(existant.display_name || "").trim() && infos.displayName) maj.display_name = infos.displayName;
+      if (!String(existant.photo_url || "").trim() && infos.photoURL) maj.photo_url = infos.photoURL;
+      await supabase.from("profiles").update(maj).eq("id", uid);
     }
   },
 
