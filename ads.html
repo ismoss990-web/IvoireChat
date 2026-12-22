@@ -278,13 +278,41 @@
         <section id="adstab-profile" class="cache">
           <div class="card" style="max-width:680px">
             <h3>Informations de l’entreprise</h3>
+            <div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:14px">
+              <img id="profLogoPrev" src="" alt="" style="width:58px;height:58px;border-radius:14px;object-fit:cover;border:1px solid var(--border);display:none"/>
+              <label style="flex:1;margin:0">
+                <span>Logo / Photo de la marque</span>
+                <input type="file" id="profLogoFile" accept="image/*" onchange="previsualiserLogoAnnonceur(this)"/>
+              </label>
+            </div>
             <div class="grid-2">
               <label><span>Nom commercial / Marque</span><input id="profBrand" placeholder="Ex. Boutique Kente Plus"/></label>
               <label><span>Téléphone / WhatsApp</span><input id="profPhone" placeholder="+225 …"/></label>
               <label><span>E-mail de facturation</span><input id="profEmail" placeholder="contact@entreprise.com"/></label>
               <label><span>Ville &amp; Pays</span><input id="profCity" placeholder="Abidjan, Côte d’Ivoire"/></label>
+              <label><span>Secteur d’activité</span>
+                <select id="profSector">
+                  <option value="commerce">Mode &amp; Commerce</option>
+                  <option value="trading">Trading &amp; Finance</option>
+                  <option value="tech">Tech &amp; Services</option>
+                  <option value="food">Alimentation &amp; Restauration</option>
+                  <option value="culture">Sport, Culture &amp; Formation</option>
+                  <option value="autre">Autre</option>
+                </select>
+              </label>
+              <label><span>Moyen de paiement préféré</span>
+                <select id="profPayMethod">
+                  <option value="wave">Wave</option>
+                  <option value="orange">Orange Money</option>
+                  <option value="mtn">MTN MoMo</option>
+                  <option value="moov">Moov Money</option>
+                  <option value="card">Carte Visa / Mastercard (international)</option>
+                </select>
+              </label>
             </div>
-            <button type="button" class="btn btn-grad" onclick="sauvegarderProfilAnnonceur()">Enregistrer le profil</button>
+            <label><span>Site web ou lien de boutique DjeliBox</span><input id="profWebsite" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
+            <button type="button" class="btn btn-grad" id="btnSaveProf" onclick="sauvegarderProfilAnnonceur()">Enregistrer le profil</button>
+            <small class="muted" style="display:block;margin-top:8px">Les paiements locaux et internationaux (Wave, Orange, MTN, Moov, Visa/Mastercard) sont traités de façon sécurisée lors du lancement de la campagne — aucun numéro de carte n’est stocké ici.</small>
           </div>
         </section>
 
@@ -312,10 +340,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222h"></script>
+  <script src="supabase-config.js?v=20261222j"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222h"></script>
-  <script src="supabase-sync.js?v=20261222h"></script>
+  <script src="supabase-client.js?v=20261222j"></script>
+  <script src="supabase-sync.js?v=20261222j"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -561,21 +589,74 @@
       finally { if (btn) { btn.disabled = false; btn.textContent = oldTxt || `Soumettre ma campagne (${fmtFcfa(selectedBudget)})`; } }
     }
 
-    function chargerProfilUI() {
-      const p = readJson(PROFILE_KEY, {});
+    let profLogoFile = null;
+    let profLogoUrl = '';
+    function previsualiserLogoAnnonceur(input) {
+      const f = input?.files?.[0] || null;
+      profLogoFile = f;
+      const prev = document.getElementById('profLogoPrev');
+      if (f && prev) { prev.src = URL.createObjectURL(f); prev.style.display = 'block'; }
+    }
+    function appliquerPreRemplissageCampagne(p) {
+      const c = document.getElementById('adContact');
+      if (c && !c.value && p.phone) c.value = p.phone;
+      const u = document.getElementById('adUrl');
+      if (u && !u.value && p.website) u.value = p.website;
+    }
+    async function chargerProfilUI() {
+      let p = readJson(PROFILE_KEY, {});
+      try {
+        const sb = getSb();
+        if (sb && currentUser?.id) {
+          const { data } = await sb.from('profiles').select('privacy_settings').eq('id', currentUser.id).single();
+          const remote = data?.privacy_settings?.advertiser_profile;
+          if (remote && typeof remote === 'object') { p = { ...p, ...remote }; writeJson(PROFILE_KEY, p); }
+        }
+      } catch (_) {}
+      profLogoUrl = p.logoUrl || '';
+      const prev = document.getElementById('profLogoPrev');
+      if (prev && profLogoUrl) { prev.src = profLogoUrl; prev.style.display = 'block'; }
       document.getElementById('profBrand').value = p.brand || '';
       document.getElementById('profPhone').value = p.phone || '';
       document.getElementById('profEmail').value = p.email || (currentUser?.email || '');
       document.getElementById('profCity').value = p.city || '';
+      if (document.getElementById('profSector')) document.getElementById('profSector').value = p.sector || 'commerce';
+      if (document.getElementById('profPayMethod')) document.getElementById('profPayMethod').value = p.payMethod || 'wave';
+      if (document.getElementById('profWebsite')) document.getElementById('profWebsite').value = p.website || '';
+      appliquerPreRemplissageCampagne(p);
     }
-    function sauvegarderProfilAnnonceur() {
-      writeJson(PROFILE_KEY, {
-        brand: document.getElementById('profBrand').value.trim(),
-        phone: document.getElementById('profPhone').value.trim(),
-        email: document.getElementById('profEmail').value.trim(),
-        city: document.getElementById('profCity').value.trim()
-      });
-      notice('Profil enregistré.');
+    async function sauvegarderProfilAnnonceur() {
+      const btn = document.getElementById('btnSaveProf');
+      try {
+        if (btn) { btn.disabled = true; btn.textContent = 'Enregistrement…'; }
+        let logoUrl = profLogoUrl;
+        if (profLogoFile && window.ivoireDataSync?.uploadMedia && currentUser?.id) {
+          const up = await window.ivoireDataSync.uploadMedia(currentUser.id, profLogoFile, 'ads');
+          if (up?.url) logoUrl = up.url;
+        }
+        const prof = {
+          brand: document.getElementById('profBrand').value.trim(),
+          phone: document.getElementById('profPhone').value.trim(),
+          email: document.getElementById('profEmail').value.trim(),
+          city: document.getElementById('profCity').value.trim(),
+          sector: document.getElementById('profSector')?.value || 'commerce',
+          payMethod: document.getElementById('profPayMethod')?.value || 'wave',
+          website: document.getElementById('profWebsite')?.value.trim() || '',
+          logoUrl
+        };
+        profLogoUrl = logoUrl;
+        profLogoFile = null;
+        writeJson(PROFILE_KEY, prof);
+        appliquerPreRemplissageCampagne(prof);
+        const sb = getSb();
+        if (sb && currentUser?.id) {
+          const { data: cur } = await sb.from('profiles').select('privacy_settings').eq('id', currentUser.id).single();
+          const nextSettings = { ...(cur?.privacy_settings && typeof cur.privacy_settings === 'object' ? cur.privacy_settings : {}), advertiser_profile: prof };
+          await sb.from('profiles').update({ privacy_settings: nextSettings }).eq('id', currentUser.id);
+        }
+        notice('Profil annonceur enregistré dans le cloud !');
+      } catch (e) { notice('Profil enregistré localement (' + (e.message || e) + ')', 'err'); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = 'Enregistrer le profil'; } }
     }
     function envoyerSupportAnnonceur() {
       const subject = document.getElementById('supSubject').value.trim();

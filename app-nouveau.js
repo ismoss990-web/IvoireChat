@@ -7851,8 +7851,11 @@ function cartePubSponsoriseeHTML(ad, mode = 'list') {
     canalAdViewsTracked.add(ad.id);
     if (window.ivoireDataSync?.trackAdView) window.ivoireDataSync.trackAdView(ad.id);
   }
+  const _estVidPub = ad.imageUrl && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(ad.imageUrl));
   const img = ad.imageUrl
-    ? `<img class="pub-sponso-img" src="${echapperHTML(ad.imageUrl)}" alt="${echapperHTML(ad.title)}"/>`
+    ? (_estVidPub
+        ? `<video class="pub-sponso-img pub-sponso-video" src="${echapperHTML(ad.imageUrl)}" autoplay muted loop playsinline preload="metadata"></video>`
+        : `<img class="pub-sponso-img" src="${echapperHTML(ad.imageUrl)}" alt="${echapperHTML(ad.title)}"/>`)
     : `<div class="pub-sponso-ico"><span class="material-icons">campaign</span></div>`;
   return `<article class="carte-pub-sponsorisee ${mode === 'feed' ? 'in-feed' : ''}" onclick="ouvrirActionPubSponsorisee('${echapperHTML(ad.id)}')">
     <span class="pub-badge-sponso">Sponsorisé</span>
@@ -7913,7 +7916,11 @@ function afficherListeCanaux(filtreTxt = '') {
       ? _apInfo.times.filter(t => t > _seenMs).length
       : (!estProprio && _chUpMs > _seenMs ? 1 : 0);
     const _rawExtrait = (_apInfo && _apInfo.preview) ? _apInfo.preview : (ch.description || ch.pinnedMessage || (ch.accessType === 'vip' ? 'Canal VIP privé • Contacter l’admin' : 'Canal public gratuit'));
-    const extrait = typeof extraireCtaEtTexteCanal === 'function' ? (extraireCtaEtTexteCanal(_rawExtrait).text || _rawExtrait) : _rawExtrait;
+    const _extRaw = typeof extraireCtaEtTexteCanal === 'function' ? (extraireCtaEtTexteCanal(_rawExtrait).text || _rawExtrait) : _rawExtrait;
+    const extrait = String(_extRaw || '').replace(/\((\d[\d\s]*)\s*F\)/gi, (_, n) => {
+      const f = Number(String(n).replace(/\s+/g, '')) || 0;
+      return f > 0 && typeof fcfaEnPieces === 'function' ? `(${fcfaEnPieces(f).toLocaleString('fr-FR')} Djélis)` : `(${n} F)`;
+    });
     const badgeNonLuHtml = _nbNonLusCanal > 0 ? `<span class="badge-nb canal-badge-nonlu">${_nbNonLusCanal > 99 ? '99+' : _nbNonLusCanal}</span>` : '';
     const liveBtn = ch.isLive
       ? `<button type="button" class="btn-rejoindre-live" onclick="event.stopPropagation();ouvrirDetailCanal('${echapperHTML(ch.id)}')"><span class="material-icons">play_circle</span>Rejoindre le live</button>`

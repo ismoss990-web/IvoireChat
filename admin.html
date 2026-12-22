@@ -229,8 +229,13 @@
                 </label>
               </div>
               <label><span>Description</span><textarea id="newAdBody" placeholder="Description courte…" oninput="majApercuAdmin()"></textarea></label>
+              <label>
+                <span>Choisir une photo ou une vidéo depuis ton téléphone</span>
+                <input type="file" id="newAdMediaFile" accept="image/*,video/*" onchange="previsualiserMediaLocalAdmin(this)"/>
+                <small id="newAdMediaStatus" class="muted" style="display:block;margin-top:4px">Format photo ou vidéo courte (MP4/WebM).</small>
+              </label>
               <div class="grid-2">
-                <label><span>Image / Vidéo (URL)</span><input id="newAdMedia" placeholder="https://..." oninput="majApercuAdmin()"/></label>
+                <label><span>Ou coller une URL (optionnel)</span><input id="newAdMedia" placeholder="https://..." oninput="majApercuAdmin()"/></label>
                 <label><span>Lien / Destination</span><input id="newAdUrl" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
               </div>
               <div class="grid-2">
@@ -243,6 +248,7 @@
               <h3><span class="material-icons" style="color:var(--violet);font-size:18px">visibility</span>Aperçu en direct</h3>
               <div style="border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#0f141a">
                 <img id="admPrevImg" src="" alt="" style="width:100%;max-height:210px;object-fit:cover;display:none"/>
+                <video id="admPrevVideo" autoplay muted loop playsinline controls style="width:100%;max-height:210px;object-fit:cover;display:none;background:#000"></video>
                 <div style="padding:14px">
                   <span class="badge st-info" id="admPrevBadge">Sponsorisé · Canaux</span>
                   <b id="admPrevTitle" style="display:block;font-size:16px;margin-top:8px">Titre de l’annonce</b>
@@ -361,10 +367,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222h"></script>
+  <script src="supabase-config.js?v=20261222j"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222h"></script>
-  <script src="supabase-sync.js?v=20261222h"></script>
+  <script src="supabase-client.js?v=20261222j"></script>
+  <script src="supabase-sync.js?v=20261222j"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -438,16 +444,37 @@
       renderChannels();
     }
 
+    let admMediaFile = null;
+    let admMediaPreviewUrl = '';
+    function estVideoUrlAdmin(u) { return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(u || '')); }
+    function previsualiserMediaLocalAdmin(input) {
+      const file = input?.files?.[0] || null;
+      if (admMediaPreviewUrl) { try { URL.revokeObjectURL(admMediaPreviewUrl); } catch (_) {} admMediaPreviewUrl = ''; }
+      admMediaFile = file;
+      const st = document.getElementById('newAdMediaStatus');
+      if (file) {
+        admMediaPreviewUrl = URL.createObjectURL(file);
+        if (st) st.textContent = `Fichier prêt : ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} Mo)`;
+      } else if (st) st.textContent = 'Format photo ou vidéo courte (MP4/WebM).';
+      majApercuAdmin();
+    }
     function majApercuAdmin() {
       document.getElementById('admPrevTitle').textContent = document.getElementById('newAdTitle').value.trim() || 'Titre de l’annonce';
       document.getElementById('admPrevBody').textContent = document.getElementById('newAdBody').value.trim() || 'La description apparaîtra ici…';
       document.getElementById('admPrevCta').textContent = document.getElementById('newAdCta').value.trim() || 'Voir';
       const pl = document.getElementById('newAdPlacement').value;
       document.getElementById('admPrevBadge').textContent = 'Sponsorisé · ' + (pl === 'stories' ? 'Stories' : (pl === 'both' ? 'Canaux + Stories' : 'Canaux'));
-      const url = document.getElementById('newAdMedia').value.trim();
+      const url = admMediaPreviewUrl || document.getElementById('newAdMedia').value.trim();
       const img = document.getElementById('admPrevImg');
-      if (url && /^https?:\/\//i.test(url)) { img.src = url; img.style.display = 'block'; }
-      else img.style.display = 'none';
+      const vid = document.getElementById('admPrevVideo');
+      const isVid = admMediaFile ? admMediaFile.type.startsWith('video/') : estVideoUrlAdmin(url);
+      if (url && (/^https?:\/\//i.test(url) || /^blob:/i.test(url) || /^data:/i.test(url))) {
+        if (isVid && vid) { vid.src = url; vid.style.display = 'block'; if (img) img.style.display = 'none'; }
+        else if (img) { img.src = url; img.style.display = 'block'; if (vid) { vid.pause?.(); vid.style.display = 'none'; } }
+      } else {
+        if (img) img.style.display = 'none';
+        if (vid) { vid.pause?.(); vid.style.display = 'none'; }
+      }
     }
 
     async function connexionAdmin() {
@@ -657,10 +684,16 @@
       const title = document.getElementById('newAdTitle').value.trim();
       if (!title) { notice('Ajoute un titre.', 'err'); return; }
       try {
+        let imageUrl = document.getElementById('newAdMedia').value.trim();
+        if (admMediaFile && window.ivoireDataSync?.uploadMedia && currentUser?.id) {
+          notice('Envoi du média…');
+          const up = await window.ivoireDataSync.uploadMedia(currentUser.id, admMediaFile, 'ads');
+          if (up?.url) imageUrl = up.url;
+        }
         await window.ivoireDataSync.createSponsoredAd(currentUser?.id || '', {
           title, placement: document.getElementById('newAdPlacement').value,
           subtitle: document.getElementById('newAdBody').value.trim(),
-          imageUrl: document.getElementById('newAdMedia').value.trim(),
+          imageUrl,
           targetUrl: document.getElementById('newAdUrl').value.trim(),
           ctaLabel: document.getElementById('newAdCta').value.trim() || 'Voir',
           budgetFcfa: Number(document.getElementById('newAdBudget').value || 5000),
@@ -670,6 +703,11 @@
         notice('Annonce publiée !');
         document.getElementById('newAdTitle').value = '';
         document.getElementById('newAdBody').value = '';
+        document.getElementById('newAdMedia').value = '';
+        const fInp = document.getElementById('newAdMediaFile'); if (fInp) fInp.value = '';
+        if (admMediaPreviewUrl) { try { URL.revokeObjectURL(admMediaPreviewUrl); } catch (_) {} admMediaPreviewUrl = ''; }
+        admMediaFile = null;
+        const st = document.getElementById('newAdMediaStatus'); if (st) st.textContent = 'Format photo ou vidéo courte (MP4/WebM).';
         majApercuAdmin();
         await chargerDonneesAdmin();
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
@@ -679,15 +717,25 @@
       const box = document.getElementById('payoutsGrid');
       box.innerHTML = list.length ? list.map(p => {
         const st = p.status || 'pending';
+        const nom = p.user_name || p.creator_name || p.user_id || 'Créateur';
+        const compte = p.phone_or_account || p.account_info || '';
+        const dtReq = p.created_at ? new Date(p.created_at).toLocaleString('fr-FR') : '—';
+        const dtDone = p.processed_at ? new Date(p.processed_at).toLocaleString('fr-FR') : '';
         return `<div class="card">
-          <div class="row"><b style="font-size:18px">${fmtFcfa(p.amount_fcfa || p.amount || 0)}</b><span class="badge ${st==='paid'?'st-paid':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
-          <div class="muted" style="margin:6px 0 10px">${esc(p.creator_name || p.user_id || 'Créateur')} · ${esc(p.method || 'Mobile Money')} · ${esc(p.account_info || '')}</div>
-          ${st === 'pending' ? `<div class="row" style="justify-content:flex-start"><button class="btn btn-green" onclick="traiterRetrait('${esc(p.id)}','paid')">Marquer payé</button><button class="btn btn-red" onclick="traiterRetrait('${esc(p.id)}','rejected')">Refuser</button></div>` : ''}
+          <div>
+            <div class="row"><b style="font-size:18px">${fmtFcfa(p.amount_fcfa || p.amount || 0)}</b><span class="badge ${st==='paid'?'st-paid':(st==='pending'?'st-pending':'st-rejected')}">${esc(st==='paid'?'payé':(st==='rejected'?'refusé':'en attente'))}</span></div>
+            <div class="muted" style="margin:6px 0 4px"><b>${esc(nom)}</b> · ${esc(p.method || 'Mobile Money')}${compte ? ' · ' + esc(compte) : ''}</div>
+            <div class="muted" style="font-size:11.5px;margin-bottom:8px">Demandé le ${esc(dtReq)}${dtDone ? ' · Traité le ' + esc(dtDone) : ''}</div>
+            ${p.admin_note ? `<div class="muted" style="font-size:12px;margin:0 0 8px;padding:7px 9px;border-radius:8px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.22)"><b>Réf. / Reçu :</b> ${esc(p.admin_note)}</div>` : ''}
+          </div>
+          ${st === 'pending' ? `<input id="payoutNote-${esc(p.id)}" placeholder="Réf. virement / reçu (ex. WAVE-12345)" style="margin-bottom:8px"/>
+          <div class="row" style="justify-content:flex-start"><button class="btn btn-green" onclick="traiterRetrait('${esc(p.id)}','paid')">Marquer payé</button><button class="btn btn-red" onclick="traiterRetrait('${esc(p.id)}','rejected')">Refuser</button></div>` : ''}
         </div>`;
       }).join('') : '<div class="card muted">Aucune demande de retrait.</div>';
     }
     async function traiterRetrait(id, status) {
-      try { await window.ivoireDataSync.processPayoutRequest(id, status); logAction(`Retrait ${id} → ${status}`); notice('Retrait mis à jour.'); await chargerDonneesAdmin(); }
+      const note = String(document.getElementById('payoutNote-' + id)?.value || '').trim();
+      try { await window.ivoireDataSync.processPayoutRequest(id, status, note); logAction(`Retrait ${id} → ${status}${note ? ' ('+note+')' : ''}`); notice('Retrait mis à jour.'); await chargerDonneesAdmin(); }
       catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
@@ -713,7 +761,10 @@
             <p style="font-size:12.5px;margin:0 0 4px"><b>Motif :</b> ${esc(r.reason || 'Non précisé')}</p>
             ${r.details ? `<p class="muted" style="margin:0 0 8px">${esc(r.details)}</p>` : ''}
           </div>
-          ${(st === 'open' || st === 'pending') ? `<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn btn-green" onclick="traiterSignalement('${esc(r.id)}','resolved')">Marquer traité</button><button class="btn btn-ghost" onclick="traiterSignalement('${esc(r.id)}','dismissed')">Ignorer</button></div>` : ''}
+          <div class="row" style="justify-content:flex-start;margin-top:8px;flex-wrap:wrap">
+            ${(String(r.target_type || '').toLowerCase() === 'channel' || String(r.target_type || '').toLowerCase() === 'canal') && r.target_id ? `<a class="btn btn-ghost" href="https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(r.target_id)}" target="_blank" rel="noopener">Ouvrir</a><button class="btn btn-red" onclick="supprimerCanalAdmin('${esc(r.target_id)}',this)">Supprimer canal</button>` : ''}
+            ${(st === 'open' || st === 'pending') ? `<button class="btn btn-green" onclick="traiterSignalement('${esc(r.id)}','resolved')">Marquer traité</button><button class="btn btn-ghost" onclick="traiterSignalement('${esc(r.id)}','dismissed')">Ignorer</button>` : ''}
+          </div>
         </div>`;
       }).join('') : '<div class="card muted">Aucun signalement enregistré.</div>';
     }
@@ -775,15 +826,44 @@
 
     function renderChannels() {
       const box = document.getElementById('channelsGrid');
+      const estVip = (c) => !!(c.accessType === 'vip' || c.access_type === 'vip' || c.is_vip || String(c.type || '').toLowerCase() === 'vip');
       const list = allChannels.filter(c => {
-        const vip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
+        const vip = estVip(c);
         return chFilter === 'vip' ? vip : (chFilter === 'public' ? !vip : true);
       });
       box.innerHTML = list.length ? list.map(c => {
-        const vip = !!(c.is_vip || String(c.type || '').toLowerCase() === 'vip');
-        return `<div class="card"><div class="row"><b>${esc(c.title || c.name || 'Canal')}</b><span class="badge ${vip?'st-pending':'st-info'}">${vip?'VIP':'Public'}</span></div>
-          <div class="muted" style="margin-top:6px">${esc(c.category || 'Général')} · ${Number(c.subscribers_count || c.members_count || 0)} abonné(s)</div></div>`;
+        const vip = estVip(c);
+        const nb = Number(c.membersCount ?? c.members_count ?? c.subscribers_count ?? 0);
+        return `<div class="card">
+          <div>
+            <div class="row"><b>${esc(c.title || c.name || 'Canal')}</b><span class="badge ${vip?'st-pending':'st-info'}">${vip?'VIP':'Public'}</span></div>
+            <div class="muted" style="margin:6px 0 10px">${esc(c.category || 'Général')} · ${nb.toLocaleString('fr-FR')} abonné${nb > 1 ? 's' : ''}</div>
+          </div>
+          <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+            <a class="btn btn-ghost" href="https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(c.id || '')}" target="_blank" rel="noopener">Ouvrir</a>
+            <button class="btn btn-red" onclick="supprimerCanalAdmin('${esc(c.id || '')}',this)">Supprimer</button>
+          </div>
+        </div>`;
       }).join('') : '<div class="card muted">Aucun canal trouvé.</div>';
+    }
+    async function supprimerCanalAdmin(channelId, btn) {
+      if (!channelId) return;
+      if (btn && btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        const oldTxt = btn.textContent;
+        btn.textContent = 'Confirmer suppression ?';
+        setTimeout(() => { if (btn && btn.isConnected) { btn.dataset.armed = '0'; btn.textContent = oldTxt; } }, 4000);
+        return;
+      }
+      try {
+        const sb = getSb();
+        if (!sb) throw new Error('Supabase non initialisé.');
+        const { error } = await sb.from('channels').delete().eq('id', channelId);
+        if (error) throw error;
+        logAction(`Canal ${channelId} supprimé`);
+        notice('Canal supprimé.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
     function renderShops() {

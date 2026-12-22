@@ -2043,7 +2043,7 @@
     return all.filter(a => {
       if (!a.active || a.status !== "active") return false;
       if (a.placement === "all_placements") return true;
-      if (placement === "stories") return a.placement === "stories" || a.placement === "all_placements";
+      if (placement === "stories") return a.placement === "stories" || a.placement === "both" || a.placement === "all_placements";
       return a.placement === "both" || a.placement === placement;
     });
   };

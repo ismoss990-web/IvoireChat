@@ -7995,3 +7995,8 @@ body.sombre #app .canal-detail-modale #canalComposerBar #btnCanalMic {
   margin-right: 3px;
   display: inline-block;
 }
+/* DjeliBox polish: video ads + channel title breathing room */
+.pub-sponso-video{object-fit:cover;background:#000;border-radius:10px;}
+.canal-row-titre{gap:4px;flex-wrap:nowrap;}
+.canal-row-titre b{flex:1 1 auto;min-width:0;}
+.canal-row-titre .badge-canal-mini,.canal-row-titre .canal-row-tag{flex:0 0 auto;font-size:10px;padding:2px 6px;}
