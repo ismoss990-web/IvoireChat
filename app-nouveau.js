@@ -3331,13 +3331,22 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
   const originalLogoutCloud=confirmerDeconnexion;
   confirmerDeconnexion=async function(){const ok=await originalLogoutCloud();if(ok)nettoyerEcoutesCloud();return ok;};
 
-  document.addEventListener('ivoirechat-supabase-ready',()=>{
-    window.ivoireSupabase?.onAuthStateChanged?.(user=>{
+  let _authListenerBranche=false;
+  function brancherEcouteAuthCloud(){
+    if(_authListenerBranche||!window.ivoireSupabase?.onAuthStateChanged)return;
+    _authListenerBranche=true;
+    window.ivoireSupabase.onAuthStateChanged(user=>{
       if(user){
-        if(!uidCompteActif()||uidCompteActif()!==user.uid){finaliserSessionSupabase(user,user.displayName||'');}
+        const appEl=document.getElementById('app');
+        const ecranLoginActif=!appEl||!appEl.classList.contains('actif');
+        if(!uidCompteActif()||uidCompteActif()!==user.uid||ecranLoginActif){
+          finaliserSessionSupabase(user,user.displayName||'');
+        }
       }else{nettoyerEcoutesCloud();}
     });
-  });
+  }
+  document.addEventListener('ivoirechat-supabase-ready',brancherEcouteAuthCloud);
+  if(window.ivoireSupabase?.ready)brancherEcouteAuthCloud();
 
   window.rafraichirStatutsChatsCloud=async function(){
     if(!cloudUid||!window.ivoireDataSync?.getLastMessageStatuses||!mesChats.length)return;
