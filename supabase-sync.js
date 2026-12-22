@@ -1612,7 +1612,7 @@
 
   // ===== SÉQUESTRE (ESCROW), CODE PIN 6 CHIFFRES & LITIGES COMMANDES =====
   s.verifyShopOrderPin = async (orderId, pin) => {
-    const sb = getSb();
+    const sb = client();
     if (!sb) throw new Error("Supabase non initialisé");
     const { data, error } = await sb.rpc("verify_shop_order_pin", {
       p_order_id: orderId,
@@ -1623,7 +1623,7 @@
   };
 
   s.openShopOrderDispute = async (orderId, reason) => {
-    const sb = getSb();
+    const sb = client();
     if (!sb) throw new Error("Supabase non initialisé");
     const { data, error } = await sb.rpc("open_shop_order_dispute", {
       p_order_id: orderId,
@@ -1634,7 +1634,7 @@
   };
 
   s.adminResolveShopDispute = async (orderId, resolution) => {
-    const sb = getSb();
+    const sb = client();
     if (!sb) throw new Error("Supabase non initialisé");
     const { data, error } = await sb.rpc("admin_resolve_shop_dispute", {
       p_order_id: orderId,
@@ -1645,7 +1645,7 @@
   };
 
   s.listShopOrdersForAdmin = async () => {
-    const sb = getSb();
+    const sb = client();
     if (!sb) return [];
     const { data, error } = await sb
       .from("shop_orders")
