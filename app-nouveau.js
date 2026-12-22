@@ -139,7 +139,7 @@ function trouverDoublonIdentifiant({email='',tel='',uidLocal='',exclureCompte=nu
 
 function genererIdentifiantLocal(){return 'ivc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
 function separerTel(telComplet){telComplet=String(telComplet||'');for(const ind of INDICATIFS){if(telComplet.startsWith(ind))return {indicatif:ind,numero:telComplet.slice(ind.length)};}return {indicatif:'+225',numero:telComplet};}
-setTimeout(function(){var s=document.getElementById('splash');var l=document.getElementById('login');if(s)s.classList.remove('actif');if(l)l.classList.add('actif');},2000);
+setTimeout(function(){var s=document.getElementById('splash');var l=document.getElementById('login');var a=document.getElementById('app');if(s)s.classList.remove('actif');if(l&&!(a&&a.classList.contains('actif')))l.classList.add('actif');},2000);
 function changerLangue(l){langue=['fr','en','es'].includes(l)?l:'fr';localStorage.setItem('ivoirechat-lang',langue);document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('actif',b.textContent.trim()==={fr:'Français',en:'English',es:'Español'}[langue]));appliquerLangue();}
 function appliquerLangue(){const d={fr:{welcome:'Bienvenue sur DjeliBox',login:'Se Connecter',signup:"S'inscrire"},en:{welcome:'Welcome to DjeliBox',login:'Log in',signup:'Sign up'},es:{welcome:'Bienvenido a DjeliBox',login:'Iniciar sesión',signup:'Registrarse'}}[langue];const w=document.querySelector('#login h2');if(w)w.textContent=d.welcome;const a=document.getElementById('btnAction');if(a)a.textContent=modeAuth==='connexion'?d.login:d.signup;}
 function basculerVisibiliteMdp(id, btn){
@@ -198,7 +198,7 @@ function finaliserSessionSupabase(user, nomSaisi=''){
     localStorage.setItem('ivoirechat-supabase-uid',uid);
   }catch(_){}
   chargerDonneesCompte();normaliserChats();afficherStories();synchroniserProfilDansUsers();
-  document.getElementById('login')?.classList.remove('actif');document.getElementById('app')?.classList.add('actif');
+  document.getElementById('splash')?.classList.remove('actif');document.getElementById('login')?.classList.remove('actif');document.getElementById('app')?.classList.add('actif');
   chargerProfil();afficherChats();afficherGroupes();afficherListeContacts();afficherHistoriqueAppels();afficherMedias();aller('chats');
   afficherMessageAuth('Connexion établie. Chargement des données DjeliBox…','info');
 }
