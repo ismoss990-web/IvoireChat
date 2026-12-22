@@ -8404,7 +8404,7 @@ function renderPostsCanal(filtre = '') {
         const m = String(p.giftType || '').match(/(\d[\d\s]*)\s*F/i);
         return m ? Number(m[1].replace(/\s+/g, '')) : 0;
       })();
-      const priceBadge = giftPriceNum > 0 ? `<span class="canal-tg-gift-price">${giftPriceNum.toLocaleString('fr-FR')} F</span>` : '';
+      const priceBadge = giftPriceNum > 0 ? `<span class="canal-tg-gift-price">${fcfaEnPieces(giftPriceNum).toLocaleString('fr-FR')} Djélis</span>` : '';
       const icoHtml = gMeta ? `<span class="canal-tg-gift-art">${cadeauSvgMarkup(gMeta)}</span>` : `<span class="canal-tg-gift-art is-emoji">🎁</span>`;
       const vipBadge = ch.accessType === 'vip' ? ' <span class="canal-vip-mini-badge">VIP</span>' : '';
       const isLuxe = gMeta && gMeta.pack === 'luxe';
@@ -12021,7 +12021,8 @@ window.validerCodePinCommande = async function(orderId, pinInputId) {
     if (typeof afficherToastDjeli === 'function') afficherToastDjeli(res?.error || 'Code PIN incorrect.');
     return false;
   } catch (e) {
-    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Vérification serveur indisponible (exécute la migration SQL escrow).');
+    const msgErr = (e && (e.message || e.error_description || e.details)) ? String(e.message || e.error_description || e.details) : 'Vérification serveur indisponible.';
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Erreur serveur PIN : ' + msgErr);
     return false;
   }
 };
@@ -12044,8 +12045,9 @@ window.ouvrirLitigeCommande = async function(orderId, reason) {
     }
     if (typeof afficherToastDjeli === 'function') afficherToastDjeli(res?.error || 'Impossible d’ouvrir le litige.');
     return false;
-  } catch (_) {
-    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Litige enregistré localement (active la migration SQL escrow pour geler côté serveur).');
+  } catch (e) {
+    const msgErr = (e && (e.message || e.error_description || e.details)) ? String(e.message || e.error_description || e.details) : 'Litige indisponible.';
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Erreur serveur litige : ' + msgErr);
     return false;
   }
 };
