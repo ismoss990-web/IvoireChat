@@ -56,7 +56,9 @@
     label span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
     input,select,textarea{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#0d1117;color:var(--txt);font-size:13.5px}
     textarea{resize:vertical;min-height:68px}
-    .btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+    .btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+    a.btn,a.btn:visited{text-decoration:none;color:var(--txt)}
+    .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
     .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;width:100%;justify-content:center;padding:11px}
     .btn-ghost{background:rgba(255,255,255,.07);color:var(--txt);border:1px solid var(--border)}
     .btn-green{background:#16a34a;color:#fff}
@@ -86,8 +88,18 @@
       .sidebar{position:fixed;left:-260px;z-index:40;transition:left .2s ease;box-shadow:0 12px 40px rgba(0,0,0,.6)}
       .sidebar.open{left:0}
       .mobile-menu-btn{display:inline-flex}
-      .content{padding:14px}
-      .topbar{padding:12px 14px}
+      .content{padding:12px}
+      .topbar{padding:10px 12px;gap:8px;flex-wrap:nowrap}
+      .topbar>div:first-child{min-width:0;flex:1;flex-wrap:nowrap}
+      .topbar h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .topbar-actions{gap:6px;flex-shrink:0}
+      .topbar-actions .btn{padding:7px 9px;font-size:11.5px;white-space:nowrap}
+      .topbar-actions .btn-label-hide-sm{display:none}
+      .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .kpi-grid .kpi.hero{grid-column:1 / -1}
+      .kpi{padding:11px 12px;border-radius:13px;gap:3px}
+      .kpi b{font-size:17px}
+      .kpi small{font-size:10.5px}
     }
     @media print{.sidebar,.topbar,.no-print{display:none!important}body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff}}
   </style>
@@ -134,10 +146,10 @@
           <button type="button" class="btn btn-ghost mobile-menu-btn" onclick="document.getElementById('adsSidebar').classList.toggle('open')"><span class="material-icons" style="font-size:18px">menu</span></button>
           <h1 id="adsPageTitle">Tableau de bord</h1>
         </div>
-        <div class="row">
-          <button type="button" class="btn btn-ghost" onclick="changerOngletAds('create')"><span class="material-icons" style="font-size:16px">add</span>Créer</button>
-          <a href="./" class="btn btn-ghost" style="text-decoration:none">Ouvrir DjeliBox</a>
-          <button type="button" class="btn btn-ghost" onclick="deconnexion()"><span class="material-icons" style="font-size:16px">logout</span></button>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" onclick="changerOngletAds('create')" title="Créer"><span class="material-icons" style="font-size:16px">add</span><span class="btn-label-hide-sm">Créer</span></button>
+          <a href="./" class="btn btn-ghost" title="Ouvrir DjeliBox"><span class="material-icons" style="font-size:16px">open_in_new</span><span class="btn-label-hide-sm">Ouvrir DjeliBox</span></a>
+          <button type="button" class="btn btn-ghost" onclick="deconnexion()" title="Déconnexion"><span class="material-icons" style="font-size:16px">logout</span></button>
         </div>
       </header>
 
@@ -341,10 +353,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222l"></script>
+  <script src="supabase-config.js?v=20261222m"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222l"></script>
-  <script src="supabase-sync.js?v=20261222l"></script>
+  <script src="supabase-client.js?v=20261222m"></script>
+  <script src="supabase-sync.js?v=20261222m"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;

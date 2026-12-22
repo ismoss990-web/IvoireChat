@@ -50,7 +50,12 @@
     .bar-fill{height:100%;border-radius:999px}
     .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-    .btn{border:0;border-radius:10px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+    .btn{border:0;border-radius:10px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+    a.btn,a.btn:visited{text-decoration:none;color:var(--txt)}
+    .adm-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 40px;border:1px solid rgba(255,255,255,.12);background:#1c242e}
+    .adm-avatar-fallback{width:40px;height:40px;border-radius:50%;flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;border:1px solid rgba(255,255,255,.14);text-transform:uppercase}
+    .adm-head-row{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+    .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
     .btn-grad{background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff}
     .btn-green{background:#16a34a;color:#fff}
     .btn-red{background:#dc2626;color:#fff}
@@ -85,8 +90,19 @@
       .sidebar{position:fixed;left:-270px;z-index:40;transition:left .2s ease;box-shadow:0 12px 40px rgba(0,0,0,.6)}
       .sidebar.open{left:0}
       .mobile-menu-btn{display:inline-flex}
-      .content{padding:14px}
-      .topbar{padding:12px 14px}
+      .content{padding:12px}
+      .topbar{padding:10px 12px;gap:8px;flex-wrap:nowrap}
+      .topbar>div:first-child{min-width:0;flex:1;flex-wrap:nowrap}
+      .topbar h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .topbar-actions{gap:6px;flex-shrink:0}
+      .topbar-actions .btn{padding:7px 9px;font-size:11.5px;white-space:nowrap}
+      .topbar-actions .btn-label-hide-sm{display:none}
+      .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .kpi-grid .kpi.hero{grid-column:1 / -1}
+      .kpi{padding:11px 12px;border-radius:13px;gap:4px}
+      .kpi b{font-size:17px}
+      .kpi small,.kpi-head{font-size:10.5px}
+      .kpi-ico{width:24px;height:24px;font-size:14px;border-radius:7px}
     }
   </style>
 </head>
@@ -141,10 +157,10 @@
           <button type="button" class="btn btn-ghost mobile-menu-btn" onclick="document.getElementById('admSidebar').classList.toggle('open')"><span class="material-icons" style="font-size:18px">menu</span></button>
           <h1 id="pageTitle">Vue d’ensemble</h1>
         </div>
-        <div class="row">
-          <a href="ads.html" class="btn btn-ghost" style="text-decoration:none"><span class="material-icons" style="font-size:16px">campaign</span>Portail Annonceurs</a>
-          <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()"><span class="material-icons" style="font-size:16px">refresh</span>Actualiser</button>
-          <button type="button" class="btn btn-ghost" onclick="deconnexionAdmin()"><span class="material-icons" style="font-size:16px">logout</span></button>
+        <div class="topbar-actions">
+          <a href="ads.html" class="btn btn-ghost" title="Portail Annonceurs"><span class="material-icons" style="font-size:16px">campaign</span><span class="btn-label-hide-sm">Portail Annonceurs</span></a>
+          <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()" title="Actualiser"><span class="material-icons" style="font-size:16px">refresh</span><span class="btn-label-hide-sm">Actualiser</span></button>
+          <button type="button" class="btn btn-ghost" onclick="deconnexionAdmin()" title="Déconnexion"><span class="material-icons" style="font-size:16px">logout</span></button>
         </div>
       </header>
 
@@ -367,10 +383,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222l"></script>
+  <script src="supabase-config.js?v=20261222m"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222l"></script>
-  <script src="supabase-sync.js?v=20261222l"></script>
+  <script src="supabase-client.js?v=20261222m"></script>
+  <script src="supabase-sync.js?v=20261222m"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -768,7 +784,7 @@
             ${r.details ? `<p class="muted" style="margin:0 0 8px">${esc(r.details)}</p>` : ''}
           </div>
           <div class="row" style="justify-content:flex-start;margin-top:8px;flex-wrap:wrap">
-            ${(String(r.target_type || '').toLowerCase() === 'channel' || String(r.target_type || '').toLowerCase() === 'canal') && r.target_id ? `<a class="btn btn-ghost" href="https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(r.target_id)}" target="_blank" rel="noopener">Ouvrir</a><button class="btn btn-red" onclick="supprimerCanalAdmin('${esc(r.target_id)}',this)">Supprimer canal</button>` : ''}
+            ${(String(r.target_type || '').toLowerCase() === 'channel' || String(r.target_type || '').toLowerCase() === 'canal') && r.target_id ? `<a class="btn btn-ghost" style="text-decoration:none;color:var(--txt)" href="https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(r.target_id)}" target="_blank" rel="noopener">Ouvrir</a><button class="btn btn-red" onclick="supprimerCanalAdmin('${esc(r.target_id)}',this)">Supprimer canal</button>` : ''}
             ${(st === 'open' || st === 'pending') ? `<button class="btn btn-green" onclick="traiterSignalement('${esc(r.id)}','resolved')">Marquer traité</button><button class="btn btn-ghost" onclick="traiterSignalement('${esc(r.id)}','dismissed')">Ignorer</button>` : ''}
           </div>
         </div>`;
@@ -804,6 +820,23 @@
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
 
+    function admAvatarColor(name) {
+      const cols = ['#e67e22','#7B2FF7','#2563eb','#0d9488','#db2777','#d97706','#4f46e5','#059669'];
+      let h = 0; const s = String(name || 'D');
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return cols[h % cols.length];
+    }
+    function renderAdmAvatar(url, name) {
+      const label = String(name || 'D').trim();
+      const ini = esc((label.charAt(0) || 'D').toUpperCase());
+      const bg = admAvatarColor(label);
+      const u = String(url || '').trim();
+      if (u && (u.startsWith('http://') || u.startsWith('https://') || u.startsWith('data:image/'))) {
+        return `<img class="adm-avatar" src="${esc(u)}" alt="${esc(label)}" loading="lazy" onerror="this.outerHTML='<span class=\'adm-avatar-fallback\' style=\'background:${bg}\'>${ini}</span>'"/>`;
+      }
+      return `<span class="adm-avatar-fallback" style="background:${bg}">${ini}</span>`;
+    }
+
     function renderUsers() {
       const box = document.getElementById('usersListBox');
       const badge = document.getElementById('usersCountBadge');
@@ -815,9 +848,11 @@
       box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">` +
         list.slice(0, 100).map(u => {
           const uid = u.id, local = ov[uid] || {}, susp = !!local.suspended, ver = !!(local.verified || u.is_verified);
+          const nom = u.display_name || u.full_name || 'Sans nom';
+          const photo = u.photo_url || u.avatar_url || '';
           const ident = [u.username ? '@'+u.username : '', u.email || ''].filter(Boolean).join(' · ') || uid.slice(0, 12);
           return `<div style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:8px;min-width:0">
-            <div class="row" style="gap:8px;align-items:flex-start"><div style="min-width:0"><b style="display:block;word-break:break-word">${esc(u.display_name || u.full_name || 'Sans nom')}</b><small class="muted" style="display:block;word-break:break-all;margin-top:2px">${esc(ident)}</small></div><span class="badge ${susp?'st-suspended':'st-ok'}" style="flex-shrink:0">${susp?'Suspendu':'Actif'}</span></div>
+            <div class="row" style="gap:8px;align-items:flex-start;flex-wrap:nowrap"><div class="adm-head-row">${renderAdmAvatar(photo, nom)}<div style="min-width:0"><b style="display:block;word-break:break-word">${esc(nom)}</b><small class="muted" style="display:block;word-break:break-all;margin-top:2px">${esc(ident)}</small></div></div><span class="badge ${susp?'st-suspended':'st-ok'}" style="flex-shrink:0">${susp?'Suspendu':'Actif'}</span></div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${ver ? '<span class="badge st-info">Vérifié</span>' : ''}
               <button class="btn btn-ghost" onclick="toggleUserFlag('${esc(uid)}','verified')">${ver?'Retirer badge':'Vérifier'}</button>
               <button class="btn ${susp?'btn-green':'btn-red'}" onclick="toggleUserFlag('${esc(uid)}','suspended')">${susp?'Réactiver':'Suspendre'}</button>
@@ -840,13 +875,23 @@
       box.innerHTML = list.length ? list.map(c => {
         const vip = estVip(c);
         const nb = Number(c.membersCount ?? c.members_count ?? c.subscribers_count ?? 0);
+        const nom = c.title || c.name || 'Canal';
+        const av = c.avatarUrl || c.avatar_url || c.photo_url || '';
         return `<div class="card">
-          <div>
-            <div class="row"><b>${esc(c.title || c.name || 'Canal')}</b><span class="badge ${vip?'st-pending':'st-info'}">${vip?'VIP':'Public'}</span></div>
-            <div class="muted" style="margin:6px 0 10px">${esc(c.category || 'Général')} · ${nb.toLocaleString('fr-FR')} abonné${nb > 1 ? 's' : ''}</div>
+          <div style="margin-bottom:10px">
+            <div class="row" style="flex-wrap:nowrap;align-items:center">
+              <div class="adm-head-row">
+                ${renderAdmAvatar(av, nom)}
+                <div style="min-width:0">
+                  <b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nom)}</b>
+                  <div class="muted" style="margin-top:2px;font-size:11.5px">${esc(c.category || 'Général')} · ${nb.toLocaleString('fr-FR')} abonné${nb > 1 ? 's' : ''}</div>
+                </div>
+              </div>
+              <span class="badge ${vip?'st-pending':'st-info'}" style="flex-shrink:0">${vip?'VIP':'Public'}</span>
+            </div>
           </div>
           <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
-            <a class="btn btn-ghost" href="https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(c.id || '')}" target="_blank" rel="noopener">Ouvrir</a>
+            <a class="btn btn-ghost" style="text-decoration:none;color:var(--txt)" href="https://ismoss990-web.github.io/IvoireChat/?canal=${encodeURIComponent(c.id || '')}" target="_blank" rel="noopener">Ouvrir</a>
             <button class="btn btn-red" onclick="supprimerCanalAdmin('${esc(c.id || '')}',this)">Supprimer</button>
           </div>
         </div>`;
@@ -880,9 +925,23 @@
         const nom = s.proShopName || s.pro_shop_name || s.displayName || s.display_name || s.name || s.shop_name || 'Boutique Pro';
         const cat = s.proCategory || s.pro_category || s.category || 'Commerce';
         const ville = s.proCity || s.pro_city || s.city || s.location || '';
+        const av = s.proShopAvatar || s.pro_shop_avatar || s.photo_url || s.avatar_url || '';
         const ver = !!(s.isVerified || s.is_verified || s.proVerified || s.is_pro);
-        return `<div class="card"><div class="row"><b>${esc(nom)}</b><span class="badge ${ver?'st-info':'st-ok'}">${ver?'Vérifiée':'Active'}</span></div>
-        <div class="muted" style="margin-top:6px">${esc(cat)}${ville ? ' · ' + esc(ville) : ''}</div></div>`;
+        return `<div class="card">
+          <div class="row" style="flex-wrap:nowrap;align-items:center;margin-bottom:10px">
+            <div class="adm-head-row">
+              ${renderAdmAvatar(av, nom)}
+              <div style="min-width:0">
+                <b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nom)}</b>
+                <div class="muted" style="margin-top:2px;font-size:11.5px">${esc(cat)}${ville ? ' · ' + esc(ville) : ''}</div>
+              </div>
+            </div>
+            <span class="badge ${ver?'st-info':'st-ok'}" style="flex-shrink:0">${ver?'Vérifiée':'Active'}</span>
+          </div>
+          <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+            <a class="btn btn-ghost" style="text-decoration:none;color:var(--txt)" href="https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(s.id || '')}" target="_blank" rel="noopener">Ouvrir</a>
+          </div>
+        </div>`;
       }).join('') : '<div class="card muted">Aucune boutique Pro enregistrée.</div>';
     }
 
