@@ -1542,6 +1542,14 @@
       buyerNote: r.buyer_note || "",
       status: r.status || "pending",
       sellerNote: r.seller_note || "",
+      escrowStatus: r.escrow_status || "held",
+      txRef: r.tx_ref || "",
+      deliveryPin: r.delivery_pin || "",
+      disputeReason: r.dispute_reason || "",
+      escrowReleaseAt: r.escrow_release_at || "",
+      fundsReleasedAt: r.funds_released_at || "",
+      commissionFcfa: Number(r.commission_fcfa) || 0,
+      sellerNetFcfa: Number(r.seller_net_fcfa) || 0,
       createdAt: r.created_at || "",
       updatedAt: r.updated_at || ""
     };

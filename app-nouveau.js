@@ -6826,6 +6826,16 @@ async function chargerCommandesRecuesPro() {
         <span>Total : <b>${echapperHTML(formaterPrixDevise(o.totalAmount, o.currency))}</b></span>
         ${o.paymentMethod ? `<span>Paiement : ${echapperHTML(o.paymentMethod)}</span>` : ''}
       </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:11.5px;">
+        ${o.txRef ? `<span style="opacity:.78;">Réf : <b>${echapperHTML(o.txRef)}</b></span>` : ''}
+        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':'Sous séquestre'))}</span>
+        ${o.escrowStatus==='released' && o.sellerNetFcfa > 0 ? `<span style="color:#22c55e;font-weight:700;">+${o.sellerNetFcfa.toLocaleString('fr-FR')} F (comm. ${o.commissionFcfa.toLocaleString('fr-FR')} F)</span>` : ''}
+      </div>
+      ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Litige client : ${echapperHTML(o.disputeReason)}</p>` : ''}
+      ${o.escrowStatus==='held' && o.status!=='cancelled' ? `<div style="display:flex;gap:6px;align-items:center;margin:8px 0;">
+        <input type="text" inputmode="numeric" maxlength="6" id="pinSeller_${echapperHTML(o.id)}" placeholder="PIN client (6 chiffres)" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,122,0,.35);background:transparent;color:inherit;font-size:13px;font-weight:700;letter-spacing:1px;"/>
+        <button type="button" class="btn-cmd-repondre" style="white-space:nowrap;padding:8px 10px;" onclick="validerCodePinCommande('${echapperHTML(o.id)}','pinSeller_${echapperHTML(o.id)}').then(ok=>{if(ok)chargerCommandesRecuesPro();})">Valider PIN</button>
+      </div>` : ''}
       ${o.buyerNote ? `<p class="cmd-note">Note client : ${echapperHTML(o.buyerNote)}</p>` : ''}
       <div class="cmd-actions">
         <button type="button" class="btn-mini-action" onclick="ouvrirRecuCommandeVendeur('${echapperHTML(o.id)}')"><span class="material-icons">receipt_long</span> Reçu</button>
@@ -6944,9 +6954,23 @@ async function ouvrirMesCommandesClient() {
         <span>Total : <b>${echapperHTML(formaterPrixDevise(o.totalAmount, o.currency))}</b></span>
         ${o.paymentMethod ? `<span>Paiement : ${echapperHTML(o.paymentMethod)}</span>` : ''}
       </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:11.5px;">
+        ${o.txRef ? `<span style="opacity:.78;">Réf : <b>${echapperHTML(o.txRef)}</b></span>` : ''}
+        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':'Sous séquestre'))}</span>
+      </div>
+      ${o.escrowStatus==='held' && o.deliveryPin && o.status!=='cancelled' ? `<div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,122,0,.1);border:1px dashed rgba(255,122,0,.45);font-size:12.5px;">
+        <div style="opacity:.85;">Code PIN livraison (à donner au livreur à réception) :</div>
+        <b style="font-size:18px;letter-spacing:3px;color:#FF7A00;">${echapperHTML(o.deliveryPin)}</b>
+      </div>` : ''}
+      ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Motif du litige : ${echapperHTML(o.disputeReason)}</p>` : ''}
+      <div id="litigeBox_${echapperHTML(o.id)}" class="cache" style="margin:8px 0;display:flex;gap:6px;align-items:center;">
+        <input type="text" id="litigeTxt_${echapperHTML(o.id)}" placeholder="Décris le problème (ex : colis non reçu)" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(239,68,68,.4);background:transparent;color:inherit;font-size:12.5px;"/>
+        <button type="button" class="btn-mini-action danger" onclick="soumettreLitigeClient('${echapperHTML(o.id)}')">Envoyer</button>
+      </div>
       <div class="cmd-actions">
         <button type="button" class="btn-mini-action" onclick="ouvrirRecuCommandeClient('${echapperHTML(o.id)}')"><span class="material-icons">receipt_long</span> Reçu</button>
         <button type="button" class="btn-cmd-repondre" onclick="fermerMesCommandesClient();ouvrirBoutiquePro('${echapperHTML(o.shopOwnerId)}')"><span class="material-icons">storefront</span> Voir la boutique</button>
+        ${o.escrowStatus==='held' && o.status!=='cancelled' ? `<button type="button" class="btn-mini-action danger" onclick="document.getElementById('litigeBox_${echapperHTML(o.id)}')?.classList.toggle('cache')">Signaler un litige</button>` : ''}
         ${o.status === 'delivered' ? `<button type="button" class="btn-mini-action" onclick="ouvrirNoterBoutique('${echapperHTML(o.id)}','${echapperHTML(o.shopOwnerId)}','${echapperHTML(shopName).replace(/'/g, "\\'")}')">⭐ Noter</button>` : ''}
       </div>
     </article>`;
@@ -11985,33 +12009,43 @@ window.validerCodePinCommande = async function(orderId, pinInputId) {
   const inp = pinInputId ? document.getElementById(pinInputId) : null;
   const pin = String(inp?.value || '').trim();
   if (!/^\d{6}$/.test(pin)) {
-    if (typeof afficherToast === 'function') afficherToast('Saisis le code PIN à 6 chiffres du client.');
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Saisis le code PIN à 6 chiffres du client.');
     return false;
   }
   try {
     const res = await window.ivoireDataSync?.verifyShopOrderPin?.(orderId, pin);
     if (res && res.ok) {
-      if (typeof afficherToast === 'function') afficherToast('Livraison confirmée ! Fonds débloqués sur ton solde.');
+      if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Livraison confirmée ! Fonds débloqués sur ton solde.');
       return true;
     }
-    if (typeof afficherToast === 'function') afficherToast(res?.error || 'Code PIN incorrect.');
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli(res?.error || 'Code PIN incorrect.');
     return false;
   } catch (e) {
-    if (typeof afficherToast === 'function') afficherToast('Vérification serveur indisponible (exécute la migration SQL escrow).');
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Vérification serveur indisponible (exécute la migration SQL escrow).');
     return false;
   }
+};
+window.soumettreLitigeClient = async function(orderId) {
+  const inp = document.getElementById('litigeTxt_' + orderId);
+  const reason = String(inp?.value || '').trim();
+  if (!reason) {
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Décris brièvement le problème avant d’envoyer.');
+    return;
+  }
+  const ok = await window.ouvrirLitigeCommande(orderId, reason);
+  if (ok && typeof ouvrirMesCommandesClient === 'function') ouvrirMesCommandesClient();
 };
 window.ouvrirLitigeCommande = async function(orderId, reason) {
   try {
     const res = await window.ivoireDataSync?.openShopOrderDispute?.(orderId, reason || 'Colis non conforme ou non reçu');
     if (res && res.ok) {
-      if (typeof afficherToast === 'function') afficherToast('Litige ouvert : paiement gelé jusqu’à décision admin.');
+      if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Litige ouvert : paiement gelé jusqu’à décision admin.');
       return true;
     }
-    if (typeof afficherToast === 'function') afficherToast(res?.error || 'Impossible d’ouvrir le litige.');
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli(res?.error || 'Impossible d’ouvrir le litige.');
     return false;
   } catch (_) {
-    if (typeof afficherToast === 'function') afficherToast('Litige enregistré localement (active la migration SQL escrow pour geler côté serveur).');
+    if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Litige enregistré localement (active la migration SQL escrow pour geler côté serveur).');
     return false;
   }
 };
