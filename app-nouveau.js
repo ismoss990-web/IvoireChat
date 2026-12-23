@@ -5160,6 +5160,152 @@ function formaterPrixFCFA(n) {
   return formaterPrixDevise(n, 'XOF');
 }
 
+const DEVISE_AFFICHAGE_KEY = 'djelibox_display_currency';
+const USD_RATE_KEY = 'djelibox_usd_rate';
+function getTauxUsd() {
+  try {
+    const v = Number(localStorage.getItem(USD_RATE_KEY) || 600);
+    if (Number.isFinite(v) && v >= 100 && v <= 2000) return v;
+    const adm = JSON.parse(localStorage.getItem('djelibox_admin_settings') || 'null');
+    if (adm && Number(adm.usdRate) >= 100) return Number(adm.usdRate);
+  } catch (_) {}
+  return 600;
+}
+function getDeviseAffichage() {
+  try {
+    const d = String(localStorage.getItem(DEVISE_AFFICHAGE_KEY) || 'XOF').toUpperCase();
+    return d === 'USD' ? 'USD' : 'XOF';
+  } catch (_) { return 'XOF'; }
+}
+function formaterMontantCompte(fcfa, opts = {}) {
+  const val = Number(fcfa) || 0;
+  const nbsp = opts.nbsp ? '\u00A0' : ' ';
+  if (getDeviseAffichage() === 'USD') {
+    const usd = val / getTauxUsd();
+    const abs = Math.abs(usd);
+    const dec = (opts.precis || (abs > 0 && abs < 0.1)) ? 4 : 2;
+    return (usd < 0 ? '-$' : '$') + Math.abs(usd).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  const rounded = Math.round(val).toLocaleString('fr-FR');
+  return opts.court ? `${rounded}${nbsp}F` : `${rounded}${nbsp}FCFA`;
+}
+function formaterPrixDjeliUnitaire() {
+  if (getDeviseAffichage() === 'USD') {
+    const u = 5 / getTauxUsd();
+    return `1 Djéli ≈ $${u.toFixed(4)}`;
+  }
+  return '1 Djéli = 5\u00A0FCFA';
+}
+function majChampRetraitMethode() {
+  const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
+  const lbl = document.getElementById('walletWithdrawPhoneLabel');
+  const inp = document.getElementById('walletWithdrawPhone');
+  if (!lbl || !inp) return;
+  if (method === 'bank_transfer') {
+    lbl.textContent = 'Banque + IBAN / RIB';
+    inp.placeholder = 'Ex : UBA CI · CI09...';
+  } else if (method === 'card') {
+    lbl.textContent = 'Titulaire + 4 derniers chiffres / e-mail Visa';
+    inp.placeholder = 'Ex : Jean Kouamé · **** 4242';
+  } else {
+    lbl.textContent = 'Numéro Mobile Money';
+    inp.placeholder = 'Ex : 07 07 07 07 07';
+  }
+}
+function majVisibiliteOptionsVipCanal() {
+  const accessType = document.getElementById('canalTypeInput')?.value || 'public';
+  const wrap = document.getElementById('canalVipOptionsWrap');
+  if (wrap) wrap.classList.toggle('cache', accessType !== 'vip');
+  majApercuTarifVipCanal();
+}
+function majApercuTarifVipCanal() {
+  const lbl = document.getElementById('canalVipPriceLabel');
+  const eq = document.getElementById('canalVipPriceEquiv');
+  const djeli = Math.max(0, Math.round(Number(document.getElementById('canalVipPriceInput')?.value || 0)));
+  if (lbl) lbl.textContent = `Tarif d’accès VIP (Djélis · ${formaterPrixDjeliUnitaire()} · 0 = sur demande)`;
+  if (eq) {
+    eq.textContent = djeli > 0
+      ? `≈ ${formaterMontantCompte(djeli * 5)} pour les abonnés (${djeli.toLocaleString('fr-FR')} Djélis)`
+      : '0 = accès sur demande (validation admin)';
+  }
+}
+function majPacksWalletUI() {
+  const packs = [
+    { amount: 500, djeli: '100 Djélis', bonus: '' },
+    { amount: 1000, djeli: '200 Djélis', bonus: '' },
+    { amount: 2500, djeli: '505 Djélis', bonus: ' · +1 %' },
+    { amount: 5000, djeli: '1 020 Djélis', bonus: ' · +2 %' },
+    { amount: 10000, djeli: '2 060 Djélis', bonus: ' · +3 %' },
+    { amount: 20000, djeli: '4 160 Djélis', bonus: ' · +4 %' }
+  ];
+  const dev = getDeviseAffichage();
+  document.querySelectorAll('#walletPacksRow .wallet-pack-btn').forEach(btn => {
+    const amt = Number(btn.dataset.amount || 0);
+    const info = packs.find(x => x.amount === amt);
+    if (!info) return;
+    const fxTxt = dev === 'USD'
+      ? `≈ ${amt.toLocaleString('fr-FR')} F · ${(amt / 655.957).toFixed(2).replace('.', ',')} €`
+      : `≈ ${(amt / 655.957).toFixed(2).replace('.', ',')} € · ${(amt / getTauxUsd()).toFixed(2).replace('.', ',')} $`;
+    btn.innerHTML = `<b>${info.djeli}</b><small>${formaterMontantCompte(amt, { court: true })}${info.bonus}</small><span class="pack-fx">${fxTxt}</span>`;
+  });
+}
+function rafraichirDevisePartout() {
+  const dev = getDeviseAffichage();
+  const s1 = document.getElementById('profilDeviseSelect'); if (s1) s1.value = dev;
+  const s2 = document.getElementById('walletDeviseSelect'); if (s2) s2.value = dev;
+  const unitEl = document.getElementById('cadeauxUnitPriceLbl');
+  if (unitEl) unitEl.textContent = formaterPrixDjeliUnitaire();
+  majPacksWalletUI();
+  const wLbl = document.getElementById('walletWithdrawLabel');
+  const wInp = document.getElementById('walletWithdrawAmount');
+  if (wLbl) wLbl.textContent = `Montant à retirer (min. ${formaterMontantCompte(5000)})`;
+  if (wInp) {
+    if (dev === 'USD') {
+      const minUsd = (5000 / getTauxUsd()).toFixed(2);
+      wInp.min = minUsd;
+      wInp.placeholder = `Ex : 10`;
+    } else {
+      wInp.min = '5000';
+      wInp.placeholder = 'Ex : 5000';
+    }
+  }
+  const cd = document.getElementById('walletCoinsDisplay');
+  const ce = document.getElementById('walletCoinsEquiv');
+  const ed = document.getElementById('walletEarningsDisplay');
+  const soldeFcfa = Number(monPortefeuilleCache?.coins_balance || 0);
+  if (cd) cd.textContent = fcfaEnPiecesSolde(soldeFcfa).toLocaleString('fr-FR') + ' Djélis';
+  if (ce) ce.textContent = `≈ ${formaterMontantCompte(soldeFcfa, { nbsp: true })} · ${formaterPrixDjeliUnitaire()}`;
+  if (ed) ed.textContent = formaterMontantCompte(monPortefeuilleCache?.earnings_fcfa || 0, { court: true });
+  if (piecesPersoSelectionnees > 0) {
+    saisirPiecesPersonnalisees(piecesPersoSelectionnees);
+  } else {
+    selectionnerPackPieces(packPiecesSelectionne || 500);
+  }
+  actualiserBadgeWalletProfil();
+  majApercuTarifVipCanal();
+  majChampRetraitMethode();
+  const btnPay = document.getElementById('btnPayerAccesVip');
+  if (btnPay && canalActifData && Number(canalActifData.vipPriceFcfa) > 0 && !btnPay.classList.contains('cache')) {
+    btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(canalActifData.vipPriceFcfa).toLocaleString('fr-FR')} Djélis · ${formaterMontantCompte(canalActifData.vipPriceFcfa)})`;
+  }
+}
+function changerDeviseAffichage(code) {
+  const norm = String(code || 'XOF').toUpperCase() === 'USD' ? 'USD' : 'XOF';
+  try { localStorage.setItem(DEVISE_AFFICHAGE_KEY, norm); } catch (_) {}
+  rafraichirDevisePartout();
+  const wSec = document.getElementById('reglage-wallet');
+  if (wSec && !wSec.classList.contains('cache')) chargerPortefeuilleProfil();
+}
+window.getDeviseAffichage = getDeviseAffichage;
+window.getTauxUsd = getTauxUsd;
+window.formaterMontantCompte = formaterMontantCompte;
+window.formaterPrixDjeliUnitaire = formaterPrixDjeliUnitaire;
+window.majChampRetraitMethode = majChampRetraitMethode;
+window.majVisibiliteOptionsVipCanal = majVisibiliteOptionsVipCanal;
+window.majApercuTarifVipCanal = majApercuTarifVipCanal;
+window.rafraichirDevisePartout = rafraichirDevisePartout;
+window.changerDeviseAffichage = changerDeviseAffichage;
+
 function parserPrixSaisi(val) {
   let s = String(val || '').trim().replace(/[\s\u00A0]/g, '');
   if (!s) return 0;
@@ -8006,6 +8152,7 @@ function ouvrirCreationCanal(canal = null) {
   document.getElementById('titreModalCreationCanal').textContent = canal ? 'Modifier le canal' : 'Créer un canal';
   document.getElementById('lblBtnSauverCanal').textContent = canal ? 'Enregistrer' : 'Publier le canal';
   document.getElementById('etatCreationCanal').textContent = '';
+  majVisibiliteOptionsVipCanal();
   modal.classList.remove('cache');
 }
 window.ouvrirCreationCanal = ouvrirCreationCanal;
@@ -8156,7 +8303,7 @@ async function ouvrirDetailCanal(channelId) {
     const notePay = document.getElementById('canalPaywallModeNote');
     if (btnPay) {
       if (Number(ch.vipPriceFcfa) > 0) {
-        btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(ch.vipPriceFcfa).toLocaleString('fr-FR')} Djélis)`;
+        btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(ch.vipPriceFcfa).toLocaleString('fr-FR')} Djélis · ${formaterMontantCompte(ch.vipPriceFcfa)})`;
         btnPay.classList.remove('cache');
         notePay?.classList.remove('cache');
       } else {
@@ -9608,7 +9755,7 @@ async function ouvrirCadeauDiscussionNormale() {
   picker.classList.remove('cache');
   document.querySelectorAll('#discCadeauxPaliers .palier-tab').forEach(b => b.classList.toggle('actif', b.dataset.palier === '3d'));
   const soldeEl = document.getElementById('discCadeauxSoldeLbl');
-  if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis · 1 Djéli = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
+  if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis · ${formaterPrixDjeliUnitaire()} · 70\u00A0% pour ${c.nom || 'le contact'}`;
   renderGrilleCadeauxDiscussion();
   const uid = uidCompteActif();
   if (uid && window.ivoireDataSync?.getMyWallet) {
@@ -9617,7 +9764,7 @@ async function ouvrirCadeauDiscussionNormale() {
         window.ivoireDataSync.getMyWallet(uid),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
       ]);
-      if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis · 1 Djéli = 5 FCFA · 70 % pour ${c.nom || 'le contact'}`;
+      if (soldeEl) soldeEl.textContent = `Solde : ${fcfaEnPiecesSolde(monPortefeuilleCache?.coins_balance || 0).toLocaleString('fr-FR')} Djélis · ${formaterPrixDjeliUnitaire()} · 70\u00A0% pour ${c.nom || 'le contact'}`;
     } catch (_) {}
   }
 }
@@ -10158,12 +10305,12 @@ function selectionnerPackPieces(amount) {
   const inp = document.getElementById('walletCustomPieces');
   if (inp) inp.value = '';
   const eq = document.getElementById('walletCustomEquiv');
-  if (eq) eq.textContent = '1 Djéli = 5 FCFA · ≈ repères indicatifs en € / $';
+  if (eq) eq.textContent = `${formaterPrixDjeliUnitaire()} · ≈ repères indicatifs en € / $`;
   document.querySelectorAll('#walletPacksRow .wallet-pack-btn').forEach(btn => {
     btn.classList.toggle('actif', Number(btn.dataset.amount) === packPiecesSelectionne);
   });
   const btn = document.getElementById('btnRechargerWallet');
-  if (btn) btn.textContent = `Recharger ${calculerPiecesPackRecharge(packPiecesSelectionne).toLocaleString('fr-FR')} Djélis (${packPiecesSelectionne.toLocaleString('fr-FR')} FCFA)`;
+  if (btn) btn.textContent = `Recharger ${calculerPiecesPackRecharge(packPiecesSelectionne).toLocaleString('fr-FR')} Djélis (${formaterMontantCompte(packPiecesSelectionne)})`;
 }
 function saisirPiecesPersonnalisees(val) {
   const raw = Math.floor(Number(val) || 0);
@@ -10178,12 +10325,12 @@ function saisirPiecesPersonnalisees(val) {
   piecesPersoSelectionnees = raw;
   const fcfa = raw * 5;
   if (raw < 100) {
-    if (eq) eq.textContent = `Minimum 100 Djélis (500 FCFA) · ${fcfa.toLocaleString('fr-FR')} FCFA (${formaterEquivFx(fcfa)})`;
-    if (btn) btn.textContent = 'Minimum 100 Djélis (500 FCFA)';
+    if (eq) eq.textContent = `Minimum 100 Djélis (${formaterMontantCompte(500)}) · ${formaterMontantCompte(fcfa)}`;
+    if (btn) btn.textContent = `Minimum 100 Djélis (${formaterMontantCompte(500)})`;
     return;
   }
-  if (eq) eq.textContent = `${raw.toLocaleString('fr-FR')} Djélis = ${fcfa.toLocaleString('fr-FR')} FCFA · ${formaterEquivFx(fcfa)}`;
-  if (btn) btn.textContent = `Recharger ${raw.toLocaleString('fr-FR')} Djélis (${fcfa.toLocaleString('fr-FR')} FCFA)`;
+  if (eq) eq.textContent = `${raw.toLocaleString('fr-FR')} Djélis = ${formaterMontantCompte(fcfa)} · ${formaterEquivFx(fcfa)}`;
+  if (btn) btn.textContent = `Recharger ${raw.toLocaleString('fr-FR')} Djélis (${formaterMontantCompte(fcfa)})`;
 }
 window.selectionnerPackPieces = selectionnerPackPieces;
 window.saisirPiecesPersonnalisees = saisirPiecesPersonnalisees;
@@ -10199,9 +10346,9 @@ async function chargerPortefeuilleProfil() {
     const soldePieces = fcfaEnPiecesSolde(soldeFcfa);
     if (cd) cd.textContent = soldePieces.toLocaleString('fr-FR') + ' Djélis';
     const ce = document.getElementById('walletCoinsEquiv');
-    if (ce) ce.textContent = `≈ ${soldeFcfa.toLocaleString('fr-FR')} FCFA · 1 Djéli = 5 FCFA`;
-    if (ed) ed.textContent = Number(monPortefeuilleCache.earnings_fcfa || 0).toLocaleString('fr-FR') + ' F';
-    actualiserBadgeWalletProfil();
+    if (ce) ce.textContent = `≈ ${formaterMontantCompte(soldeFcfa, { nbsp: true })} · ${formaterPrixDjeliUnitaire()}`;
+    if (ed) ed.textContent = formaterMontantCompte(monPortefeuilleCache.earnings_fcfa || 0, { court: true });
+    rafraichirDevisePartout();
     const box = document.getElementById('listeWalletTransactions');
     if (box && window.ivoireDataSync.listMyWalletTransactions) {
       const txs = await window.ivoireDataSync.listMyWalletTransactions(uid, 25);
@@ -10209,7 +10356,7 @@ async function chargerPortefeuilleProfil() {
         box.innerHTML = '<p class="reglage-sous-texte">Aucune transaction pour le moment.</p>';
       } else {
         const labels = { recharge: 'Recharge Djélis', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (70 %)', ad_payment: 'Publicité', payout: 'Retrait' };
-        box.innerHTML = txs.map(t => `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small></div><span class="cmd-badge st-confirmed">${Number(t.net_fcfa || t.amount_fcfa || 0).toLocaleString('fr-FR')} F</span></div></article>`).join('');
+        box.innerHTML = txs.map(t => `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small></div><span class="cmd-badge st-confirmed">${formaterMontantCompte(t.net_fcfa || t.amount_fcfa || 0, { court: true })}</span></div></article>`).join('');
       }
     }
   } catch (_) {}
@@ -10246,14 +10393,18 @@ window.lancerRechargePieces = lancerRechargePieces;
 
 async function demanderRetraitCreateur() {
   const uid = uidCompteActif();
-  const amount = Number(document.getElementById('walletWithdrawAmount')?.value || 0);
+  const rawAmount = Number(document.getElementById('walletWithdrawAmount')?.value || 0);
+  const amount = getDeviseAffichage() === 'USD' ? Math.round(rawAmount * getTauxUsd()) : Math.round(rawAmount);
   const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
   const phone = String(document.getElementById('walletWithdrawPhone')?.value || '').trim();
   const etat = document.getElementById('etatWalletWithdraw');
   const btn = document.getElementById('btnDemanderRetrait');
   if (!uid || !window.ivoireDataSync?.requestCreatorPayout) return;
-  if (amount < 5000) { if (etat) etat.textContent = 'Montant minimum : 5 000 FCFA.'; return; }
-  if (!phone) { if (etat) etat.textContent = 'Entre ton numéro Mobile Money.'; return; }
+  if (amount < 5000) { if (etat) etat.textContent = `Montant minimum : ${formaterMontantCompte(5000)}.`; return; }
+  if (!phone) {
+    if (etat) etat.textContent = method === 'bank_transfer' ? 'Entre ta banque et ton IBAN / RIB.' : (method === 'card' ? 'Entre tes informations de carte.' : 'Entre ton numéro Mobile Money.');
+    return;
+  }
   if (btn) btn.disabled = true;
   try {
     await window.ivoireDataSync.requestCreatorPayout(uid, monNom || 'Créateur', amount, method, phone);
@@ -12090,3 +12241,5 @@ window.ouvrirLitigeCommande = async function(orderId, reason) {
     return false;
   }
 };
+
+setTimeout(() => { try { rafraichirDevisePartout(); } catch (_) {} }, 250);

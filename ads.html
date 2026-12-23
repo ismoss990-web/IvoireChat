@@ -147,6 +147,7 @@
           <h1 id="adsPageTitle">Tableau de bord</h1>
         </div>
         <div class="topbar-actions">
+          <select id="adsCurrencySelect" onchange="changerDeviseAds(this.value)" style="width:auto;padding:7px 8px;border-radius:10px;background:#0f141a;color:#fff;border:1px solid var(--border);font-size:12px"><option value="XOF">FCFA</option><option value="USD">USD $</option></select>
           <button type="button" class="btn btn-ghost" onclick="changerOngletAds('create')" title="Créer"><span class="material-icons" style="font-size:16px">add</span><span class="btn-label-hide-sm">Créer</span></button>
           <a href="./" class="btn btn-ghost" title="Ouvrir DjeliBox"><span class="material-icons" style="font-size:16px">open_in_new</span><span class="btn-label-hide-sm">Ouvrir DjeliBox</span></a>
           <button type="button" class="btn btn-ghost" onclick="deconnexion()" title="Déconnexion"><span class="material-icons" style="font-size:16px">logout</span></button>
@@ -235,8 +236,18 @@
 
               <h3>3. Dates &amp; ciblage</h3>
               <div class="grid-2">
-                <label><span>Date de début</span><input type="date" id="adStartDate"/></label>
-                <label><span>Date de fin</span><input type="date" id="adEndDate"/></label>
+                <label><span>Date de début</span><input type="date" id="adStartDate" onchange="majDateFinAutoAds()"/></label>
+                <label><span>Date de fin (verrouillée selon le pack)</span><input type="date" id="adEndDate" readonly style="opacity:.75;cursor:not-allowed"/></label>
+                <label><span>Moyen de paiement</span>
+                  <select id="adPayMethod">
+                    <option value="wave">Wave Côte d’Ivoire</option>
+                    <option value="orange_money">Orange Money</option>
+                    <option value="mtn_momo">MTN MoMo</option>
+                    <option value="moov_money">Moov Money</option>
+                    <option value="card">Carte bancaire (Visa / Mastercard)</option>
+                    <option value="bank_transfer">Virement bancaire (gros budgets)</option>
+                  </select>
+                </label>
                 <label><span>Zone / Pays</span>
                   <select id="adTargetZone">
                     <option value="afrique-ouest">Afrique de l’Ouest (XOF)</option>
@@ -356,10 +367,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222q"></script>
+  <script src="supabase-config.js?v=20261223a"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222q"></script>
-  <script src="supabase-sync.js?v=20261222q"></script>
+  <script src="supabase-client.js?v=20261223a"></script>
+  <script src="supabase-sync.js?v=20261223a"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -378,14 +389,57 @@
       });
     }
     let myAds = [], currentUser = null, adFilter = 'all';
-    let selectedPlacement = 'canaux', selectedBudget = 5000;
+    let selectedPlacement = 'canaux', selectedBudget = 5000, selectedDays = 7;
     const PROFILE_KEY = 'djelibox_advertiser_profile';
+    const DEVISE_KEY = 'djelibox_display_currency';
+    const USD_RATE_KEY = 'djelibox_usd_rate';
+    function getDeviseAds() { try { return localStorage.getItem(DEVISE_KEY) === 'USD' ? 'USD' : 'XOF'; } catch (_) { return 'XOF'; } }
+    function getTauxUsdAds() { try { const v = Number(localStorage.getItem(USD_RATE_KEY) || 600); return v >= 100 ? v : 600; } catch (_) { return 600; } }
+    function labelPlacementAds(pl) {
+      if (pl === 'all_placements') return 'Chats + Canaux + Stories';
+      if (pl === 'both') return 'Canaux + Stories';
+      if (pl === 'stories') return 'Stories';
+      return 'Canaux';
+    }
+    function majDateFinAutoAds() {
+      const sInp = document.getElementById('adStartDate');
+      const eInp = document.getElementById('adEndDate');
+      if (!sInp || !eInp) return;
+      if (!sInp.value) {
+        const now = new Date();
+        sInp.value = now.toISOString().slice(0, 10);
+      }
+      const start = new Date(sInp.value + 'T00:00:00');
+      if (!isNaN(start.getTime())) {
+        start.setDate(start.getDate() + (selectedDays || 7));
+        eInp.value = start.toISOString().slice(0, 10);
+      }
+    }
+    function majAffichageDeviseAds() {
+      const sel = document.getElementById('adsCurrencySelect');
+      if (sel) sel.value = getDeviseAds();
+      document.querySelectorAll('#packsGrid .pack').forEach(pk => {
+        const sp = pk.querySelector('span');
+        if (sp) sp.textContent = fmtFcfa(Number(pk.dataset.budget || 5000));
+      });
+      const btn = document.getElementById('btnSubmitAd');
+      if (btn) btn.textContent = `Soumettre ma campagne (${fmtFcfa(selectedBudget)} · ${selectedDays} j)`;
+      renderStats(); renderCampaigns(); renderBilling();
+    }
+    function changerDeviseAds(code) {
+      try { localStorage.setItem(DEVISE_KEY, code === 'USD' ? 'USD' : 'XOF'); } catch (_) {}
+      majAffichageDeviseAds();
+    }
     const SUPPORT_KEY = 'djelibox_support_tickets';
     const AD_REFUSALS_KEY = 'djelibox_ad_refusals';
     const TITLES = { stats: 'Tableau de bord', campaigns: 'Mes campagnes', create: 'Nouvelle campagne', billing: 'Facturation & reçus', profile: 'Profil annonceur', guide: 'Guide & Support' };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
-    function fmtFcfa(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' FCFA'; }
+    function fmtFcfa(n) {
+      const val = Number(n) || 0;
+      if (getDeviseAds() === 'USD') return '$' + (val / getTauxUsdAds()).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return Math.round(val).toLocaleString('fr-FR') + ' FCFA';
+    }
     function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; } }
     function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
 
@@ -416,7 +470,9 @@
       el.classList.add('actif');
       selectedPlacement = el.dataset.placement || 'canaux';
       selectedBudget = Number(el.dataset.budget || 5000);
-      document.getElementById('btnSubmitAd').textContent = `Soumettre ma campagne (${fmtFcfa(selectedBudget)})`;
+      selectedDays = Math.max(1, Number(el.dataset.days || 7));
+      majDateFinAutoAds();
+      document.getElementById('btnSubmitAd').textContent = `Soumettre ma campagne (${fmtFcfa(selectedBudget)} · ${selectedDays} j)`;
       majApercuPub();
     }
 
@@ -440,7 +496,7 @@
       document.getElementById('prevTitle').textContent = document.getElementById('adTitle').value.trim() || 'Titre de ton annonce';
       document.getElementById('prevBody').textContent = document.getElementById('adBody').value.trim() || 'La description apparaîtra ici…';
       document.getElementById('prevCta').textContent = document.getElementById('adCta').value.trim() || 'Voir l’offre';
-      document.getElementById('prevBadge').textContent = 'Sponsorisé · ' + (selectedPlacement === 'stories' ? 'Stories' : (selectedPlacement === 'both' ? 'Canaux + Stories' : 'Canaux'));
+      document.getElementById('prevBadge').textContent = 'Sponsorisé · ' + labelPlacementAds(selectedPlacement);
       const url = selectedMediaPreviewUrl || document.getElementById('adMedia').value.trim();
       const img = document.getElementById('prevImg');
       const vid = document.getElementById('prevVideo');
@@ -590,6 +646,9 @@
           targetUrl: document.getElementById('adUrl').value.trim(),
           ctaLabel: document.getElementById('adCta').value.trim() || 'Voir l’offre',
           budgetFcfa: selectedBudget, status: 'pending',
+          durationDays: selectedDays,
+          endsAt: document.getElementById('adEndDate')?.value ? new Date(document.getElementById('adEndDate').value + 'T23:59:59').toISOString() : undefined,
+          paymentMethod: document.getElementById('adPayMethod')?.value || 'wave',
           paymentRef, advertiserContact
         });
         notice('Campagne soumise ! En attente de validation admin.');
@@ -740,3 +799,5 @@
   </script>
 </body>
 </html>
+
+<script>setTimeout(()=>{try{majDateFinAutoAds();majAffichageDeviseAds();}catch(_){}},120);</script>

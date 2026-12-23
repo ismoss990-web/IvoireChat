@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261222q" rel="stylesheet"/>
+<link href="style.css?v=20261223a" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -305,14 +305,14 @@
       <label class="reglage-champ"><span>Photo / Logo du canal (optionnel)</span><input type="file" id="canalPhotoInput" accept="image/*" onchange="previsualiserPhotoCanal(event)"/></label>
       <div id="canalPhotoApercu" class="pro-produit-apercu cache"></div>
       <label class="reglage-champ"><span>Nom du canal</span><input type="text" id="canalNomInput" maxlength="80" placeholder="Ex : Club Business Abidjan"/></label>
-      <label class="reglage-champ"><span>Type d’accès</span><select id="canalTypeInput"><option value="public">Public (Gratuit)</option><option value="vip">VIP (Privé — validation admin)</option></select></label>
+      <label class="reglage-champ"><span>Type d’accès</span><select id="canalTypeInput" onchange="majVisibiliteOptionsVipCanal()"><option value="public">Public (Gratuit)</option><option value="vip">VIP (Privé — validation admin)</option></select></label>
       <label class="reglage-champ"><span>Catégorie</span><select id="canalCategorieInput"><option value="Business">Business</option><option value="Actualités">Actualités</option><option value="Formation">Formation</option><option value="Trading">Trading</option><option value="Technologie">Technologie</option><option value="Lifestyle">Lifestyle</option><option value="Sport">Sport</option><option value="Général">Général</option></select></label>
       <label class="reglage-champ"><span>Description</span><textarea id="canalDescInput" rows="3" maxlength="300" placeholder="Ce que les abonnés trouveront dans ce canal..."></textarea></label>
       <label class="reglage-champ"><span>Message épinglé en haut du canal (optionnel)</span><textarea id="canalPinnedInput" rows="2" maxlength="240" placeholder="Ex : Règlement du canal ou infos pour contacter l’admin"></textarea></label>
-      <div id="canalVipOptionsWrap" class="canal-vip-options-wrap">
-        <label class="reglage-champ"><span>Tarif d’accès VIP (Djélis · 1 Djéli = 5 FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="20" value="0" placeholder="Ex : 400 (≈ 2 000 FCFA)"/></label>
+      <div id="canalVipOptionsWrap" class="canal-vip-options-wrap cache">
+        <label class="reglage-champ"><span id="canalVipPriceLabel">Tarif d’accès VIP (Djélis · 1 Djéli = 5&nbsp;FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="20" value="0" placeholder="Ex : 400" oninput="majApercuTarifVipCanal()"/><small id="canalVipPriceEquiv" class="wallet-custom-equiv" style="display:block;margin-top:4px">0 = accès sur demande</small></label>
         <label class="reglage-champ"><span>Durée d’abonnement VIP (jours)</span><select id="canalVipDurationInput"><option value="30">30 jours (Mensuel)</option><option value="90">90 jours (Trimestriel)</option><option value="365">365 jours (Annuel)</option><option value="3650">À vie</option></select></label>
-        <label class="reglage-ligne"><span class="reglage-txt"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" checked/></label>
+        <label class="reglage-ligne"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" checked/></label>
       </div>
       <label class="reglage-ligne"><span class="reglage-txt"><b>Commentaires des abonnés</b><small>Si activé, les abonnés peuvent réagir et écrire sous les posts</small></span><input type="checkbox" class="reglage-switch" id="canalAllowCommentsInput"/></label>
       <div class="reglage-actions-ligne">
@@ -404,7 +404,7 @@
       <div class="cadeaux-picker-head">
         <div>
           <b>🎁 Envoyer un cadeau</b>
-          <small>Solde : <span id="cadeauxSoldePieces">0</span> Djélis · 1 Djéli = 5 FCFA</small>
+          <small>Solde : <span id="cadeauxSoldePieces">0</span> Djélis · <span id="cadeauxUnitPriceLbl">1 Djéli = 5&nbsp;FCFA</span></small>
         </div>
         <div class="cadeaux-picker-head-actions">
           <button type="button" class="btn-recharger-mini" onclick="ouvrirRechargeDepuisCadeau()">+ Recharger</button>
@@ -516,6 +516,17 @@
       <span class="switch-toggle"><input id="reglageTheme" type="checkbox" onchange="changerTheme(this.checked)"/><i></i></span>
     </label>
   </div>
+  <div class="reglage-groupe-label">Devise d’affichage du compte</div>
+  <div class="reglage-carte reglage-carte-pad">
+    <label class="reglage-champ" style="margin:0">
+      <span>Afficher tous les montants en</span>
+      <select id="profilDeviseSelect" onchange="changerDeviseAffichage(this.value)">
+        <option value="XOF">Franc CFA (FCFA)</option>
+        <option value="USD">Dollar américain (USD $)</option>
+      </select>
+    </label>
+    <small class="reglage-sous-texte" style="display:block;margin-top:6px">Conversion indicative automatique (base interne : Djélis &amp; FCFA).</small>
+  </div>
 </section>
 
 <section class="profil-rubrique-detail cache" id="reglage-securite">
@@ -614,20 +625,27 @@
 
 <section class="profil-rubrique-detail cache" id="reglage-wallet">
   <div class="reglage-entete"><button class="retour-reglages" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h3>Mon Portefeuille &amp; Djélis</h3></div>
+  <div class="reglage-carte reglage-carte-pad" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <span style="font-size:13px;font-weight:600">Devise d’affichage</span>
+    <select id="walletDeviseSelect" onchange="changerDeviseAffichage(this.value)" style="width:auto;min-width:140px;padding:7px 10px;border-radius:10px">
+      <option value="XOF">FCFA (XOF)</option>
+      <option value="USD">USD ($)</option>
+    </select>
+  </div>
   <div class="wallet-sandbox-banner">
     <span class="material-icons">info</span>
-    <span><b>Paiement intégré prêt (mode pré-branchement) :</b> les boutons sont actifs pour tes tests ; le paiement réel Wave / Orange Money / MTN / Visa s’activera dès connexion de l’agrégateur.</span>
+    <span><b>Paiement intégré prêt (mode pré-branchement) :</b> les boutons sont actifs pour tes tests ; Mobile Money, Visa / Mastercard et Virement bancaire s’activeront dès connexion de l’agrégateur.</span>
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261222q" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261223a" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
-      <span id="walletCoinsEquiv">≈ 0 FCFA · 1 Djéli = 5 FCFA</span>
+      <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
     <div class="wallet-stat-card earnings">
       <small>Mes Gains Créateur (70 % Cadeaux • 70 % VIP)</small>
       <b id="walletEarningsDisplay">0 F</b>
-      <span>Disponible pour retrait Mobile Money</span>
+      <span>Disponible pour retrait (Mobile Money, Carte, Virement)</span>
     </div>
   </div>
   <div class="reglage-carte reglage-carte-pad">
@@ -654,6 +672,7 @@
         <option value="mtn_momo">MTN MoMo</option>
         <option value="moov_money">Moov Money</option>
         <option value="card">Carte bancaire (Visa / Mastercard)</option>
+        <option value="bank_transfer">Virement bancaire (gros montants)</option>
       </select>
     </label>
     <button type="button" class="btn-gradient" id="btnRechargerWallet" onclick="lancerRechargePieces()">Recharger 100 Djélis (500 FCFA)</button>
@@ -661,9 +680,9 @@
   </div>
   <div class="reglage-carte reglage-carte-pad">
     <h4 class="reglage-sous-titre" style="margin-top:0">Retirer mes gains créateur</h4>
-    <label class="reglage-champ"><span>Montant à retirer (min. 1 000 FCFA)</span><input type="number" id="walletWithdrawAmount" min="1000" step="500" placeholder="Ex : 5000"/></label>
-    <label class="reglage-champ"><span>Réseau de réception</span><select id="walletWithdrawMethod"><option value="wave">Wave</option><option value="orange_money">Orange Money</option><option value="mtn_momo">MTN MoMo</option><option value="moov_money">Moov Money</option></select></label>
-    <label class="reglage-champ"><span>Numéro Mobile Money</span><input type="tel" id="walletWithdrawPhone" placeholder="Ex : 07 07 07 07 07"/></label>
+    <label class="reglage-champ"><span id="walletWithdrawLabel">Montant à retirer (min. 5 000 FCFA)</span><input type="number" id="walletWithdrawAmount" min="5000" step="any" placeholder="Ex : 5000"/></label>
+    <label class="reglage-champ"><span>Moyen de réception</span><select id="walletWithdrawMethod" onchange="majChampRetraitMethode()"><option value="wave">Wave</option><option value="orange_money">Orange Money</option><option value="mtn_momo">MTN MoMo</option><option value="moov_money">Moov Money</option><option value="card">Carte bancaire (Visa / Mastercard)</option><option value="bank_transfer">Virement bancaire (IBAN / RIB)</option></select></label>
+    <label class="reglage-champ"><span id="walletWithdrawPhoneLabel">Numéro Mobile Money</span><input type="text" id="walletWithdrawPhone" placeholder="Ex : 07 07 07 07 07"/></label>
     <button type="button" class="btn-blanc" id="btnDemanderRetrait" onclick="demanderRetraitCreateur()">Demander le retrait</button>
     <p id="etatWalletWithdraw" class="reglage-statut"></p>
   </div>
@@ -1066,13 +1085,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261222q"></script>
+<script src="supabase-config.js?v=20261223a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261222q"></script>
-<script src="supabase-sync.js?v=20261222q"></script>
-<script src="appels-webrtc.js?v=20261222q"></script>
-<script src="cadeaux-images.js?v=20261222q"></script>
-<script src="app-nouveau.js?v=20261222q"></script>
+<script src="supabase-client.js?v=20261223a"></script>
+<script src="supabase-sync.js?v=20261223a"></script>
+<script src="appels-webrtc.js?v=20261223a"></script>
+<script src="cadeaux-images.js?v=20261223a"></script>
+<script src="app-nouveau.js?v=20261223a"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

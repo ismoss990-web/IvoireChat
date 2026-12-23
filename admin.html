@@ -158,6 +158,7 @@
           <h1 id="pageTitle">Vue d’ensemble</h1>
         </div>
         <div class="topbar-actions">
+          <select id="admCurrencySelect" onchange="changerDeviseAdmin(this.value)" style="width:auto;padding:7px 8px;border-radius:10px;background:#0f141a;color:#fff;border:1px solid var(--border);font-size:12px"><option value="XOF">FCFA</option><option value="USD">USD $</option></select>
           <a href="ads.html" class="btn btn-ghost" title="Portail Annonceurs"><span class="material-icons" style="font-size:16px">campaign</span><span class="btn-label-hide-sm">Portail Annonceurs</span></a>
           <button type="button" class="btn btn-ghost" onclick="chargerDonneesAdmin()" title="Actualiser"><span class="material-icons" style="font-size:16px">refresh</span><span class="btn-label-hide-sm">Actualiser</span></button>
           <button type="button" class="btn btn-ghost" onclick="deconnexionAdmin()" title="Déconnexion"><span class="material-icons" style="font-size:16px">logout</span></button>
@@ -258,6 +259,10 @@
                 <label><span>Bouton (CTA)</span><input id="newAdCta" value="Voir" oninput="majApercuAdmin()"/></label>
                 <label><span>Budget (FCFA)</span><input type="number" id="newAdBudget" value="5000"/></label>
               </div>
+              <div class="grid-2">
+                <label><span>Durée (jours)</span><input type="number" id="newAdDuration" min="1" max="365" value="7" oninput="majDateFinAdmin()"/></label>
+                <label><span>Date de fin (calculée)</span><input type="date" id="newAdEndDate" readonly style="opacity:.75;cursor:not-allowed"/></label>
+              </div>
               <button type="button" class="btn btn-grad" style="width:100%;justify-content:center;padding:11px" onclick="publierAnnonceDirecte()">Publier immédiatement</button>
             </div>
             <div class="card" style="margin:0">
@@ -356,6 +361,7 @@
                 <label><span>Commission Cadeaux (%)</span><input type="number" id="setCommGift" min="0" max="90"/></label>
                 <label><span>Commission Canaux VIP (%)</span><input type="number" id="setCommVip" min="0" max="90"/></label>
                 <label><span>Commission Boutiques Pro (%)</span><input type="number" id="setCommShop" min="0" max="90"/></label>
+                <label><span>Taux USD (1 $ en FCFA)</span><input type="number" id="setUsdRate" min="100" max="2000" step="10" value="600"/></label>
               </div>
               <label><span>Annonce globale</span><input id="setGlobalBanner" placeholder="Ex. Maintenance dimanche 02h00"/></label>
               <label><span>Mots ou liens bloqués</span><textarea id="setBlockedWords" placeholder="ex. arnaque, bit.ly"></textarea></label>
@@ -383,10 +389,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222q"></script>
+  <script src="supabase-config.js?v=20261223a"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222q"></script>
-  <script src="supabase-sync.js?v=20261222q"></script>
+  <script src="supabase-client.js?v=20261223a"></script>
+  <script src="supabase-sync.js?v=20261223a"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -421,7 +427,28 @@
     };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
-    function fmtFcfa(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' FCFA'; }
+    const DEVISE_KEY = 'djelibox_display_currency';
+    const USD_RATE_KEY = 'djelibox_usd_rate';
+    function getDeviseAdmin() { try { return localStorage.getItem(DEVISE_KEY) === 'USD' ? 'USD' : 'XOF'; } catch (_) { return 'XOF'; } }
+    function getTauxUsdAdmin() { try { const v = Number(localStorage.getItem(USD_RATE_KEY) || 600); return v >= 100 ? v : 600; } catch (_) { return 600; } }
+    function fmtFcfa(n) {
+      const val = Number(n) || 0;
+      if (getDeviseAdmin() === 'USD') return '$' + (val / getTauxUsdAdmin()).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return Math.round(val).toLocaleString('fr-FR') + ' FCFA';
+    }
+    function majDateFinAdmin() {
+      const d = Math.max(1, Number(document.getElementById('newAdDuration')?.value || 7));
+      const inp = document.getElementById('newAdEndDate');
+      if (!inp) return;
+      const dt = new Date();
+      dt.setDate(dt.getDate() + d);
+      inp.value = dt.toISOString().slice(0, 10);
+    }
+    function changerDeviseAdmin(code) {
+      try { localStorage.setItem(DEVISE_KEY, code === 'USD' ? 'USD' : 'XOF'); } catch (_) {}
+      if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
+      else if (typeof chargerDonneesAdmin === 'function') { try { chargerDonneesAdmin(); } catch (_) {} }
+    }
     function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; } }
     function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
 
@@ -722,6 +749,8 @@
           targetUrl: document.getElementById('newAdUrl').value.trim(),
           ctaLabel: document.getElementById('newAdCta').value.trim() || 'Voir',
           budgetFcfa: Number(document.getElementById('newAdBudget').value || 5000),
+          durationDays: Math.max(1, Number(document.getElementById('newAdDuration')?.value || 7)),
+          endsAt: document.getElementById('newAdEndDate')?.value ? new Date(document.getElementById('newAdEndDate').value + 'T23:59:59').toISOString() : undefined,
           status: 'active'
         });
         logAction(`Annonce directe publiée : ${title}`);
@@ -949,10 +978,11 @@
     }
 
     function chargerParametresUI() {
-      const s = readJson(SETTINGS_KEY, { commGift: 30, commVip: 30, commShop: 6, globalBanner: '', blockedWords: '', maintenance: false });
+      const s = readJson(SETTINGS_KEY, { commGift: 30, commVip: 30, commShop: 6, usdRate: 600, globalBanner: '', blockedWords: '', maintenance: false });
       document.getElementById('setCommGift').value = s.commGift;
       document.getElementById('setCommVip').value = s.commVip;
       document.getElementById('setCommShop').value = s.commShop ?? 6;
+      const ur = document.getElementById('setUsdRate'); if (ur) ur.value = s.usdRate ?? getTauxUsdAdmin();
       document.getElementById('setGlobalBanner').value = s.globalBanner || '';
       document.getElementById('setBlockedWords').value = s.blockedWords || '';
       document.getElementById('setMaintenance').checked = !!s.maintenance;
@@ -962,10 +992,12 @@
         commGift: Number(document.getElementById('setCommGift').value || 30),
         commVip: Number(document.getElementById('setCommVip').value || 30),
         commShop: Number(document.getElementById('setCommShop').value ?? 6),
+        usdRate: Math.max(100, Number(document.getElementById('setUsdRate')?.value || 600)),
         globalBanner: document.getElementById('setGlobalBanner').value.trim(),
         blockedWords: document.getElementById('setBlockedWords').value.trim(),
         maintenance: document.getElementById('setMaintenance').checked
       });
+      try { localStorage.setItem(USD_RATE_KEY, String(Math.max(100, Number(document.getElementById('setUsdRate')?.value || 600)))); } catch (_) {}
       logAction('Paramètres mis à jour'); notice('Paramètres enregistrés.');
     }
 
@@ -1028,3 +1060,5 @@
   </script>
 </body>
 </html>
+
+<script>setTimeout(()=>{try{const s=document.getElementById('admCurrencySelect');if(s)s.value=getDeviseAdmin();majDateFinAdmin();}catch(_){}},120);</script>
