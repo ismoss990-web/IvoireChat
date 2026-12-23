@@ -1743,6 +1743,8 @@
       status: r.status || (r.active === false ? "paused" : "active"),
       active: r.status ? r.status === "active" : r.active !== false,
       budgetFcfa: Number(r.budget_fcfa) || 0,
+      durationDays: Number(r.duration_days) || 0,
+      endsAt: r.ends_at || "",
       paymentRef: r.payment_ref || "",
       advertiserContact: r.advertiser_contact || "",
       adminNote: r.admin_note || "",
@@ -2122,8 +2124,8 @@
     mode: "sandbox", // Passer à "live" quand l'agrégateur est connecté
     provider: "cinetpay",
     giftCommissionPct: 30,
-    vipCommissionPct: 15,
-    shopCommissionPct: 4
+    vipCommissionPct: 30,
+    shopCommissionPct: 6
   };
 
   s.getMyWallet = async function (userId) {
@@ -2157,9 +2159,10 @@
     const amount = Math.max(500, Number(amountFcfa) || 0);
     let bonusRate = 0;
     if (!isCustom) {
-      if (amount >= 10000) bonusRate = 0.10;
-      else if (amount >= 5000) bonusRate = 0.08;
-      else if (amount >= 2500) bonusRate = 0.05;
+      if (amount >= 20000) bonusRate = 0.04;
+      else if (amount >= 10000) bonusRate = 0.03;
+      else if (amount >= 5000) bonusRate = 0.02;
+      else if (amount >= 2500) bonusRate = 0.01;
     }
     const creditFcfa = Math.round(amount * (1 + bonusRate));
     const sb = client();

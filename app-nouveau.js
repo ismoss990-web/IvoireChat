@@ -10208,7 +10208,7 @@ async function chargerPortefeuilleProfil() {
       if (!txs.length) {
         box.innerHTML = '<p class="reglage-sous-texte">Aucune transaction pour le moment.</p>';
       } else {
-        const labels = { recharge: 'Recharge Djélis', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (85 %)', ad_payment: 'Publicité', payout: 'Retrait' };
+        const labels = { recharge: 'Recharge Djélis', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (70 %)', ad_payment: 'Publicité', payout: 'Retrait' };
         box.innerHTML = txs.map(t => `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small></div><span class="cmd-badge st-confirmed">${Number(t.net_fcfa || t.amount_fcfa || 0).toLocaleString('fr-FR')} F</span></div></article>`).join('');
       }
     }
@@ -10252,7 +10252,7 @@ async function demanderRetraitCreateur() {
   const etat = document.getElementById('etatWalletWithdraw');
   const btn = document.getElementById('btnDemanderRetrait');
   if (!uid || !window.ivoireDataSync?.requestCreatorPayout) return;
-  if (amount < 1000) { if (etat) etat.textContent = 'Montant minimum : 1 000 FCFA.'; return; }
+  if (amount < 5000) { if (etat) etat.textContent = 'Montant minimum : 5 000 FCFA.'; return; }
   if (!phone) { if (etat) etat.textContent = 'Entre ton numéro Mobile Money.'; return; }
   if (btn) btn.disabled = true;
   try {

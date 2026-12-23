@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261222p" rel="stylesheet"/>
+<link href="style.css?v=20261222q" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -599,7 +599,7 @@
     <div class="ic-dash-kpi"><small>Mes Canaux</small><b id="canauxKpiTotal">0</b><span>Actifs</span></div>
     <div class="ic-dash-kpi"><small>Total Abonnés</small><b id="canauxKpiAbonnes">0</b><span>Membres</span></div>
     <div class="ic-dash-kpi"><small>Publics</small><b id="canauxKpiPublics">0</b><span>Ouverts</span></div>
-    <div class="ic-dash-kpi"><small>Chaînes VIP</small><b id="canauxKpiVip">0</b><span>85% créateur</span></div>
+    <div class="ic-dash-kpi"><small>Chaînes VIP</small><b id="canauxKpiVip">0</b><span>70% créateur</span></div>
   </div>
   <div class="ic-dash-toolbar">
     <div class="ic-dash-pills" id="canauxDashFiltres">
@@ -620,12 +620,12 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261222p" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261222q" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0 FCFA · 1 Djéli = 5 FCFA</span>
     </div>
     <div class="wallet-stat-card earnings">
-      <small>Mes Gains Créateur (70 % Cadeaux • 85 % VIP)</small>
+      <small>Mes Gains Créateur (70 % Cadeaux • 70 % VIP)</small>
       <b id="walletEarningsDisplay">0 F</b>
       <span>Disponible pour retrait Mobile Money</span>
     </div>
@@ -635,10 +635,10 @@
     <div class="wallet-packs-row" id="walletPacksRow">
       <button type="button" class="wallet-pack-btn actif" data-amount="500" onclick="selectionnerPackPieces(500)"><b>100 Djélis</b><small>500 F</small><span class="pack-fx">≈ 0,76 € · 0,83 $</span></button>
       <button type="button" class="wallet-pack-btn" data-amount="1000" onclick="selectionnerPackPieces(1000)"><b>200 Djélis</b><small>1 000 F</small><span class="pack-fx">≈ 1,52 € · 1,67 $</span></button>
-      <button type="button" class="wallet-pack-btn" data-amount="2500" onclick="selectionnerPackPieces(2500)"><b>525 Djélis</b><small>2 500 F · +5 %</small><span class="pack-fx">≈ 3,81 € · 4,17 $</span></button>
-      <button type="button" class="wallet-pack-btn" data-amount="5000" onclick="selectionnerPackPieces(5000)"><b>1 080 Djélis</b><small>5 000 F · +8 %</small><span class="pack-fx">≈ 7,62 € · 8,33 $</span></button>
-      <button type="button" class="wallet-pack-btn" data-amount="10000" onclick="selectionnerPackPieces(10000)"><b>2 200 Djélis</b><small>10 000 F · +10 %</small><span class="pack-fx">≈ 15,24 € · 16,67 $</span></button>
-      <button type="button" class="wallet-pack-btn" data-amount="20000" onclick="selectionnerPackPieces(20000)"><b>4 400 Djélis</b><small>20 000 F · +10 %</small><span class="pack-fx">≈ 30,49 € · 33,33 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="2500" onclick="selectionnerPackPieces(2500)"><b>505 Djélis</b><small>2 500 F · +1 %</small><span class="pack-fx">≈ 3,81 € · 4,17 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="5000" onclick="selectionnerPackPieces(5000)"><b>1 020 Djélis</b><small>5 000 F · +2 %</small><span class="pack-fx">≈ 7,62 € · 8,33 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="10000" onclick="selectionnerPackPieces(10000)"><b>2 060 Djélis</b><small>10 000 F · +3 %</small><span class="pack-fx">≈ 15,24 € · 16,67 $</span></button>
+      <button type="button" class="wallet-pack-btn" data-amount="20000" onclick="selectionnerPackPieces(20000)"><b>4 160 Djélis</b><small>20 000 F · +4 %</small><span class="pack-fx">≈ 30,49 € · 33,33 $</span></button>
     </div>
     <div class="wallet-custom-box">
       <label class="reglage-champ" style="margin:0">
@@ -1066,13 +1066,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261222p"></script>
+<script src="supabase-config.js?v=20261222q"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261222p"></script>
-<script src="supabase-sync.js?v=20261222p"></script>
-<script src="appels-webrtc.js?v=20261222p"></script>
-<script src="cadeaux-images.js?v=20261222p"></script>
-<script src="app-nouveau.js?v=20261222p"></script>
+<script src="supabase-client.js?v=20261222q"></script>
+<script src="supabase-sync.js?v=20261222q"></script>
+<script src="appels-webrtc.js?v=20261222q"></script>
+<script src="cadeaux-images.js?v=20261222q"></script>
+<script src="app-nouveau.js?v=20261222q"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

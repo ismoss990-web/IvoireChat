@@ -208,9 +208,9 @@
         <!-- 2. REVENUS -->
         <section id="tab-revenue" class="cache">
           <div class="kpi-grid">
-            <div class="kpi hero"><div class="kpi-head">Total net</div><b id="kpiTotal">0 FCFA</b><small>Toutes sources</small></div>
+            <div class="kpi hero"><div class="kpi-head">Total brut</div><b id="kpiTotal">0 FCFA</b><small id="kpiNetEst">Net estimé (après 2,5 % frais) : 0 FCFA</small></div>
             <div class="kpi"><div class="kpi-head">Cadeaux (30 %)</div><b id="kpiGifts">0 FCFA</b><small id="kpiGiftsSub">0 envois</small></div>
-            <div class="kpi"><div class="kpi-head">Canaux VIP (15 %)</div><b id="kpiVip">0 FCFA</b><small id="kpiVipSub">0 abonnements</small></div>
+            <div class="kpi"><div class="kpi-head">Canaux VIP (30 %)</div><b id="kpiVip">0 FCFA</b><small id="kpiVipSub">0 abonnements</small></div>
             <div class="kpi"><div class="kpi-head">Publicités (100 %)</div><b id="kpiAds">0 FCFA</b><small id="kpiAdsSub">0 campagnes</small></div>
             <div class="kpi"><div class="kpi-head">Boutiques Pro</div><b id="kpiShop">0 FCFA</b><small id="kpiShopSub">0 ventes</small></div>
           </div>
@@ -337,10 +337,10 @@
                 <tbody>
                   <tr><td>Découverte</td><td>500 FCFA</td><td>—</td><td><b>100 Djélis</b></td></tr>
                   <tr><td>Standard</td><td>1 000 FCFA</td><td>—</td><td><b>200 Djélis</b></td></tr>
-                  <tr><td>Plus</td><td>2 500 FCFA</td><td>+5 %</td><td><b>525 Djélis</b></td></tr>
-                  <tr><td>Créateur</td><td>5 000 FCFA</td><td>+8 %</td><td><b>1 080 Djélis</b></td></tr>
-                  <tr><td>Prestige</td><td>10 000 FCFA</td><td>+10 %</td><td><b>2 200 Djélis</b></td></tr>
-              <tr><td>Grand Luxe</td><td>20 000 FCFA</td><td>+10 %</td><td><b>4 400 Djélis</b></td></tr>
+                  <tr><td>Plus</td><td>2 500 FCFA</td><td>+1 %</td><td><b>505 Djélis</b></td></tr>
+                  <tr><td>Créateur</td><td>5 000 FCFA</td><td>+2 %</td><td><b>1 020 Djélis</b></td></tr>
+                  <tr><td>Prestige</td><td>10 000 FCFA</td><td>+3 %</td><td><b>2 060 Djélis</b></td></tr>
+                  <tr><td>Grand Luxe</td><td>20 000 FCFA</td><td>+4 %</td><td><b>4 160 Djélis</b></td></tr>
                 </tbody>
               </table>
             </div>
@@ -383,10 +383,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222p"></script>
+  <script src="supabase-config.js?v=20261222q"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222p"></script>
-  <script src="supabase-sync.js?v=20261222p"></script>
+  <script src="supabase-client.js?v=20261222q"></script>
+  <script src="supabase-sync.js?v=20261222q"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -548,10 +548,10 @@
           if (kind === 'gift_sent' || (kind.includes('cadeau') && !kind.includes('received'))) {
             revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at });
           } else if (kind === 'vip_pass' || (kind.includes('vip') && !kind.includes('earning'))) {
-            revenueEvents.push({ type: 'vip', label: 'Abonnement VIP (15 %)', net: comm > 0 ? comm : Math.round(gross * 0.15), at: tx.created_at });
+            revenueEvents.push({ type: 'vip', label: 'Abonnement VIP (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at });
           } else if (kind === 'shop_sale' || (kind.includes('shop') && !kind.includes('refund'))) {
             window._shopGrossVolume += gross;
-            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (4 %)', net: comm > 0 ? comm : Math.round(gross * 0.04), at: tx.created_at });
+            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm > 0 ? comm : Math.round(gross * 0.06), at: tx.created_at });
           }
         });
         // Si une commande est libérée sans ligne shop_sale dans txs, on la compte une seule fois
@@ -559,9 +559,9 @@
         if (shopCountFromTx === 0) {
           (allOrders || []).filter(o => o.escrow_status === 'released').forEach(o => {
             const gross = Math.abs(Number(o.total_amount || 0));
-            const comm = Math.abs(Number(o.commission_fcfa || 0)) || Math.round(gross * 0.04);
+            const comm = Math.abs(Number(o.commission_fcfa || 0)) || Math.round(gross * 0.06);
             window._shopGrossVolume += gross;
-            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (4 %)', net: comm, at: o.funds_released_at || o.updated_at || o.created_at });
+            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm, at: o.funds_released_at || o.updated_at || o.created_at });
           });
         }
         (allAds || []).filter(a => a.status === 'active' || a.status === 'paused').forEach(a => {
@@ -620,7 +620,7 @@
       const maxVal = Math.max(1, g, v, a, sh);
       const bars = [
         ['Cadeaux (30 %)', g, 'linear-gradient(90deg,#ec4899,#f472b6)'],
-        ['Canaux VIP (15 %)', v, 'linear-gradient(90deg,#7B2FF7,#a78bfa)'],
+        ['Canaux VIP (30 %)', v, 'linear-gradient(90deg,#7B2FF7,#a78bfa)'],
         ['Publicités (100 %)', a, 'linear-gradient(90deg,#FF7A00,#fbbf24)'],
         ['Boutiques Pro', sh, 'linear-gradient(90deg,#16a34a,#4ade80)']
       ];
@@ -642,7 +642,10 @@
       const sum = (t) => revenueEvents.filter(e => e.type === t).reduce((s, e) => s + e.net, 0);
       const cnt = (t) => revenueEvents.filter(e => e.type === t).length;
       const g = sum('gift'), v = sum('vip'), a = sum('ad'), sh = sum('shop');
-      document.getElementById('kpiTotal').textContent = fmtFcfa(g + v + a + sh);
+      const totalBrutRev = g + v + a + sh;
+      document.getElementById('kpiTotal').textContent = fmtFcfa(totalBrutRev);
+      const netEstEl = document.getElementById('kpiNetEst');
+      if (netEstEl) netEstEl.textContent = 'Net estimé (après 2,5 % frais) : ' + fmtFcfa(Math.round(totalBrutRev * 0.975));
       document.getElementById('kpiGifts').textContent = fmtFcfa(g);
       document.getElementById('kpiGiftsSub').textContent = cnt('gift') + ' envois';
       document.getElementById('kpiVip').textContent = fmtFcfa(v);
@@ -946,10 +949,10 @@
     }
 
     function chargerParametresUI() {
-      const s = readJson(SETTINGS_KEY, { commGift: 30, commVip: 15, commShop: 4, globalBanner: '', blockedWords: '', maintenance: false });
+      const s = readJson(SETTINGS_KEY, { commGift: 30, commVip: 30, commShop: 6, globalBanner: '', blockedWords: '', maintenance: false });
       document.getElementById('setCommGift').value = s.commGift;
       document.getElementById('setCommVip').value = s.commVip;
-      document.getElementById('setCommShop').value = s.commShop ?? 4;
+      document.getElementById('setCommShop').value = s.commShop ?? 6;
       document.getElementById('setGlobalBanner').value = s.globalBanner || '';
       document.getElementById('setBlockedWords').value = s.blockedWords || '';
       document.getElementById('setMaintenance').checked = !!s.maintenance;
@@ -957,8 +960,8 @@
     function sauvegarderParametresAdmin() {
       writeJson(SETTINGS_KEY, {
         commGift: Number(document.getElementById('setCommGift').value || 30),
-        commVip: Number(document.getElementById('setCommVip').value || 15),
-        commShop: Number(document.getElementById('setCommShop').value ?? 4),
+        commVip: Number(document.getElementById('setCommVip').value || 30),
+        commShop: Number(document.getElementById('setCommShop').value ?? 6),
         globalBanner: document.getElementById('setGlobalBanner').value.trim(),
         blockedWords: document.getElementById('setBlockedWords').value.trim(),
         maintenance: document.getElementById('setMaintenance').checked

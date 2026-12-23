@@ -198,15 +198,18 @@
           <div class="studio">
             <div class="card" style="margin:0">
               <h3>1. Emplacement &amp; forfait</h3>
-              <div class="packs" id="packsGrid">
-                <div class="pack actif" data-placement="canaux" data-budget="5000" onclick="choisirPack(this)">
-                  <b>Canaux</b><span>5 000 FCFA</span><small>Visibilité dans l’annuaire.</small>
+              <div class="packs" id="packsGrid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">
+                <div class="pack actif" data-placement="canaux" data-budget="5000" data-days="7" onclick="choisirPack(this)">
+                  <b>Canaux</b><span>5 000 FCFA</span><small>7 jours · Annuaire &amp; fil public.</small>
                 </div>
-                <div class="pack" data-placement="stories" data-budget="7500" onclick="choisirPack(this)">
-                  <b>Stories</b><span>7 500 FCFA</span><small>Plein écran vertical.</small>
+                <div class="pack" data-placement="stories" data-budget="7500" data-days="7" onclick="choisirPack(this)">
+                  <b>Stories</b><span>7 500 FCFA</span><small>7 jours · Plein écran vertical.</small>
                 </div>
-                <div class="pack" data-placement="both" data-budget="10000" onclick="choisirPack(this)">
-                  <b>Canaux + Stories</b><span>10 000 FCFA</span><small>Double portée.</small>
+                <div class="pack" data-placement="both" data-budget="10000" data-days="14" onclick="choisirPack(this)">
+                  <b>Canaux + Stories</b><span>10 000 FCFA</span><small>14 jours · Double portée.</small>
+                </div>
+                <div class="pack" data-placement="all_placements" data-budget="15000" data-days="14" onclick="choisirPack(this)">
+                  <b>Pack Premium</b><span>15 000 FCFA</span><small>14 jours · Chats + Canaux + Stories.</small>
                 </div>
               </div>
 
@@ -353,10 +356,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261222p"></script>
+  <script src="supabase-config.js?v=20261222q"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261222p"></script>
-  <script src="supabase-sync.js?v=20261222p"></script>
+  <script src="supabase-client.js?v=20261222q"></script>
+  <script src="supabase-sync.js?v=20261222q"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
