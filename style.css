@@ -8213,9 +8213,49 @@ body.sombre input[type="file"]::file-selector-button,
 #app #page-discussion #messagesBox,
 #app #page-discussion .messages,
 #app .messages {
-  padding-bottom: 0 !important;
+  padding-bottom: 92px !important;
 }
 #app #canalPostsListe,
 #app .canal-posts-liste {
   padding-bottom: 0 !important;
+}
+
+/* ===== Correctif débordement Boutique Pro > Messages ===== */
+#reglage-boutique,
+#proPanneauMessages,
+#proPanneauCommandes {
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+#app .liste-commandes-pro,
+#app #listeMessagesClientsPro,
+#app #listeCommandesRecuesPro {
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+#app .carte-commande-pro,
+#app #listeMessagesClientsPro .carte-msg-pro {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+#app #listeMessagesClientsPro .msg-pro-ligne {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+#app #listeMessagesClientsPro .msg-pro-infos {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+#app #listeMessagesClientsPro .msg-pro-extrait {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
