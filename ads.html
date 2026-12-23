@@ -174,7 +174,7 @@
             </div>
             <div class="card" style="margin:0">
               <h3><span class="material-icons" style="color:var(--violet);font-size:18px">rocket_launch</span>Action rapide</h3>
-              <p class="muted" style="margin-top:0">Lance une nouvelle publicité dans les **Canaux** ou les **Stories** avec aperçu en direct.</p>
+              <p class="muted" style="margin-top:0">Lance une nouvelle publicité dans les <b>Canaux</b> ou les <b>Stories</b> avec aperçu en direct.</p>
               <button type="button" class="btn btn-grad" onclick="changerOngletAds('create')"><span class="material-icons" style="font-size:17px">add</span>Nouvelle campagne</button>
             </div>
           </div>
@@ -367,10 +367,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261223a"></script>
+  <script src="supabase-config.js?v=20261223d"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261223a"></script>
-  <script src="supabase-sync.js?v=20261223a"></script>
+  <script src="supabase-client.js?v=20261223d"></script>
+  <script src="supabase-sync.js?v=20261223d"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -432,7 +432,7 @@
     }
     const SUPPORT_KEY = 'djelibox_support_tickets';
     const AD_REFUSALS_KEY = 'djelibox_ad_refusals';
-    const TITLES = { stats: 'Tableau de bord', campaigns: 'Mes campagnes', create: 'Nouvelle campagne', billing: 'Facturation & reçus', profile: 'Profil annonceur', guide: 'Guide & Support' };
+    const TITLES = { stats: 'Tableau', campaigns: 'Campagnes', create: 'Créer pub', billing: 'Factures', profile: 'Profil', guide: 'Aide' };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function fmtFcfa(n) {
@@ -571,7 +571,7 @@
         const st = a.status || 'pending';
         return `<div class="card">
           <div class="row"><b>${esc(a.title || 'Campagne')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
-          <div class="muted" style="margin:6px 0">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
+          <div class="muted" style="margin:6px 0">${esc(labelPlacementAds(a.placement || 'canaux'))} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
           <div class="row" style="margin-top:8px;font-size:12.5px"><span><b>${v}</b> vues</span><span><b>${c}</b> clics</span><span>CTR <b>${r}%</b></span></div>
         </div>`;
       }).join('');
@@ -587,7 +587,7 @@
         return `<div class="card">
           <div>
             <div class="row"><b>${esc(a.title || 'Sans titre')}</b><span class="badge ${st==='active'?'st-active':(st==='pending'?'st-pending':'st-rejected')}">${esc(st)}</span></div>
-            <div class="muted" style="margin:4px 0 8px">${esc(a.placement || 'canaux')} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
+            <div class="muted" style="margin:4px 0 8px">${esc(labelPlacementAds(a.placement || 'canaux'))} · ${fmtFcfa((a.budgetFcfa ?? a.budget_fcfa) || a.budget || 0)}</div>
             ${(a.subtitle || a.body) ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.subtitle || a.body)}</p>` : ''}
             ${reason ? `<div class="refusal-box"><b>Motif du refus :</b> ${esc(reason)}</div>` : ''}
           </div>

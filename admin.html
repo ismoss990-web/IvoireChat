@@ -389,10 +389,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261223a"></script>
+  <script src="supabase-config.js?v=20261223d"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261223a"></script>
-  <script src="supabase-sync.js?v=20261223a"></script>
+  <script src="supabase-client.js?v=20261223d"></script>
+  <script src="supabase-sync.js?v=20261223d"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -419,7 +419,7 @@
     const USER_OVERRIDES_KEY = 'djelibox_admin_user_overrides';
     const AD_REFUSALS_KEY = 'djelibox_ad_refusals';
     const TITLES = {
-      overview: 'Vue d’ensemble', revenue: 'Revenus & Commissions', pending: 'Demandes Pubs',
+      overview: 'Accueil', revenue: 'Revenus & Commissions', pending: 'Demandes Pubs',
       manage: 'Créer une Pub', payouts: 'Retraits créateurs', reports: 'Signalements',
       disputes: 'Litiges Commandes (Séquestre & PIN)', support: 'Support client',
       users: 'Utilisateurs', channels: 'Canaux Publics & VIP', shops: 'Boutiques Pro',
@@ -649,7 +649,7 @@
         ['Cadeaux (30 %)', g, 'linear-gradient(90deg,#ec4899,#f472b6)'],
         ['Canaux VIP (30 %)', v, 'linear-gradient(90deg,#7B2FF7,#a78bfa)'],
         ['Publicités (100 %)', a, 'linear-gradient(90deg,#FF7A00,#fbbf24)'],
-        ['Boutiques Pro', sh, 'linear-gradient(90deg,#16a34a,#4ade80)']
+        ['Boutiques Pro (6 %)', sh, 'linear-gradient(90deg,#16a34a,#4ade80)']
       ];
       document.getElementById('ovRevenueBars').innerHTML = bars.map(([lbl, val, bg]) => `
         <div class="bar-row">

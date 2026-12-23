@@ -813,9 +813,15 @@ function afficherMessages(filtre=''){
     if(!btn)return;
     const dist=box.scrollHeight-box.scrollTop-box.clientHeight;
     const viewBottom=box.scrollTop+box.clientHeight+16;
-    let remaining=0;
-    box.querySelectorAll('.msg[data-ic-unread="1"]').forEach(el=>{if(el.offsetTop>viewBottom)remaining++;});
-    if(dist<90){
+    let unreadBelow=0, totalBelow=0;
+    box.querySelectorAll('.msg').forEach(el=>{
+      if(el.offsetTop>viewBottom){
+        totalBelow++;
+        if(el.dataset.icUnread==='1')unreadBelow++;
+      }
+    });
+    const remaining=unreadBelow>0?unreadBelow:totalBelow;
+    if(dist<80){
       btn.classList.add('cache');
       if(bdg)bdg.classList.add('cache');
     }else{
@@ -835,7 +841,8 @@ function afficherMessages(filtre=''){
   }else{
     box.scrollTop=box.scrollHeight;
   }
-  setTimeout(_majBadgeMsgsBas,40);
+  setTimeout(_majBadgeMsgsBas,60);
+  setTimeout(_majBadgeMsgsBas,280);
 }
 let _rechMsgMarks=[], _rechMsgIndex=-1;
 function ouvrirRechercheDiscussion(){
@@ -5196,22 +5203,19 @@ function formaterPrixDjeliUnitaire() {
   }
   return '1 Djéli = 5\u00A0FCFA';
 }
+function majChampsRechargeMethode() {
+  const method = document.getElementById('walletRechargeMethod')?.value || 'wave';
+  document.getElementById('walletRechargeMobileWrap')?.classList.toggle('cache', method === 'card' || method === 'bank_transfer');
+  document.getElementById('walletRechargeCardWrap')?.classList.toggle('cache', method !== 'card');
+  document.getElementById('walletRechargeBankWrap')?.classList.toggle('cache', method !== 'bank_transfer');
+}
 function majChampRetraitMethode() {
   const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
-  const lbl = document.getElementById('walletWithdrawPhoneLabel');
-  const inp = document.getElementById('walletWithdrawPhone');
-  if (!lbl || !inp) return;
-  if (method === 'bank_transfer') {
-    lbl.textContent = 'Banque + IBAN / RIB';
-    inp.placeholder = 'Ex : UBA CI · CI09...';
-  } else if (method === 'card') {
-    lbl.textContent = 'Titulaire + 4 derniers chiffres / e-mail Visa';
-    inp.placeholder = 'Ex : Jean Kouamé · **** 4242';
-  } else {
-    lbl.textContent = 'Numéro Mobile Money';
-    inp.placeholder = 'Ex : 07 07 07 07 07';
-  }
+  document.getElementById('walletWithdrawMobileWrap')?.classList.toggle('cache', method === 'card' || method === 'bank_transfer');
+  document.getElementById('walletWithdrawCardWrap')?.classList.toggle('cache', method !== 'card');
+  document.getElementById('walletWithdrawBankWrap')?.classList.toggle('cache', method !== 'bank_transfer');
 }
+window.majChampsRechargeMethode = majChampsRechargeMethode;
 function majVisibiliteOptionsVipCanal() {
   const accessType = document.getElementById('canalTypeInput')?.value || 'public';
   const wrap = document.getElementById('canalVipOptionsWrap');
@@ -5283,6 +5287,8 @@ function rafraichirDevisePartout() {
   }
   actualiserBadgeWalletProfil();
   majApercuTarifVipCanal();
+  if (typeof majKpisBoutiquePro === 'function') { try { majKpisBoutiquePro(); } catch (_) {} }
+  majChampsRechargeMethode();
   majChampRetraitMethode();
   const btnPay = document.getElementById('btnPayerAccesVip');
   if (btnPay && canalActifData && Number(canalActifData.vipPriceFcfa) > 0 && !btnPay.classList.contains('cache')) {
@@ -5695,7 +5701,7 @@ function majKpisBoutiquePro() {
     const total = (commandesRecuesCache || []).reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
     const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
     const dev = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
-    venEl.textContent = typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F');
+    venEl.textContent = (typeof getDeviseAffichage === 'function' && getDeviseAffichage() === 'USD' && dev === 'XOF') ? formaterMontantCompte(total) : (typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F'));
   }
   if (stEl && sw) stEl.textContent = sw.checked ? 'Vérifiée' : 'En pause';
 }
@@ -9254,9 +9260,28 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
       duree.textContent = formaterDureeAudio(aud.currentTime);
     }
   };
+  let _wStartX = 0, _wStartY = 0, _wScrubbing = false, _wIsScroll = false;
   waveWrap.addEventListener('click', (ev) => { ev.stopPropagation(); assurerChargement(); seekFromEvent(ev); });
-  waveWrap.addEventListener('touchstart', (ev) => { ev.stopPropagation(); assurerChargement(); seekFromEvent(ev); }, { passive: true });
-  waveWrap.addEventListener('touchmove', (ev) => { ev.stopPropagation(); seekFromEvent(ev); }, { passive: true });
+  waveWrap.addEventListener('touchstart', (ev) => {
+    const t = ev.touches?.[0];
+    if (!t) return;
+    _wStartX = t.clientX; _wStartY = t.clientY;
+    _wScrubbing = false; _wIsScroll = false;
+  }, { passive: true });
+  waveWrap.addEventListener('touchmove', (ev) => {
+    const t = ev.touches?.[0];
+    if (!t || _wIsScroll) return;
+    const dx = Math.abs(t.clientX - _wStartX);
+    const dy = Math.abs(t.clientY - _wStartY);
+    if (!_wScrubbing) {
+      if (dy > 8 && dy >= dx) { _wIsScroll = true; return; }
+      if (dx > 10 && dx > dy * 1.4) { _wScrubbing = true; assurerChargement(); }
+      else return;
+    }
+    ev.stopPropagation();
+    seekFromEvent(ev);
+  }, { passive: true });
+  waveWrap.addEventListener('touchend', () => { _wScrubbing = false; _wIsScroll = false; }, { passive: true });
 
   btn.onclick = (ev) => {
     ev.stopPropagation();
@@ -10396,14 +10421,38 @@ async function demanderRetraitCreateur() {
   const rawAmount = Number(document.getElementById('walletWithdrawAmount')?.value || 0);
   const amount = getDeviseAffichage() === 'USD' ? Math.round(rawAmount * getTauxUsd()) : Math.round(rawAmount);
   const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
-  const phone = String(document.getElementById('walletWithdrawPhone')?.value || '').trim();
   const etat = document.getElementById('etatWalletWithdraw');
   const btn = document.getElementById('btnDemanderRetrait');
   if (!uid || !window.ivoireDataSync?.requestCreatorPayout) return;
   if (amount < 5000) { if (etat) etat.textContent = `Montant minimum : ${formaterMontantCompte(5000)}.`; return; }
-  if (!phone) {
-    if (etat) etat.textContent = method === 'bank_transfer' ? 'Entre ta banque et ton IBAN / RIB.' : (method === 'card' ? 'Entre tes informations de carte.' : 'Entre ton numéro Mobile Money.');
-    return;
+  let phone = '';
+  if (method === 'bank_transfer') {
+    const bank = String(document.getElementById('walletWithdrawBankName')?.value || '').trim();
+    const holder = String(document.getElementById('walletWithdrawBankHolder')?.value || '').trim();
+    const iban = String(document.getElementById('walletWithdrawBankIban')?.value || '').trim();
+    const swift = String(document.getElementById('walletWithdrawBankSwift')?.value || '').trim();
+    if (!bank || !holder || !iban) {
+      if (etat) etat.textContent = 'Complète le nom de la banque, le titulaire et l’IBAN / RIB.';
+      return;
+    }
+    phone = `${bank} · ${holder} · ${iban}${swift ? ' · SWIFT: ' + swift : ''}`;
+  } else if (method === 'card') {
+    const holder = String(document.getElementById('walletWithdrawCardHolder')?.value || '').trim();
+    const info = String(document.getElementById('walletWithdrawCardInfo')?.value || '').trim();
+    const bank = String(document.getElementById('walletWithdrawCardBank')?.value || '').trim();
+    if (!holder || !info) {
+      if (etat) etat.textContent = 'Complète le nom du titulaire et les infos de la carte.';
+      return;
+    }
+    phone = `${holder} · ${info}${bank ? ' · ' + bank : ''}`;
+  } else {
+    const num = String(document.getElementById('walletWithdrawPhone')?.value || '').trim();
+    const holder = String(document.getElementById('walletWithdrawMobileName')?.value || '').trim();
+    if (!num) {
+      if (etat) etat.textContent = 'Entre ton numéro Mobile Money.';
+      return;
+    }
+    phone = holder ? `${num} (${holder})` : num;
   }
   if (btn) btn.disabled = true;
   try {

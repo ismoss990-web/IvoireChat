@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261223a" rel="stylesheet"/>
+<link href="style.css?v=20261223d" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -638,7 +638,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261223a" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261223d" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -666,7 +666,7 @@
       <small id="walletCustomEquiv" class="wallet-custom-equiv">1 Djéli = 5 FCFA · ≈ repères indicatifs en € / $</small>
     </div>
     <label class="reglage-champ"><span>Moyen de paiement</span>
-      <select id="walletRechargeMethod">
+      <select id="walletRechargeMethod" onchange="majChampsRechargeMethode()">
         <option value="wave">Wave Côte d’Ivoire</option>
         <option value="orange_money">Orange Money</option>
         <option value="mtn_momo">MTN MoMo</option>
@@ -675,6 +675,23 @@
         <option value="bank_transfer">Virement bancaire (gros montants)</option>
       </select>
     </label>
+    <div id="walletRechargeMobileWrap" class="wallet-method-details">
+      <label class="reglage-champ" style="margin:0"><span>Numéro Mobile Money (optionnel en test)</span><input type="tel" id="walletRechargePhone" placeholder="Ex : +225 07 00 00 00 00"/></label>
+    </div>
+    <div id="walletRechargeCardWrap" class="wallet-method-details cache">
+      <label class="reglage-champ" style="margin:0"><span>Nom du titulaire de la carte</span><input type="text" id="walletRechargeCardName" placeholder="Ex : Jean Kouamé"/></label>
+      <div style="display:grid;grid-template-columns:1.4fr .8fr;gap:8px">
+        <label class="reglage-champ" style="margin:0"><span>Numéro de carte (test)</span><input type="text" id="walletRechargeCardNumber" inputmode="numeric" maxlength="19" placeholder="•••• •••• •••• 4242"/></label>
+        <label class="reglage-champ" style="margin:0"><span>Exp. (MM/AA)</span><input type="text" id="walletRechargeCardExp" maxlength="5" placeholder="12/28"/></label>
+      </div>
+      <p class="wallet-method-note">Mode pré-branchement : dès connexion de Flutterwave / CinetPay, la saisie réelle du numéro et du CVV se fera sur leur page bancaire sécurisée.</p>
+    </div>
+    <div id="walletRechargeBankWrap" class="wallet-method-details cache">
+      <label class="reglage-champ" style="margin:0"><span>Banque émettrice</span><input type="text" id="walletRechargeBankName" placeholder="Ex : UBA Côte d’Ivoire, SGBCI, Ecobank…"/></label>
+      <label class="reglage-champ" style="margin:0"><span>Nom du titulaire du compte</span><input type="text" id="walletRechargeBankHolder" placeholder="Ex : Kouamé Jean"/></label>
+      <label class="reglage-champ" style="margin:0"><span>IBAN / RIB ou Réf. virement</span><input type="text" id="walletRechargeBankRef" placeholder="Ex : CI093 01001 001234567890 12"/></label>
+      <p class="wallet-method-note">Idéal pour les gros montants. Validation après réception effective du virement.</p>
+    </div>
     <button type="button" class="btn-gradient" id="btnRechargerWallet" onclick="lancerRechargePieces()">Recharger 100 Djélis (500 FCFA)</button>
     <p id="etatWalletRecharge" class="reglage-statut"></p>
   </div>
@@ -682,7 +699,21 @@
     <h4 class="reglage-sous-titre" style="margin-top:0">Retirer mes gains créateur</h4>
     <label class="reglage-champ"><span id="walletWithdrawLabel">Montant à retirer (min. 5 000 FCFA)</span><input type="number" id="walletWithdrawAmount" min="5000" step="any" placeholder="Ex : 5000"/></label>
     <label class="reglage-champ"><span>Moyen de réception</span><select id="walletWithdrawMethod" onchange="majChampRetraitMethode()"><option value="wave">Wave</option><option value="orange_money">Orange Money</option><option value="mtn_momo">MTN MoMo</option><option value="moov_money">Moov Money</option><option value="card">Carte bancaire (Visa / Mastercard)</option><option value="bank_transfer">Virement bancaire (IBAN / RIB)</option></select></label>
-    <label class="reglage-champ"><span id="walletWithdrawPhoneLabel">Numéro Mobile Money</span><input type="text" id="walletWithdrawPhone" placeholder="Ex : 07 07 07 07 07"/></label>
+    <div id="walletWithdrawMobileWrap" class="wallet-method-details">
+      <label class="reglage-champ" style="margin:0"><span id="walletWithdrawPhoneLabel">Numéro Mobile Money</span><input type="tel" id="walletWithdrawPhone" placeholder="Ex : +225 07 07 07 07 07"/></label>
+      <label class="reglage-champ" style="margin:0"><span>Nom du titulaire (optionnel)</span><input type="text" id="walletWithdrawMobileName" placeholder="Ex : Kouamé Jean"/></label>
+    </div>
+    <div id="walletWithdrawCardWrap" class="wallet-method-details cache">
+      <label class="reglage-champ" style="margin:0"><span>Nom du titulaire Visa / Mastercard</span><input type="text" id="walletWithdrawCardHolder" placeholder="Ex : Kouamé Jean"/></label>
+      <label class="reglage-champ" style="margin:0"><span>4 derniers chiffres / e-mail associé</span><input type="text" id="walletWithdrawCardInfo" placeholder="Ex : **** 4242 · nom@email.com"/></label>
+      <label class="reglage-champ" style="margin:0"><span>Banque émettrice</span><input type="text" id="walletWithdrawCardBank" placeholder="Ex : UBA, SGBCI, Wise, Revolut…"/></label>
+    </div>
+    <div id="walletWithdrawBankWrap" class="wallet-method-details cache">
+      <label class="reglage-champ" style="margin:0"><span>Nom de la banque</span><input type="text" id="walletWithdrawBankName" placeholder="Ex : UBA Côte d’Ivoire, Ecobank, BNP…"/></label>
+      <label class="reglage-champ" style="margin:0"><span>Titulaire du compte</span><input type="text" id="walletWithdrawBankHolder" placeholder="Nom exact sur le compte bancaire"/></label>
+      <label class="reglage-champ" style="margin:0"><span>Numéro de compte / IBAN (RIB)</span><input type="text" id="walletWithdrawBankIban" placeholder="Ex : CI093 01001 001234567890 12"/></label>
+      <label class="reglage-champ" style="margin:0"><span>Code SWIFT / BIC (optionnel, international)</span><input type="text" id="walletWithdrawBankSwift" placeholder="Ex : UNAFCIAB"/></label>
+    </div>
     <button type="button" class="btn-blanc" id="btnDemanderRetrait" onclick="demanderRetraitCreateur()">Demander le retrait</button>
     <p id="etatWalletWithdraw" class="reglage-statut"></p>
   </div>
@@ -934,7 +965,7 @@
 </div>
 </div>
 <div class="page" id="page-discussion"><div class="tete-discussion"><button onclick="aller('chats')" aria-label="Retour"><span class="material-icons">arrow_back</span></button><div class="avatar" id="avatarDisc" onclick="ouvrirProfilContact()" style="cursor:pointer">?</div><div onclick="ouvrirProfilContact()" style="flex:1;min-width:0;cursor:pointer"><b id="nomDisc">...</b><br/><small id="statutDisc">En ligne</small></div><button class="btn-disc-icone" onclick="lancerAppel('vocal')" title="Appel vocal"><span class="material-icons">call</span></button><button class="btn-disc-icone" onclick="lancerAppel('video')" title="Appel vidéo"><span class="material-icons">videocam</span></button><button class="btn-disc-icone" onclick="ouvrirMenuDiscussion()" title="Menu"><span class="material-icons">more_vert</span></button></div><div id="bandeauPositionTempsReel" class="bandeau-position-temps-reel cache"></div>
-<div id="barreRechercheDiscussion" class="barre-recherche-disc cache"><span class="material-icons">search</span><input id="rechercheMessages" type="search" placeholder="Rechercher dans la discussion…" oninput="filtrerMessagesDiscussion(this.value)"/><span id="compteurRechMsg" class="compteur-rech-msg"></span><button type="button" onclick="naviguerRechercheDiscussion(-1)" aria-label="Précédent"><span class="material-icons">keyboard_arrow_up</span></button><button type="button" onclick="naviguerRechercheDiscussion(1)" aria-label="Suivant"><span class="material-icons">keyboard_arrow_down</span></button><button type="button" onclick="fermerRechercheDiscussion()" aria-label="Fermer"><span class="material-icons">close</span></button></div><div class="messages" id="messagesBox"></div><button type="button" id="btnDescendreMessages" class="btn-descendre-msgs cache" onclick="descendreBasMessages()" aria-label="Aller aux derniers messages"><span id="badgeDescendreMessages" class="badge-nv-canal cache">0</span><span class="material-icons">keyboard_double_arrow_down</span></button><div class="vide" id="messageVide" style="display:none"><p id="texteVide">Aucun message pour le moment</p><small>Dis bonjour</small></div><p id="indicateurEcriture" style="display:none;font-size:12px;color:#888;padding:0 10px">En train d'écrire...</p><input accept="image/*" capture="camera" id="inputCamera" onchange="envoyerFichier(event,'camera')" style="display:none" type="file"/><input accept="image/*,video/*" id="inputPhotoGalerie" multiple onchange="envoyerFichier(event,'galerie')" style="display:none" type="file"/><input accept="video/*" id="inputVideoFichier" multiple onchange="envoyerFichier(event,'video')" style="display:none" type="file"/><input accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx" id="inputDocFichier" onchange="envoyerFichier(event,'doc')" style="display:none" type="file"/><input accept="audio/*" id="inputAudioFichier" onchange="envoyerFichier(event,'audio')" style="display:none" type="file"/><div class="menu-plus cache" id="menuPlus"><button onclick="ouvrirCamera()"><span class="icone-grise"><span class="material-icons">photo_camera</span></span> Appareil Photo</button><button onclick="ouvrirGalerie()"><span class="icone-grise"><span class="material-icons">photo_camera</span></span> Galerie</button><button onclick="ouvrirVideo()"><span class="icone-grise"><span class="material-icons">videocam</span></span> Vidéo</button><button onclick="ouvrirDoc()"><span class="icone-grise"><span class="material-icons">description</span></span> Document</button><button onclick="ouvrirAudio()"><span class="icone-grise"><span class="material-icons">mic</span></span> Fichier audio</button><button onclick="partagerLocalisation()"><span class="icone-grise"><span class="material-icons">location_on</span></span> Localisation</button><button onclick="partagerContact()"><span class="icone-grise"><span class="material-icons">person</span></span> Partager un contact</button><button onclick="enregistrerVocal()"><span class="icone-grise"><span class="material-icons">mic</span></span> Enregistrer un audio</button><button onclick="ouvrirCadeauDiscussionNormale()"><span class="icone-grise"><span class="material-icons">card_giftcard</span></span> Envoyer un cadeau</button></div><div id="bandeauReponseMsg" class="bandeau-reponse-msg cache"><div class="bandeau-reponse-barre"></div><div class="bandeau-reponse-txt"><b id="bandeauReponseAuteur">Message</b><small id="bandeauReponseExtrait"></small></div><button type="button" onclick="annulerReponseMessage()" aria-label="Annuler la réponse"><span class="material-icons">close</span></button></div><div class="barre-ecrire"><div class="ic-composer-pill"><button id="btnPlus" onclick="basculerMenuPlus()"><span class="material-icons">add</span></button><textarea id="inputMsg" oninput="surSaisieMessage()" placeholder="Écrire..." rows="1"></textarea></div><button class="btn-mic" id="btnMic" onclick="enregistrerVocal()"><span class="material-icons">mic</span></button><button class="btn-envoi" id="btnEnvoi" onclick="envoyerMsg()" style="display:none"><span class="material-icons">send</span></button></div>
+<div id="barreRechercheDiscussion" class="barre-recherche-disc cache"><span class="material-icons">search</span><input id="rechercheMessages" type="search" placeholder="Rechercher dans la discussion…" oninput="filtrerMessagesDiscussion(this.value)"/><span id="compteurRechMsg" class="compteur-rech-msg"></span><button type="button" onclick="naviguerRechercheDiscussion(-1)" aria-label="Précédent"><span class="material-icons">keyboard_arrow_up</span></button><button type="button" onclick="naviguerRechercheDiscussion(1)" aria-label="Suivant"><span class="material-icons">keyboard_arrow_down</span></button><button type="button" onclick="fermerRechercheDiscussion()" aria-label="Fermer"><span class="material-icons">close</span></button></div><div class="messages" id="messagesBox"></div><button type="button" id="btnDescendreMessages" class="btn-descendre-msgs cache" onclick="descendreBasMessages()" aria-label="Aller aux derniers messages"><span id="badgeDescendreMessages" class="badge-nv-canal cache">0</span><span class="material-icons">keyboard_double_arrow_down</span></button><div class="vide" id="messageVide" style="display:none"><p id="texteVide">Aucun message pour le moment</p><small>Dis bonjour</small></div><p id="indicateurEcriture" style="display:none;font-size:12px;color:#888;padding:0 10px">En train d'écrire...</p><input accept="image/*" capture="camera" id="inputCamera" onchange="envoyerFichier(event,'camera')" style="display:none" type="file"/><input accept="image/*,video/*" id="inputPhotoGalerie" multiple onchange="envoyerFichier(event,'galerie')" style="display:none" type="file"/><input accept="video/*" id="inputVideoFichier" multiple onchange="envoyerFichier(event,'video')" style="display:none" type="file"/><input accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx" id="inputDocFichier" onchange="envoyerFichier(event,'doc')" style="display:none" type="file"/><input accept="audio/*" id="inputAudioFichier" onchange="envoyerFichier(event,'audio')" style="display:none" type="file"/><div class="menu-plus cache" id="menuPlus"><button onclick="ouvrirCamera()"><span class="icone-grise"><span class="material-icons">photo_camera</span></span> Appareil Photo</button><button onclick="ouvrirGalerie()"><span class="icone-grise"><span class="material-icons">photo_library</span></span> Galerie</button><button onclick="ouvrirVideo()"><span class="icone-grise"><span class="material-icons">videocam</span></span> Vidéo</button><button onclick="ouvrirDoc()"><span class="icone-grise"><span class="material-icons">description</span></span> Document</button><button onclick="ouvrirAudio()"><span class="icone-grise"><span class="material-icons">mic</span></span> Fichier audio</button><button onclick="partagerLocalisation()"><span class="icone-grise"><span class="material-icons">location_on</span></span> Localisation</button><button onclick="partagerContact()"><span class="icone-grise"><span class="material-icons">person</span></span> Partager un contact</button><button onclick="enregistrerVocal()"><span class="icone-grise"><span class="material-icons">mic</span></span> Enregistrer un audio</button><button onclick="ouvrirCadeauDiscussionNormale()"><span class="icone-grise"><span class="material-icons">card_giftcard</span></span> Envoyer un cadeau</button></div><div id="bandeauReponseMsg" class="bandeau-reponse-msg cache"><div class="bandeau-reponse-barre"></div><div class="bandeau-reponse-txt"><b id="bandeauReponseAuteur">Message</b><small id="bandeauReponseExtrait"></small></div><button type="button" onclick="annulerReponseMessage()" aria-label="Annuler la réponse"><span class="material-icons">close</span></button></div><div class="barre-ecrire"><div class="ic-composer-pill"><button id="btnPlus" onclick="basculerMenuPlus()"><span class="material-icons">add</span></button><textarea id="inputMsg" oninput="surSaisieMessage()" placeholder="Écrire..." rows="1"></textarea></div><button class="btn-mic" id="btnMic" onclick="enregistrerVocal()"><span class="material-icons">mic</span></button><button class="btn-envoi" id="btnEnvoi" onclick="envoyerMsg()" style="display:none"><span class="material-icons">send</span></button></div>
 <div class="barre-ecrire barre-enregistrement-vocal cache" id="barreEnregistrementVocal">
   <button type="button" class="btn-vocal-suppr" onclick="annulerEnregistrementVocal()" aria-label="Annuler l'enregistrement"><span class="material-icons">delete_outline</span></button>
   <div class="vocal-live-info">
@@ -1085,13 +1116,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261223a"></script>
+<script src="supabase-config.js?v=20261223d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261223a"></script>
-<script src="supabase-sync.js?v=20261223a"></script>
-<script src="appels-webrtc.js?v=20261223a"></script>
-<script src="cadeaux-images.js?v=20261223a"></script>
-<script src="app-nouveau.js?v=20261223a"></script>
+<script src="supabase-client.js?v=20261223d"></script>
+<script src="supabase-sync.js?v=20261223d"></script>
+<script src="appels-webrtc.js?v=20261223d"></script>
+<script src="cadeaux-images.js?v=20261223d"></script>
+<script src="app-nouveau.js?v=20261223d"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
