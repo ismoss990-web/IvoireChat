@@ -61,21 +61,31 @@ Deno.serve(async (req) => {
     const callId = String(record.callId || record.call_id || "");
     const eventId = String(record.id || Date.now());
 
+    const senderSlug = String(record.title || "djelibox")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "djelibox";
+    const senderKey = chatId || senderSlug;
+
     const tag = record.tag || (
       isMissedCall
-        ? `ivoirechat-missed-${callId || chatId || eventId}`
+        ? `djelibox-missed-${senderKey}`
         : isIncomingCall
-          ? `ivoirechat-call-${callId || chatId || eventId}`
-          : `ivoirechat-msg-${chatId || eventId}`
+          ? `djelibox-call-${callId || senderKey}`
+          : `djelibox-msg-${senderKey}`
     );
 
     const pushBody = JSON.stringify({
-      title: record.title || "IvoireChat",
+      title: record.title || "DjeliBox",
       body: record.body || "Nouvelle notification",
       type: isMissedCall ? "appel_manque" : (isIncomingCall ? "appel_entrant" : type),
       chatId,
       callId,
       tag,
+      icon: record.icon || undefined,
       image: record.image || undefined,
       url: record.url || (chatId ? `https://ismoss990-web.github.io/IvoireChat/?chat=${encodeURIComponent(chatId)}` : "https://ismoss990-web.github.io/IvoireChat/")
     });
