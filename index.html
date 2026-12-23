@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261223f" rel="stylesheet"/>
+<link href="style.css?v=20261224a" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -398,6 +398,7 @@
       <button type="button" onclick="basculerRechercheCanal(false)"><span class="material-icons">close</span></button>
     </div>
 
+    <div id="canalVipRenewalBanner" class="cache" style="margin:8px 10px 0;padding:10px 12px;border-radius:12px;background:rgba(255,122,0,.14);border:1px solid rgba(255,122,0,.45);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px"><span id="canalVipRenewalText">Ton accès VIP expire bientôt.</span><button type="button" class="btn-recharger-mini" onclick="renouvelerAccesVipCanal()">Renouveler</button></div>
     <div id="canalPostsListe" class="canal-posts-liste"></div><button type="button" id="btnDescendreCanal" class="btn-descendre-canal cache" onclick="descendreBasCanal()" aria-label="Dernières publications"><span id="badgeNouveauxPostsCanal" class="badge-nv-canal cache">0</span><span class="material-icons">keyboard_arrow_down</span></button>
 
     <div id="canalCadeauxPicker" class="canal-cadeaux-picker-pro cache">
@@ -543,6 +544,12 @@
     <button class="reglage-ligne-btn" type="button" onclick="ouvrirModifierContact('email')"><span class="reglage-ligne-info"><span class="material-icons">mark_email_read</span><span><b>Modifier mon e-mail</b><small>Vérification en 2 étapes par mot de passe et code</small></span></span><span class="material-icons fleche">chevron_right</span></button>
     <button class="reglage-ligne-btn" type="button" onclick="ouvrirModifierContact('tel')"><span class="reglage-ligne-info"><span class="material-icons">phonelink_lock</span><span><b>Modifier mon numéro</b><small>Vérification en 2 étapes par mot de passe et code</small></span></span><span class="material-icons fleche">chevron_right</span></button>
   </div>
+  <div class="reglage-groupe-label" style="color:#f87171">Zone sensible</div>
+  <div class="reglage-carte reglage-carte-pad" style="border:1px solid rgba(239,68,68,.28)">
+    <p class="reglage-sous-texte" style="margin:0 0 10px">Tu peux demander la suppression définitive de ton compte DjeliBox et des données associées.</p>
+    <button type="button" class="btn-blanc" style="color:#f87171;border-color:rgba(239,68,68,.45);width:100%" onclick="demanderSuppressionCompte()"><span class="material-icons">delete_forever</span> Supprimer mon compte</button>
+    <p id="etatSuppressionCompte" class="reglage-statut"></p>
+  </div>
 </section>
 
 <section class="profil-rubrique-detail cache" id="reglage-appareils">
@@ -638,7 +645,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261223f" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261224a" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -952,8 +959,8 @@
   </div>
   <div class="reglage-groupe-label">Règles &amp; Confidentialité</div>
   <div class="reglage-carte">
-    <button class="reglage-ligne-stat reglage-ligne-btn" type="button" onclick="ouvrirMentionsLegales('cgu')"><span class="reglage-ligne-info"><span class="material-icons">gavel</span><span><b>Conditions d’utilisation (CGU)</b><small>Règles de bonne conduite, modération et responsabilité</small></span></span><span class="material-icons">chevron_right</span></button>
-    <button class="reglage-ligne-stat reglage-ligne-btn" type="button" onclick="ouvrirMentionsLegales('confidentialite')"><span class="reglage-ligne-info"><span class="material-icons">policy</span><span><b>Politique de confidentialité</b><small>Données collectées, hébergement et droits</small></span></span><span class="material-icons">chevron_right</span></button>
+    <button class="reglage-ligne-stat reglage-ligne-btn" type="button" onclick="window.open('conditions.html','_blank','noopener,noreferrer')"><span class="reglage-ligne-info"><span class="material-icons">gavel</span><span><b>Conditions d’utilisation (CGU)</b><small>Règles de bonne conduite, modération et responsabilité</small></span></span><span class="material-icons">chevron_right</span></button>
+    <button class="reglage-ligne-stat reglage-ligne-btn" type="button" onclick="window.open('confidentialite.html','_blank','noopener,noreferrer')"><span class="reglage-ligne-info"><span class="material-icons">policy</span><span><b>Politique de confidentialité</b><small>Données collectées, hébergement et droits</small></span></span><span class="material-icons">chevron_right</span></button>
   </div>
   <div class="reglage-groupe-label">À propos</div>
   <div class="reglage-carte reglage-carte-pad reglage-apropos">
@@ -1116,13 +1123,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261223f"></script>
+<script src="supabase-config.js?v=20261224a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261223f"></script>
-<script src="supabase-sync.js?v=20261223f"></script>
-<script src="appels-webrtc.js?v=20261223f"></script>
-<script src="cadeaux-images.js?v=20261223f"></script>
-<script src="app-nouveau.js?v=20261223f"></script>
+<script src="supabase-client.js?v=20261224a"></script>
+<script src="supabase-sync.js?v=20261224a"></script>
+<script src="appels-webrtc.js?v=20261224a"></script>
+<script src="cadeaux-images.js?v=20261224a"></script>
+<script src="app-nouveau.js?v=20261224a"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

@@ -1123,7 +1123,7 @@ function codeInvitationPourCompte(u){if(!u)return '';if(u.codeInvitation)return 
 function codeInvitationPersonnel(){const compte=compteLocalActuel();if(compte?.codeInvitation)return String(compte.codeInvitation).trim().toUpperCase();const uid=uidCompteActif()||'local';let code=String(lireValeurCompte('ivoirechat-code-invitation','')||'').trim().toUpperCase();if(!code){code='IVC-'+uid.replace(/[^a-z0-9]/gi,'').slice(-9).toUpperCase();sauverValeurCompte('ivoirechat-code-invitation',code);}if(compte&&!compte.codeInvitation){compte.codeInvitation=code;localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}return code;}
 function trouverCompteParCodeInvitation(raw){const code=extraireCodeInvitation(raw);if(!code)return null;return utilisateurs.find(u=>codeInvitationPourCompte(u)===code)||null;}
 function lienInvitationPersonnel(){const code=codeInvitationPersonnel();if(/^https?:$/.test(location.protocol)){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('invite',code);return u.toString();}return 'ivoirechat://invite?code='+encodeURIComponent(code);}
-function texteInvitationPersonnel(){return 'Rejoins-moi sur DjeliBox !\nMon code d’invitation : '+codeInvitationPersonnel()+'\nLien : '+lienInvitationPersonnel()+'\n\nIvoireChat — Rapproche les cœurs, au-delà des frontières.';}
+function texteInvitationPersonnel(){return 'Rejoins-moi sur DjeliBox !\nMon code d’invitation : '+codeInvitationPersonnel()+'\nLien : '+lienInvitationPersonnel()+'\n\nDjeliBox — Rapproche les cœurs, au-delà des frontières.';}
 async function copierTexteInvitation(){const t=texteInvitationPersonnel();try{await navigator.clipboard.writeText(t);afficherToastDjeli('Invitation copiée. Tu peux maintenant la coller dans WhatsApp, SMS ou e-mail.');}catch(e){afficherZoneCopieInvitation(t);}}
 function afficherZoneCopieInvitation(t){const el=document.getElementById('texteInvitationCopie');if(el){el.value=t;el.focus();el.select();}else afficherToastDjeli(t);}
 async function inviterAmi(){fermerMenuContactsPlus();ouvrirInvitationAmis();}
@@ -3875,7 +3875,7 @@ function supprimerDefinitivementNotePerso(id){const a=lireNotesPerso().filter(x=
 })();
 
 // ===== MISES A NIVEL PRO : GEOLOCALISATION AVANCEE & 100% CLOUD SUPABASE =====
-(function installerAmeliorationsProIvoireChat() {
+(function installerAmeliorationsProDjeliBox() {
   let dureeLiveLocMinutes = 30;
   let lastKnownGps = null;
   let replyTargetMsg = null;
@@ -8285,14 +8285,30 @@ async function ouvrirDetailCanal(channelId) {
     vipTabsBar.classList.add('cache'); const _vipMenuBtn = document.getElementById('btnCanalRessourcesVipMenu'); if (_vipMenuBtn) _vipMenuBtn.classList.toggle('cache', !(ch.accessType === 'vip'));
     vipTabsBar.querySelectorAll('.canal-vip-tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === 'feed'));
   }
+  const renBanner = document.getElementById('canalVipRenewalBanner');
+  const renText = document.getElementById('canalVipRenewalText');
   if (expBadge) {
     if (ch.accessType === 'vip' && mem?.expires_at && !estProprio) {
       const daysLeft = Math.max(0, Math.ceil((new Date(mem.expires_at).getTime() - Date.now()) / 86400000));
       expBadge.textContent = daysLeft > 0 ? `VIP : ${daysLeft} j` : 'VIP expiré';
       expBadge.classList.remove('cache');
+      if (renBanner && renText) {
+        if (daysLeft <= 3 && Number(ch.vipPriceFcfa) > 0) {
+          const prixTxt = typeof formaterMontantCompte === 'function' ? formaterMontantCompte(ch.vipPriceFcfa) : (ch.vipPriceFcfa + ' FCFA');
+          renText.textContent = daysLeft > 0
+            ? `Ton accès VIP expire dans ${daysLeft} jour(s) · Renouveler (${prixTxt})`
+            : `Ton accès VIP est expiré · Renouveler (${prixTxt})`;
+          renBanner.classList.remove('cache');
+        } else {
+          renBanner.classList.add('cache');
+        }
+      }
     } else {
       expBadge.classList.add('cache');
+      renBanner?.classList.add('cache');
     }
+  } else {
+    renBanner?.classList.add('cache');
   }
   feed?.classList.toggle('canal-vip-protege', ch.accessType === 'vip' && ch.antiCopy !== false && !estProprio);
   document.getElementById('btnCanalAjoutRessource')?.classList.toggle('cache', !(estProprio && ch.accessType === 'vip'));
@@ -12292,3 +12308,43 @@ window.ouvrirLitigeCommande = async function(orderId, reason) {
 };
 
 setTimeout(() => { try { rafraichirDevisePartout(); } catch (_) {} }, 250);
+
+async function renouvelerAccesVipCanal() {
+  if (!canalActifData) return;
+  if (typeof payerAccesCanalVip === 'function') {
+    await payerAccesCanalVip();
+  } else {
+    const btn = document.getElementById('btnPayerAccesVip');
+    if (btn) btn.click();
+    else afficherToastDjeli('Ouvre la fiche VIP du canal pour renouveler ton accès.');
+  }
+}
+window.renouvelerAccesVipCanal = renouvelerAccesVipCanal;
+
+async function demanderSuppressionCompte() {
+  const ok = window.confirm(
+    'Veux-tu vraiment supprimer ton compte DjeliBox ?\n\n' +
+    'Une demande de suppression définitive sera enregistrée et tu seras déconnecté immédiatement.'
+  );
+  if (!ok) return;
+  const etat = document.getElementById('etatSuppressionCompte');
+  const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+  const email = document.getElementById('inputEmail')?.value || '';
+  try {
+    if (window.ivoireSupabase?.from && uid) {
+      await window.ivoireSupabase.from('support_tickets').insert({
+        user_id: uid,
+        subject: 'Demande de suppression de compte',
+        message: `L’utilisateur ${email || uid} a demandé la suppression définitive de son compte DjeliBox depuis Profil → Sécurité du compte.`,
+        status: 'open'
+      });
+    }
+  } catch (_) {}
+  if (etat) etat.textContent = 'Demande enregistrée. Déconnexion en cours…';
+  try { localStorage.clear(); } catch (_) {}
+  setTimeout(() => {
+    try { if (typeof deconnexion === 'function') deconnexion(); else location.reload(); }
+    catch (_) { location.reload(); }
+  }, 700);
+}
+window.demanderSuppressionCompte = demanderSuppressionCompte;

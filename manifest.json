@@ -1,7 +1,7 @@
 {
   "name": "DjeliBox",
   "short_name": "DjeliBox",
-  "description": "Messagerie instantanée, vocaux, stories et appels audio/vidéo.",
+  "description": "Messagerie instantanée, vocaux, stories, canaux VIP, boutiques et appels audio/vidéo.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,6 +11,12 @@
     {
       "src": "icon-192.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }

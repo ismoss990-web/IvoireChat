@@ -456,7 +456,7 @@
           if (!senderName) {
             try { senderName = String(localStorage.getItem("ivoirechat-nom") || "").trim(); } catch (_) {}
           }
-          if (!senderName) senderName = "IvoireChat";
+          if (!senderName) senderName = "DjeliBox";
           const titre = isGroup ? (chatRow.title || "Nouveau message") : senderName;
           const corps = isGroup ? (senderName + " : " + preview.slice(0, 100)) : preview.slice(0, 120);
           await Promise.allSettled(others.map(async (targetId) => {
@@ -472,7 +472,7 @@
             });
           }));
         } catch (pushErr) {
-          console.warn("[IvoireChat push message]", pushErr);
+          console.warn("[DjeliBox push message]", pushErr);
         }
       })();
     },
@@ -1255,7 +1255,7 @@
       const { data, error } = await sb.functions.invoke("send-push", {
         body: {
           user_id: targetUserId,
-          title: payload.title || "IvoireChat",
+          title: payload.title || "DjeliBox",
           body: payload.body || "Nouvelle activité",
           type: payload.type || "message",
           chatId: payload.chatId || "",
