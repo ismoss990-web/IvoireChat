@@ -1611,7 +1611,7 @@ body.sombre .duree-enreg-live { color: #f3f4f6; }
   gap: 2.5px;
   height: 26px;
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
 }
 .wa-bar {
@@ -4521,7 +4521,7 @@ body.sombre #app .wa-vocal-player.wa-v2 .wa-vocal-btn {
   display: flex;
   align-items: center;
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y;
 }
 #app .wa-wave-wrap .wa-waveform-svg {
   width: 100%;
@@ -8214,6 +8214,9 @@ body.sombre input[type="file"]::file-selector-button,
 #app #page-discussion .messages,
 #app .messages {
   padding-bottom: 92px !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
 }
 #app #canalPostsListe,
 #app .canal-posts-liste {
