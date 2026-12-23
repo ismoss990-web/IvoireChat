@@ -7439,7 +7439,8 @@ body.sombre #app .separateur-non-lus span {
 #app #btnDescendreMessages {
   position: absolute !important;
 }
-#app #badgeDescendreMessages {
+#app #badgeDescendreMessages,
+#app #badgeNouveauxPostsCanal {
   position: absolute !important;
   top: -7px !important;
   right: -4px !important;
@@ -7456,7 +7457,8 @@ body.sombre #app .separateur-non-lus span {
   justify-content: center !important;
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35) !important;
 }
-#app #badgeDescendreMessages.cache {
+#app #badgeDescendreMessages.cache,
+#app #badgeNouveauxPostsCanal.cache {
   display: none !important;
 }
 #app .boite-boutique-messages .separateur-date-msg {

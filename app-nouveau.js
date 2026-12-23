@@ -8511,16 +8511,30 @@ function hookScrollBoutonCanal() {
   const btn = document.getElementById('btnDescendreCanal');
   if (!feed || !btn || feed.__icCanalScrollHook) return;
   feed.__icCanalScrollHook = true;
-  feed.addEventListener('scroll', () => {
+  const majBoutonCanal = () => {
     const dist = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+    const bdg = document.getElementById('badgeNouveauxPostsCanal');
     if (dist < 160) {
       btn.classList.add('cache');
       canalNouveauxNonLusEnBas = 0;
-      document.getElementById('badgeNouveauxPostsCanal')?.classList.add('cache');
-    } else {
-      btn.classList.remove('cache');
+      if (bdg) bdg.classList.add('cache');
+      return;
     }
-  }, { passive: true });
+    btn.classList.remove('cache');
+    if (bdg) {
+      const viewBottom = feed.scrollTop + feed.clientHeight + 20;
+      const rows = Array.from(feed.querySelectorAll('.canal-post-row, .canal-tg-gift-wrap'));
+      const sep = feed.querySelector('#sepNonLusCanal');
+      const restants = sep
+        ? rows.filter(el => el.offsetTop >= sep.offsetTop && el.offsetTop > viewBottom).length
+        : rows.filter(el => el.offsetTop > viewBottom).length;
+      const aff = restants > 0 ? restants : (canalNouveauxNonLusEnBas > 0 ? canalNouveauxNonLusEnBas : 0);
+      bdg.textContent = String(aff);
+      bdg.classList.toggle('cache', aff === 0);
+    }
+  };
+  feed.addEventListener('scroll', majBoutonCanal, { passive: true });
+  majBoutonCanal();
 }
 
 function renderMediaPostCanalHTML(p, ch) {
