@@ -239,7 +239,7 @@
                 <label><span>Date de début</span><input type="date" id="adStartDate" onchange="majDateFinAutoAds()"/></label>
                 <label><span>Date de fin (verrouillée selon le pack)</span><input type="date" id="adEndDate" readonly style="opacity:.75;cursor:not-allowed"/></label>
                 <label><span>Moyen de paiement</span>
-                  <select id="adPayMethod">
+                  <select id="adPayMethod" onchange="majChampsPaiementAds()">
                     <option value="wave">Wave Côte d’Ivoire</option>
                     <option value="orange_money">Orange Money</option>
                     <option value="mtn_momo">MTN MoMo</option>
@@ -248,6 +248,26 @@
                     <option value="bank_transfer">Virement bancaire (gros budgets)</option>
                   </select>
                 </label>
+              </div>
+              <div id="adPayMobileWrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
+                <label style="margin:0"><span>Numéro Mobile Money</span><input type="tel" id="adPayMobileNum" placeholder="Ex. +225 07 00 00 00 00"/></label>
+                <label style="margin:0"><span>Nom du titulaire (optionnel)</span><input type="text" id="adPayMobileHolder" placeholder="Ex. Kouamé Jean"/></label>
+              </div>
+              <div id="adPayCardWrap" class="cache" style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
+                <label style="margin:0"><span>Nom du titulaire de la carte</span><input type="text" id="adPayCardName" placeholder="Ex. Jean Kouamé"/></label>
+                <div style="display:grid;grid-template-columns:1.4fr .8fr;gap:8px">
+                  <label style="margin:0"><span>Numéro de carte (test)</span><input type="text" id="adPayCardNumber" inputmode="numeric" maxlength="19" placeholder="•••• •••• •••• 4242"/></label>
+                  <label style="margin:0"><span>Exp. (MM/AA)</span><input type="text" id="adPayCardExp" maxlength="5" placeholder="12/28"/></label>
+                </div>
+                <small class="muted">Mode pré-branchement : dès connexion de Flutterwave / CinetPay, la saisie réelle du numéro et du CVV se fera sur leur page sécurisée.</small>
+              </div>
+              <div id="adPayBankWrap" class="cache" style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
+                <label style="margin:0"><span>Nom de la banque</span><input type="text" id="adPayBankName" placeholder="Ex. UBA Côte d’Ivoire, Ecobank, SGBCI…"/></label>
+                <label style="margin:0"><span>Titulaire du compte</span><input type="text" id="adPayBankHolder" placeholder="Nom exact sur le compte bancaire"/></label>
+                <label style="margin:0"><span>Numéro de compte / IBAN (RIB)</span><input type="text" id="adPayBankIban" placeholder="Ex. CI093 01001 001234567890 12"/></label>
+                <label style="margin:0"><span>Code SWIFT / BIC (optionnel)</span><input type="text" id="adPayBankSwift" placeholder="Ex. UNAFCIAB"/></label>
+              </div>
+              <div class="grid-2">
                 <label><span>Zone / Pays</span>
                   <select id="adTargetZone">
                     <option value="afrique-ouest">Afrique de l’Ouest (XOF)</option>
@@ -367,10 +387,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261223d"></script>
+  <script src="supabase-config.js?v=20261223e"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261223d"></script>
-  <script src="supabase-sync.js?v=20261223d"></script>
+  <script src="supabase-client.js?v=20261223e"></script>
+  <script src="supabase-sync.js?v=20261223e"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -425,6 +445,31 @@
       const btn = document.getElementById('btnSubmitAd');
       if (btn) btn.textContent = `Soumettre ma campagne (${fmtFcfa(selectedBudget)} · ${selectedDays} j)`;
       renderStats(); renderCampaigns(); renderBilling();
+    }
+    function majChampsPaiementAds() {
+      const m = document.getElementById('adPayMethod')?.value || 'wave';
+      document.getElementById('adPayMobileWrap')?.classList.toggle('cache', m === 'card' || m === 'bank_transfer');
+      document.getElementById('adPayCardWrap')?.classList.toggle('cache', m !== 'card');
+      document.getElementById('adPayBankWrap')?.classList.toggle('cache', m !== 'bank_transfer');
+    }
+    function construireResumePaiementAds() {
+      const m = document.getElementById('adPayMethod')?.value || 'wave';
+      if (m === 'bank_transfer') {
+        const b = (document.getElementById('adPayBankName')?.value || '').trim();
+        const h = (document.getElementById('adPayBankHolder')?.value || '').trim();
+        const i = (document.getElementById('adPayBankIban')?.value || '').trim();
+        const s = (document.getElementById('adPayBankSwift')?.value || '').trim();
+        return [b, h, i, s ? 'SWIFT:' + s : ''].filter(Boolean).join(' · ');
+      }
+      if (m === 'card') {
+        const n = (document.getElementById('adPayCardName')?.value || '').trim();
+        const num = (document.getElementById('adPayCardNumber')?.value || '').trim();
+        const last4 = num ? '**** ' + num.replace(/\D/g, '').slice(-4) : '';
+        return [n, last4].filter(Boolean).join(' · ');
+      }
+      const tel = (document.getElementById('adPayMobileNum')?.value || '').trim();
+      const h = (document.getElementById('adPayMobileHolder')?.value || '').trim();
+      return [tel, h].filter(Boolean).join(' · ');
     }
     function changerDeviseAds(code) {
       try { localStorage.setItem(DEVISE_KEY, code === 'USD' ? 'USD' : 'XOF'); } catch (_) {}
@@ -637,7 +682,9 @@
           if (uploaded?.url) imageUrl = uploaded.url;
         }
         const paymentRefInput = (document.getElementById('adPaymentRef')?.value || '').trim();
-        const paymentRef = paymentRefInput || ('PUB-' + Date.now().toString(36).toUpperCase());
+        const _payExtra = construireResumePaiementAds();
+        const _baseRef = paymentRefInput || ('PUB-' + Date.now().toString(36).toUpperCase());
+        const paymentRef = _payExtra ? `${_baseRef} (${_payExtra})` : _baseRef;
         const advertiserContact = (document.getElementById('adContact')?.value || '').trim();
         await window.ivoireDataSync.createSponsoredAd(currentUser?.id || '', {
           title, placement: selectedPlacement,
@@ -800,4 +847,4 @@
 </body>
 </html>
 
-<script>setTimeout(()=>{try{majDateFinAutoAds();majAffichageDeviseAds();}catch(_){}},120);</script>
+<script>setTimeout(()=>{try{majDateFinAutoAds();majAffichageDeviseAds();majChampsPaiementAds();}catch(_){}},120);</script>
