@@ -2311,8 +2311,16 @@ async function lancerAppel(type,nomForce){
 }
 async function accepterAppel(){if(window.ivoireCalls?.enabled)await window.ivoireCalls.acceptIncomingCall();}
 async function raccrocher(){
- const duree=window.ivoireCalls?.enabled?await window.ivoireCalls.hangUp():0;
- appelEnCours=false;microCoupe=false;hautParleurOn=true;cameraOn=false;actualiserEtatCommandesAppel();
+ let duree=0;
+ try{
+  if(window.ivoireCalls?.enabled){duree=await Promise.race([window.ivoireCalls.hangUp(),new Promise(r=>setTimeout(()=>r(0),1500))]);}
+ }catch(_){}
+ finally{
+  appelEnCours=false;microCoupe=false;hautParleurOn=true;cameraOn=false;
+  const ecr=document.getElementById('ecranAppel');
+  if(ecr){ecr.classList.add('cache');ecr.classList.remove('appel-video-actif','video-connectee');}
+  actualiserEtatCommandesAppel();
+ }
  if(!window.ivoireCalls?.enabled){historiqueAppels.unshift({nom:nomAppelEnCours||'Contact',kind:typeAppelEnCours,direction:'sortant',statut:duree>0?'repondu':'sans réponse',type:'Sortant',duree:duree||0,heure:heureMaintenant(),timestamp:Date.now()});sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);}
  afficherHistoriqueAppels();
 }
@@ -2323,7 +2331,9 @@ function basculerHautParleur(){
  actualiserEtatCommandesAppel();
  const aud=document.getElementById('audioDistantAppel');
  if(aud){aud.muted=!hautParleurOn;aud.volume=hautParleurOn?1:0;}
- document.querySelectorAll('#audioGroupeContainer audio').forEach(a=>{a.muted=!hautParleurOn;a.volume=hautParleurOn?1:0;});
+ const vid=document.getElementById('videoDistantAppel');
+ if(vid){vid.muted=!hautParleurOn;vid.volume=hautParleurOn?1:0;}
+ document.querySelectorAll('#audioGroupeContainer audio,#grilleVideoGroupe video').forEach(el=>{el.muted=!hautParleurOn;el.volume=hautParleurOn?1:0;});
 }
 function basculerCameraAppel(){
  if(!window.ivoireCalls?.enabled)return;

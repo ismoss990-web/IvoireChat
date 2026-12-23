@@ -19,16 +19,23 @@
   let camOff = false;
   let processedCandidatesCount = 0;
   let ringTimeoutId = null;
+  let callStatusPollTimer = null;
   let reconnectTimeoutId = null;
   let reconnectRetryIntervalId = null;
   let isReconnecting = false;
+  let hasConnectedOnce = false;
+  let reconnectAttempts = 0;
+  const MAX_RECONNECT_ATTEMPTS = 4;
+  let connectTimeoutId = null;
   let activeCallRole = "caller";
   function isUuid(v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || "")); }
   function clearRingTimeout() { if (ringTimeoutId) { clearTimeout(ringTimeoutId); ringTimeoutId = null; } }
   function clearReconnectTimers() {
     if (reconnectTimeoutId) { clearTimeout(reconnectTimeoutId); reconnectTimeoutId = null; }
     if (reconnectRetryIntervalId) { clearInterval(reconnectRetryIntervalId); reconnectRetryIntervalId = null; }
+    if (connectTimeoutId) { clearTimeout(connectTimeoutId); connectTimeoutId = null; }
     isReconnecting = false;
+    reconnectAttempts = 0;
   }
   async function tenterReconnexionWebRTC() {
     if (!pc) return;
@@ -131,7 +138,7 @@
     ringTimer = setInterval(cycle, mode === "incoming" ? 2300 : 3200);
     if (mode === "incoming" && document.hidden && "Notification" in window && Notification.permission === "granted") {
       try {
-        new Notification("IvoireChat — Appel entrant", {
+        new Notification("DjeliBox — Appel entrant", {
           body: `${callerName || "Un contact"} vous appelle...`,
           tag: "ivoirechat-incoming-call"
         });
@@ -209,6 +216,7 @@
         throw err;
       }
     }
+    if (muted) localStream.getAudioTracks().forEach((t) => { t.enabled = false; });
     const localVideo = document.getElementById("videoLocalAppel");
     if (localVideo && type === "video") {
       localVideo.playsInline = true;
@@ -270,27 +278,46 @@
     };
 
     activeCallRole = role;
-    const declencherGraceReconnexion = (delaiMs = 20000) => {
+    const terminerPourPerteConnexion = (msg = "Connexion perdue • Appel terminé") => {
+      const sbEnd = getSb();
+      const endId = activeCallId;
+      const endDur = callSeconds;
+      clearReconnectTimers();
+      cleanupCall(msg);
+      if (sbEnd && endId && isUuid(endId)) {
+        try {
+          Promise.resolve(
+            sbEnd.from("call_signals").update({ status: "ended", duration_seconds: endDur, ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", endId)
+          ).catch(() => {});
+        } catch (_) {}
+      }
+    };
+
+    const declencherGraceReconnexion = (delaiMs = 18000) => {
       if (!pc) return;
       if (!isReconnecting) {
         isReconnecting = true;
+        reconnectAttempts = 1;
         uiSetStatus("Connexion faible • Reconnexion…");
         tenterReconnexionWebRTC();
-        clearInterval(reconnectRetryIntervalId);
+        if (reconnectRetryIntervalId) clearInterval(reconnectRetryIntervalId);
         reconnectRetryIntervalId = setInterval(() => {
-          if (!pc || pc.connectionState === "connected") { clearReconnectTimers(); return; }
+          if (!pc || pc.connectionState === "connected" || pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
+            clearReconnectTimers();
+            return;
+          }
+          if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+            terminerPourPerteConnexion("Connexion perdue • Appel terminé");
+            return;
+          }
+          reconnectAttempts++;
           tenterReconnexionWebRTC();
         }, 4000);
       }
       if (!reconnectTimeoutId) {
         reconnectTimeoutId = setTimeout(() => {
           if (pc && pc.connectionState !== "connected" && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") {
-            const sbEnd = getSb();
-            const endId = activeCallId;
-            if (sbEnd && endId && isUuid(endId)) {
-              sbEnd.from("call_signals").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", endId).catch(() => {});
-            }
-            cleanupCall("Connexion perdue • Appel terminé");
+            terminerPourPerteConnexion("Connexion perdue • Appel terminé");
           }
         }, delaiMs);
       }
@@ -299,24 +326,22 @@
     pc.oniceconnectionstatechange = () => {
       if (!pc) return;
       if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
-        if (isReconnecting) {
+        hasConnectedOnce = true;
+        if (isReconnecting || connectTimeoutId) {
           clearReconnectTimers();
           uiSetStatus("En communication");
         }
-      } else if (pc.iceConnectionState === "disconnected" && callAccepted) {
-        declencherGraceReconnexion(20000);
-      } else if (pc.iceConnectionState === "checking") {
-        if (!reconnectTimeoutId && callAccepted) {
-          declencherGraceReconnexion(20000);
-        }
+      } else if (pc.iceConnectionState === "disconnected" && (hasConnectedOnce || callAccepted)) {
+        declencherGraceReconnexion(18000);
       } else if (pc.iceConnectionState === "failed") {
-        declencherGraceReconnexion(callAccepted ? 15000 : 10000);
+        declencherGraceReconnexion(hasConnectedOnce ? 12000 : 10000);
       }
     };
 
     pc.onconnectionstatechange = () => {
       if (!pc) return;
       if (pc.connectionState === "connected") {
+        hasConnectedOnce = true;
         clearReconnectTimers();
         stopRingtone();
         uiSetStatus("En communication");
@@ -327,18 +352,14 @@
           timerInterval = setInterval(() => {
             callSeconds++;
             uiSetTimer(callSeconds);
-            if (callSeconds > 0 && callSeconds % 5 === 0 && pc) recordPeerCallData(pc, activeCallKind);
+            if (callSeconds > 0 && callSeconds % 5 === 0 && pc) recordPeerCallData(pc, currentCallType);
           }, 1000);
         }
       } else if (pc.connectionState === "disconnected") {
-        if (callAccepted) declencherGraceReconnexion(20000);
+        if (hasConnectedOnce || callAccepted) declencherGraceReconnexion(18000);
         else declencherGraceReconnexion(12000);
       } else if (pc.connectionState === "failed") {
-        declencherGraceReconnexion(callAccepted ? 15000 : 8000);
-      } else if (pc.connectionState === "connecting") {
-        if (!reconnectTimeoutId && callAccepted) {
-          declencherGraceReconnexion(20000);
-        }
+        declencherGraceReconnexion(hasConnectedOnce ? 12000 : 10000);
       } else if (pc.connectionState === "closed") {
         cleanupCall("Appel terminé");
       }
@@ -363,7 +384,7 @@
           .filter((a) => a.uid === otherId && Math.abs(Date.now() - (Number(a.timestamp) || 0)) < 15000).length;
         if (afterRecent > beforeRecent) return true;
       } catch (e) {
-        console.warn("[IvoireChat appels] Actualisation de l’historique impossible :", e?.message || e);
+        console.warn("[DjeliBox appels] Actualisation de l’historique impossible :", e?.message || e);
       }
     }
     if (window.ivoireDataSync?.logCall && row.caller_id && row.callee_id) {
@@ -383,7 +404,7 @@
         }
         return true;
       } catch (e) {
-        console.warn("[IvoireChat appels] Secours journal d’appel impossible :", e?.message || e);
+        console.warn("[DjeliBox appels] Secours journal d’appel impossible :", e?.message || e);
       }
     }
     return false;
@@ -508,54 +529,29 @@
     } catch (_) {}
   }
 
+  window._djeliRecordCallData = recordPeerCallData;
+
   async function cleanupCall(reason = "") {
-    fermerNotifsAppelEntrant(activeCallId || "");
+    const closingCallId = activeCallId || "";
+    const closingKind = currentCallType || "vocal";
+    activeCallId = null;
+    callAccepted = false;
+    timerStarted = false;
+    hasConnectedOnce = false;
+    callSeconds = 0;
+    muted = false;
+    camOff = false;
+
     clearRingTimeout();
     clearReconnectTimers();
     stopRingtone();
     clearInterval(timerInterval);
     timerInterval = null;
-    const sb = getSb();
-    if (activeCallChannel && sb) {
-      sb.removeChannel(activeCallChannel);
-      activeCallChannel = null;
-    }
-    if (iceBroadcastChannel && sb) {
-      sb.removeChannel(iceBroadcastChannel);
-      iceBroadcastChannel = null;
-    }
-    iceSendQueue = Promise.resolve();
-    if (pc) {
-      const closingPc = pc;
-      pc = null;
-      const closingKind = activeCallKind;
-      try {
-        Promise.race([
-          recordPeerCallData(closingPc, closingKind),
-          new Promise((res) => setTimeout(res, 1500))
-        ]).catch(() => {}).finally(() => {
-          try { closingPc.close(); } catch (_) {}
-        });
-      } catch (_) {
-        try { closingPc.close(); } catch (_) {}
-      }
-    }
-    if (localStream) {
-      localStream.getTracks().forEach((t) => t.stop());
-      localStream = null;
-    }
-    const remoteAudio = document.getElementById("audioDistantAppel");
-    if (remoteAudio) { remoteAudio.pause(); remoteAudio.srcObject = null; }
-    const remoteVideo = document.getElementById("videoDistantAppel");
-    if (remoteVideo) { remoteVideo.pause(); remoteVideo.srcObject = null; }
-    remoteStream = null;
-    activeCallId = null;
-    callAccepted = false;
-    timerStarted = false;
-    muted = false;
-    camOff = false;
-    setButtonsState("idle");
+    if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
+
+    // Fermer immédiatement l'écran d'appel pour qu'il ne reste jamais bloqué
     if (reason) uiSetStatus(reason);
+    setButtonsState("idle");
     const ecr = document.getElementById("ecranAppel");
     if (ecr) {
       ecr.classList.add("cache");
@@ -564,6 +560,53 @@
     document.getElementById("videoLocalAppel")?.classList.remove("camera-coupee");
     const placeholder = document.querySelector("#ecranAppel .video-placeholder");
     if (placeholder) placeholder.style.display = "block";
+    try {
+      if (typeof window.actualiserEtatCommandesAppel === "function") window.actualiserEtatCommandesAppel();
+    } catch (_) {}
+
+    if (reason && (reason.includes("perdue") || reason.includes("impossible") || reason.includes("refusé"))) {
+      try { window.afficherToastDjeli?.(reason); } catch (_) {}
+    }
+
+    // Couper micro et caméra localement tout de suite
+    if (localStream) {
+      try { localStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} }); } catch (_) {}
+      localStream = null;
+    }
+    const localVideo = document.getElementById("videoLocalAppel");
+    if (localVideo) { try { localVideo.pause(); } catch (_) {} localVideo.srcObject = null; }
+    const remoteAudio = document.getElementById("audioDistantAppel");
+    if (remoteAudio) { try { remoteAudio.pause(); } catch (_) {} remoteAudio.srcObject = null; remoteAudio.muted = false; remoteAudio.volume = 1; }
+    const remoteVideo = document.getElementById("videoDistantAppel");
+    if (remoteVideo) { try { remoteVideo.pause(); } catch (_) {} remoteVideo.srcObject = null; remoteVideo.muted = false; remoteVideo.volume = 1; }
+    remoteStream = null;
+
+    // Fermer WebRTC et canaux Supabase sans bloquer l'interface
+    if (pc) {
+      const closingPc = pc;
+      pc = null;
+      try {
+        Promise.race([
+          recordPeerCallData(closingPc, closingKind),
+          new Promise((res) => setTimeout(res, 1200))
+        ]).catch(() => {}).finally(() => {
+          try { closingPc.close(); } catch (_) {}
+        });
+      } catch (_) {
+        try { closingPc.close(); } catch (_) {}
+      }
+    }
+    const sb = getSb();
+    if (activeCallChannel && sb) {
+      const ch = activeCallChannel; activeCallChannel = null;
+      try { sb.removeChannel(ch); } catch (_) {}
+    }
+    if (iceBroadcastChannel && sb) {
+      const ch = iceBroadcastChannel; iceBroadcastChannel = null;
+      try { sb.removeChannel(ch); } catch (_) {}
+    }
+    iceSendQueue = Promise.resolve();
+    fermerNotifsAppelEntrant(closingCallId);
   }
 
   async function afficherAppelEntrant(row) {
@@ -620,7 +663,7 @@
       const sb = getSb();
       const myUid = getMyUid();
       if (!sb || !myUid) {
-        console.warn("[IvoireChat appels] Écoute entrante impossible : Supabase ou utilisateur absent.");
+        console.warn("[DjeliBox appels] Écoute entrante impossible : Supabase ou utilisateur absent.");
         return;
       }
       // Ne pas recréer l'abonnement à chaque notification d'authentification.
@@ -636,18 +679,18 @@
           afficherAppelEntrant(row);
         })
         .subscribe((status, err) => {
-          console.info("[IvoireChat appels] Abonnement appels entrants :", status, err || "");
+          console.info("[DjeliBox appels] Abonnement appels entrants :", status, err || "");
           if (status === "SUBSCRIBED") {
             // Rattrape un appel créé juste avant la fin de l'abonnement.
             sb.from("call_signals").select("*")
               .eq("callee_id", myUid).eq("status", "ringing")
               .order("created_at", { ascending: false }).limit(1)
               .then(({ data, error }) => {
-                if (error) console.warn("[IvoireChat appels] Vérification des appels en attente :", error.message);
+                if (error) console.warn("[DjeliBox appels] Vérification des appels en attente :", error.message);
                 else if (data?.[0]) afficherAppelEntrant(data[0]);
               });
           } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
-            console.error("[IvoireChat appels] L'écoute des appels entrants n'est pas active.", err || status);
+            console.error("[DjeliBox appels] L'écoute des appels entrants n'est pas active.", err || status);
           }
         });
     },
@@ -687,7 +730,7 @@
             missedNotifSentIds.add(String(activeCallId));
             let nomAppelant = "";
             try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
-            const labelAppelant = nomAppelant ? (" de " + nomAppelant) : " sur IvoireChat";
+            const labelAppelant = nomAppelant ? (" de " + nomAppelant) : " sur DjeliBox";
             const missTitle = "Appel manqué" + (nomAppelant ? (" • " + nomAppelant) : "");
             const missBody = "Tu as manqué un appel " + (currentCallType === "video" ? "vidéo" : "vocal") + (nomAppelant ? (" de " + nomAppelant) : "") + ".";
             window.ivoireDataSync.sendPushNotification(currentCalleeId, {
@@ -737,7 +780,7 @@
         } catch (_) {}
       }
       const incTitle = "Appel " + (type === "video" ? "vidéo" : "vocal") + " entrant" + (monNomPush ? (" • " + monNomPush) : "");
-      const incBody = (monNomPush ? monNomPush : "Un contact") + " t'appelle sur IvoireChat…";
+      const incBody = (monNomPush ? monNomPush : "Un contact") + " t'appelle sur DjeliBox…";
       if (calleeUid && window.ivoireDataSync?.sendPushNotification) {
         window.ivoireDataSync.sendPushNotification(calleeUid, {
           title: incTitle,
@@ -784,7 +827,17 @@
         setButtonsState("connected");
         uiSetStatus("Connexion en cours…");
         await initMedia(currentCallType);
+        if (!activeCallId) {
+          if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+          return;
+        }
         createPeerConnection(activeCallId, "callee");
+        if (connectTimeoutId) clearTimeout(connectTimeoutId);
+        connectTimeoutId = setTimeout(() => {
+          if (pc && !hasConnectedOnce && pc.connectionState !== "connected" && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") {
+            cleanupCall("Connexion impossible • Appel terminé");
+          }
+        }, 25000);
         await pc.setRemoteDescription(new RTCSessionDescription(row.offer));
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
@@ -798,7 +851,7 @@
         subscribeCallUpdates(activeCallId, "callee");
         demarrerVerifStatutAppel();
       } catch (err) {
-        console.error("[IvoireChat appels] Impossible de décrocher :", err);
+        console.error("[DjeliBox appels] Impossible de décrocher :", err);
         uiSetStatus(err?.message || "Accès micro/caméra refusé.");
         await cleanupCall(err?.message || "Connexion impossible");
       }
@@ -810,73 +863,81 @@
       const dur = callSeconds;
       const callerSide = isCaller;
       const wasAccepted = callAccepted;
-      const targetOther = callerSide ? currentCalleeId : (currentCalleeId || "");
+      const otherNow = currentCalleeId || "";
       const callKindNow = currentCallType || "vocal";
       const chatIdNow = currentChatId || "";
-      fermerNotifsAppelEntrant(id || "");
-      if (sb && id) {
-        let row = null;
-        try {
-          const result = await sb.from("call_signals").select("*").eq("id", id).single();
-          if (!result.error) row = result.data;
-        } catch (_) {}
-        const finalStatus = !callerSide && !callAccepted ? "rejected" : "ended";
-        if (row?.status !== "rejected") {
-          const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, updated_at: new Date().toISOString() }).eq("id", id);
-          if (error) console.warn("[IvoireChat appels] Fin d’appel non synchronisée :", error.message);
-        }
-        if (id) {
-          const updatedRow = {
-            ...(row || {}),
-            id,
-            caller_id: row?.caller_id || (callerSide ? getMyUid() : currentCalleeId),
-            callee_id: row?.callee_id || (callerSide ? currentCalleeId : getMyUid()),
-            chat_id: row?.chat_id || currentChatId || "",
-            call_type: row?.call_type || currentCallType || "vocal",
-            status: row?.status === "rejected" ? "rejected" : finalStatus,
-            duration_seconds: dur
-          };
-          if (callerSide && !wasAccepted && updatedRow.callee_id && !missedNotifSentIds.has(String(id))) {
-            missedNotifSentIds.add(String(id));
-            let nomAppelant = "";
-            try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
-            const missTitle = "Appel manqué" + (nomAppelant ? (" • " + nomAppelant) : "");
-            const missBody = "Tu as manqué un appel " + (callKindNow === "video" ? "vidéo" : "vocal") + (nomAppelant ? (" de " + nomAppelant) : "") + ".";
-            if (window.ivoireDataSync?.sendPushNotification) {
-              window.ivoireDataSync.sendPushNotification(updatedRow.callee_id, {
-                title: missTitle,
-                body: missBody,
-                type: "appel_manque",
-                chatId: String(chatIdNow || updatedRow.chat_id || ""),
-                callId: String(id),
-                tag: "ivoirechat-missed-" + id
-              }).catch(() => {});
-            }
+      const myUidNow = getMyUid();
 
-          } else if (wasAccepted) {
-            const otherUid = updatedRow.caller_id === getMyUid() ? updatedRow.callee_id : updatedRow.caller_id;
-            if (otherUid && window.ivoireDataSync?.sendPushNotification) {
-              window.ivoireDataSync.sendPushNotification(otherUid, {
-                title: "Appel terminé",
-                body: "",
-                type: "appel_termine",
-                chatId: String(chatIdNow || updatedRow.chat_id || ""),
-                callId: String(id),
-                tag: "ivoirechat-call-" + id
-              }).catch(() => {});
+      // Fermer immédiatement l'interface et couper les flux (ne jamais bloquer sur un réseau faible)
+      cleanupCall("Appel terminé");
+
+      if (sb && id) {
+        const finalStatus = !callerSide && !wasAccepted ? "rejected" : "ended";
+        Promise.race([
+          (async () => {
+            let row = null;
+            try {
+              const result = await sb.from("call_signals").select("*").eq("id", id).maybeSingle();
+              if (!result.error) row = result.data;
+            } catch (_) {}
+            if (row?.status !== "rejected") {
+              try {
+                const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", id);
+                if (error) console.warn("[DjeliBox appels] Fin d’appel non synchronisée :", error.message);
+              } catch (_) {}
             }
-          }
-          await journaliserAppelTerminal(updatedRow);
-        }
+            const updatedRow = {
+              ...(row || {}),
+              id,
+              caller_id: row?.caller_id || (callerSide ? myUidNow : otherNow),
+              callee_id: row?.callee_id || (callerSide ? otherNow : myUidNow),
+              chat_id: row?.chat_id || chatIdNow || "",
+              call_type: row?.call_type || callKindNow || "vocal",
+              status: row?.status === "rejected" ? "rejected" : finalStatus,
+              duration_seconds: dur
+            };
+            if (callerSide && !wasAccepted && updatedRow.callee_id && !missedNotifSentIds.has(String(id))) {
+              missedNotifSentIds.add(String(id));
+              let nomAppelant = "";
+              try { nomAppelant = String(window.monNom || localStorage.getItem("ivoirechat-nom") || document.getElementById("nomProfil")?.textContent || "").trim(); } catch (_) {}
+              const missTitle = "Appel manqué" + (nomAppelant ? (" • " + nomAppelant) : "");
+              const missBody = "Tu as manqué un appel " + (callKindNow === "video" ? "vidéo" : "vocal") + (nomAppelant ? (" de " + nomAppelant) : "") + ".";
+              if (window.ivoireDataSync?.sendPushNotification) {
+                window.ivoireDataSync.sendPushNotification(updatedRow.callee_id, {
+                  title: missTitle,
+                  body: missBody,
+                  type: "appel_manque",
+                  chatId: String(chatIdNow || updatedRow.chat_id || ""),
+                  callId: String(id),
+                  tag: "ivoirechat-missed-" + id
+                }).catch(() => {});
+              }
+            } else if (wasAccepted) {
+              const otherUid = updatedRow.caller_id === myUidNow ? updatedRow.callee_id : updatedRow.caller_id;
+              if (otherUid && window.ivoireDataSync?.sendPushNotification) {
+                window.ivoireDataSync.sendPushNotification(otherUid, {
+                  title: "Appel terminé",
+                  body: "",
+                  type: "appel_termine",
+                  chatId: String(chatIdNow || updatedRow.chat_id || ""),
+                  callId: String(id),
+                  tag: "ivoirechat-call-" + id
+                }).catch(() => {});
+              }
+            }
+            await journaliserAppelTerminal(updatedRow);
+          })(),
+          new Promise((res) => setTimeout(res, 6000))
+        ]).catch(() => {});
       }
-      await cleanupCall();
       return dur;
     },
 
     toggleMute() {
-      if (!localStream) return false;
       muted = !muted;
-      localStream.getAudioTracks().forEach((t) => { t.enabled = !muted; });
+      if (localStream) {
+        localStream.getAudioTracks().forEach((t) => { t.enabled = !muted; });
+      }
       return muted;
     },
 
@@ -894,7 +955,6 @@
   callsApi._uiSetTimer = uiSetTimer;
 
   // Resynchronisation de fin d'appel au retour d'arrière-plan (Samsung Browser / Chrome mobile)
-  let callStatusPollTimer = null;
   async function verifierStatutAppelActif() {
     const sb = getSb();
     const id = activeCallId;
@@ -1156,7 +1216,7 @@
       try { getSb()?.removeChannel(groupChannel); } catch (_) {}
       groupChannel = null;
     }
-    groupPeers.forEach(entry => { recordPeerCallData(entry.pc, "video").finally(() => { try { entry.pc.close(); } catch (_) {} }); });
+    groupPeers.forEach(entry => { const rec = window._djeliRecordCallData; if (typeof rec === "function") { Promise.race([rec(entry.pc, groupType), new Promise(r => setTimeout(r, 1000))]).catch(() => {}).finally(() => { try { entry.pc.close(); } catch (_) {} }); } else { try { entry.pc.close(); } catch (_) {} } });
     groupPeers.clear();
     if (groupStream) { groupStream.getTracks().forEach(t => t.stop()); groupStream = null; }
     const grid = document.getElementById("grilleVideoGroupe");
@@ -1171,6 +1231,7 @@
     }
     document.getElementById("videoLocalAppel")?.classList.remove("camera-coupee");
     api._setButtonsState?.("idle");
+    try { if (typeof window.actualiserEtatCommandesAppel === "function") window.actualiserEtatCommandesAppel(); } catch (_) {}
     groupRoomId = null;
     pendingInvite = null;
   }
