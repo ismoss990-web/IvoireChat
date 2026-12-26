@@ -112,10 +112,23 @@
       if (!q) return [];
       const sb = getClient();
       const pattern = `%${q}%`;
+      const clauses = [
+        `display_name.ilike.${pattern}`,
+        `pseudo.ilike.${pattern}`,
+        `email.ilike.${pattern}`,
+        `invite_code.ilike.${pattern}`
+      ];
+      const digits = q.replace(/\D/g, "");
+      if (digits.length >= 8) {
+        clauses.push(`phone.ilike.%${digits}%`);
+        const tail = digits.slice(-8);
+        if (tail && tail !== digits) clauses.push(`phone.ilike.%${tail}%`);
+        clauses.push(`phone.ilike.${pattern}`);
+      }
       const { data, error } = await sb
         .from("profiles")
         .select("*")
-        .or(`display_name.ilike.${pattern},pseudo.ilike.${pattern},email.ilike.${pattern},invite_code.ilike.${pattern}`)
+        .or(clauses.join(","))
         .limit(limit);
       if (error) throw error;
       return (data || []).map(adapterProfil);

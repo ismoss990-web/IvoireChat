@@ -5213,6 +5213,69 @@ function formaterPrixDjeliUnitaire() {
   }
   return '1 Djéli = 5\u00A0FCFA';
 }
+const DJELI_PAYS_PAIEMENTS = {
+  CI: { dial: '+225', methods: [['wave', 'Wave'], ['orange_money', 'Orange Money'], ['mtn_momo', 'MTN MoMo'], ['moov_money', 'Moov Money']] },
+  SN: { dial: '+221', methods: [['wave', 'Wave'], ['orange_money', 'Orange Money'], ['free_money', 'Mixx by Yas (Free Money)']] },
+  ML: { dial: '+223', methods: [['orange_money', 'Orange Money'], ['moov_money', 'Moov Money'], ['wave', 'Wave']] },
+  BF: { dial: '+226', methods: [['orange_money', 'Orange Money'], ['moov_money', 'Moov Money'], ['wave', 'Wave']] },
+  NE: { dial: '+227', methods: [['airtel_money', 'Airtel Money'], ['moov_money', 'Moov Money'], ['orange_money', 'Orange Money']] },
+  GN: { dial: '+224', methods: [['orange_money', 'Orange Money'], ['mtn_momo', 'MTN MoMo']] },
+  BJ: { dial: '+229', methods: [['mtn_momo', 'MTN MoMo'], ['moov_money', 'Moov Money']] },
+  TG: { dial: '+228', methods: [['tmoney', 'Mixx by Yas (T-Money)'], ['moov_money', 'Moov Money']] },
+  GH: { dial: '+233', methods: [['mtn_momo', 'MTN MoMo'], ['telecel_cash', 'Telecel Cash'], ['airtel_money', 'AirtelTigo Money']] },
+  NG: { dial: '+234', methods: [['bank_local', 'Transfert mobile / bancaire (NG)']] },
+  CM: { dial: '+237', methods: [['mtn_momo', 'MTN MoMo'], ['orange_money', 'Orange Money']] },
+  GA: { dial: '+241', methods: [['airtel_money', 'Airtel Money'], ['moov_money', 'Moov Money']] },
+  CG: { dial: '+242', methods: [['mtn_momo', 'MTN MoMo'], ['airtel_money', 'Airtel Money']] },
+  CD: { dial: '+243', methods: [['mpesa', 'M-Pesa'], ['airtel_money', 'Airtel Money'], ['orange_money', 'Orange Money']] },
+  TD: { dial: '+235', methods: [['airtel_money', 'Airtel Money'], ['moov_money', 'Moov Money']] },
+  CF: { dial: '+236', methods: [['orange_money', 'Orange Money'], ['telecel_cash', 'Telecel Cash']] },
+  KE: { dial: '+254', methods: [['mpesa', 'M-Pesa'], ['airtel_money', 'Airtel Money']] },
+  TZ: { dial: '+255', methods: [['mpesa', 'M-Pesa'], ['airtel_money', 'Airtel Money'], ['mixx_yas', 'Mixx by Yas (Tigo Pesa)']] },
+  UG: { dial: '+256', methods: [['mtn_momo', 'MTN MoMo'], ['airtel_money', 'Airtel Money']] },
+  RW: { dial: '+250', methods: [['mtn_momo', 'MTN MoMo'], ['airtel_money', 'Airtel Money']] },
+  ZA: { dial: '+27', methods: [['instant_eft', 'Instant EFT / Ozow']] },
+  MA: { dial: '+212', methods: [['inwi_orange', 'Cash Plus / Wafacash / Orange']] },
+  TN: { dial: '+216', methods: [['flouci', 'D17 / Flouci']] },
+  DZ: { dial: '+213', methods: [['baridimob', 'BaridiMob / CIB']] },
+  EG: { dial: '+20', methods: [['vodafone_cash', 'Vodafone Cash'], ['orange_cash', 'Orange Cash']] },
+  AF_OTHER: { dial: '+', methods: [['mobile_money_local', 'Mobile Money (réseau local)']] },
+  INTL: { dial: '+', methods: [] }
+};
+function majPaysRechargeWallet() {
+  const code = document.getElementById('walletRechargeCountry')?.value || 'CI';
+  const sel = document.getElementById('walletRechargeMethod');
+  const phone = document.getElementById('walletRechargePhone');
+  const cfg = DJELI_PAYS_PAIEMENTS[code] || DJELI_PAYS_PAIEMENTS.AF_OTHER;
+  if (sel) {
+    const prev = sel.value;
+    const opts = [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)'], ['bank_transfer', 'Virement bancaire (gros montants)']];
+    sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+    if (opts.some(([v]) => v === prev)) sel.value = prev;
+  }
+  if (phone) {
+    phone.placeholder = cfg.dial === '+' ? 'Ex : +261 34 00 000 00' : `Ex : ${cfg.dial} 00 00 00 00`;
+  }
+  majChampsRechargeMethode();
+}
+window.majPaysRechargeWallet = majPaysRechargeWallet;
+function majPaysRetraitWallet() {
+  const code = document.getElementById('walletWithdrawCountry')?.value || 'CI';
+  const sel = document.getElementById('walletWithdrawMethod');
+  const phone = document.getElementById('walletWithdrawPhone');
+  const cfg = DJELI_PAYS_PAIEMENTS[code] || DJELI_PAYS_PAIEMENTS.AF_OTHER;
+  if (sel) {
+    const prev = sel.value;
+    const opts = [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)'], ['bank_transfer', 'Virement bancaire (IBAN / RIB)']];
+    sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+    if (opts.some(([v]) => v === prev)) sel.value = prev;
+  }
+  if (phone) {
+    phone.placeholder = cfg.dial === '+' ? 'Ex : +261 34 00 000 00' : `Ex : ${cfg.dial} 00 00 00 00`;
+  }
+  majChampRetraitMethode();
+}
+window.majPaysRetraitWallet = majPaysRetraitWallet;
 function majChampsRechargeMethode() {
   const method = document.getElementById('walletRechargeMethod')?.value || 'wave';
   document.getElementById('walletRechargeMobileWrap')?.classList.toggle('cache', method === 'card' || method === 'bank_transfer');
@@ -10388,7 +10451,7 @@ function selectionnerPackPieces(amount) {
   const inp = document.getElementById('walletCustomPieces');
   if (inp) inp.value = '';
   const eq = document.getElementById('walletCustomEquiv');
-  if (eq) eq.textContent = `${formaterPrixDjeliUnitaire()} · ≈ repères indicatifs en € / $`;
+  if (eq) eq.textContent = `${formaterPrixDjeliUnitaire()}`;
   document.querySelectorAll('#walletPacksRow .wallet-pack-btn').forEach(btn => {
     btn.classList.toggle('actif', Number(btn.dataset.amount) === packPiecesSelectionne);
   });
@@ -12433,22 +12496,38 @@ window.ajouterBulleAppelDiscussion = function (info) {
       id: callKey,
       callKey,
       texte: label,
-      type: 'appel',
+      type: 'text',
+      moi: isOut,
       auteur: isOut ? 'moi' : 'autre',
+      lu: isOut,
       heure: typeof heureMaintenant === 'function' ? heureMaintenant() : new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
       timestamp: Date.now(),
       statut: isOut ? 'envoye' : 'recu'
     };
     chat.messages.push(msgObj);
+    chat.dernier = label;
     chat.dernierMessage = label;
     chat.heure = msgObj.heure;
     chat.lastTimestamp = msgObj.timestamp;
+    chat.updatedAt = msgObj.timestamp;
     if (typeof sauvegarderChats === 'function') sauvegarderChats();
     if (typeof afficherChats === 'function') afficherChats();
     if (typeof discussionActive === 'number' && discussionActive === idx && typeof afficherMessages === 'function') {
       afficherMessages();
       const mb = document.getElementById('messagesBox');
       if (mb) mb.scrollTop = mb.scrollHeight;
+    }
+    if (isOut && window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.sendMessage === 'function') {
+      const targetChatId = String(chat.id || chat.chatId || chatId || '');
+      const myUid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+      if (targetChatId && myUid && /^[0-9a-f-]{20,}$/i.test(targetChatId)) {
+        window.ivoireDataSync.sendMessage(targetChatId, {
+          authorUid: myUid,
+          type: 'text',
+          text: label,
+          durationSeconds: dur
+        }).catch(() => {});
+      }
     }
   } catch (_) {}
 };

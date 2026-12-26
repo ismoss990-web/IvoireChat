@@ -670,11 +670,52 @@
         <span>Ou un autre nombre de Djélis (min. 100 · sans bonus)</span>
         <input type="number" id="walletCustomPieces" min="100" step="50" inputmode="numeric" placeholder="Ex : 750 ou 4000" oninput="saisirPiecesPersonnalisees(this.value)"/>
       </label>
-      <small id="walletCustomEquiv" class="wallet-custom-equiv">1 Djéli = 5 FCFA · ≈ repères indicatifs en € / $</small>
+      <small id="walletCustomEquiv" class="wallet-custom-equiv">1 Djéli = 5 FCFA</small>
     </div>
+    <label class="reglage-champ"><span>Pays / Région</span>
+      <select id="walletRechargeCountry" onchange="majPaysRechargeWallet()">
+        <optgroup label="Afrique de l’Ouest">
+          <option value="CI" selected>Côte d’Ivoire (+225)</option>
+          <option value="SN">Sénégal (+221)</option>
+          <option value="ML">Mali (+223)</option>
+          <option value="BF">Burkina Faso (+226)</option>
+          <option value="NE">Niger (+227)</option>
+          <option value="GN">Guinée (+224)</option>
+          <option value="BJ">Bénin (+229)</option>
+          <option value="TG">Togo (+228)</option>
+          <option value="GH">Ghana (+233)</option>
+          <option value="NG">Nigeria (+234)</option>
+        </optgroup>
+        <optgroup label="Afrique Centrale">
+          <option value="CM">Cameroun (+237)</option>
+          <option value="GA">Gabon (+241)</option>
+          <option value="CG">Congo (+242)</option>
+          <option value="CD">RD Congo (+243)</option>
+          <option value="TD">Tchad (+235)</option>
+          <option value="CF">Centrafrique (+236)</option>
+        </optgroup>
+        <optgroup label="Afrique de l’Est &amp; Australe">
+          <option value="KE">Kenya (+254)</option>
+          <option value="TZ">Tanzanie (+255)</option>
+          <option value="UG">Ouganda (+256)</option>
+          <option value="RW">Rwanda (+250)</option>
+          <option value="ZA">Afrique du Sud (+27)</option>
+        </optgroup>
+        <optgroup label="Afrique du Nord">
+          <option value="MA">Maroc (+212)</option>
+          <option value="TN">Tunisie (+216)</option>
+          <option value="DZ">Algérie (+213)</option>
+          <option value="EG">Égypte (+20)</option>
+        </optgroup>
+        <optgroup label="Autres">
+          <option value="AF_OTHER">Autre pays d’Afrique</option>
+          <option value="INTL">Europe / Amérique / International</option>
+        </optgroup>
+      </select>
+    </label>
     <label class="reglage-champ"><span>Moyen de paiement</span>
       <select id="walletRechargeMethod" onchange="majChampsRechargeMethode()">
-        <option value="wave">Wave Côte d’Ivoire</option>
+        <option value="wave">Wave</option>
         <option value="orange_money">Orange Money</option>
         <option value="mtn_momo">MTN MoMo</option>
         <option value="moov_money">Moov Money</option>
@@ -705,6 +746,47 @@
   <div class="reglage-carte reglage-carte-pad">
     <h4 class="reglage-sous-titre" style="margin-top:0">Retirer mes gains créateur</h4>
     <label class="reglage-champ"><span id="walletWithdrawLabel">Montant à retirer (min. 5 000 FCFA)</span><input type="number" id="walletWithdrawAmount" min="5000" step="any" placeholder="Ex : 5000"/></label>
+    <label class="reglage-champ"><span>Pays / Région</span>
+      <select id="walletWithdrawCountry" onchange="majPaysRetraitWallet()">
+        <optgroup label="Afrique de l’Ouest">
+          <option value="CI" selected>Côte d’Ivoire (+225)</option>
+          <option value="SN">Sénégal (+221)</option>
+          <option value="ML">Mali (+223)</option>
+          <option value="BF">Burkina Faso (+226)</option>
+          <option value="NE">Niger (+227)</option>
+          <option value="GN">Guinée (+224)</option>
+          <option value="BJ">Bénin (+229)</option>
+          <option value="TG">Togo (+228)</option>
+          <option value="GH">Ghana (+233)</option>
+          <option value="NG">Nigeria (+234)</option>
+        </optgroup>
+        <optgroup label="Afrique Centrale">
+          <option value="CM">Cameroun (+237)</option>
+          <option value="GA">Gabon (+241)</option>
+          <option value="CG">Congo (+242)</option>
+          <option value="CD">RD Congo (+243)</option>
+          <option value="TD">Tchad (+235)</option>
+          <option value="CF">Centrafrique (+236)</option>
+        </optgroup>
+        <optgroup label="Afrique de l’Est &amp; Australe">
+          <option value="KE">Kenya (+254)</option>
+          <option value="TZ">Tanzanie (+255)</option>
+          <option value="UG">Ouganda (+256)</option>
+          <option value="RW">Rwanda (+250)</option>
+          <option value="ZA">Afrique du Sud (+27)</option>
+        </optgroup>
+        <optgroup label="Afrique du Nord">
+          <option value="MA">Maroc (+212)</option>
+          <option value="TN">Tunisie (+216)</option>
+          <option value="DZ">Algérie (+213)</option>
+          <option value="EG">Égypte (+20)</option>
+        </optgroup>
+        <optgroup label="Autres">
+          <option value="AF_OTHER">Autre pays d’Afrique</option>
+          <option value="INTL">Europe / Amérique / International</option>
+        </optgroup>
+      </select>
+    </label>
     <label class="reglage-champ"><span>Moyen de réception</span><select id="walletWithdrawMethod" onchange="majChampRetraitMethode()"><option value="wave">Wave</option><option value="orange_money">Orange Money</option><option value="mtn_momo">MTN MoMo</option><option value="moov_money">Moov Money</option><option value="card">Carte bancaire (Visa / Mastercard)</option><option value="bank_transfer">Virement bancaire (IBAN / RIB)</option></select></label>
     <div id="walletWithdrawMobileWrap" class="wallet-method-details">
       <label class="reglage-champ" style="margin:0"><span id="walletWithdrawPhoneLabel">Numéro Mobile Money</span><input type="tel" id="walletWithdrawPhone" placeholder="Ex : +225 07 07 07 07 07"/></label>
@@ -873,6 +955,9 @@
           <label class="pro-paiement-chip"><input type="checkbox" value="Orange Money"/><span>Orange Money</span></label>
           <label class="pro-paiement-chip"><input type="checkbox" value="MTN MoMo"/><span>MTN MoMo</span></label>
           <label class="pro-paiement-chip"><input type="checkbox" value="Moov Money"/><span>Moov Money</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="M-Pesa"/><span>M-Pesa</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Airtel Money"/><span>Airtel Money</span></label>
+          <label class="pro-paiement-chip"><input type="checkbox" value="Mixx by Yas"/><span>Mixx by Yas</span></label>
           <label class="pro-paiement-chip"><input type="checkbox" value="Carte bancaire (Visa/Mastercard)"/><span>Carte bancaire</span></label>
           <label class="pro-paiement-chip"><input type="checkbox" value="PayPal"/><span>PayPal</span></label>
           <label class="pro-paiement-chip"><input type="checkbox" value="Apple Pay / Google Pay"/><span>Apple / Google Pay</span></label>
@@ -1041,7 +1126,7 @@
       <button class="btn-appel gris" id="btnHautParleur" onclick="basculerHautParleur()" aria-label="Haut-parleur" aria-pressed="true" disabled><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></button>
       <span class="djeli-call-label">Haut-parleur</span>
     </div>
-    <div class="djeli-call-action">
+    <div class="djeli-call-action cache">
       <button class="btn-appel gris cache" id="btnCameraAppel" onclick="basculerCameraAppel()" disabled aria-label="Activer ou couper la caméra"><span class="material-icons">videocam</span></button>
       <span class="djeli-call-label djeli-call-label-cam">Vidéo</span>
     </div>
@@ -1049,7 +1134,7 @@
       <button class="btn-appel gris" id="btnMicroAppel" onclick="couperMicro()" disabled aria-label="Couper le micro"><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg></button>
       <span class="djeli-call-label">Micro</span>
     </div>
-    <div class="djeli-call-action">
+    <div class="djeli-call-action cache">
       <button class="btn-appel vert cache" id="btnAccepterAppel" onclick="accepterAppel()" disabled aria-label="Accepter l'appel"><span class="material-icons">call</span></button>
       <span class="djeli-call-label djeli-call-label-acc">Répondre</span>
     </div>
@@ -1142,8 +1227,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
 <script src="supabase-client.js?v=20261226a"></script>
 <script src="supabase-sync.js?v=20261226a"></script>
-<script src="appels-webrtc.js?v=20261226b"></script>
-<script src="app-nouveau.js?v=20261226b"></script>
+<script src="appels-webrtc.js?v=20261226d"></script>
+<script src="app-nouveau.js?v=20261226d"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

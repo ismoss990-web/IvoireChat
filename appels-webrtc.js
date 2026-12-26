@@ -192,6 +192,13 @@
     if (d) d.textContent = `${m}:${s}`;
   }
 
+  function toggleCallAction(el, hidden) {
+    if (!el) return;
+    el.classList.toggle("cache", Boolean(hidden));
+    const wrap = el.closest(".djeli-call-action");
+    if (wrap) wrap.classList.toggle("cache", Boolean(hidden));
+  }
+
   function setButtonsState(state) {
     const acc = document.getElementById("btnAccepterAppel");
     const mic = document.getElementById("btnMicroAppel");
@@ -200,19 +207,24 @@
     const showInCallControls = state === "active" || state === "connected" || state === "outgoing";
     if (acc) {
       acc.disabled = state !== "incoming";
-      acc.classList.toggle("cache", state !== "incoming");
+      toggleCallAction(acc, state !== "incoming");
     }
     if (mic) {
       mic.disabled = !showInCallControls;
-      mic.classList.toggle("cache", state === "incoming" || state === "idle");
+      toggleCallAction(mic, state === "incoming" || state === "idle");
     }
     if (hp) {
       hp.disabled = !showInCallControls;
-      hp.classList.toggle("cache", state === "incoming" || state === "idle");
+      toggleCallAction(hp, state === "incoming" || state === "idle");
     }
     if (cam) {
       cam.disabled = !showInCallControls;
-      if (state === "incoming" || state === "idle") cam.classList.add("cache");
+      if (state === "incoming" || state === "idle") toggleCallAction(cam, true);
+      else if (state === "active" || state === "connected" || state === "outgoing") {
+        const isHidden = cam.classList.contains("cache");
+        const wrap = cam.closest(".djeli-call-action");
+        if (wrap) wrap.classList.toggle("cache", isHidden);
+      }
     }
   }
 
@@ -684,7 +696,7 @@
     }
     uiSetStatus(currentCallType === "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…");
     uiSetTimer(0);
-    document.getElementById("btnCameraAppel")?.classList.toggle("cache", currentCallType !== "video");
+    toggleCallAction(document.getElementById("btnCameraAppel"), currentCallType !== "video");
     document.getElementById("zoneVideoAppel")?.classList.toggle("cache", currentCallType !== "video");
     setButtonsState("incoming");
     startRingtone("incoming", callerName);
@@ -760,7 +772,7 @@
       document.getElementById("nomAppel").textContent = calleeName || "Contact";
       uiSetStatus("Appel en cours…");
       uiSetTimer(0);
-      document.getElementById("btnCameraAppel")?.classList.toggle("cache", type !== "video");
+      toggleCallAction(document.getElementById("btnCameraAppel"), type !== "video");
       document.getElementById("zoneVideoAppel")?.classList.toggle("cache", type !== "video");
       setButtonsState("outgoing");
       startRingtone("outgoing");
@@ -1226,7 +1238,7 @@
     await initGroupMedia(groupType);
     showGroupGrid(true);
     document.getElementById("zoneVideoAppel")?.classList.toggle("cache", groupType !== "video");
-    document.getElementById("btnCameraAppel")?.classList.toggle("cache", groupType !== "video");
+    toggleCallAction(document.getElementById("btnCameraAppel"), groupType !== "video");
 
     groupChannel = sb.channel("group-call-" + roomId, { config: { broadcast: { self: false } } });
     groupChannel.on("broadcast", { event: "signal" }, async ({ payload }) => {
@@ -1362,7 +1374,7 @@
         if (st) st.textContent = payload.callType === "video" ? "Appel vidéo de groupe entrant…" : "Appel vocal de groupe entrant…";
         api._setButtonsState?.("incoming");
         api._startRing?.("incoming", payload.hostName || "Groupe");
-        document.getElementById("btnCameraAppel")?.classList.toggle("cache", payload.callType !== "video");
+        toggleCallAction(document.getElementById("btnCameraAppel"), payload.callType !== "video");
         document.getElementById("zoneVideoAppel")?.classList.toggle("cache", payload.callType !== "video");
       })
       .subscribe();

@@ -238,9 +238,50 @@
               <div class="grid-2">
                 <label><span>Date de début</span><input type="date" id="adStartDate" onchange="majDateFinAutoAds()"/></label>
                 <label><span>Date de fin (verrouillée selon le pack)</span><input type="date" id="adEndDate" readonly style="opacity:.75;cursor:not-allowed"/></label>
+                <label><span>Pays / Région</span>
+                  <select id="adPayCountry" onchange="majPaysPaiementAds()">
+        <optgroup label="Afrique de l’Ouest">
+          <option value="CI" selected>Côte d’Ivoire (+225)</option>
+          <option value="SN">Sénégal (+221)</option>
+          <option value="ML">Mali (+223)</option>
+          <option value="BF">Burkina Faso (+226)</option>
+          <option value="NE">Niger (+227)</option>
+          <option value="GN">Guinée (+224)</option>
+          <option value="BJ">Bénin (+229)</option>
+          <option value="TG">Togo (+228)</option>
+          <option value="GH">Ghana (+233)</option>
+          <option value="NG">Nigeria (+234)</option>
+        </optgroup>
+        <optgroup label="Afrique Centrale">
+          <option value="CM">Cameroun (+237)</option>
+          <option value="GA">Gabon (+241)</option>
+          <option value="CG">Congo (+242)</option>
+          <option value="CD">RD Congo (+243)</option>
+          <option value="TD">Tchad (+235)</option>
+          <option value="CF">Centrafrique (+236)</option>
+        </optgroup>
+        <optgroup label="Afrique de l’Est &amp; Australe">
+          <option value="KE">Kenya (+254)</option>
+          <option value="TZ">Tanzanie (+255)</option>
+          <option value="UG">Ouganda (+256)</option>
+          <option value="RW">Rwanda (+250)</option>
+          <option value="ZA">Afrique du Sud (+27)</option>
+        </optgroup>
+        <optgroup label="Afrique du Nord">
+          <option value="MA">Maroc (+212)</option>
+          <option value="TN">Tunisie (+216)</option>
+          <option value="DZ">Algérie (+213)</option>
+          <option value="EG">Égypte (+20)</option>
+        </optgroup>
+        <optgroup label="Autres">
+          <option value="AF_OTHER">Autre pays d’Afrique</option>
+          <option value="INTL">Europe / Amérique / International</option>
+        </optgroup>
+                  </select>
+                </label>
                 <label><span>Moyen de paiement</span>
                   <select id="adPayMethod" onchange="majChampsPaiementAds()">
-                    <option value="wave">Wave Côte d’Ivoire</option>
+                    <option value="wave">Wave</option>
                     <option value="orange_money">Orange Money</option>
                     <option value="mtn_momo">MTN MoMo</option>
                     <option value="moov_money">Moov Money</option>
@@ -346,19 +387,61 @@
                   <option value="autre">Autre</option>
                 </select>
               </label>
+              <label><span>Pays / Région</span>
+                <select id="profPayCountry" onchange="majPaysProfilAds()">
+        <optgroup label="Afrique de l’Ouest">
+          <option value="CI" selected>Côte d’Ivoire (+225)</option>
+          <option value="SN">Sénégal (+221)</option>
+          <option value="ML">Mali (+223)</option>
+          <option value="BF">Burkina Faso (+226)</option>
+          <option value="NE">Niger (+227)</option>
+          <option value="GN">Guinée (+224)</option>
+          <option value="BJ">Bénin (+229)</option>
+          <option value="TG">Togo (+228)</option>
+          <option value="GH">Ghana (+233)</option>
+          <option value="NG">Nigeria (+234)</option>
+        </optgroup>
+        <optgroup label="Afrique Centrale">
+          <option value="CM">Cameroun (+237)</option>
+          <option value="GA">Gabon (+241)</option>
+          <option value="CG">Congo (+242)</option>
+          <option value="CD">RD Congo (+243)</option>
+          <option value="TD">Tchad (+235)</option>
+          <option value="CF">Centrafrique (+236)</option>
+        </optgroup>
+        <optgroup label="Afrique de l’Est &amp; Australe">
+          <option value="KE">Kenya (+254)</option>
+          <option value="TZ">Tanzanie (+255)</option>
+          <option value="UG">Ouganda (+256)</option>
+          <option value="RW">Rwanda (+250)</option>
+          <option value="ZA">Afrique du Sud (+27)</option>
+        </optgroup>
+        <optgroup label="Afrique du Nord">
+          <option value="MA">Maroc (+212)</option>
+          <option value="TN">Tunisie (+216)</option>
+          <option value="DZ">Algérie (+213)</option>
+          <option value="EG">Égypte (+20)</option>
+        </optgroup>
+        <optgroup label="Autres">
+          <option value="AF_OTHER">Autre pays d’Afrique</option>
+          <option value="INTL">Europe / Amérique / International</option>
+        </optgroup>
+                </select>
+              </label>
               <label><span>Moyen de paiement préféré</span>
                 <select id="profPayMethod">
                   <option value="wave">Wave</option>
-                  <option value="orange">Orange Money</option>
-                  <option value="mtn">MTN MoMo</option>
-                  <option value="moov">Moov Money</option>
+                  <option value="orange_money">Orange Money</option>
+                  <option value="mtn_momo">MTN MoMo</option>
+                  <option value="moov_money">Moov Money</option>
                   <option value="card">Carte Visa / Mastercard (international)</option>
+                  <option value="bank_transfer">Virement bancaire</option>
                 </select>
               </label>
             </div>
             <label><span>Site web ou lien de boutique DjeliBox</span><input id="profWebsite" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
             <button type="button" class="btn btn-grad" id="btnSaveProf" onclick="sauvegarderProfilAnnonceur()">Enregistrer le profil</button>
-            <small class="muted" style="display:block;margin-top:8px">Les paiements locaux et internationaux (Wave, Orange, MTN, Moov, Visa/Mastercard) sont traités de façon sécurisée lors du lancement de la campagne — aucun numéro de carte n’est stocké ici.</small>
+            <small class="muted" style="display:block;margin-top:8px">Les paiements locaux et internationaux (Wave, Orange Money, MTN MoMo, Moov Money, M-Pesa, Airtel Money, Mixx by Yas, Visa/Mastercard, virement) sont traités de façon sécurisée lors du lancement de la campagne — aucun numéro de carte n’est stocké ici.</small>
           </div>
         </section>
 
@@ -445,6 +528,62 @@
       const btn = document.getElementById('btnSubmitAd');
       if (btn) btn.textContent = `Soumettre ma campagne (${fmtFcfa(selectedBudget)} · ${selectedDays} j)`;
       renderStats(); renderCampaigns(); renderBilling();
+    }
+    const DJELI_ADS_PAYS_PAIEMENTS = {
+      CI: { dial: '+225', methods: [['wave', 'Wave'], ['orange_money', 'Orange Money'], ['mtn_momo', 'MTN MoMo'], ['moov_money', 'Moov Money']] },
+      SN: { dial: '+221', methods: [['wave', 'Wave'], ['orange_money', 'Orange Money'], ['free_money', 'Mixx by Yas (Free Money)']] },
+      ML: { dial: '+223', methods: [['orange_money', 'Orange Money'], ['moov_money', 'Moov Money'], ['wave', 'Wave']] },
+      BF: { dial: '+226', methods: [['orange_money', 'Orange Money'], ['moov_money', 'Moov Money'], ['wave', 'Wave']] },
+      NE: { dial: '+227', methods: [['airtel_money', 'Airtel Money'], ['moov_money', 'Moov Money'], ['orange_money', 'Orange Money']] },
+      GN: { dial: '+224', methods: [['orange_money', 'Orange Money'], ['mtn_momo', 'MTN MoMo']] },
+      BJ: { dial: '+229', methods: [['mtn_momo', 'MTN MoMo'], ['moov_money', 'Moov Money']] },
+      TG: { dial: '+228', methods: [['tmoney', 'Mixx by Yas (T-Money)'], ['moov_money', 'Moov Money']] },
+      GH: { dial: '+233', methods: [['mtn_momo', 'MTN MoMo'], ['telecel_cash', 'Telecel Cash'], ['airtel_money', 'AirtelTigo Money']] },
+      NG: { dial: '+234', methods: [['bank_local', 'Transfert mobile / bancaire (NG)']] },
+      CM: { dial: '+237', methods: [['mtn_momo', 'MTN MoMo'], ['orange_money', 'Orange Money']] },
+      GA: { dial: '+241', methods: [['airtel_money', 'Airtel Money'], ['moov_money', 'Moov Money']] },
+      CG: { dial: '+242', methods: [['mtn_momo', 'MTN MoMo'], ['airtel_money', 'Airtel Money']] },
+      CD: { dial: '+243', methods: [['mpesa', 'M-Pesa'], ['airtel_money', 'Airtel Money'], ['orange_money', 'Orange Money']] },
+      TD: { dial: '+235', methods: [['airtel_money', 'Airtel Money'], ['moov_money', 'Moov Money']] },
+      CF: { dial: '+236', methods: [['orange_money', 'Orange Money'], ['telecel_cash', 'Telecel Cash']] },
+      KE: { dial: '+254', methods: [['mpesa', 'M-Pesa'], ['airtel_money', 'Airtel Money']] },
+      TZ: { dial: '+255', methods: [['mpesa', 'M-Pesa'], ['airtel_money', 'Airtel Money'], ['mixx_yas', 'Mixx by Yas (Tigo Pesa)']] },
+      UG: { dial: '+256', methods: [['mtn_momo', 'MTN MoMo'], ['airtel_money', 'Airtel Money']] },
+      RW: { dial: '+250', methods: [['mtn_momo', 'MTN MoMo'], ['airtel_money', 'Airtel Money']] },
+      ZA: { dial: '+27', methods: [['instant_eft', 'Instant EFT / Ozow']] },
+      MA: { dial: '+212', methods: [['inwi_orange', 'Cash Plus / Wafacash / Orange']] },
+      TN: { dial: '+216', methods: [['flouci', 'D17 / Flouci']] },
+      DZ: { dial: '+213', methods: [['baridimob', 'BaridiMob / CIB']] },
+      EG: { dial: '+20', methods: [['vodafone_cash', 'Vodafone Cash'], ['orange_cash', 'Orange Cash']] },
+      AF_OTHER: { dial: '+', methods: [['mobile_money_local', 'Mobile Money (réseau local)']] },
+      INTL: { dial: '+', methods: [] }
+    };
+    function majPaysPaiementAds() {
+      const code = document.getElementById('adPayCountry')?.value || 'CI';
+      const sel = document.getElementById('adPayMethod');
+      const phone = document.getElementById('adPayMobileNum');
+      const cfg = DJELI_ADS_PAYS_PAIEMENTS[code] || DJELI_ADS_PAYS_PAIEMENTS.AF_OTHER;
+      if (sel) {
+        const prev = sel.value;
+        const opts = [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)'], ['bank_transfer', 'Virement bancaire (gros budgets)']];
+        sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+        if (opts.some(([v]) => v === prev)) sel.value = prev;
+      }
+      if (phone) phone.placeholder = cfg.dial === '+' ? 'Ex. +261 34 00 000 00' : `Ex. ${cfg.dial} 00 00 00 00`;
+      majChampsPaiementAds();
+    }
+    function majPaysProfilAds(preferredVal) {
+      const code = document.getElementById('profPayCountry')?.value || 'CI';
+      const sel = document.getElementById('profPayMethod');
+      const cfg = DJELI_ADS_PAYS_PAIEMENTS[code] || DJELI_ADS_PAYS_PAIEMENTS.AF_OTHER;
+      const legacy = { orange: 'orange_money', mtn: 'mtn_momo', moov: 'moov_money' };
+      if (sel) {
+        const rawPrev = preferredVal || sel.value;
+        const prev = legacy[rawPrev] || rawPrev;
+        const opts = [...cfg.methods, ['card', 'Carte Visa / Mastercard (international)'], ['bank_transfer', 'Virement bancaire']];
+        sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+        if (opts.some(([v]) => v === prev)) sel.value = prev;
+      }
     }
     function majChampsPaiementAds() {
       const m = document.getElementById('adPayMethod')?.value || 'wave';
@@ -744,7 +883,8 @@
       document.getElementById('profEmail').value = p.email || (currentUser?.email || '');
       document.getElementById('profCity').value = p.city || '';
       if (document.getElementById('profSector')) document.getElementById('profSector').value = p.sector || 'commerce';
-      if (document.getElementById('profPayMethod')) document.getElementById('profPayMethod').value = p.payMethod || 'wave';
+      if (document.getElementById('profPayCountry') && p.payCountry) document.getElementById('profPayCountry').value = p.payCountry;
+      majPaysProfilAds(p.payMethod || 'wave');
       if (document.getElementById('profWebsite')) document.getElementById('profWebsite').value = p.website || '';
       appliquerPreRemplissageCampagne(p);
     }
@@ -763,6 +903,7 @@
           email: document.getElementById('profEmail').value.trim(),
           city: document.getElementById('profCity').value.trim(),
           sector: document.getElementById('profSector')?.value || 'commerce',
+          payCountry: document.getElementById('profPayCountry')?.value || 'CI',
           payMethod: document.getElementById('profPayMethod')?.value || 'wave',
           website: document.getElementById('profWebsite')?.value.trim() || '',
           logoUrl

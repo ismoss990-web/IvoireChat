@@ -8380,3 +8380,58 @@ body.sombre input[type="file"]::file-selector-button,
   line-height: 1.2 !important;
   white-space: nowrap !important;
 }
+
+/* ===== DJELIBOX 16 — ÉCRAN D'APPEL & SÉLECTEURS ===== */
+#app #ecranAppel .djeli-call-dock {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  width: fit-content !important;
+  min-width: 248px !important;
+  max-width: calc(100vw - 24px) !important;
+  margin: 0 auto !important;
+  padding: 14px 18px 12px !important;
+  border-radius: 30px !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 14px !important;
+}
+#app #ecranAppel .djeli-call-action {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 56px !important;
+}
+#app #ecranAppel .djeli-call-action.cache,
+#app #ecranAppel .djeli-call-action:has(.btn-appel.cache) {
+  display: none !important;
+}
+#app #ecranAppel .djeli-call-action .btn-appel {
+  width: 54px !important;
+  height: 54px !important;
+  flex: 0 0 54px !important;
+}
+#app #ecranAppel .video-placeholder {
+  position: absolute !important;
+  left: 50% !important;
+  top: auto !important;
+  bottom: 138px !important;
+  transform: translateX(-50%) !important;
+  z-index: 4 !important;
+  max-width: calc(100vw - 32px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#walletRechargeCountry,
+#walletRechargeMethod,
+#walletWithdrawCountry,
+#walletWithdrawMethod {
+  color-scheme: light;
+}
+body.mode-sombre #walletRechargeCountry,
+body.mode-sombre #walletRechargeMethod,
+body.mode-sombre #walletWithdrawCountry,
+#walletWithdrawMethod {
+  color-scheme: dark;
+}
