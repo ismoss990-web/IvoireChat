@@ -461,8 +461,44 @@ function iconeNotification(type){
 function afficherNotifications(){
  const l=document.getElementById('listeNotifications');if(!l)return;l.replaceChildren();
  if(!notificationsLocales.length){const p=document.createElement('p');p.className='vide';p.textContent='Aucune notification pour le moment.';l.appendChild(p);mettreCompteurNotifications();return;}
+ // Regrouper les appels manqués par correspondant et masquer les "Appel ... entrant" obsolètes
+ const missedSenders=new Set();
+ const missedCountBySender=new Map();
+ notificationsLocales.forEach(n=>{
+  const txt=String(n.texte||'');
+  const tit=String(n.titre||'');
+  if(/appel/i.test(tit)&&/manqu/i.test(tit+' '+txt)){
+   const sender=txt.split(/[—•-]/)[0].trim().toLowerCase()||tit.toLowerCase();
+   missedSenders.add(sender);
+   missedCountBySender.set(sender,(missedCountBySender.get(sender)||0)+1);
+  }
+ });
+ const seenMissedGroup=new Set();
+ const notifsAffichees=[];
+ notificationsLocales.forEach(n=>{
+  const tit=String(n.titre||'');
+  const txt=String(n.texte||'');
+  const estAppelEntrant=/appel\s+(vocal|vidéo)\s+entrant/i.test(tit);
+  if(estAppelEntrant){
+   const sender=(tit.split('•')[1]||'').trim().toLowerCase();
+   if(sender&&missedSenders.has(sender))return;
+  }
+  const estManque=/appel/i.test(tit)&&/manqu/i.test(tit+' '+txt);
+  if(estManque){
+   const sender=txt.split(/[—•-]/)[0].trim().toLowerCase()||tit.toLowerCase();
+   if(seenMissedGroup.has(sender))return;
+   seenMissedGroup.add(sender);
+   const cnt=missedCountBySender.get(sender)||1;
+   if(cnt>1){
+    const nomAff=txt.split(/[—•-]/)[0].trim()||'Contact';
+    notifsAffichees.push({...n,titre:`${cnt} appels manqués`,texte:`${nomAff} — ${cnt} appels manqués`});
+    return;
+   }
+  }
+  notifsAffichees.push(n);
+ });
  const groupes=new Map();
- notificationsLocales.forEach(n=>{const g=groupeDateNotification(n.date);if(!groupes.has(g))groupes.set(g,[]);groupes.get(g).push(n);});
+ notifsAffichees.forEach(n=>{const g=groupeDateNotification(n.date);if(!groupes.has(g))groupes.set(g,[]);groupes.get(g).push(n);});
  ['Aujourd’hui','Hier','Cette semaine','Plus anciennes'].forEach(g=>{
   const items=groupes.get(g);if(!items||!items.length)return;
   const section=document.createElement('section');section.className='groupe-notifications';
@@ -748,12 +784,17 @@ function afficherMessages(filtre=''){
       card.className='msg-cadeau-carte';
       card.innerHTML='<span class="msg-cadeau-ico">'+(gObj&&typeof cadeauSvgMarkup==='function'?cadeauSvgMarkup(gObj):'🎁')+'</span><div class="msg-cadeau-infos"><b>'+echapperHTML(giftMatch[1])+'</b><small>Cadeau envoyé • '+echapperHTML(giftMatch[2])+'</small></div>';
       d.appendChild(card);
-    }else if(/^(?:📞|🎥)?\s*Appel\s+(vocal|vidéo)/i.test(txtBrut.trim())){
+    }else if(/^(?:📞|🎥)?\s*Appel\s+(vocal|vidéo)/iu.test(txtBrut.trim())){
       const isVid=/vidéo/i.test(txtBrut);
-      const isMissed=/manqu/i.test(txtBrut);
+      let labelAppel=txtBrut.replace(/^[📞🎥]\s*/u,'').replace(/\uFFFD+/g,'').trim();
+      const estNonRepondu=/manqu|sans réponse|refus/i.test(labelAppel);
+      if(!m.moi&&estNonRepondu){
+        labelAppel='Appel '+(isVid?'vidéo':'vocal')+' manqué';
+      }
+      const isMissed=/manqu/i.test(labelAppel)||(!m.moi&&estNonRepondu);
       const callCard=document.createElement('div');
       callCard.className='msg-appel-carte'+(isMissed?' is-missed':'');
-      callCard.innerHTML='<span class="msg-appel-ico"><span class="material-icons">'+(isMissed?'call_missed':(isVid?'videocam':'call'))+'</span></span><div class="msg-appel-txt"><b>'+echapperHTML(txtBrut.replace(/^[📞🎥]\s*/,''))+'</b><small>Appuyez pour rappeler</small></div>';
+      callCard.innerHTML='<span class="msg-appel-ico"><span class="material-icons">'+(isMissed?'call_missed':(isVid?'videocam':'call'))+'</span></span><div class="msg-appel-txt"><b>'+echapperHTML(labelAppel)+'</b><small>Appuyez pour rappeler</small></div>';
       callCard.onclick=(ev)=>{ev.stopPropagation();if(typeof lancerAppel==='function')lancerAppel(isVid?'video':'vocal');};
       d.appendChild(callCard);
     }else if(txtBrut.trim()&&(!m.storyCard||!m.storyOnly)){
@@ -12531,3 +12572,21 @@ window.ajouterBulleAppelDiscussion = function (info) {
     }
   } catch (_) {}
 };
+
+// ===== RÉPONSE RAPIDE DEPUIS LA NOTIFICATION ANDROID =====
+if (navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === 'function') {
+  navigator.serviceWorker.addEventListener('message', async (ev) => {
+    const data = ev?.data || {};
+    if (data.type !== 'ivoirechat_quick_reply' || !data.chatId || !String(data.text || '').trim()) return;
+    try {
+      const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+      if (!uid || !window.ivoireDataSync?.sendMessage) return;
+      await window.ivoireDataSync.sendMessage(String(data.chatId), {
+        authorUid: uid,
+        type: 'text',
+        text: String(data.text).trim()
+      });
+      if (typeof chargerDonneesCloud === 'function') chargerDonneesCloud(uid).catch(() => {});
+    } catch (_) {}
+  });
+}

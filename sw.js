@@ -143,7 +143,7 @@ self.addEventListener("push", (event) => {
     ];
   } else {
     options.actions = [
-      { action: "open", title: "Répondre" }
+      { action: "reply", type: "text", title: "Répondre", placeholder: "Écrire une réponse…" }
     ];
   }
 
@@ -186,8 +186,69 @@ self.addEventListener("notificationclick", (event) => {
     ? (IC_BASE_URL + "?acceptCall=" + encodeURIComponent(callId) + (chatId ? "&chat=" + encodeURIComponent(chatId) : ""))
     : (data.url || IC_BASE_URL);
 
+  async function djeliReadSwAuth() {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("djelibox-sw-auth", 1);
+        req.onupgradeneeded = () => {
+          try { req.result.createObjectStore("kv"); } catch (_) {}
+        };
+        req.onsuccess = () => {
+          try {
+            const tx = req.result.transaction("kv", "readonly");
+            const g = tx.objectStore("kv").get("session");
+            g.onsuccess = () => resolve(g.result || null);
+            g.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        };
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function djeliSendQuickReply(cId, text) {
+    const auth = await djeliReadSwAuth();
+    if (!auth || !auth.supabaseUrl || !auth.anonKey || !auth.accessToken || !auth.userId) return false;
+    try {
+      const resp = await fetch(`${auth.supabaseUrl}/rest/v1/messages`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: auth.anonKey,
+          Authorization: `Bearer ${auth.accessToken}`,
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify({
+          chat_id: cId,
+          author_id: auth.userId,
+          type: "text",
+          text: String(text).slice(0, 4000),
+          read_by: [auth.userId]
+        })
+      });
+      return resp.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsArr) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clientsArr) => {
+      if (action === "reply") {
+        const replyText = String(event.reply || "").trim();
+        if (replyText && chatId) {
+          const sentBg = await djeliSendQuickReply(chatId, replyText);
+          if (sentBg) return;
+          if (clientsArr.length) {
+            for (const client of clientsArr) {
+              try { client.postMessage({ type: "ivoirechat_quick_reply", chatId, text: replyText }); } catch (_) {}
+            }
+            return;
+          }
+        }
+        if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+        return;
+      }
       if (action === "reject") {
         for (const client of clientsArr) {
           try { client.postMessage({ type: "ivoirechat_call_reject", callId, chatId }); } catch (_) {}

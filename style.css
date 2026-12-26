@@ -8435,3 +8435,43 @@ body.mode-sombre #walletWithdrawCountry,
 #walletWithdrawMethod {
   color-scheme: dark;
 }
+
+/* ===== DJELIBOX 18 — CALL DOCK ÉQUILIBRÉ & NOTIFICATIONS MODE SOMBRE ===== */
+#app #ecranAppel .djeli-call-action {
+  flex: 1 1 0 !important;
+  min-width: 66px !important;
+}
+#app #ecranAppel .djeli-call-label {
+  font-size: 10.5px !important;
+  letter-spacing: -0.01em !important;
+}
+body.sombre #app #page-notifications .actions-notification button,
+body.mode-sombre #app #page-notifications .actions-notification button {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+body.sombre #app #page-notifications .actions-notification button:disabled,
+body.mode-sombre #app #page-notifications .actions-notification button:disabled {
+  opacity: 0.55 !important;
+}
+body.sombre #app #page-notifications .retour-reglages,
+body.mode-sombre #app #page-notifications .retour-reglages {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+body.sombre #app #page-notifications .carte-notification.type-appel_manque .icone-notification,
+body.mode-sombre #app #page-notifications .carte-notification.type-appel_manque .icone-notification {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #fca5a5 !important;
+}
+body.sombre #app #page-notifications .entete-notifications,
+body.mode-sombre #app #page-notifications .entete-notifications {
+  border-top: none !important;
+  box-shadow: none !important;
+}
+body.sombre #app.en-notifications,
+body.mode-sombre #app.en-notifications {
+  background: #141917 !important;
+}

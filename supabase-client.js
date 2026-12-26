@@ -53,6 +53,35 @@ if (urlValide && cleValide && typeof createClient === "function") {
     console.error("Erreur init Supabase:", e);
   }
 }
+function djeliSaveSwAuthSession(session) {
+  try {
+    const req = indexedDB.open("djelibox-sw-auth", 1);
+    req.onupgradeneeded = () => {
+      try { req.result.createObjectStore("kv"); } catch (_) {}
+    };
+    req.onsuccess = () => {
+      try {
+        const tx = req.result.transaction("kv", "readwrite");
+        const store = tx.objectStore("kv");
+        if (session?.access_token && session?.user?.id) {
+          store.put({
+            supabaseUrl: String(cfg.SUPABASE_URL || "").trim(),
+            anonKey: String(cfg.SUPABASE_ANON_KEY || "").trim(),
+            accessToken: session.access_token,
+            userId: session.user.id
+          }, "session");
+        } else {
+          store.delete("session");
+        }
+      } catch (_) {}
+    };
+  } catch (_) {}
+}
+if (supabase?.auth) {
+  supabase.auth.getSession().then(({ data }) => djeliSaveSwAuthSession(data?.session || null)).catch(() => {});
+  supabase.auth.onAuthStateChange((_ev, session) => djeliSaveSwAuthSession(session || null));
+}
+
 
 function messageErreur(err) {
   const msg = String(err?.message || err || "").toLowerCase();
