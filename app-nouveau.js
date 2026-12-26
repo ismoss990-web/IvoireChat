@@ -10550,33 +10550,153 @@ async function chargerPortefeuilleProfil() {
 }
 window.chargerPortefeuilleProfil = chargerPortefeuilleProfil;
 
+const DJELI_PENDING_PAYMENT_KEY = 'djelibox-pending-fedapay';
+
 async function lancerRechargePieces() {
   const uid = uidCompteActif();
   const method = document.getElementById('walletRechargeMethod')?.value || 'wave';
+  const country = document.getElementById('walletRechargeCountry')?.value || 'CI';
+  const phone = String(document.getElementById('walletRechargePhone')?.value || '').trim();
   const etat = document.getElementById('etatWalletRecharge');
   const btn = document.getElementById('btnRechargerWallet');
-  if (!uid || !window.ivoireDataSync?.rechargeCoinsSandbox) return;
+  if (!uid) return;
   const estPerso = piecesPersoSelectionnees > 0;
   if (estPerso && piecesPersoSelectionnees < 100) {
     if (etat) etat.textContent = 'Le montant personnalisé minimum est de 100 Djélis (500 FCFA).';
     return;
   }
   const montantFcfa = estPerso ? piecesPersoSelectionnees * 5 : packPiecesSelectionne;
+  const cfg = window.IVOIRECHAT_CONFIG || {};
+  const baseUrl = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
+  const anonKey = String(cfg.SUPABASE_ANON_KEY || '');
+  if (!baseUrl || !anonKey) {
+    if (etat) etat.textContent = 'Configuration Supabase manquante.';
+    return;
+  }
   if (btn) btn.disabled = true;
-  if (etat) etat.textContent = 'Traitement (mode pré-branchement)…';
+  if (etat) etat.textContent = 'Ouverture de la page sécurisée FedaPay (Sandbox)…';
   try {
-    const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, montantFcfa, method, estPerso);
-    const credP = fcfaEnPiecesSolde(res.credited_fcfa || montantFcfa);
-    const soldeP = fcfaEnPiecesSolde(res.coins_balance);
-    if (etat) etat.textContent = `+${credP.toLocaleString('fr-FR')} Djélis créditées (mode test) · Nouveau solde : ${soldeP.toLocaleString('fr-FR')} Djélis (≈ ${Number(res.coins_balance).toLocaleString('fr-FR')} FCFA) • Réf. ${res.reference}`;
-    await chargerPortefeuilleProfil();
+    const returnUrl = window.location.origin + window.location.pathname;
+    const email = String(localStorage.getItem('ivoirechat-email') || '').trim() || 'client@djelibox.app';
+    const nom = String(localStorage.getItem('ivoirechat-nom') || '').trim() || 'Utilisateur DjeliBox';
+    const resp = await fetch(`${baseUrl}/functions/v1/payment-gateway`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`
+      },
+      body: JSON.stringify({
+        action: 'init_payment',
+        user_id: uid,
+        amount_fcfa: montantFcfa,
+        purpose: 'recharge',
+        method,
+        country,
+        phone,
+        email,
+        name: nom,
+        return_url: returnUrl,
+        meta: { is_custom: estPerso }
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (data?.ok && data?.payment_url) {
+      try {
+        localStorage.setItem(DJELI_PENDING_PAYMENT_KEY, JSON.stringify({
+          transaction_id: data.transaction_id,
+          reference: data.reference,
+          amount_fcfa: montantFcfa,
+          method,
+          is_custom: estPerso,
+          uid,
+          mode: data.mode || 'sandbox',
+          created_at: Date.now()
+        }));
+      } catch (_) {}
+      window.location.href = data.payment_url;
+      return;
+    }
+    if (etat) etat.textContent = 'Impossible d’ouvrir FedaPay : ' + (data?.error || 'réessaie dans un instant.');
   } catch (e) {
-    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL monétisation.');
+    if (etat) etat.textContent = 'Erreur de connexion au paiement : ' + (e?.message || 'vérifie ta connexion.');
   } finally {
     if (btn) btn.disabled = false;
   }
 }
 window.lancerRechargePieces = lancerRechargePieces;
+
+async function verifierRetourPaiementFedaPay() {
+  let pending = null;
+  try {
+    const raw = localStorage.getItem(DJELI_PENDING_PAYMENT_KEY);
+    if (raw) pending = JSON.parse(raw);
+  } catch (_) {}
+  if (!pending || !pending.transaction_id) return;
+  const uid = uidCompteActif();
+  if (!uid || (pending.uid && pending.uid !== uid)) return;
+  const cfg = window.IVOIRECHAT_CONFIG || {};
+  const baseUrl = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
+  const anonKey = String(cfg.SUPABASE_ANON_KEY || '');
+  if (!baseUrl || !anonKey) return;
+
+  const params = new URLSearchParams(window.location.search || '');
+  const hasReturnHint = params.has('id') || params.has('status') || (Date.now() - Number(pending.created_at || 0) < 30 * 60 * 1000);
+  if (!hasReturnHint) return;
+
+  try {
+    const resp = await fetch(`${baseUrl}/functions/v1/payment-gateway`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`
+      },
+      body: JSON.stringify({
+        action: 'verify_payment',
+        transaction_id: pending.transaction_id
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    const status = String(data?.status || '').toLowerCase();
+    const etat = document.getElementById('etatWalletRecharge');
+
+    if (data?.approved) {
+      localStorage.removeItem(DJELI_PENDING_PAYMENT_KEY);
+      if (params.has('id') || params.has('status')) {
+        params.delete('id'); params.delete('status');
+        const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + (window.location.hash || '');
+        window.history.replaceState({}, '', cleanUrl);
+      }
+      let msg = 'Paiement FedaPay validé !';
+      if (data.mode === 'sandbox' && window.ivoireDataSync?.rechargeCoinsSandbox) {
+        try {
+          const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, Number(pending.amount_fcfa || data.amount || 500), pending.method || 'wave', Boolean(pending.is_custom));
+          const credP = fcfaEnPiecesSolde(res.credited_fcfa || pending.amount_fcfa);
+          const soldeP = fcfaEnPiecesSolde(res.coins_balance);
+          msg = `Paiement FedaPay Sandbox validé ! +${credP.toLocaleString('fr-FR')} Djélis créditées · Nouveau solde : ${soldeP.toLocaleString('fr-FR')} Djélis`;
+          await chargerPortefeuilleProfil();
+        } catch (err) {
+          msg = 'Paiement FedaPay validé (crédit test : ' + (err?.message || 'à vérifier') + ').';
+        }
+      }
+      if (etat) etat.textContent = msg;
+      if (typeof afficherToastDjeli === 'function') afficherToastDjeli(msg);
+    } else if (status === 'canceled' || status === 'declined' || status === 'failed') {
+      localStorage.removeItem(DJELI_PENDING_PAYMENT_KEY);
+      if (params.has('id') || params.has('status')) {
+        params.delete('id'); params.delete('status');
+        const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + (window.location.hash || '');
+        window.history.replaceState({}, '', cleanUrl);
+      }
+      const msg = 'Paiement FedaPay annulé ou refusé.';
+      if (etat) etat.textContent = msg;
+      if (typeof afficherToastDjeli === 'function') afficherToastDjeli(msg);
+    }
+  } catch (_) {}
+}
+window.verifierRetourPaiementFedaPay = verifierRetourPaiementFedaPay;
+setTimeout(() => { verifierRetourPaiementFedaPay().catch(() => {}); }, 2200);
 
 async function demanderRetraitCreateur() {
   const uid = uidCompteActif();
