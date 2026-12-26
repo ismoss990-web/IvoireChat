@@ -9783,7 +9783,24 @@ function renderGrilleCadeauxDiscussion() {
 }
 window.renderGrilleCadeauxDiscussion = renderGrilleCadeauxDiscussion;
 
+// ===== CHARGEMENT PARESSEUX DE cadeaux-images.js (-46 % poids au démarrage) =====
+window._djeliCadeauxPromise = null;
+window.chargerCadeauxImages = function () {
+  if (window.CADEAUX_IMAGES_IVOIRECHAT) return Promise.resolve(true);
+  if (window._djeliCadeauxPromise) return window._djeliCadeauxPromise;
+  window._djeliCadeauxPromise = new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'cadeaux-images.js?v=20261226b';
+    s.async = true;
+    s.onload = () => resolve(true);
+    s.onerror = () => { window._djeliCadeauxPromise = null; resolve(false); };
+    document.head.appendChild(s);
+  });
+  return window._djeliCadeauxPromise;
+};
+
 async function ouvrirCadeauDiscussionNormale() {
+  try { await window.chargerCadeauxImages(); } catch (_) {}
   document.getElementById('menuPlus')?.classList.add('cache');
   const c = mesChats[discussionActive];
   if (!c) return;
@@ -9871,6 +9888,7 @@ async function envoyerCadeauDiscussion(giftId) {
 window.envoyerCadeauDiscussion = envoyerCadeauDiscussion;
 
 async function ouvrirMenuCadeauCanal() {
+  try { await window.chargerCadeauxImages(); } catch (_) {}
   const picker = document.getElementById('canalCadeauxPicker');
   if (!picker) return;
   const willOpen = picker.classList.contains('cache');

@@ -157,10 +157,26 @@
   let iceBroadcastChannel = null;
   let iceSendQueue = Promise.resolve();
 
+  window._djeliIceServers = null;
+  window._djeliTurnLoaded = false;
+  async function rafraichirTurnServeur() {
+    if (window._djeliTurnLoaded) return;
+    const sb = getSb();
+    if (!sb || !sb.functions?.invoke) return;
+    window._djeliTurnLoaded = true;
+    try {
+      const { data, error } = await sb.functions.invoke("turn-credentials");
+      if (!error && Array.isArray(data?.iceServers) && data.iceServers.length > 0) {
+        window._djeliIceServers = data.iceServers;
+      }
+    } catch (_) {}
+  }
   function getIceConfig() {
-    const servers = window.IVOIRECHAT_CONFIG?.ICE_SERVERS || [
-      { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
-    ];
+    const servers = (Array.isArray(window._djeliIceServers) && window._djeliIceServers.length > 0)
+      ? window._djeliIceServers
+      : (window.IVOIRECHAT_CONFIG?.ICE_SERVERS || [
+          { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
+        ]);
     return { iceServers: servers, iceCandidatePoolSize: 4 };
   }
 
@@ -697,6 +713,7 @@
         incomingListenerChannel = null;
       }
       incomingListenerUid = myUid;
+      rafraichirTurnServeur().catch(() => {});
       incomingListenerChannel = sb
         .channel("incoming-calls-" + myUid)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `callee_id=eq.${myUid}` }, ({ new: row }) => {
