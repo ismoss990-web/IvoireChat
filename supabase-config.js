@@ -12,16 +12,16 @@ window.IVOIRECHAT_CONFIG = {
   // Limite d'utilisateurs au démarrage pour protéger les quotas gratuits
   VAPID_PUBLIC_KEY: "BO55KgTtg3bfJagTGK7wiHOPyl5m1HPC--lTzhKsOnKIbAdm6Q7chLDpeD0rDdAT1G02nr-DoNpX32mpBTRJIn0",
 
-  MAX_USERS: 600,
+  MAX_USERS: 5000,
 
   // Garde-fous pour rester sous le quota gratuit Supabase (500 Mo BDD, 1 Go Storage, 5 Go bande passante/mois)
   QUOTAS: {
-    MAX_MESSAGES_PAR_CHARGEMENT: 40,
-    MAX_LONGUEUR_MESSAGE: 2000,
-    MAX_PHOTO_MO: 2,
-    MAX_AUDIO_MO: 3,
-    MAX_VIDEO_MO: 10,
-    MAX_DOC_MO: 5,
+    MAX_MESSAGES_PAR_CHARGEMENT: 60,
+    MAX_LONGUEUR_MESSAGE: 4000,
+    MAX_PHOTO_MO: 5,
+    MAX_AUDIO_MO: 5,
+    MAX_VIDEO_MO: 20,
+    MAX_DOC_MO: 10,
     INTERVALLE_POSITION_TEMPS_REEL_MS: 10000,
     DUREE_POSITION_TEMPS_REEL_MINUTES: 30
   },

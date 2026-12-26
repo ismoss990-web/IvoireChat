@@ -282,12 +282,16 @@
       const sbEnd = getSb();
       const endId = activeCallId;
       const endDur = callSeconds;
+      const chHang = iceBroadcastChannel;
+      if (chHang) {
+        try { chHang.send({ type: "broadcast", event: "hangup", payload: { role: activeCallRole, callId: endId, status: "ended" } }).catch(() => {}); } catch (_) {}
+      }
       clearReconnectTimers();
       cleanupCall(msg);
       if (sbEnd && endId && isUuid(endId)) {
         try {
           Promise.resolve(
-            sbEnd.from("call_signals").update({ status: "ended", duration_seconds: endDur, ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", endId)
+            sbEnd.from("call_signals").update({ status: "ended", duration_seconds: endDur, updated_at: new Date().toISOString() }).eq("id", endId)
           ).catch(() => {});
         } catch (_) {}
       }
@@ -418,6 +422,11 @@
     processedCandidatesCount = 0;
     iceBroadcastChannel = sb
       .channel("webrtc-ice-" + callId, { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "hangup" }, ({ payload }) => {
+        if (!payload || payload.role === role) return;
+        const st = payload.status === "rejected" ? "Appel refusé" : "Appel terminé";
+        cleanupCall(st);
+      })
       .on("broadcast", { event: "ice" }, async ({ payload }) => {
         if (!payload || payload.role === role || !payload.candidate || !pc || !pc.remoteDescription) return;
         try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (_) {}
@@ -453,6 +462,21 @@
           else if (typeof window.chargerHistoriqueAppelsCloud === "function") {
             setTimeout(() => { window.chargerHistoriqueAppelsCloud({ silencieux: false }).catch(() => {}); }, 350);
           }
+          try {
+            if (typeof window.ajouterBulleAppelDiscussion === "function" && row.id) {
+              const otherIdEnd = role === "caller" ? row.callee_id : row.caller_id;
+              const durEnd = Math.max(0, Number(row.duration_seconds) || callSeconds || 0);
+              window.ajouterBulleAppelDiscussion({
+                callId: row.id,
+                otherUid: otherIdEnd,
+                chatId: row.chat_id || currentChatId || "",
+                callType: row.call_type || currentCallType || "vocal",
+                direction: role === "caller" ? "sortant" : "entrant",
+                status: row.status === "rejected" ? "rejected" : (durEnd > 0 ? "completed" : "missed"),
+                durationSeconds: durEnd
+              });
+            }
+          } catch (_) {}
           cleanupCall(row.status === "rejected" ? "Appel refusé" : "Appel terminé");
           return;
         }
@@ -738,8 +762,7 @@
               body: missBody,
               type: "appel_manque",
               chatId: String(currentChatId || ""),
-              callId: String(activeCallId || ""),
-              tag: "ivoirechat-missed-" + activeCallId
+              callId: String(activeCallId || "")
             }).catch(() => {});
 
           }
@@ -800,6 +823,7 @@
         ).catch(() => {});
       }
       subscribeCallUpdates(activeCallId, "caller");
+      demarrerVerifStatutAppel();
     },
 
     async acceptIncomingCall() {
@@ -868,6 +892,31 @@
       const chatIdNow = currentChatId || "";
       const myUidNow = getMyUid();
 
+      // Envoyer un signal instantané de fin d'appel avant de couper le canal
+      const finalStatusPre = !callerSide && !wasAccepted ? "rejected" : "ended";
+      if (iceBroadcastChannel) {
+        try {
+          iceBroadcastChannel.send({
+            type: "broadcast",
+            event: "hangup",
+            payload: { role: callerSide ? "caller" : "callee", callId: id, status: finalStatusPre }
+          }).catch(() => {});
+        } catch (_) {}
+      }
+      // Ajouter la bulle d'appel dans la discussion normale
+      try {
+        if (typeof window.ajouterBulleAppelDiscussion === "function" && id) {
+          window.ajouterBulleAppelDiscussion({
+            callId: id,
+            otherUid: otherNow,
+            chatId: chatIdNow,
+            callType: callKindNow,
+            direction: callerSide ? "sortant" : "entrant",
+            status: !wasAccepted ? (callerSide ? "missed" : "rejected") : "completed",
+            durationSeconds: dur
+          });
+        }
+      } catch (_) {}
       // Fermer immédiatement l'interface et couper les flux (ne jamais bloquer sur un réseau faible)
       cleanupCall("Appel terminé");
 
@@ -882,7 +931,7 @@
             } catch (_) {}
             if (row?.status !== "rejected") {
               try {
-                const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", id);
+                const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, updated_at: new Date().toISOString() }).eq("id", id);
                 if (error) console.warn("[DjeliBox appels] Fin d’appel non synchronisée :", error.message);
               } catch (_) {}
             }
@@ -908,8 +957,7 @@
                   body: missBody,
                   type: "appel_manque",
                   chatId: String(chatIdNow || updatedRow.chat_id || ""),
-                  callId: String(id),
-                  tag: "ivoirechat-missed-" + id
+                  callId: String(id)
                 }).catch(() => {});
               }
             } else if (wasAccepted) {
@@ -972,7 +1020,7 @@
     callStatusPollTimer = setInterval(() => {
       if (activeCallId) verifierStatutAppelActif();
       else if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
-    }, 4000);
+    }, 2000);
   }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && activeCallId) {

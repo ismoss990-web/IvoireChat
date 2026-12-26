@@ -26,7 +26,7 @@ const cfg = window.IVOIRECHAT_CONFIG || {};
 const hostsAutorises = Array.isArray(cfg.ALLOWED_HOSTS) ? cfg.ALLOWED_HOSTS.map(h => String(h || "").toLowerCase()) : [];
 const hostActuel = String(window.location?.hostname || "").toLowerCase();
 const domaineAutorise = !hostsAutorises.length || !hostActuel || hostsAutorises.includes(hostActuel);
-if (!domaineAutorise) console.warn("[IvoireChat] Domaine non autorisé pour Supabase :", hostActuel);
+if (!domaineAutorise) console.warn("[DjeliBox] Domaine non autorisé pour Supabase :", hostActuel);
 const urlValide = domaineAutorise && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(cfg.SUPABASE_URL || "").trim()) && !String(cfg.SUPABASE_URL).includes("VOTRE-PROJET");
 const cleValide = String(cfg.SUPABASE_ANON_KEY || "").length > 20 && !String(cfg.SUPABASE_ANON_KEY).includes("VOTRE_CLE");
 
@@ -56,9 +56,9 @@ if (urlValide && cleValide && typeof createClient === "function") {
 
 function messageErreur(err) {
   const msg = String(err?.message || err || "").toLowerCase();
-  if (msg.includes("limite de") || msg.includes("600")) return "Les inscriptions sont temporairement complètes (limite de 600 utilisateurs atteinte pour le lancement).";
+  if (msg.includes("limite de") || msg.includes("quota")) return "Les inscriptions sont momentanément suspendues. Merci de réessayer un peu plus tard.";
   if (msg.includes("invalid login credentials")) return "E-mail ou mot de passe incorrect.";
-  if (msg.includes("user already registered")) return "Cette adresse e-mail possède déjà un compte IvoireChat.";
+  if (msg.includes("user already registered")) return "Cette adresse e-mail possède déjà un compte DjeliBox.";
   if (msg.includes("email not confirmed")) return "Confirme d’abord ton adresse e-mail via le lien reçu dans ta boîte de réception.";
   if (msg.includes("password should be at least")) return "Le mot de passe doit contenir au moins 6 caractères.";
   if (msg.includes("network") || msg.includes("fetch")) return "Connexion Internet instable. Vérifie ta connexion puis réessaie.";

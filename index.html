@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261224f" rel="stylesheet"/>
+<link href="style.css?v=20261226a" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -88,7 +88,7 @@
 <div class="separateur"><span>ou</span></div>
 <button class="btn-google" onclick="continuerGoogle()"><span class="google-logo"><svg viewbox="0 0 48 48"><path d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" fill="#FFC107"></path><path d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" fill="#FF3D00"></path><path d="M24 44c5.4 0 10.2-2.1 13.8-5.5l-6.4-5.4C29.4 34.8 26.8 36 24 36c-5 0-9.3-3.3-10.8-7.9l-6.5 5C9.9 39.6 16.3 44 24 44z" fill="#4CAF50"></path><path d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.4l6.4 5.4C41.6 35.2 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z" fill="#1976D2"></path></svg></span><span id="texteGoogle">Continuer avec Google</span></button>
 <p class="petit-texte" id="texteBas">Pas encore de compte ? <b onclick="basculerAuth('inscription')">Inscris-toi</b></p>
-<p class="petit-texte mention-legale-auth">En utilisant DjeliBox, tu acceptes nos <b onclick="ouvrirMentionsLegales('cgu')">Conditions d’utilisation</b> et notre <b onclick="ouvrirMentionsLegales('confidentialite')">Politique de confidentialité</b>.</p>
+<p class="petit-texte mention-legale-auth">En utilisant DjeliBox, tu acceptes nos <b onclick="window.open('conditions.html','_blank','noopener,noreferrer')">Conditions d’utilisation</b> et notre <b onclick="window.open('confidentialite.html','_blank','noopener,noreferrer')">Politique de confidentialité</b>.</p>
 </div>
 </div>
 <div class="popup cache" id="popupOublie"><div class="popup-carte"><h3>Mot de passe oublié ?</h3><p>Choisis comment recevoir le lien de réinitialisation :</p>
@@ -1036,12 +1036,27 @@
   <div class="appel-centre-avatar" id="appelCentreAvatar">
     <div class="avatar-grand" id="avatarAppel">?</div>
   </div>
-  <div class="boutons-appel">
-    <button class="btn-appel vert cache" id="btnAccepterAppel" onclick="accepterAppel()" disabled aria-label="Accepter l'appel"><span class="material-icons">call</span></button>
-    <button class="btn-appel gris" id="btnMicroAppel" onclick="couperMicro()" disabled aria-label="Couper le micro"><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg></button>
-    <button class="btn-appel gris cache" id="btnCameraAppel" onclick="basculerCameraAppel()" disabled aria-label="Activer ou couper la caméra"><span class="material-icons">videocam</span></button>
-    <button class="btn-appel gris" id="btnHautParleur" onclick="basculerHautParleur()" aria-label="Haut-parleur" aria-pressed="false" disabled><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></button>
-    <button class="btn-appel rouge" id="btnRaccrocher" onclick="raccrocher()" aria-label="Raccrocher"><span class="material-icons">call_end</span></button>
+  <div class="boutons-appel djeli-call-dock">
+    <div class="djeli-call-action">
+      <button class="btn-appel gris" id="btnHautParleur" onclick="basculerHautParleur()" aria-label="Haut-parleur" aria-pressed="true" disabled><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></button>
+      <span class="djeli-call-label">Haut-parleur</span>
+    </div>
+    <div class="djeli-call-action">
+      <button class="btn-appel gris cache" id="btnCameraAppel" onclick="basculerCameraAppel()" disabled aria-label="Activer ou couper la caméra"><span class="material-icons">videocam</span></button>
+      <span class="djeli-call-label djeli-call-label-cam">Vidéo</span>
+    </div>
+    <div class="djeli-call-action">
+      <button class="btn-appel gris" id="btnMicroAppel" onclick="couperMicro()" disabled aria-label="Couper le micro"><svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg></button>
+      <span class="djeli-call-label">Micro</span>
+    </div>
+    <div class="djeli-call-action">
+      <button class="btn-appel vert cache" id="btnAccepterAppel" onclick="accepterAppel()" disabled aria-label="Accepter l'appel"><span class="material-icons">call</span></button>
+      <span class="djeli-call-label djeli-call-label-acc">Répondre</span>
+    </div>
+    <div class="djeli-call-action">
+      <button class="btn-appel rouge" id="btnRaccrocher" onclick="raccrocher()" aria-label="Terminer l'appel"><span class="material-icons">call_end</span></button>
+      <span class="djeli-call-label">Terminer</span>
+    </div>
   </div>
 </div>
 
@@ -1123,13 +1138,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261224a"></script>
+<script src="supabase-config.js?v=20261226a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261224b"></script>
-<script src="supabase-sync.js?v=20261224a"></script>
-<script src="appels-webrtc.js?v=20261224c"></script>
+<script src="supabase-client.js?v=20261226a"></script>
+<script src="supabase-sync.js?v=20261226a"></script>
+<script src="appels-webrtc.js?v=20261226a"></script>
 <script src="cadeaux-images.js?v=20261224a"></script>
-<script src="app-nouveau.js?v=20261224f"></script>
+<script src="app-nouveau.js?v=20261226a"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

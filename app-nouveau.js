@@ -12372,3 +12372,65 @@ async function demanderSuppressionCompte() {
   }, 700);
 }
 window.demanderSuppressionCompte = demanderSuppressionCompte;
+
+// ===== BULLE D'APPEL AUTOMATIQUE DANS LA DISCUSSION NORMALE =====
+window.ajouterBulleAppelDiscussion = function (info) {
+  try {
+    if (!info || !info.callId) return;
+    if (!Array.isArray(mesChats)) return;
+    const callKey = 'call-' + String(info.callId);
+    const otherUid = String(info.otherUid || '');
+    const chatId = String(info.chatId || '');
+    let idx = -1;
+    if (chatId) {
+      idx = mesChats.findIndex(c => c && String(c.id || c.chatId || '') === chatId);
+    }
+    if (idx < 0 && otherUid) {
+      idx = mesChats.findIndex(c => c && !c.estGroupe && !c.estNotePerso && (String(c.uid || '') === otherUid || String(c.contactUid || '') === otherUid || String(c.peerUid || '') === otherUid));
+    }
+    if (idx < 0 && typeof discussionActive === 'number' && discussionActive >= 0 && mesChats[discussionActive] && !mesChats[discussionActive].estGroupe) {
+      idx = discussionActive;
+    }
+    if (idx < 0) return;
+    const chat = mesChats[idx];
+    if (!Array.isArray(chat.messages)) chat.messages = [];
+    if (chat.messages.some(m => m && m.callKey === callKey)) return;
+
+    const isVid = String(info.callType || '').toLowerCase() === 'video';
+    const dur = Math.max(0, Number(info.durationSeconds) || 0);
+    const st = String(info.status || '').toLowerCase();
+    const isOut = info.direction === 'sortant';
+    const ico = isVid ? '🎥' : '📞';
+    let label = ico + ' Appel ' + (isVid ? 'vidéo' : 'vocal');
+    if (st === 'rejected') {
+      label += isOut ? ' — Refusé' : ' manqué';
+    } else if (st === 'missed' || dur === 0) {
+      label += isOut ? ' — Sans réponse' : ' manqué';
+    } else {
+      const m = Math.floor(dur / 60), s = dur % 60;
+      label += ' — ' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    const msgObj = {
+      id: callKey,
+      callKey,
+      texte: label,
+      type: 'appel',
+      auteur: isOut ? 'moi' : 'autre',
+      heure: typeof heureMaintenant === 'function' ? heureMaintenant() : new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      timestamp: Date.now(),
+      statut: isOut ? 'envoye' : 'recu'
+    };
+    chat.messages.push(msgObj);
+    chat.dernierMessage = label;
+    chat.heure = msgObj.heure;
+    chat.lastTimestamp = msgObj.timestamp;
+    if (typeof sauvegarderChats === 'function') sauvegarderChats();
+    if (typeof afficherChats === 'function') afficherChats();
+    if (typeof discussionActive === 'number' && discussionActive === idx && typeof afficherMessages === 'function') {
+      afficherMessages();
+      const mb = document.getElementById('messagesBox');
+      if (mb) mb.scrollTop = mb.scrollHeight;
+    }
+  } catch (_) {}
+};

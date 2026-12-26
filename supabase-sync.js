@@ -10,10 +10,10 @@
     return window.IVOIRECHAT_CONFIG?.QUOTAS || {
       MAX_MESSAGES_PAR_CHARGEMENT: 40,
       MAX_LONGUEUR_MESSAGE: 2000,
-      MAX_PHOTO_MO: 2,
-      MAX_AUDIO_MO: 3,
-      MAX_VIDEO_MO: 10,
-      MAX_DOC_MO: 5
+      MAX_PHOTO_MO: 5,
+      MAX_AUDIO_MO: 5,
+      MAX_VIDEO_MO: 20,
+      MAX_DOC_MO: 10
     };
   }
 
