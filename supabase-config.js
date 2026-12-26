@@ -1,4 +1,4 @@
-// ===== CONFIGURATION SUPABASE & QUOTAS IVOIRECHAT =====
+// ===== CONFIGURATION SUPABASE & QUOTAS DJELIBOX =====
 // Remplis SUPABASE_URL et SUPABASE_ANON_KEY depuis ton tableau de bord Supabase :
 // Paramètres du projet (Settings) -> API -> Project URL et Project API keys (anon public)
 

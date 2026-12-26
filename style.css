@@ -219,7 +219,7 @@ body.sombre{background:#1A1A1A;color:#fff}body.sombre #app.ecran.actif,body.somb
 /* Sélecteur de destinataires pour le bouton + de Chats uniquement */
 .popup-destinateurs{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px}.popup-destinateurs.cache{display:none}.popup-destinateurs-carte{width:min(100%,440px);max-height:85vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#17212b);border-radius:18px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}.popup-destinateurs-entete{display:flex;align-items:center;justify-content:space-between;gap:12px}.popup-destinateurs-entete h3{margin:0}.popup-destinateurs-entete button{border:0;background:transparent;font-size:28px}.liste-destinataires{max-height:34vh;overflow:auto;margin:12px 0}.destinataire-option{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid rgba(120,120,120,.18)}.destinataire-option input{width:19px;height:19px;accent-color:#0b5d3b}.destinataire-option span{display:flex;flex-direction:column;gap:3px}.destinataire-option small{opacity:.7}.popup-destinateurs-carte textarea{width:100%;box-sizing:border-box;margin:12px 0;padding:12px;border:1px solid rgba(120,120,120,.35);border-radius:10px;background:transparent;color:inherit;font:inherit}.actions-popup-destinataires{display:flex;justify-content:flex-end;gap:10px}
 
-/* ===== Menu + Chats : trois actions, couleur orange IvoireChat ===== */
+/* ===== Menu + Chats : trois actions, couleur orange DjeliBox ===== */
 #app .menu-nouveau-chat{position:absolute;right:16px;bottom:158px;z-index:75;width:min(330px,calc(100vw - 38px));padding:9px;background:var(--surface,#fff);color:var(--text,#20242a);border:1px solid rgba(255,107,0,.16);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.19);transform-origin:bottom right;animation:menuChatApparait .16s ease-out}
 #app .menu-nouveau-chat.cache{display:none}
 #app .menu-nouveau-chat button{width:100%;display:flex;align-items:center;gap:11px;padding:11px 9px;border:0;border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer}
@@ -351,7 +351,7 @@ body.sombre .champ-groupe input,body.sombre .champ-groupe textarea{border-color:
   #popupCreationGroupe .liste-destinataires{max-height:24vh;}
 }
 
-/* Page Profil - présentation enrichie IvoireChat */
+/* Page Profil - présentation enrichie DjeliBox */
 #app .profil-scroll{padding:0 12px 112px;overflow-y:auto}
 #app #page-profil> .zone-scroll>h3{margin:16px 4px 12px;font-size:21px}
 #app .profil-carte-principale{position:relative;display:flex;align-items:center;gap:13px;padding:16px 13px;margin:0 0 12px;border:1px solid rgba(255,107,0,.12);border-radius:20px;background:#fff;box-shadow:0 4px 16px rgba(20,30,50,.07)}
@@ -599,7 +599,7 @@ body.sombre .carte-menu-contextuel{background:#252a27;color:#f4f4f4}body.sombre 
 .story-archive-open{width:100%;margin-top:8px;border:1px solid #0b5d3b!important;background:#fff!important;color:#0b5d3b!important}
 @media(max-height:620px){#storyViewer .story-reactions{bottom:calc(env(safe-area-inset-bottom,0px) + 88px)}#storyViewer .story-outils{bottom:calc(env(safe-area-inset-bottom,0px) + 48px);padding:4px}#storyViewer .story-outils button{padding:5px 7px;font-size:10px}}
 
-/* Invitations et QR code IvoireChat */
+/* Invitations et QR code DjeliBox */
 .invitation-carte,.qr-carte{position:relative;max-height:88vh;overflow:auto;padding:20px!important}
 .invitation-fermer{position:absolute;right:12px;top:10px;width:34px;height:34px;border:0;border-radius:50%;background:#f3eee8;color:#51483f;font-size:25px;line-height:1}
 .invitation-entete{text-align:center;padding:8px 18px 12px}
@@ -938,7 +938,7 @@ body.sombre .champ-recherche-discussion{background:#333;border-color:#48413b}
 body.sombre .champ-recherche-discussion input{color:#fff}
 
 
-/* Module de localisation IvoireChat — partage de position structuré */
+/* Module de localisation DjeliBox — partage de position structuré */
 .popup-localisation{position:fixed;inset:0;z-index:1800;display:flex;align-items:flex-end;justify-content:center;padding:18px}
 .popup-localisation.cache{display:none!important}
 .fond-localisation{position:absolute;inset:0;background:rgba(24,20,17,.48);backdrop-filter:blur(2px)}
@@ -1083,7 +1083,7 @@ body.sombre .contact-horizontal.selectionne .contact-horizontal-coche{background
 .ivoire-auth-notice{position:fixed;z-index:10050;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;box-shadow:0 8px 28px rgba(0,0,0,.12)}
 
 
-/* IvoireChat — lecteur vocal local et aperçu de position OpenStreetMap */
+/* DjeliBox — lecteur vocal local et aperçu de position OpenStreetMap */
 .apercu-carte-position{height:150px!important;display:block!important;overflow:hidden;background:#e8eee7}
 .lecteur-vocal-message{display:flex;align-items:center;gap:8px;max-width:100%;margin:5px 0}
 .lecteur-vocal-message audio{width:min(230px,100%)}
@@ -1216,7 +1216,7 @@ body.sombre .bandeau-reponse-en-cours{background:#1e293b;border-color:#334155;co
 #login .petit-texte{margin:12px 0 0}
 
 
-/* === SPLASH SCREEN EPURE IVOIRECHAT === */
+/* === SPLASH SCREEN EPURE DJELIBOX === */
 #splash.ecran.actif{display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;background:linear-gradient(180deg,#FFFBF5 0%,#FFF3E4 100%);padding:24px 20px;overflow:hidden}
 .splash-deco{position:absolute;inset:0;pointer-events:none}
 .splash-deco svg{width:100%;height:100%}
@@ -3055,7 +3055,7 @@ body.sombre .canal-vip-onglets{border-bottom-color:rgba(255,255,255,.08)}
 }
 
 /* =====================================================================
-   IVOIRECHAT — REFONTE GLOBALE SAKO
+   DJELIBOX — REFONTE GLOBALE SAKO
    Couleurs de marque conservées : orange, vert et violet.
    Couche de présentation uniquement : IDs, actions et logique Supabase
    d'origine sont préservés.
@@ -3198,7 +3198,7 @@ body.sombre #app #vueCanauxVipApercu:after,body.sombre #app #vueBoutiquesPro:aft
 body.sombre #app #canauxFiltresBar .cat-pill,body.sombre #app #boutiquesFiltresCat .cat-pill{background:#202a23;border-color:#39463c;color:#c2ccc5}
 
 /* ==========================================================
-   IVOIRECHAT — REFONTE STRUCTURELLE DES ÉCRANS (Sako)
+   DJELIBOX — REFONTE STRUCTURELLE DES ÉCRANS (Sako)
    Couches de présentation : conserve IDs et actions métier.
    ========================================================== */
 :root{--ic-orange:#ff7a00;--ic-orange-deep:#d85e00;--ic-green:#0b5d3b;--ic-violet:#7b2ff7;--ic-ink:#17251d;--ic-muted:#738078;--ic-line:#e8eee9;--ic-paper:#f7f9f7;--ic-shadow:0 12px 34px rgba(26,49,34,.075)}
@@ -4337,7 +4337,7 @@ body.sombre #popupSondageCanal input {
 }
 
 
-/* === Lecteur vocal disposition WhatsApp (couleurs IvoireChat) === */
+/* === Lecteur vocal disposition WhatsApp (couleurs DjeliBox) === */
 #app .wa-vocal-player.wa-v2 {
   display: flex !important;
   align-items: center !important;
@@ -4673,7 +4673,7 @@ body.sombre #app .wa-vocal-player.wa-v2 .wa-vocal-btn {
   padding: 5px 8px 4px !important;
 }
 
-/* === 4. Barre d'enregistrement vocal en 2 lignes aérées (couleurs IvoireChat) === */
+/* === 4. Barre d'enregistrement vocal en 2 lignes aérées (couleurs DjeliBox) === */
 #app #barreEnregistrementVocal:not(.cache) {
   display: grid !important;
   grid-template-columns: 44px 1fr 48px !important;
@@ -6323,7 +6323,7 @@ body.sombre #app .canal-comment-texte{
 }
 
 
-/* === IVOIRECHAT v20261219c LEAFLET INTERACTIVE MAPS === */
+/* === DJELIBOX v20261219c LEAFLET INTERACTIVE MAPS === */
 .ic-lf-mini-canvas{
   position:absolute;
   inset:0;
@@ -6659,7 +6659,7 @@ body.sombre .ic-fs-action-btn{
 }
 
 
-/* === IVOIRECHAT v20261219d COMPACT CARDS, POST 3-DOT MENU & VISIBLE INPUT BORDER === */
+/* === DJELIBOX v20261219d COMPACT CARDS, POST 3-DOT MENU & VISIBLE INPUT BORDER === */
 
 /* 1. Post header with 3-dots menu */
 #app .canal-post-head{
@@ -6829,7 +6829,7 @@ body.sombre #app .canal-post-menu-pop button.is-danger{
 }
 
 
-/* === IVOIRECHAT v20261219e POLISH ALL 7 POINTS === */
+/* === DJELIBOX v20261219e POLISH ALL 7 POINTS === */
 
 /* 1. Tight location card bubble (remove empty brown band on the right in Discussions) */
 #app .msg:has(.carte-position-message){
@@ -7062,7 +7062,7 @@ body.sombre #app .canal-tg-gift-title{
 }
 
 
-/* === IVOIRECHAT v20261219f SEAMLESS PILL (GAP 0) & GIFT SENDER AVATAR === */
+/* === DJELIBOX v20261219f SEAMLESS PILL (GAP 0) & GIFT SENDER AVATAR === */
 
 
 /* Gift sender avatar next to name inside Telegram-style gift card */
@@ -7128,7 +7128,7 @@ body.sombre #app .canal-tg-gift-title{
 }
 
 
-/* === IVOIRECHAT v20261219h CHANNEL WALLPAPER MATCHING DISCUSSIONS === */
+/* === DJELIBOX v20261219h CHANNEL WALLPAPER MATCHING DISCUSSIONS === */
 #app .canal-detail-modale .canal-posts-liste{
   background-color:#F5F0E8 !important;
   background-image:
@@ -7150,7 +7150,7 @@ body.sombre #app .canal-detail-modale .canal-posts-liste{
   background-size:112px 112px, 112px 112px, 84px 84px, 84px 84px !important;
   background-position:0 0, 0 0, 14px 10px, 14px 10px !important;
 }
-/* === IVOIRECHAT v20261219k FIXES: AUTO-EXPAND, SEND ARROW & MIC BADGE === */
+/* === DJELIBOX v20261219k FIXES: AUTO-EXPAND, SEND ARROW & MIC BADGE === */
 
 /* 1. Unclip the little white mic badge on voice bubble avatars (keep circular crop on the <img> only) */
 #app .wa-vocal-player .wa-av-wrap {
@@ -7167,7 +7167,7 @@ body.sombre #app .canal-detail-modale .canal-posts-liste{
   z-index: 4 !important;
 }
 
-/* === IVOIRECHAT v20261219q: CANAUX COMPACTS, CONTRASTE LÉGENDES & TOUCH GUARD === */
+/* === DJELIBOX v20261219q: CANAUX COMPACTS, CONTRASTE LÉGENDES & TOUCH GUARD === */
 
 /* Requête 2: Compresser légèrement les cartes, photos & boutons des canaux (sans padding sur .canal-posts-liste) */
 #app .canal-post-row > .canal-post-card {
@@ -7254,7 +7254,7 @@ body.sombre #app .canal-post-foot small {
   user-select: none !important;
 }
 
-/* === IVOIRECHAT v20261220a: ALBUMS, LOADING BLUR, VIDEO BADGE & UNREAD PILL === */
+/* === DJELIBOX v20261220a: ALBUMS, LOADING BLUR, VIDEO BADGE & UNREAD PILL === */
 
 /* 1. Compact Telegram-style album grid (2, 3, 4 items side by side) */
 #app .canal-album-grid {
@@ -7378,7 +7378,7 @@ body.sombre #app .canal-post-foot small {
   display: none !important;
 }
 
-/* === IVOIRECHAT v20261220b: VIDEO LOADER OVERLAY & HIDE BADGE WHILE PLAYING === */
+/* === DJELIBOX v20261220b: VIDEO LOADER OVERLAY & HIDE BADGE WHILE PLAYING === */
 #app .ic-video-loader {
   position: absolute !important;
   inset: 0 !important;
@@ -7412,7 +7412,7 @@ body.sombre #app .canal-post-foot small {
   transition: opacity 0.2s ease !important;
 }
 
-/* === IVOIRECHAT v20261220d: UNREAD DIVIDER, LIVE COUNTER BADGES & DATE PILLS === */
+/* === DJELIBOX v20261220d: UNREAD DIVIDER, LIVE COUNTER BADGES & DATE PILLS === */
 #app .separateur-non-lus {
   display: flex !important;
   align-items: center !important;
