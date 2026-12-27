@@ -848,14 +848,16 @@
 
         // Tous les moyens en ligne (Wave, Orange, MTN, Moov, M-Pesa, Airtel, Mixx, Carte...) passent par FedaPay Sandbox
         if (!estVirement && baseUrl && anonKey && currentUser?.id) {
-          if (btn) btn.textContent = 'Ouverture de FedaPay (Sandbox)…';
+          const accessToken = await window.ivoireSupabase?.getAccessToken?.();
+          if (!accessToken) throw new Error('Reconnecte-toi avant de lancer le paiement.');
+          if (btn) btn.textContent = 'Ouverture du paiement Sandbox…';
           const returnUrl = window.location.origin + window.location.pathname;
           const resp = await fetch(`${baseUrl}/functions/v1/payment-gateway`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               apikey: anonKey,
-              Authorization: `Bearer ${anonKey}`
+              Authorization: `Bearer ${accessToken}`
             },
             body: JSON.stringify({
               action: 'init_payment',
@@ -877,6 +879,7 @@
               localStorage.setItem('djelibox-pending-ad-fedapay', JSON.stringify({
                 transaction_id: payData.transaction_id,
                 reference: payData.reference,
+                provider: payData.provider || 'fedapay',
                 uid: currentUser.id,
                 pay_extra: _payExtra,
                 ad_payload: adPayload,
@@ -1036,6 +1039,8 @@
       const baseUrl = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
       const anonKey = String(cfg.SUPABASE_ANON_KEY || '');
       if (!baseUrl || !anonKey) return;
+      const accessToken = await window.ivoireSupabase?.getAccessToken?.();
+      if (!accessToken) return;
       const params = new URLSearchParams(window.location.search || '');
       if (!params.has('id') && !params.has('status') && (Date.now() - Number(pending.created_at || 0) > 30 * 60 * 1000)) return;
       try {
@@ -1044,11 +1049,13 @@
           headers: {
             'Content-Type': 'application/json',
             apikey: anonKey,
-            Authorization: `Bearer ${anonKey}`
+            Authorization: `Bearer ${accessToken}`
           },
           body: JSON.stringify({
             action: 'verify_payment',
-            transaction_id: pending.transaction_id
+            transaction_id: pending.transaction_id,
+            reference: pending.reference,
+            provider: pending.provider || 'fedapay'
           })
         });
         const data = await resp.json().catch(() => ({}));

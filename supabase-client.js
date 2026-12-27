@@ -116,6 +116,13 @@ const api = {
   _currentUser: null,
   messageErreur,
 
+  async getAccessToken() {
+    if (!supabase) return "";
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    return String(data?.session?.access_token || "");
+  },
+
   async verifierLimiteInscriptions() {
     if (!supabase) return { allowed: false, reason: "Configure d’abord SUPABASE_URL et SUPABASE_ANON_KEY dans supabase-config.js." };
     const { data, error } = await supabase.rpc("check_signup_allowed");

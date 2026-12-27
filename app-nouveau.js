@@ -10597,7 +10597,7 @@ async function chargerPortefeuilleProfil() {
 }
 window.chargerPortefeuilleProfil = chargerPortefeuilleProfil;
 
-const DJELI_PENDING_PAYMENT_KEY = 'djelibox-pending-fedapay';
+const DJELI_PENDING_PAYMENT_KEY = 'djelibox-pending-gateway';
 
 async function lancerRechargePieces() {
   const uid = uidCompteActif();
@@ -10616,12 +10616,14 @@ async function lancerRechargePieces() {
   const cfg = window.IVOIRECHAT_CONFIG || {};
   const baseUrl = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
   const anonKey = String(cfg.SUPABASE_ANON_KEY || '');
-  if (!baseUrl || !anonKey) {
+  if (!baseUrl || !anonKey || !window.ivoireSupabase?.getAccessToken) {
     if (etat) etat.textContent = 'Configuration Supabase manquante.';
     return;
   }
+  const accessToken = await window.ivoireSupabase.getAccessToken();
+  if (!accessToken) { if (etat) etat.textContent = 'Reconnecte-toi à ton compte avant de recharger.'; return; }
   if (btn) btn.disabled = true;
-  if (etat) etat.textContent = 'Ouverture de FedaPay (Sandbox)… Utilise 66000001 (MTN Bénin), 64000001 (Moov Bénin) ou la carte Visa 4111111111111111.';
+  if (etat) etat.textContent = 'Vérification du prestataire compatible et ouverture du paiement Sandbox…';
   try {
     const returnUrl = window.location.origin + window.location.pathname;
     const email = String(localStorage.getItem('ivoirechat-email') || '').trim() || 'client@djelibox.app';
@@ -10631,7 +10633,7 @@ async function lancerRechargePieces() {
       headers: {
         'Content-Type': 'application/json',
         apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`
+        Authorization: `Bearer ${accessToken}`
       },
       body: JSON.stringify({
         action: 'init_payment',
@@ -10653,6 +10655,8 @@ async function lancerRechargePieces() {
         localStorage.setItem(DJELI_PENDING_PAYMENT_KEY, JSON.stringify({
           transaction_id: data.transaction_id,
           reference: data.reference,
+          provider: data.provider || 'fedapay',
+          country,
           amount_fcfa: montantFcfa,
           method,
           is_custom: estPerso,
@@ -10664,7 +10668,7 @@ async function lancerRechargePieces() {
       window.location.href = data.payment_url;
       return;
     }
-    if (etat) etat.textContent = 'Impossible d’ouvrir FedaPay : ' + (data?.error || 'réessaie dans un instant.');
+    if (etat) etat.textContent = 'Paiement indisponible : ' + (data?.error || 'réessaie dans un instant.');
   } catch (e) {
     if (etat) etat.textContent = 'Erreur de connexion au paiement : ' + (e?.message || 'vérifie ta connexion.');
   } finally {
@@ -10685,7 +10689,9 @@ async function verifierRetourPaiementFedaPay() {
   const cfg = window.IVOIRECHAT_CONFIG || {};
   const baseUrl = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
   const anonKey = String(cfg.SUPABASE_ANON_KEY || '');
-  if (!baseUrl || !anonKey) return;
+  if (!baseUrl || !anonKey || !window.ivoireSupabase?.getAccessToken) return;
+  const accessToken = await window.ivoireSupabase.getAccessToken();
+  if (!accessToken) return;
 
   const params = new URLSearchParams(window.location.search || '');
   const hasReturnHint = params.has('id') || params.has('status') || (Date.now() - Number(pending.created_at || 0) < 30 * 60 * 1000);
@@ -10697,11 +10703,13 @@ async function verifierRetourPaiementFedaPay() {
       headers: {
         'Content-Type': 'application/json',
         apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`
+        Authorization: `Bearer ${accessToken}`
       },
       body: JSON.stringify({
         action: 'verify_payment',
-        transaction_id: pending.transaction_id
+        transaction_id: pending.transaction_id,
+        reference: pending.reference,
+        provider: pending.provider || 'fedapay'
       })
     });
     const data = await resp.json().catch(() => ({}));
@@ -10715,17 +10723,17 @@ async function verifierRetourPaiementFedaPay() {
         const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + (window.location.hash || '');
         window.history.replaceState({}, '', cleanUrl);
       }
-      let msg = 'Paiement FedaPay validé !';
-      if (data.mode === 'sandbox' && window.ivoireDataSync?.rechargeCoinsSandbox) {
-        try {
-          const res = await window.ivoireDataSync.rechargeCoinsSandbox(uid, Number(pending.amount_fcfa || data.amount || 500), pending.method || 'wave', Boolean(pending.is_custom));
-          const credP = fcfaEnPiecesSolde(res.credited_fcfa || pending.amount_fcfa);
-          const soldeP = fcfaEnPiecesSolde(res.coins_balance);
-          msg = `Paiement FedaPay Sandbox validé ! +${credP.toLocaleString('fr-FR')} Djélis créditées · Nouveau solde : ${soldeP.toLocaleString('fr-FR')} Djélis`;
-          await chargerPortefeuilleProfil();
-        } catch (err) {
-          msg = 'Paiement FedaPay validé (crédit test : ' + (err?.message || 'à vérifier') + ').';
+      let msg = 'Paiement Sandbox validé et recharge finalisée côté serveur.';
+      try {
+        const result = data.result || {};
+        const credited = Number(result.credited_fcfa || 0);
+        if (credited > 0) {
+          const credP = fcfaEnPiecesSolde(credited);
+          msg = `Paiement Sandbox validé ! +${credP.toLocaleString('fr-FR')} Djélis créditées.`;
         }
+        await chargerPortefeuilleProfil();
+      } catch (_) {
+        msg = 'Paiement validé. Actualise ton portefeuille pour afficher le nouveau solde.';
       }
       if (etat) etat.textContent = msg;
       if (typeof afficherToastDjeli === 'function') afficherToastDjeli(msg);
@@ -10736,7 +10744,7 @@ async function verifierRetourPaiementFedaPay() {
         const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + (window.location.hash || '');
         window.history.replaceState({}, '', cleanUrl);
       }
-      const msg = 'Paiement FedaPay annulé ou refusé.';
+      const msg = 'Paiement Sandbox annulé ou refusé.';
       if (etat) etat.textContent = msg;
       if (typeof afficherToastDjeli === 'function') afficherToastDjeli(msg);
     }

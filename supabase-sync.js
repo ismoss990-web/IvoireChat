@@ -2118,8 +2118,8 @@
 
   // ===== PORTEFEUILLE, PIÈCES, COMMISSIONS & PAIEMENT INTÉGRÉ (PRÊT À BRANCHER) =====
   s.PAYMENT_GATEWAY_CONFIG = {
-    mode: "sandbox", // Passer à "live" quand l'agrégateur est connecté
-    provider: "fedapay",
+    mode: "sandbox", // Verrouillé en test dans la fonction Edge
+    provider: "auto",
     giftCommissionPct: 30,
     vipCommissionPct: 30,
     shopCommissionPct: 6
@@ -2152,38 +2152,10 @@
     return data || [];
   };
 
-  s.rechargeCoinsSandbox = async function (userId, amountFcfa, method = "wave", isCustom = false) {
-    const amount = Math.max(500, Number(amountFcfa) || 0);
-    let bonusRate = 0;
-    if (!isCustom) {
-      if (amount >= 20000) bonusRate = 0.04;
-      else if (amount >= 10000) bonusRate = 0.03;
-      else if (amount >= 5000) bonusRate = 0.02;
-      else if (amount >= 2500) bonusRate = 0.01;
-    }
-    const creditFcfa = Math.round(amount * (1 + bonusRate));
-    const sb = client();
-    const w = await s.getMyWallet(userId);
-    const nextCoins = (Number(w.coins_balance) || 0) + creditFcfa; // Stockage interne en FCFA (affichage UI : 1 pièce = 5 FCFA)
-    const ref = "TEST-" + Date.now().toString(36).toUpperCase();
-    const { error: errUp } = await sb
-      .from("wallets")
-      .update({ coins_balance: nextCoins, updated_at: new Date().toISOString() })
-      .eq("user_id", userId);
-    if (errUp) throw errUp;
-    await sb.from("wallet_transactions").insert({
-      user_id: userId,
-      tx_type: "recharge",
-      amount_fcfa: amount,
-      commission_fcfa: 0,
-      net_fcfa: amount,
-      coins_delta: creditFcfa,
-      reference: ref,
-      provider: "sandbox_" + method,
-      status: "completed",
-      meta: { mode: "pre_branchement", method, is_custom: !!isCustom, bonus_rate: bonusRate, credited_fcfa: creditFcfa }
-    });
-    return { coins_balance: nextCoins, credited_fcfa: creditFcfa, paid_fcfa: amount, bonus_rate: bonusRate, reference: ref };
+  // Ancienne simulation locale désactivée : une recharge doit être confirmée
+  // par la fonction Edge Sandbox puis créditée atomiquement côté serveur.
+  s.rechargeCoinsSandbox = async function () {
+    throw new Error("RECHARGE_CLIENT_DESACTIVEE : utilise le paiement Sandbox sécurisé.");
   };
 
   s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "") {
