@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261227i" rel="stylesheet"/>
+<link href="style.css?v=20261227j" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -1099,6 +1099,14 @@
 </div>
 
 <div class="popup-apercu-vocal cache" id="popupApercuVocal" role="dialog" aria-modal="true" aria-labelledby="titreApercuVocal"><div class="fond-apercu-vocal" onclick="annulerApercuVocal()"></div><section class="carte-apercu-vocal"><div class="entete-apercu-vocal"><span class="material-icons">graphic_eq</span><div><b id="titreApercuVocal">Écouter avant l’envoi</b><small id="dureeApercuVocal">Durée en cours de calcul…</small></div><button type="button" onclick="annulerApercuVocal()" aria-label="Annuler">×</button></div><audio id="audioApercuVocal" controls preload="metadata"></audio><p>Ce message vocal est enregistré sur cet appareil. Il ne sera pas transmis à un autre téléphone avant la configuration de la synchronisation.</p><div class="actions-apercu-vocal"><button type="button" class="btn-blanc" onclick="annulerApercuVocal()">Supprimer</button><button type="button" class="btn-gradient" onclick="envoyerApercuVocal()"><span class="material-icons">send</span> Ajouter à la discussion</button></div></section></div>
+<div class="bandeau-appel-reduit cache" id="bandeauAppelReduit" role="region" aria-label="Appel en cours">
+  <button type="button" class="bandeau-appel-btn micro" id="btnBandeauMicro" onclick="couperMicro()" aria-label="Couper ou activer le micro"><span class="material-icons">mic</span></button>
+  <button type="button" class="bandeau-appel-centre" onclick="agrandirAppel()" aria-label="Revenir à l’appel">
+    <span class="material-icons">call</span>
+    <span id="bandeauAppelTexte">Appel en cours</span>
+  </button>
+  <button type="button" class="bandeau-appel-btn raccrocher" onclick="raccrocher()" aria-label="Raccrocher"><span class="material-icons">call_end</span></button>
+</div>
 <div class="ecran-appel cache" id="ecranAppel">
   <audio id="audioDistantAppel" autoplay playsinline></audio><div id="audioGroupeContainer" hidden></div>
   <div class="zone-video-appel cache" id="zoneVideoAppel">
@@ -1108,6 +1116,7 @@
     <div class="video-placeholder">En attente de la vidéo du correspondant…</div>
   </div>
   <div class="appel-top-bar">
+    <button type="button" class="btn-reduire-appel" id="btnReduireAppel" onclick="reduireAppel()" aria-label="Réduire l’appel"><span class="material-icons">expand_more</span></button>
     <div class="appel-badge-securite"><span class="material-icons">lock</span> Chiffré</div>
     <div class="appel-identite">
       <h2 id="nomAppel">...</h2>
@@ -1224,12 +1233,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261227i"></script>
+<script src="supabase-config.js?v=20261227j"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261227i"></script>
-<script src="supabase-sync.js?v=20261227i"></script>
-<script src="appels-webrtc.js?v=20261227i"></script>
-<script src="app-nouveau.js?v=20261227i"></script>
+<script src="supabase-client.js?v=20261227j"></script>
+<script src="supabase-sync.js?v=20261227j"></script>
+<script src="appels-webrtc.js?v=20261227j"></script>
+<script src="app-nouveau.js?v=20261227j"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

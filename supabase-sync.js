@@ -1272,6 +1272,9 @@
           body: payload.body || "Nouvelle activité",
           type: payload.type || "message",
           chatId: payload.chatId || "",
+          callId: payload.callId || payload.call_id || "",
+          sender_id: payload.sender_id || payload.senderId || "",
+          icon: payload.icon || "",
           tag: payload.tag || ("ivoirechat-" + (payload.type || "notif")),
           url: payload.url || "./"
         }

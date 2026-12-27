@@ -2334,7 +2334,7 @@ async function appelerDepuisHistorique(idx,type){
  lancerAppel(type||'vocal',a.nom||'Contact');
 }
 function lancerAppelGroupe(nom){lancerAppel('video',nom||'Groupe');}
-function actualiserDureeAppel(){const m=String(Math.floor(secondesAppel/60)).padStart(2,'0'),s=String(secondesAppel%60).padStart(2,'0');const d=document.getElementById('dureeAppel');if(d)d.textContent=m+':'+s;}
+function actualiserDureeAppel(){const m=String(Math.floor(secondesAppel/60)).padStart(2,'0'),s=String(secondesAppel%60).padStart(2,'0');const txt=m+':'+s;const d=document.getElementById('dureeAppel');if(d)d.textContent=txt;majBandeauAppelReduit(txt);}
 async function lancerAppel(type,nomForce){
  const chat=mesChats[discussionActive]||{};
  const nom=nomForce||chat.nom||document.getElementById('nomDisc')?.textContent||'Contact';
@@ -2359,14 +2359,95 @@ async function raccrocher(){
  finally{
   appelEnCours=false;microCoupe=false;hautParleurOn=true;cameraOn=false;
   const ecr=document.getElementById('ecranAppel');
-  if(ecr){ecr.classList.add('cache');ecr.classList.remove('appel-video-actif','video-connectee');}
+  if(ecr){ecr.classList.add('cache');ecr.classList.remove('appel-video-actif','video-connectee','appel-reduit');ecr.style.left='';ecr.style.top='';ecr.style.right='';ecr.style.bottom='';}
+  reinitialiserBandeauAppelReduit();
   actualiserEtatCommandesAppel();
  }
  if(!window.ivoireCalls?.enabled){historiqueAppels.unshift({nom:nomAppelEnCours||'Contact',kind:typeAppelEnCours,direction:'sortant',statut:duree>0?'repondu':'sans réponse',type:'Sortant',duree:duree||0,heure:heureMaintenant(),timestamp:Date.now()});sauvegarderListeCompte('ivoirechat-historique-appels',historiqueAppels);}
  afficherHistoriqueAppels();
 }
 function actualiserEtatCommandesAppel(){const m=document.getElementById('btnMicroAppel'),h=document.getElementById('btnHautParleur');if(m){m.innerHTML=microCoupe?'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8M3 3l18 18"/></svg>':'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg>';m.classList.toggle('etat-coupe',microCoupe);m.setAttribute('aria-label',microCoupe?'Activer le micro':'Couper le micro');m.setAttribute('aria-pressed',String(microCoupe));}if(h){h.innerHTML=hautParleurOn?'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg>':'<svg class="svg-etat-appel" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9l5 6m0-6-5 6"/></svg>';h.classList.toggle('etat-coupe',!hautParleurOn);h.setAttribute('aria-label',hautParleurOn?'Désactiver le haut-parleur':'Activer le haut-parleur');h.setAttribute('aria-pressed',String(hautParleurOn));}}
-function couperMicro(){if(!window.ivoireCalls?.enabled)return;microCoupe=window.ivoireCalls.toggleMute();actualiserEtatCommandesAppel();}
+function majBoutonBandeauMicro(){
+  const bm=document.getElementById('btnBandeauMicro');
+  if(!bm)return;
+  bm.classList.toggle('coupe',microCoupe);
+  bm.innerHTML=microCoupe?'<span class="material-icons">mic_off</span>':'<span class="material-icons">mic</span>';
+  bm.setAttribute('aria-pressed',String(microCoupe));
+}
+function majBandeauAppelReduit(dureeForce){
+  const el=document.getElementById('bandeauAppelTexte');
+  if(!el)return;
+  const nom=nomAppelEnCours||document.getElementById('nomAppel')?.textContent||'Contact';
+  const d=dureeForce||document.getElementById('dureeAppel')?.textContent||'00:00';
+  const enCom=d&&d!=='00:00';
+  const estVid=document.getElementById('ecranAppel')?.classList.contains('appel-video-actif')||typeAppelEnCours==='video';
+  el.textContent=enCom?`${nom} · ${d}`:`${nom} — ${estVid?'Appel vidéo':'Appel'}`;
+  majBoutonBandeauMicro();
+}
+function reinitialiserBandeauAppelReduit(){
+  document.body.classList.remove('appel-reduit');
+  document.getElementById('bandeauAppelReduit')?.classList.add('cache');
+  const ecr=document.getElementById('ecranAppel');
+  if(ecr){ecr.classList.remove('appel-reduit');ecr.style.left='';ecr.style.top='';ecr.style.right='';ecr.style.bottom='';}
+}
+function reduireAppel(){
+  const ecr=document.getElementById('ecranAppel');
+  const band=document.getElementById('bandeauAppelReduit');
+  if(!ecr||ecr.classList.contains('cache'))return;
+  ecr.classList.add('appel-reduit');
+  document.body.classList.add('appel-reduit');
+  if(band)band.classList.remove('cache');
+  majBandeauAppelReduit();
+}
+function agrandirAppel(){
+  const ecr=document.getElementById('ecranAppel');
+  const band=document.getElementById('bandeauAppelReduit');
+  if(ecr){ecr.classList.remove('appel-reduit');ecr.style.left='';ecr.style.top='';ecr.style.right='';ecr.style.bottom='';}
+  document.body.classList.remove('appel-reduit');
+  if(band)band.classList.add('cache');
+}
+window.reduireAppel=reduireAppel;
+window.agrandirAppel=agrandirAppel;
+
+(function initCallPipAndObserver(){
+  const setup=()=>{
+    const ecr=document.getElementById('ecranAppel');
+    if(!ecr||ecr.dataset.pipBound==='1')return;
+    ecr.dataset.pipBound='1';
+    let dragging=false,moved=false,startX=0,startY=0,origX=0,origY=0;
+    ecr.addEventListener('pointerdown',(e)=>{
+      if(!ecr.classList.contains('appel-reduit'))return;
+      dragging=true;moved=false;
+      const rect=ecr.getBoundingClientRect();
+      startX=e.clientX;startY=e.clientY;origX=rect.left;origY=rect.top;
+      ecr.style.left=rect.left+'px';ecr.style.top=rect.top+'px';ecr.style.right='auto';ecr.style.bottom='auto';
+      try{ecr.setPointerCapture(e.pointerId);}catch(_){}
+    });
+    ecr.addEventListener('pointermove',(e)=>{
+      if(!dragging||!ecr.classList.contains('appel-reduit'))return;
+      const dx=e.clientX-startX,dy=e.clientY-startY;
+      if(Math.abs(dx)>6||Math.abs(dy)>6)moved=true;
+      const maxX=Math.max(8,window.innerWidth-ecr.offsetWidth-8);
+      const maxY=Math.max(64,window.innerHeight-ecr.offsetHeight-8);
+      ecr.style.left=Math.min(maxX,Math.max(8,origX+dx))+'px';
+      ecr.style.top=Math.min(maxY,Math.max(64,origY+dy))+'px';
+    });
+    const end=()=>{
+      if(!dragging)return;
+      dragging=false;
+      if(!moved&&ecr.classList.contains('appel-reduit'))agrandirAppel();
+    };
+    ecr.addEventListener('pointerup',end);
+    ecr.addEventListener('pointercancel',end);
+    const mo=new MutationObserver(()=>{
+      if(ecr.classList.contains('cache'))reinitialiserBandeauAppelReduit();
+    });
+    mo.observe(ecr,{attributes:true,attributeFilter:['class']});
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);
+  else setup();
+})();
+function couperMicro(){if(!window.ivoireCalls?.enabled)return;microCoupe=window.ivoireCalls.toggleMute();actualiserEtatCommandesAppel();majBoutonBandeauMicro();}
 function basculerHautParleur(){
  hautParleurOn=!hautParleurOn;
  actualiserEtatCommandesAppel();
@@ -7794,7 +7875,25 @@ function renderMessagesBoiteBoutique() {
     const estMoi = (role === 'shop' && m.senderRole === 'shop') || (role === 'buyer' && m.senderRole === 'buyer');
     const h = new Date(m.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const imgHtml = m.mediaUrl ? `<img class="boite-msg-img" src="${echapperHTML(m.mediaUrl)}" alt="Photo" onclick="ouvrirApercuPhotoModal('${echapperHTML(m.mediaUrl)}','Photo boutique')"/>` : '';
-    const txtHtml = m.text ? `<div>${echapperHTML(m.text)}</div>` : '';
+    const locMatch = String(m.text || '').match(/https?:\/\/(?:www\.)?(?:maps\.google\.com\/?\?q=|google\.com\/maps\?q=)(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i);
+    let txtHtml = '';
+    if (locMatch) {
+      const lat = Number(locMatch[1]);
+      const lng = Number(locMatch[2]);
+      const delta = 0.006;
+      const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map(v => v.toFixed(6)).join('%2C');
+      const titreLoc = /boutique/i.test(String(m.text || '')) ? 'Position de la boutique' : 'Position pour la livraison';
+      const osmUrl = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lng)}#map=16/${encodeURIComponent(lat)}/${encodeURIComponent(lng)}`;
+      const gmapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}`;
+      txtHtml = `<div class="carte-position-message">` +
+        `<div class="apercu-carte-position"><iframe title="Carte OpenStreetMap de la position" loading="lazy" referrerpolicy="no-referrer" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&amp;layer=mapnik&amp;marker=${encodeURIComponent(lat + ',' + lng)}" style="display:block;width:100%;height:100%;border:0;"></iframe></div>` +
+        `<div class="infos-carte-position"><b>${echapperHTML(titreLoc)}</b><small>${lat.toFixed(5)}, ${lng.toFixed(5)}</small>` +
+        `<a href="${osmUrl}" target="_blank" rel="noopener noreferrer" class="ouvrir-carte-lien">Ouvrir dans OpenStreetMap</a>` +
+        `<a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="ouvrir-carte-lien">Ouvrir dans Google Maps</a>` +
+        `<small style="display:block;margin-top:4px;font-size:10px;opacity:.7">Carte © OpenStreetMap</small></div></div>`;
+    } else if (m.text) {
+      txtHtml = `<div>${echapperHTML(m.text)}</div>`;
+    }
     return `${sepHtml}<div class="boite-msg-bulle ${estMoi ? 'moi' : 'autre'}">${imgHtml}${txtHtml}<small>${echapperHTML(h)}</small></div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
