@@ -861,7 +861,7 @@ function afficherMessages(filtre=''){
         if(el.dataset.icUnread==='1')unreadBelow++;
       }
     });
-    const remaining=unreadBelow>0?unreadBelow:totalBelow;
+    const remaining=unreadBelow;
     if(dist<80){
       btn.classList.add('cache');
       if(bdg)bdg.classList.add('cache');
@@ -2380,7 +2380,7 @@ function majBandeauAppelReduit(dureeForce){
   const nom=nomAppelEnCours||document.getElementById('nomAppel')?.textContent||'Contact';
   const d=dureeForce||document.getElementById('dureeAppel')?.textContent||'00:00';
   const enCom=d&&d!=='00:00';
-  const estVid=document.getElementById('ecranAppel')?.classList.contains('appel-video-actif')||typeAppelEnCours==='video';
+  const ecrEl=document.getElementById('ecranAppel');const estVid=!!(ecrEl&&(ecrEl.classList.contains('appel-video-actif')||ecrEl.classList.contains('video-connectee')));
   el.textContent=enCom?`${nom} · ${d}`:`${nom} — ${estVid?'Appel vidéo':'Appel'}`;
   majBoutonBandeauMicro();
 }
@@ -9516,19 +9516,20 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
     }
   };
 
-  aud.addEventListener('loadstart', () => setLoading(true));
-  aud.addEventListener('waiting', () => setLoading(true));
-  aud.addEventListener('stalled', () => setLoading(true));
+  let wantsPlay = false;
+  aud.addEventListener('waiting', () => { if (wantsPlay && !aud.paused && !aud.ended) setLoading(true); });
+  aud.addEventListener('stalled', () => { if (wantsPlay && !aud.paused && !aud.ended) setLoading(true); });
   aud.addEventListener('canplay', () => { setLoading(false); majMetaDuree(); });
   aud.addEventListener('canplaythrough', () => { setLoading(false); majMetaDuree(); });
   aud.addEventListener('loadeddata', () => { setLoading(false); majMetaDuree(); });
   aud.addEventListener('playing', () => {
+    wantsPlay = true;
     setLoading(false);
     bloc.classList.add('is-playing');
     setPlayIcon('pause');
     startRaf();
   });
-  aud.addEventListener('error', () => { stopRaf(); setLoading(false); });
+  aud.addEventListener('error', () => { wantsPlay = false; stopRaf(); setLoading(false); });
   aud.addEventListener('loadedmetadata', majMetaDuree);
   aud.addEventListener('durationchange', majMetaDuree);
   aud.addEventListener('timeupdate', () => {
@@ -9538,6 +9539,7 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
     if (aud.paused) actualiserLecture();
   });
   aud.addEventListener('ended', () => {
+    wantsPlay = false;
     stopRaf();
     setLoading(false);
     bloc.classList.remove('is-playing');
@@ -9546,6 +9548,7 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
     duree.textContent = formaterDureeAudio(totalSec);
   });
   aud.addEventListener('pause', () => {
+    wantsPlay = false;
     stopRaf();
     setLoading(false);
     bloc.classList.remove('is-playing');
@@ -9590,10 +9593,12 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
     ev.stopPropagation();
     assurerChargement();
     if (aud.paused) {
+      wantsPlay = true;
       document.querySelectorAll('audio').forEach((a) => { if (a !== aud && !a.paused) a.pause(); });
       if (aud.readyState < 3) setLoading(true);
-      aud.play().catch(() => setLoading(false));
+      aud.play().catch(() => { wantsPlay = false; setLoading(false); });
     } else {
+      wantsPlay = false;
       aud.pause();
     }
   };
@@ -9601,9 +9606,7 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
   centre.append(waveWrap, footer);
   bloc.append(avSlot, btn, centre, aud);
 
-  requestAnimationFrame(() => {
-    if (bloc.isConnected) assurerChargement();
-  });
+  // Chargement différé : évite de saturer le réseau et de faire tourner toutes les boucles à l'ouverture
 
   return bloc;
 }
@@ -11290,22 +11293,7 @@ function descendreBasMessages() {
   }, 350);
 }
 window.descendreBasMessages = descendreBasMessages;
-(function(){
-  const attach = () => {
-    const mb = document.getElementById('messagesBox');
-    const btn = document.getElementById('btnDescendreMessages');
-    if (!mb || !btn || mb.__icScrollBtnHook) return;
-    mb.__icScrollBtnHook = true;
-    const maj = () => {
-      const dist = mb.scrollHeight - mb.scrollTop - mb.clientHeight;
-      btn.classList.toggle('cache', dist < 160);
-    };
-    mb.addEventListener('scroll', maj, { passive: true });
-    maj();
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
-  else attach();
-})();
+
 
 
 // Actions directes depuis les notifications push (Décrocher / Raccrocher / Ouvrir discussion)

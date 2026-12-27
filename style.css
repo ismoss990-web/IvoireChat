@@ -8492,6 +8492,9 @@ body.mode-sombre #app #page-notifications .carte-notification.type-appel_manque 
 }
 
 /* ===== APPEL RÉDUIT (BANDEAU HAUT + MINI-FENÊTRE VIDÉO PiP) ===== */
+#ecranAppel .appel-top-bar {
+  position: relative;
+}
 #ecranAppel .btn-reduire-appel {
   position: absolute;
   top: 0;
@@ -8507,9 +8510,6 @@ body.mode-sombre #app #page-notifications .carte-notification.type-appel_manque 
   justify-content: center;
   cursor: pointer;
   z-index: 8;
-}
-#ecranAppel .appel-top-bar {
-  position: relative;
 }
 .bandeau-appel-reduit {
   position: fixed;
@@ -8575,9 +8575,11 @@ body.mode-sombre #app #page-notifications .carte-notification.type-appel_manque 
 .bandeau-appel-btn.raccrocher {
   background: #ef233c;
 }
-body.appel-reduit #app {
-  padding-top: calc(56px + env(safe-area-inset-top, 0px));
-  box-sizing: border-box;
+
+/* Décale tout #app (y compris #topBar et .tete-discussion avec le bouton Retour) */
+body.appel-reduit #app.ecran.actif {
+  padding-top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+  box-sizing: border-box !important;
 }
 
 /* Appel audio réduit : masque l'écran plein écran sans couper WebRTC */
@@ -8593,6 +8595,10 @@ body.appel-reduit #app {
 /* Appel vidéo réduit : mini-fenêtre flottante déplaçable au doigt (PiP) */
 #ecranAppel.appel-reduit.appel-video-actif,
 #ecranAppel.appel-reduit.video-connectee {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
   position: fixed !important;
   inset: auto !important;
   right: 12px;
@@ -8602,7 +8608,7 @@ body.appel-reduit #app {
   padding: 0 !important;
   border-radius: 16px !important;
   overflow: hidden !important;
-  border: 2px solid rgba(255, 255, 255, 0.45) !important;
+  border: 2px solid rgba(255, 255, 255, 0.55) !important;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55) !important;
   z-index: 1450 !important;
   touch-action: none;
@@ -8629,11 +8635,15 @@ body.appel-reduit #app {
 }
 #ecranAppel.appel-reduit.appel-video-actif #videoDistantAppel,
 #ecranAppel.appel-reduit.video-connectee #videoDistantAppel {
+  position: absolute !important;
+  inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
+  z-index: 4 !important;
 }
 #ecranAppel.appel-reduit.appel-video-actif:not(.video-connectee) #videoLocalAppel {
+  position: absolute !important;
   inset: 0 !important;
   top: 0 !important;
   right: 0 !important;
@@ -8641,6 +8651,9 @@ body.appel-reduit #app {
   height: 100% !important;
   border: 0 !important;
   border-radius: 0 !important;
+  opacity: 1 !important;
+  z-index: 5 !important;
+  object-fit: cover !important;
 }
 #ecranAppel.appel-reduit.video-connectee #videoLocalAppel {
   display: none !important;
