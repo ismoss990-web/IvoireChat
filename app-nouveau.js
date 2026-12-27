@@ -5323,11 +5323,28 @@ function majChampsRechargeMethode() {
   document.getElementById('walletRechargeCardWrap')?.classList.toggle('cache', method !== 'card');
   document.getElementById('walletRechargeBankWrap')?.classList.toggle('cache', method !== 'bank_transfer');
 }
+function getMinRetraitFcfa(method) {
+  return (method === 'bank_transfer' || method === 'bank_local') ? 20000 : 5000;
+}
 function majChampRetraitMethode() {
   const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
   document.getElementById('walletWithdrawMobileWrap')?.classList.toggle('cache', method === 'card' || method === 'bank_transfer');
   document.getElementById('walletWithdrawCardWrap')?.classList.toggle('cache', method !== 'card');
   document.getElementById('walletWithdrawBankWrap')?.classList.toggle('cache', method !== 'bank_transfer');
+  const minFcfa = getMinRetraitFcfa(method);
+  const wLbl = document.getElementById('walletWithdrawLabel');
+  const wInp = document.getElementById('walletWithdrawAmount');
+  const dev = getDeviseAffichage();
+  if (wLbl) wLbl.textContent = `Montant à retirer (min. ${formaterMontantCompte(minFcfa)})`;
+  if (wInp) {
+    if (dev === 'USD') {
+      wInp.min = (minFcfa / getTauxUsd()).toFixed(2);
+      wInp.placeholder = minFcfa >= 20000 ? 'Ex : 35' : 'Ex : 10';
+    } else {
+      wInp.min = String(minFcfa);
+      wInp.placeholder = `Ex : ${minFcfa}`;
+    }
+  }
 }
 window.majChampsRechargeMethode = majChampsRechargeMethode;
 function majVisibiliteOptionsVipCanal() {
@@ -5374,19 +5391,7 @@ function rafraichirDevisePartout() {
   const unitEl = document.getElementById('cadeauxUnitPriceLbl');
   if (unitEl) unitEl.textContent = formaterPrixDjeliUnitaire();
   majPacksWalletUI();
-  const wLbl = document.getElementById('walletWithdrawLabel');
-  const wInp = document.getElementById('walletWithdrawAmount');
-  if (wLbl) wLbl.textContent = `Montant à retirer (min. ${formaterMontantCompte(5000)})`;
-  if (wInp) {
-    if (dev === 'USD') {
-      const minUsd = (5000 / getTauxUsd()).toFixed(2);
-      wInp.min = minUsd;
-      wInp.placeholder = `Ex : 10`;
-    } else {
-      wInp.min = '5000';
-      wInp.placeholder = 'Ex : 5000';
-    }
-  }
+  majChampRetraitMethode();
   const cd = document.getElementById('walletCoinsDisplay');
   const ce = document.getElementById('walletCoinsEquiv');
   const ed = document.getElementById('walletEarningsDisplay');
@@ -10726,10 +10731,11 @@ async function verifierRetourPaiementFedaPay() {
       let msg = 'Paiement Sandbox validé et recharge finalisée côté serveur.';
       try {
         const result = data.result || {};
-        const credited = Number(result.credited_fcfa || 0);
-        if (credited > 0) {
-          const credP = fcfaEnPiecesSolde(credited);
-          msg = `Paiement Sandbox validé ! +${credP.toLocaleString('fr-FR')} Djélis créditées.`;
+        const credFcfa = Number(result.credited_fcfa || 0);
+        const credDjeli = Number(result.credited_djeli || 0);
+        const pieces = credDjeli > 0 ? credDjeli : (credFcfa > 0 ? fcfaEnPiecesSolde(credFcfa) : 0);
+        if (pieces > 0) {
+          msg = `Paiement validé ! +${pieces.toLocaleString('fr-FR')} Djélis créditées.`;
         }
         await chargerPortefeuilleProfil();
       } catch (_) {
@@ -10761,7 +10767,8 @@ async function demanderRetraitCreateur() {
   const etat = document.getElementById('etatWalletWithdraw');
   const btn = document.getElementById('btnDemanderRetrait');
   if (!uid || !window.ivoireDataSync?.requestCreatorPayout) return;
-  if (amount < 5000) { if (etat) etat.textContent = `Montant minimum : ${formaterMontantCompte(5000)}.`; return; }
+  const minRetrait = getMinRetraitFcfa(method);
+  if (amount < minRetrait) { if (etat) etat.textContent = `Montant minimum pour ce moyen : ${formaterMontantCompte(minRetrait)}.`; return; }
   let phone = '';
   if (method === 'bank_transfer') {
     const bank = String(document.getElementById('walletWithdrawBankName')?.value || '').trim();
