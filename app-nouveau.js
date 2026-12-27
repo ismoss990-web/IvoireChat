@@ -2385,10 +2385,14 @@ function majBandeauAppelReduit(dureeForce){
   majBoutonBandeauMicro();
 }
 function reinitialiserBandeauAppelReduit(){
-  document.body.classList.remove('appel-reduit');
-  document.getElementById('bandeauAppelReduit')?.classList.add('cache');
+  if(document.body.classList.contains('appel-reduit'))document.body.classList.remove('appel-reduit');
+  const band=document.getElementById('bandeauAppelReduit');
+  if(band&&!band.classList.contains('cache'))band.classList.add('cache');
   const ecr=document.getElementById('ecranAppel');
-  if(ecr){ecr.classList.remove('appel-reduit');ecr.style.left='';ecr.style.top='';ecr.style.right='';ecr.style.bottom='';}
+  if(ecr&&ecr.classList.contains('appel-reduit')){
+    ecr.classList.remove('appel-reduit');
+    ecr.style.left='';ecr.style.top='';ecr.style.right='';ecr.style.bottom='';
+  }
 }
 function reduireAppel(){
   const ecr=document.getElementById('ecranAppel');
@@ -2440,7 +2444,11 @@ window.agrandirAppel=agrandirAppel;
     ecr.addEventListener('pointerup',end);
     ecr.addEventListener('pointercancel',end);
     const mo=new MutationObserver(()=>{
-      if(ecr.classList.contains('cache'))reinitialiserBandeauAppelReduit();
+      if(!ecr.classList.contains('cache'))return;
+      const band=document.getElementById('bandeauAppelReduit');
+      if(ecr.classList.contains('appel-reduit')||document.body.classList.contains('appel-reduit')||(band&&!band.classList.contains('cache'))){
+        reinitialiserBandeauAppelReduit();
+      }
     });
     mo.observe(ecr,{attributes:true,attributeFilter:['class']});
   };

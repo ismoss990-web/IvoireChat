@@ -740,7 +740,15 @@
               .order("created_at", { ascending: false }).limit(1)
               .then(({ data, error }) => {
                 if (error) console.warn("[DjeliBox appels] Vérification des appels en attente :", error.message);
-                else if (data?.[0]) afficherAppelEntrant(data[0]);
+                else if (data?.[0]) {
+                  const row = data[0];
+                  const createdMs = row.created_at ? new Date(row.created_at).getTime() : 0;
+                  if (createdMs && (Date.now() - createdMs) <= 60000) {
+                    afficherAppelEntrant(row);
+                  } else {
+                    console.info("[DjeliBox appels] Ancien appel 'ringing' ignoré (expiré > 60s).", row.id);
+                  }
+                }
               });
           } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
             console.error("[DjeliBox appels] L'écoute des appels entrants n'est pas active.", err || status);
