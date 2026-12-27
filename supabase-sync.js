@@ -2135,7 +2135,7 @@
   // ===== PORTEFEUILLE, PIÈCES, COMMISSIONS & PAIEMENT INTÉGRÉ (PRÊT À BRANCHER) =====
   s.PAYMENT_GATEWAY_CONFIG = {
     mode: "sandbox", // Passer à "live" quand l'agrégateur est connecté
-    provider: "cinetpay",
+    provider: "fedapay",
     giftCommissionPct: 30,
     vipCommissionPct: 30,
     shopCommissionPct: 6

@@ -10574,7 +10574,7 @@ async function lancerRechargePieces() {
     return;
   }
   if (btn) btn.disabled = true;
-  if (etat) etat.textContent = 'Ouverture de la page sécurisée FedaPay (Sandbox)…';
+  if (etat) etat.textContent = 'Ouverture de FedaPay (Sandbox)… Utilise 66000001 (MTN Bénin), 64000001 (Moov Bénin) ou la carte Visa 4111111111111111.';
   try {
     const returnUrl = window.location.origin + window.location.pathname;
     const email = String(localStorage.getItem('ivoirechat-email') || '').trim() || 'client@djelibox.app';

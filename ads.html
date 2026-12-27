@@ -300,7 +300,7 @@
                   <label style="margin:0"><span>Numéro de carte (test)</span><input type="text" id="adPayCardNumber" inputmode="numeric" maxlength="19" placeholder="•••• •••• •••• 4242"/></label>
                   <label style="margin:0"><span>Exp. (MM/AA)</span><input type="text" id="adPayCardExp" maxlength="5" placeholder="12/28"/></label>
                 </div>
-                <small class="muted">Mode pré-branchement : dès connexion de Flutterwave / CinetPay, la saisie réelle du numéro et du CVV se fera sur leur page sécurisée.</small>
+                <small class="muted">Mode test FedaPay Sandbox : la saisie se fait sur la page sécurisée FedaPay (Visa succès : 4111111111111111 · MasterCard : 5555555555554444 · Mobile Money : 66000001 MTN Bénin ou 64000001 Moov Bénin).</small>
               </div>
               <div id="adPayBankWrap" class="cache" style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
                 <label style="margin:0"><span>Nom de la banque</span><input type="text" id="adPayBankName" placeholder="Ex. UBA Côte d’Ivoire, Ecobank, SGBCI…"/></label>
@@ -820,12 +820,15 @@
           const uploaded = await window.ivoireDataSync.uploadMedia(currentUser.id, selectedMediaFile, 'ads');
           if (uploaded?.url) imageUrl = uploaded.url;
         }
+        const paymentMethod = document.getElementById('adPayMethod')?.value || 'wave';
+        const paymentCountry = document.getElementById('adPayCountry')?.value || 'CI';
+        const paymentPhone = (document.getElementById('adPayMobileNumber')?.value || document.getElementById('adContact')?.value || '').trim();
         const paymentRefInput = (document.getElementById('adPaymentRef')?.value || '').trim();
         const _payExtra = construireResumePaiementAds();
         const _baseRef = paymentRefInput || ('PUB-' + Date.now().toString(36).toUpperCase());
         const paymentRef = _payExtra ? `${_baseRef} (${_payExtra})` : _baseRef;
         const advertiserContact = (document.getElementById('adContact')?.value || '').trim();
-        await window.ivoireDataSync.createSponsoredAd(currentUser?.id || '', {
+        const adPayload = {
           title, placement: selectedPlacement,
           subtitle: document.getElementById('adBody').value.trim(),
           imageUrl,
@@ -834,9 +837,59 @@
           budgetFcfa: selectedBudget, status: 'pending',
           durationDays: selectedDays,
           endsAt: document.getElementById('adEndDate')?.value ? new Date(document.getElementById('adEndDate').value + 'T23:59:59').toISOString() : undefined,
-          paymentMethod: document.getElementById('adPayMethod')?.value || 'wave',
+          paymentMethod,
           paymentRef, advertiserContact
-        });
+        };
+
+        const cfg = window.IVOIRECHAT_CONFIG || {};
+        const baseUrl = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
+        const anonKey = String(cfg.SUPABASE_ANON_KEY || '');
+        const estVirement = String(paymentMethod).toLowerCase().includes('bank');
+
+        // Tous les moyens en ligne (Wave, Orange, MTN, Moov, M-Pesa, Airtel, Mixx, Carte...) passent par FedaPay Sandbox
+        if (!estVirement && baseUrl && anonKey && currentUser?.id) {
+          if (btn) btn.textContent = 'Ouverture de FedaPay (Sandbox)…';
+          const returnUrl = window.location.origin + window.location.pathname;
+          const resp = await fetch(`${baseUrl}/functions/v1/payment-gateway`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: anonKey,
+              Authorization: `Bearer ${anonKey}`
+            },
+            body: JSON.stringify({
+              action: 'init_payment',
+              user_id: currentUser.id,
+              amount_fcfa: selectedBudget,
+              purpose: 'ad_payment',
+              method: paymentMethod,
+              country: paymentCountry,
+              phone: paymentPhone,
+              email: currentUser.email || 'annonceur@djelibox.app',
+              name: (document.getElementById('profBrand')?.value || '').trim() || 'Annonceur DjeliBox',
+              return_url: returnUrl,
+              meta: { title, placement: selectedPlacement, days: selectedDays }
+            })
+          });
+          const payData = await resp.json().catch(() => ({}));
+          if (payData?.ok && payData?.payment_url) {
+            try {
+              localStorage.setItem('djelibox-pending-ad-fedapay', JSON.stringify({
+                transaction_id: payData.transaction_id,
+                reference: payData.reference,
+                uid: currentUser.id,
+                pay_extra: _payExtra,
+                ad_payload: adPayload,
+                created_at: Date.now()
+              }));
+            } catch (_) {}
+            window.location.href = payData.payment_url;
+            return;
+          }
+          throw new Error(payData?.error || 'Impossible d’ouvrir FedaPay pour cette campagne.');
+        }
+
+        await window.ivoireDataSync.createSponsoredAd(currentUser?.id || '', adPayload);
         notice('Campagne soumise ! En attente de validation admin.');
         document.getElementById('adTitle').value = '';
         document.getElementById('adBody').value = '';
@@ -971,6 +1024,58 @@
       }
     }
 
+    async function verifierRetourPaiementAdsFedaPay() {
+      let pending = null;
+      try {
+        const raw = localStorage.getItem('djelibox-pending-ad-fedapay');
+        if (raw) pending = JSON.parse(raw);
+      } catch (_) {}
+      if (!pending || !pending.transaction_id || !currentUser?.id) return;
+      if (pending.uid && pending.uid !== currentUser.id) return;
+      const cfg = window.IVOIRECHAT_CONFIG || {};
+      const baseUrl = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
+      const anonKey = String(cfg.SUPABASE_ANON_KEY || '');
+      if (!baseUrl || !anonKey) return;
+      const params = new URLSearchParams(window.location.search || '');
+      if (!params.has('id') && !params.has('status') && (Date.now() - Number(pending.created_at || 0) > 30 * 60 * 1000)) return;
+      try {
+        const resp = await fetch(`${baseUrl}/functions/v1/payment-gateway`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: anonKey,
+            Authorization: `Bearer ${anonKey}`
+          },
+          body: JSON.stringify({
+            action: 'verify_payment',
+            transaction_id: pending.transaction_id
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        const status = String(data?.status || '').toLowerCase();
+        const cleanUrl = () => {
+          if (params.has('id') || params.has('status')) {
+            params.delete('id'); params.delete('status');
+            window.history.replaceState({}, '', window.location.pathname + (params.toString() ? '?' + params.toString() : '') + (window.location.hash || ''));
+          }
+        };
+        if (data?.approved) {
+          localStorage.removeItem('djelibox-pending-ad-fedapay');
+          cleanUrl();
+          const p = pending.ad_payload || {};
+          const extra = pending.pay_extra ? ` (${pending.pay_extra})` : '';
+          p.paymentRef = `FEDAPAY-${data.transaction_id || pending.transaction_id}${extra}`;
+          await window.ivoireDataSync.createSponsoredAd(currentUser.id, p);
+          notice('Paiement FedaPay Sandbox validé ! Campagne soumise en attente de validation admin.');
+          changerOngletAds('campaigns');
+        } else if (status === 'canceled' || status === 'declined' || status === 'failed') {
+          localStorage.removeItem('djelibox-pending-ad-fedapay');
+          cleanUrl();
+          notice('Paiement FedaPay annulé ou refusé. Tu peux réessayer.', 'err');
+        }
+      } catch (_) {}
+    }
+
     (async () => {
       try {
         const sb = await attendreSb(6000);
@@ -980,6 +1085,7 @@
           document.getElementById('loginCard').classList.add('cache');
           document.getElementById('adsApp').classList.remove('cache');
           chargerProfilUI();
+          await verifierRetourPaiementAdsFedaPay();
           await chargerCampagnes();
         }
       } catch (_) {}
