@@ -8320,163 +8320,7 @@ body.sombre input[type="file"]::file-selector-button,
   border: 3px solid rgba(255,122,0,0.55) !important;
   box-shadow: 0 18px 46px rgba(0,0,0,0.5) !important;
 }
-#app #ecranAppel .djeli-call-dock {
-  width: min(360px, 100%) !important;
-  max-width: 360px !important;
-  margin: 0 auto !important;
-  padding: 18px 14px 16px !important;
-  border-radius: 28px !important;
-  background: rgba(24, 29, 27, 0.86) !important;
-  border: 1px solid rgba(255,255,255,0.09) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: flex-start !important;
-  justify-content: space-around !important;
-  gap: 8px !important;
-  z-index: 6 !important;
-  box-shadow: 0 16px 40px rgba(0,0,0,0.45) !important;
-}
-#app #ecranAppel .djeli-call-action {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 7px !important;
-  min-width: 58px !important;
-}
-#app #ecranAppel .djeli-call-action:has(.btn-appel.cache) {
-  display: none !important;
-}
-#app #ecranAppel .djeli-call-action .btn-appel {
-  width: 58px !important;
-  height: 58px !important;
-  border-radius: 50% !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
-  background: rgba(255,255,255,0.12) !important;
-  color: #fff !important;
-  box-shadow: none !important;
-}
-#app #ecranAppel .djeli-call-action .btn-appel.rouge {
-  background: #ef233c !important;
-  border-color: #ef233c !important;
-}
-#app #ecranAppel .djeli-call-action .btn-appel.vert {
-  background: #22c55e !important;
-  border-color: #22c55e !important;
-}
-#app #ecranAppel .djeli-call-action .btn-appel.etat-coupe {
-  background: #ffffff !important;
-  color: #141917 !important;
-}
-#app #ecranAppel .djeli-call-action .btn-appel.etat-coupe .svg-etat-appel {
-  stroke: #141917 !important;
-}
-#app #ecranAppel .djeli-call-label {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  color: rgba(255,255,255,0.82) !important;
-  text-align: center !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-}
-
-/* ===== DJELIBOX 16 — ÉCRAN D'APPEL & SÉLECTEURS ===== */
-#app #ecranAppel .djeli-call-dock {
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  width: fit-content !important;
-  min-width: 248px !important;
-  max-width: calc(100vw - 24px) !important;
-  margin: 0 auto !important;
-  padding: 14px 18px 12px !important;
-  border-radius: 30px !important;
-  align-items: flex-start !important;
-  justify-content: center !important;
-  gap: 14px !important;
-}
-#app #ecranAppel .djeli-call-action {
-  flex: 0 0 auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 6px !important;
-  min-width: 56px !important;
-}
-#app #ecranAppel .djeli-call-action.cache,
-#app #ecranAppel .djeli-call-action:has(.btn-appel.cache) {
-  display: none !important;
-}
-#app #ecranAppel .djeli-call-action .btn-appel {
-  width: 54px !important;
-  height: 54px !important;
-  flex: 0 0 54px !important;
-}
-#app #ecranAppel .video-placeholder {
-  position: absolute !important;
-  left: 50% !important;
-  top: auto !important;
-  bottom: 138px !important;
-  transform: translateX(-50%) !important;
-  z-index: 4 !important;
-  max-width: calc(100vw - 32px) !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-#walletRechargeCountry,
-#walletRechargeMethod,
-#walletWithdrawCountry,
-#walletWithdrawMethod {
-  color-scheme: light;
-}
-body.mode-sombre #walletRechargeCountry,
-body.mode-sombre #walletRechargeMethod,
-body.mode-sombre #walletWithdrawCountry,
-#walletWithdrawMethod {
-  color-scheme: dark;
-}
-
-/* ===== DJELIBOX 18 — CALL DOCK ÉQUILIBRÉ & NOTIFICATIONS MODE SOMBRE ===== */
-#app #ecranAppel .djeli-call-action {
-  flex: 1 1 0 !important;
-  min-width: 66px !important;
-}
-#app #ecranAppel .djeli-call-label {
-  font-size: 10.5px !important;
-  letter-spacing: -0.01em !important;
-}
-body.sombre #app #page-notifications .actions-notification button,
-body.mode-sombre #app #page-notifications .actions-notification button {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #f1f5f9 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-}
-body.sombre #app #page-notifications .actions-notification button:disabled,
-body.mode-sombre #app #page-notifications .actions-notification button:disabled {
-  opacity: 0.55 !important;
-}
-body.sombre #app #page-notifications .retour-reglages,
-body.mode-sombre #app #page-notifications .retour-reglages {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-}
-body.sombre #app #page-notifications .carte-notification.type-appel_manque .icone-notification,
-body.mode-sombre #app #page-notifications .carte-notification.type-appel_manque .icone-notification {
-  background: rgba(239, 68, 68, 0.2) !important;
-  color: #fca5a5 !important;
-}
-body.sombre #app #page-notifications .entete-notifications,
-body.mode-sombre #app #page-notifications .entete-notifications {
-  border-top: none !important;
-  box-shadow: none !important;
-}
-body.sombre #app.en-notifications,
-body.mode-sombre #app.en-notifications {
-  background: #141917 !important;
-}
-
-/* ===== DJELIBOX 25 — BARRE D'APPEL PARFAITEMENT CENTRÉE ===== */
+/* ===== BARRE D'APPEL UNIQUE & PROPRE (DJELIBOX 26) ===== */
 #app #ecranAppel .djeli-call-dock {
   display: inline-flex !important;
   flex-direction: row !important;
@@ -8488,7 +8332,14 @@ body.mode-sombre #app.en-notifications {
   max-width: calc(100vw - 20px) !important;
   margin: 0 auto !important;
   padding: 14px 16px 12px !important;
+  border-radius: 30px !important;
+  background: rgba(24, 29, 27, 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
   gap: 8px !important;
+  z-index: 6 !important;
   box-sizing: border-box !important;
 }
 #app #ecranAppel .djeli-call-action {
@@ -8518,6 +8369,11 @@ body.mode-sombre #app.en-notifications {
   flex: 0 0 54px !important;
   margin: 0 auto !important;
   padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #fff !important;
+  box-shadow: none !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -8528,16 +8384,44 @@ body.mode-sombre #app.en-notifications {
   margin: 0 !important;
   display: block !important;
 }
+#app #ecranAppel .djeli-call-action .btn-appel.rouge {
+  background: #ef233c !important;
+  border-color: #ef233c !important;
+}
+#app #ecranAppel .djeli-call-action .btn-appel.vert {
+  background: #22c55e !important;
+  border-color: #22c55e !important;
+}
+#app #ecranAppel .djeli-call-action .btn-appel.etat-coupe {
+  background: #ffffff !important;
+  color: #141917 !important;
+}
+#app #ecranAppel .djeli-call-action .btn-appel.etat-coupe .svg-etat-appel {
+  stroke: #141917 !important;
+}
 #app #ecranAppel .djeli-call-label {
   display: block !important;
   width: 100% !important;
   margin: 0 auto !important;
   padding: 0 !important;
-  text-align: center !important;
   font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: rgba(255, 255, 255, 0.82) !important;
+  text-align: center !important;
   line-height: 1.2 !important;
   letter-spacing: -0.01em !important;
   white-space: nowrap !important;
+}
+#app #ecranAppel .video-placeholder {
+  position: absolute !important;
+  left: 50% !important;
+  top: auto !important;
+  bottom: 138px !important;
+  transform: translateX(-50%) !important;
+  z-index: 4 !important;
+  max-width: calc(100vw - 32px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 @media (max-width: 365px) {
   #app #ecranAppel .djeli-call-dock {
@@ -8550,4 +8434,59 @@ body.mode-sombre #app.en-notifications {
     min-width: 68px !important;
     max-width: 68px !important;
   }
+}
+
+/* ===== SÉLECTEURS PORTEFEUILLE (CLAIR / SOMBRE) ===== */
+#walletRechargeCountry,
+#walletRechargeMethod,
+#walletWithdrawCountry,
+#walletWithdrawMethod {
+  color-scheme: light;
+}
+body.sombre #walletRechargeCountry,
+body.sombre #walletRechargeMethod,
+body.sombre #walletWithdrawCountry,
+body.sombre #walletWithdrawMethod,
+body.mode-sombre #walletRechargeCountry,
+body.mode-sombre #walletRechargeMethod,
+body.mode-sombre #walletWithdrawCountry,
+body.mode-sombre #walletWithdrawMethod {
+  color-scheme: dark;
+}
+
+/* ===== NOTIFICATIONS MODE SOMBRE & ICÔNES HARMONISÉES ===== */
+body.sombre #app.en-notifications,
+body.mode-sombre #app.en-notifications {
+  background: #141917 !important;
+}
+body.sombre #app #page-notifications .entete-notifications,
+body.mode-sombre #app #page-notifications .entete-notifications {
+  border-top: none !important;
+  box-shadow: none !important;
+}
+body.sombre #app #page-notifications .retour-reglages,
+body.mode-sombre #app #page-notifications .retour-reglages {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+body.sombre #app #page-notifications .actions-notification button,
+body.mode-sombre #app #page-notifications .actions-notification button {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+body.sombre #app #page-notifications .actions-notification button:disabled,
+body.mode-sombre #app #page-notifications .actions-notification button:disabled {
+  opacity: 0.55 !important;
+}
+body.sombre #app #page-notifications .carte-notification .icone-notification,
+body.mode-sombre #app #page-notifications .carte-notification .icone-notification {
+  background: rgba(255, 138, 0, 0.16) !important;
+  color: #fbbf24 !important;
+}
+body.sombre #app #page-notifications .carte-notification.type-appel_manque .icone-notification,
+body.mode-sombre #app #page-notifications .carte-notification.type-appel_manque .icone-notification {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #fca5a5 !important;
 }

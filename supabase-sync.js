@@ -1681,23 +1681,7 @@
     if (sellerNote !== undefined) patch.seller_note = String(sellerNote || "").slice(0, 300);
     const { data: ord, error } = await sb.from("shop_orders").update(patch).eq("id", orderId).select("buyer_id,status").maybeSingle();
     if (error) throw error;
-    if (ord?.buyer_id && typeof s.createNotification === "function") {
-      const labels = {
-        pending: "En attente",
-        confirmed: "Confirmée",
-        shipped: "En livraison",
-        delivered: "Livrée",
-        cancelled: "Annulée"
-      };
-      const stLabel = labels[ord.status] || ord.status || "mise à jour";
-      s.createNotification(
-        ord.buyer_id,
-        "boutique",
-        ord.shop_name || "Boutique Pro",
-        `Statut de ta commande : ${stLabel}` + (sellerNote ? ` • ${String(sellerNote).slice(0, 80)}` : "")
-      ).catch(() => {});
-    }
-  };
+    };
 
   // ===== CANAUX PUBLICS & VIP + PUBLICITÉS SPONSORISÉES =====
   function adapterCanal(r) {

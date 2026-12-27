@@ -7873,6 +7873,50 @@ async function envoyerMessageBoiteBoutique() {
 }
 window.ouvrirBoiteDiscussionBoutique = ouvrirBoiteDiscussionBoutique;
 window.fermerBoiteDiscussionBoutique = fermerBoiteDiscussionBoutique;
+
+async function envoyerPositionBoiteBoutique() {
+  if (!boiteBoutiqueActive) return;
+  document.getElementById('boiteBoutiquePlusMenu')?.classList.add('cache');
+  if (!navigator.geolocation) {
+    afficherToastDjeli('La géolocalisation n’est pas disponible sur cet appareil.');
+    return;
+  }
+  afficherToastDjeli('Récupération de ta position pour la livraison…');
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const lat = Number(pos.coords.latitude).toFixed(6);
+        const lng = Number(pos.coords.longitude).toFixed(6);
+        const lien = `https://maps.google.com/?q=${lat},${lng}`;
+        const label = boiteBoutiqueActive?.role === 'shop'
+          ? `📍 Position de la boutique : ${lien}`
+          : `📍 Ma position pour la livraison : ${lien}`;
+        await envoyerMessageBoutiqueDirect({
+          shopOwnerId: boiteBoutiqueActive.shopOwnerId,
+          shopId: boiteBoutiqueActive.shopId,
+          shopName: boiteBoutiqueActive.shopName,
+          buyerId: boiteBoutiqueActive.buyerId,
+          buyerName: boiteBoutiqueActive.buyerName,
+          senderRole: boiteBoutiqueActive.role,
+          text: label
+        });
+        renderMessagesBoiteBoutique();
+        afficherToastDjeli('Position envoyée dans la discussion !');
+      } catch (e) {
+        afficherToastDjeli('Envoi impossible : ' + (e?.message || 'réessaie'));
+      }
+    },
+    (err) => {
+      const msg = err?.code === 1
+        ? 'Autorise la localisation pour envoyer ta position.'
+        : 'Impossible de récupérer ta position actuellement.';
+      afficherToastDjeli(msg);
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
+  );
+}
+window.envoyerPositionBoiteBoutique = envoyerPositionBoiteBoutique;
+
 window.ouvrirVitrineDepuisBoiteBoutique = ouvrirVitrineDepuisBoiteBoutique;
 window.envoyerMessageBoiteBoutique = envoyerMessageBoiteBoutique;
 

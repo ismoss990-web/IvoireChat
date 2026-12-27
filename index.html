@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261226a" rel="stylesheet"/>
+<link href="style.css?v=20261227d" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -279,6 +279,7 @@
     <div id="boiteBoutiquePlusMenu" class="boite-boutique-plus-menu cache">
       <button type="button" onclick="ouvrirPhotoBoiteBoutique('gallery')"><span class="material-icons">photo_library</span><span>Photo / Reçu de paiement</span></button>
       <button type="button" onclick="ouvrirPhotoBoiteBoutique('camera')"><span class="material-icons">photo_camera</span><span>Prendre une photo</span></button>
+      <button type="button" id="btnBoiteBoutiquePosition" onclick="envoyerPositionBoiteBoutique()"><span class="material-icons">location_on</span><span>Envoyer ma position (livraison)</span></button>
       <button type="button" id="btnBoiteBoutiquePartagerProduit" class="cache" onclick="ouvrirSelecteurProduitBoiteBoutique()"><span class="material-icons">inventory_2</span><span>Partager un article</span></button>
       <button type="button" id="btnBoiteBoutiqueLienPaiement" class="cache" onclick="envoyerLienPaiementBoiteBoutique()"><span class="material-icons">payments</span><span>Envoyer lien de paiement</span></button>
     </div>
@@ -1227,8 +1228,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
 <script src="supabase-client.js?v=20261226a"></script>
 <script src="supabase-sync.js?v=20261226a"></script>
-<script src="appels-webrtc.js?v=20261227c"></script>
-<script src="app-nouveau.js?v=20261227c"></script>
+<script src="appels-webrtc.js?v=20261227d"></script>
+<script src="app-nouveau.js?v=20261227d"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
