@@ -389,7 +389,7 @@
           <button type="button" class="btn-gradient" id="btnDemanderAccesVip" onclick="demanderAccesCanalVip()">Demander l’accès</button>
           <button type="button" class="btn-blanc" onclick="contacterAdminCanalActif()">Contacter l’admin</button>
         </div>
-        <small id="canalPaywallModeNote" class="canal-paywall-note cache">Paiement intégré prêt (mode pré-branchement — l’agrégateur sera connecté prochainement).</small>
+        <small id="canalPaywallModeNote" class="canal-paywall-note cache">Mode test FedaPay Sandbox actif : les paiements VIP se testent via le portefeuille DjeliBox.</small>
       </div>
     </div>
 
@@ -641,7 +641,7 @@
   </div>
   <div class="wallet-sandbox-banner">
     <span class="material-icons">info</span>
-    <span><b>Paiement intégré prêt (mode pré-branchement) :</b> les boutons sont actifs pour tes tests ; Mobile Money, Visa / Mastercard et Virement bancaire s’activeront dès connexion de l’agrégateur.</span>
+    <span><b>Mode test FedaPay Sandbox actif :</b> les paiements passent par FedaPay en simulation. Utilise <b>66000001</b> (MTN Bénin), <b>64000001</b> (Moov Bénin) ou la carte Visa <b>4111111111111111</b>.</span>
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
@@ -650,7 +650,7 @@
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
     <div class="wallet-stat-card earnings">
-      <small>Mes Gains Créateur (70 % Cadeaux • 70 % VIP)</small>
+      <small>Mes Gains Créateur (70 % Cadeaux • 70 % VIP • 94 % Boutique Pro)</small>
       <b id="walletEarningsDisplay">0 F</b>
       <span>Disponible pour retrait (Mobile Money, Carte, Virement)</span>
     </div>
@@ -1227,8 +1227,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
 <script src="supabase-client.js?v=20261226a"></script>
 <script src="supabase-sync.js?v=20261226a"></script>
-<script src="appels-webrtc.js?v=20261227a"></script>
-<script src="app-nouveau.js?v=20261227a"></script>
+<script src="appels-webrtc.js?v=20261227b"></script>
+<script src="app-nouveau.js?v=20261227b"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

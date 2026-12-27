@@ -5810,9 +5810,12 @@ function majKpisBoutiquePro() {
   const stEl = document.getElementById('proKpiStatut');
   const sw = document.getElementById('proActifSwitch');
   if (artEl) artEl.textContent = String((mesProduitsProCache || []).length);
-  if (cmdEl) cmdEl.textContent = String((commandesRecuesCache || []).length);
+  const _cmdsActives = (commandesRecuesCache || []).filter(c => String(c?.status || '').toLowerCase() !== 'cancelled');
+  if (cmdEl) cmdEl.textContent = String(_cmdsActives.length);
   if (venEl) {
-    const total = (commandesRecuesCache || []).reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
+    const total = _cmdsActives
+      .filter(c => ['confirmed', 'shipped', 'delivered'].includes(String(c?.status || '').toLowerCase()))
+      .reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
     const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
     const dev = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
     venEl.textContent = (typeof getDeviseAffichage === 'function' && getDeviseAffichage() === 'USD' && dev === 'XOF') ? formaterMontantCompte(total) : (typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F'));
