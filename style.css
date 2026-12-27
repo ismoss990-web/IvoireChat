@@ -1443,7 +1443,7 @@ body.sombre .bandeau-reponse-en-cours{background:#1e293b;border-color:#334155;co
 
 /* ===== CORRECTIFS APPEL VIDEO, STATUTS, VOCAL WHATSAPP & POPUPS ===== */
 #ecranAppel #videoLocalAppel {
-  top: 124px;
+  top: 150px;
   right: 14px;
 }
 #ecranAppel .video-placeholder {
