@@ -8711,3 +8711,63 @@ body.appel-reduit #app.ecran.actif {
   padding: 3px 4px 0 !important;
   opacity: 0.9 !important;
 }
+
+/* ===== CRÉATION DE STORY EN 2 ÉTAPES (TEXTE / PHOTO / VIDÉO / SONDAGE) ===== */
+.story-create-card .story-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.story-create-card .story-back-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 0 !important;
+  background: rgba(11, 93, 59, 0.08) !important;
+  color: #0b5d3b !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+}
+.story-create-card .story-back-btn.cache {
+  display: none !important;
+}
+.story-create-card .story-back-btn .material-icons {
+  font-size: 20px !important;
+}
+.story-create-card.story-step-editor .story-audience-general {
+  margin-top: 6px !important;
+  margin-bottom: 10px !important;
+}
+.story-create-card.story-step-editor .story-text-editor {
+  margin-top: 6px !important;
+  gap: 8px !important;
+}
+.story-create-card.story-step-editor .story-palette {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 10px !important;
+  padding: 4px 2px 6px !important;
+  scrollbar-width: none;
+}
+.story-create-card.story-step-editor .story-palette::-webkit-scrollbar {
+  display: none;
+}
+.story-create-card.story-step-editor .story-palette button {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+}
+.story-create-card.story-step-editor .story-text-preview {
+  min-height: 92px !important;
+  padding: 12px !important;
+  font-size: 20px !important;
+}
+.story-create-card.story-step-editor .story-media-preview-actions {
+  margin-top: 8px !important;
+}

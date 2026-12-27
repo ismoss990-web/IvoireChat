@@ -1297,7 +1297,7 @@ function creerMenuCreationStory(){
   d=document.createElement('div');
   d.id='storyCreateModal';
   d.className='story-create-modal cache';
-  d.innerHTML=`<section class="story-create-card" role="dialog" aria-modal="true" aria-labelledby="storyCreateTitle"><header><b id="storyCreateTitle">Créer une story</b><button type="button" onclick="fermerCreationStory()" aria-label="Fermer">×</button></header><p>Choisis le type de contenu à partager.</p><div class="story-create-options"><button type="button" onclick="choisirTypeStory('texte')"><span class="material-icons">text_fields</span><b>Texte</b><small>Écrire un statut</small></button><button type="button" onclick="choisirTypeStory('photo')"><span class="material-icons">photo_camera</span><b>Photo</b><small>Choisir une image</small></button><button type="button" onclick="choisirTypeStory('video')"><span class="material-icons">videocam</span><b>Vidéo</b><small>Choisir une vidéo</small></button><button type="button" onclick="choisirTypeStory('sondage')"><span class="material-icons">poll</span><b>Sondage</b><small>Poser une question</small></button></div><label class="story-audience-general">Qui peut voir cette story ?<select id="storyAudienceSelect" onchange="changerAudienceStory(this.value)"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="sauf">Mes contacts sauf…</option><option value="selection">Partager uniquement avec…</option><option value="personne">Moi uniquement</option></select></label><div id="storyAudienceContactsBox" class="story-audience-contacts cache"></div><button type="button" class="story-archive-open" onclick="ouvrirArchivesStories()">Mes archives de stories</button><div id="storyTextEditor" class="story-text-editor cache"><label for="storyTextInput">Ton texte</label><textarea id="storyTextInput" maxlength="500" placeholder="Écris ta story…" oninput="actualiserApercuStory()"></textarea><small>500 caractères maximum</small><label>Fond de la story</label><div class="story-palette"><button type="button" style="--swatch:#0b5d3b" aria-label="Vert DjeliBox" onclick="choisirFondStory('#0b5d3b')"></button><button type="button" style="--swatch:#123b75" aria-label="Bleu" onclick="choisirFondStory('#123b75')"></button><button type="button" style="--swatch:#713b91" aria-label="Violet" onclick="choisirFondStory('#713b91')"></button><button type="button" style="--swatch:#b83d58" aria-label="Rose" onclick="choisirFondStory('#b83d58')"></button><button type="button" style="--swatch:#d97706" aria-label="Orange" onclick="choisirFondStory('#d97706')"></button><button type="button" style="--swatch:#171717" aria-label="Noir" onclick="choisirFondStory('#171717')"></button><button type="button" style="--swatch:linear-gradient(135deg,#0b5d3b,#123b75)" aria-label="Dégradé vert bleu" onclick="choisirFondStory('linear-gradient(135deg,#0b5d3b,#123b75)')"></button><button type="button" style="--swatch:linear-gradient(135deg,#713b91,#b83d58)" aria-label="Dégradé violet rose" onclick="choisirFondStory('linear-gradient(135deg,#713b91,#b83d58)')"></button></div><div class="story-control-grid"><label>Police<select id="storyFontSelect" onchange="actualiserStyleStory()"><option value="system">Classique</option><option value="classic">Sérif</option><option value="modern">Moderne</option><option value="rounded">Arrondie</option><option value="mono">Machine à écrire</option><option value="elegant">Élégante</option></select></label><label>Taille<select id="storySizeSelect" onchange="actualiserStyleStory()"><option value="22">Petite</option><option value="26">Moyenne</option><option value="30" selected>Grande</option><option value="36">Très grande</option><option value="42">XXL</option></select></label><label>Couleur du texte<div class="story-text-swatches" id="storyTextSwatches"><button type="button" class="actif" style="--tswatch:#ffffff" aria-label="Blanc" onclick="choisirCouleurTexteStory('#ffffff',this)"></button><button type="button" style="--tswatch:#111111" aria-label="Noir" onclick="choisirCouleurTexteStory('#111111',this)"></button><button type="button" style="--tswatch:#ffd43b" aria-label="Jaune" onclick="choisirCouleurTexteStory('#ffd43b',this)"></button><button type="button" style="--tswatch:#74c0fc" aria-label="Bleu clair" onclick="choisirCouleurTexteStory('#74c0fc',this)"></button><button type="button" style="--tswatch:#faa2c1" aria-label="Rose" onclick="choisirCouleurTexteStory('#faa2c1',this)"></button></div></label><label>Alignement<select id="storyAlignSelect" onchange="actualiserStyleStory()"><option value="left">Gauche</option><option value="center" selected>Centre</option><option value="right">Droite</option></select></label></div><div class="story-preview-label">Aperçu</div><div id="storyTextPreview" class="story-text-preview">Ta story apparaîtra ici</div><button type="button" class="story-btn-publier" onclick="publierStoryTexte()">Publier la story</button></div><div id="storyPollEditor" class="story-text-editor cache"><label for="storyPollQuestion">Question du sondage</label><input id="storyPollQuestion" maxlength="160" placeholder="Ex. On sort ce soir ?"/><label for="storyPollOptA">Option 1</label><input id="storyPollOptA" maxlength="60" placeholder="Ex. Oui, carrément !"/><label for="storyPollOptB">Option 2</label><input id="storyPollOptB" maxlength="60" placeholder="Ex. Une prochaine fois"/><button type="button" class="story-btn-publier" onclick="publierStorySondage()">Publier le sondage</button></div><div id="storyMediaPreviewBox" class="story-media-preview-box cache"><div class="story-preview-label">Aperçu avant publication</div><div id="storyMediaPreviewRender" class="story-media-preview-render"></div><label class="story-caption-label" for="storyCaptionInput">Légende (facultative)</label><input id="storyCaptionInput" maxlength="200" placeholder="Ajouter une légende…"/><div class="story-media-preview-actions"><button type="button" class="btn-blanc" onclick="annulerPreviewMedia()">Annuler</button><button type="button" class="story-btn-publier" onclick="publierStoryMedia()">Publier la story</button></div></div></section>`;
+  d.innerHTML=`<section class="story-create-card" role="dialog" aria-modal="true" aria-labelledby="storyCreateTitle"><header><div class="story-header-left"><button type="button" id="storyBackBtn" class="story-back-btn cache" onclick="retourMenuCreationStory()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><b id="storyCreateTitle">Créer une story</b></div><button type="button" onclick="fermerCreationStory()" aria-label="Fermer">×</button></header><p>Choisis le type de contenu à partager.</p><div class="story-create-options"><button type="button" onclick="choisirTypeStory('texte')"><span class="material-icons">text_fields</span><b>Texte</b><small>Écrire un statut</small></button><button type="button" onclick="choisirTypeStory('photo')"><span class="material-icons">photo_camera</span><b>Photo</b><small>Choisir une image</small></button><button type="button" onclick="choisirTypeStory('video')"><span class="material-icons">videocam</span><b>Vidéo</b><small>Choisir une vidéo</small></button><button type="button" onclick="choisirTypeStory('sondage')"><span class="material-icons">poll</span><b>Sondage</b><small>Poser une question</small></button></div><label class="story-audience-general">Qui peut voir cette story ?<select id="storyAudienceSelect" onchange="changerAudienceStory(this.value)"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="sauf">Mes contacts sauf…</option><option value="selection">Partager uniquement avec…</option><option value="personne">Moi uniquement</option></select></label><div id="storyAudienceContactsBox" class="story-audience-contacts cache"></div><button type="button" class="story-archive-open" onclick="ouvrirArchivesStories()">Mes archives de stories</button><div id="storyTextEditor" class="story-text-editor cache"><label for="storyTextInput">Ton texte</label><textarea id="storyTextInput" maxlength="500" placeholder="Écris ta story…" oninput="actualiserApercuStory()"></textarea><small>500 caractères maximum</small><label>Fond de la story</label><div class="story-palette"><button type="button" style="--swatch:#0b5d3b" aria-label="Vert DjeliBox" onclick="choisirFondStory('#0b5d3b')"></button><button type="button" style="--swatch:#123b75" aria-label="Bleu" onclick="choisirFondStory('#123b75')"></button><button type="button" style="--swatch:#713b91" aria-label="Violet" onclick="choisirFondStory('#713b91')"></button><button type="button" style="--swatch:#b83d58" aria-label="Rose" onclick="choisirFondStory('#b83d58')"></button><button type="button" style="--swatch:#d97706" aria-label="Orange" onclick="choisirFondStory('#d97706')"></button><button type="button" style="--swatch:#171717" aria-label="Noir" onclick="choisirFondStory('#171717')"></button><button type="button" style="--swatch:linear-gradient(135deg,#0b5d3b,#123b75)" aria-label="Dégradé vert bleu" onclick="choisirFondStory('linear-gradient(135deg,#0b5d3b,#123b75)')"></button><button type="button" style="--swatch:linear-gradient(135deg,#713b91,#b83d58)" aria-label="Dégradé violet rose" onclick="choisirFondStory('linear-gradient(135deg,#713b91,#b83d58)')"></button></div><div class="story-control-grid"><label>Police<select id="storyFontSelect" onchange="actualiserStyleStory()"><option value="system">Classique</option><option value="classic">Sérif</option><option value="modern">Moderne</option><option value="rounded">Arrondie</option><option value="mono">Machine à écrire</option><option value="elegant">Élégante</option></select></label><label>Taille<select id="storySizeSelect" onchange="actualiserStyleStory()"><option value="22">Petite</option><option value="26">Moyenne</option><option value="30" selected>Grande</option><option value="36">Très grande</option><option value="42">XXL</option></select></label><label>Couleur du texte<div class="story-text-swatches" id="storyTextSwatches"><button type="button" class="actif" style="--tswatch:#ffffff" aria-label="Blanc" onclick="choisirCouleurTexteStory('#ffffff',this)"></button><button type="button" style="--tswatch:#111111" aria-label="Noir" onclick="choisirCouleurTexteStory('#111111',this)"></button><button type="button" style="--tswatch:#ffd43b" aria-label="Jaune" onclick="choisirCouleurTexteStory('#ffd43b',this)"></button><button type="button" style="--tswatch:#74c0fc" aria-label="Bleu clair" onclick="choisirCouleurTexteStory('#74c0fc',this)"></button><button type="button" style="--tswatch:#faa2c1" aria-label="Rose" onclick="choisirCouleurTexteStory('#faa2c1',this)"></button></div></label><label>Alignement<select id="storyAlignSelect" onchange="actualiserStyleStory()"><option value="left">Gauche</option><option value="center" selected>Centre</option><option value="right">Droite</option></select></label></div><div class="story-preview-label">Aperçu</div><div id="storyTextPreview" class="story-text-preview">Ta story apparaîtra ici</div><div class="story-media-preview-actions"><button type="button" class="btn-blanc" onclick="retourMenuCreationStory()">Annuler</button><button type="button" class="story-btn-publier" onclick="publierStoryTexte()">Publier la story</button></div></div><div id="storyPollEditor" class="story-text-editor cache"><label for="storyPollQuestion">Question du sondage</label><input id="storyPollQuestion" maxlength="160" placeholder="Ex. On sort ce soir ?"/><label for="storyPollOptA">Option 1</label><input id="storyPollOptA" maxlength="60" placeholder="Ex. Oui, carrément !"/><label for="storyPollOptB">Option 2</label><input id="storyPollOptB" maxlength="60" placeholder="Ex. Une prochaine fois"/><div class="story-media-preview-actions"><button type="button" class="btn-blanc" onclick="retourMenuCreationStory()">Annuler</button><button type="button" class="story-btn-publier" onclick="publierStorySondage()">Publier le sondage</button></div></div><div id="storyMediaPreviewBox" class="story-media-preview-box cache"><div class="story-preview-label">Aperçu avant publication</div><div id="storyMediaPreviewRender" class="story-media-preview-render"></div><label class="story-caption-label" for="storyCaptionInput">Légende (facultative)</label><input id="storyCaptionInput" maxlength="200" placeholder="Ajouter une légende…"/><div class="story-media-preview-actions"><button type="button" class="btn-blanc" onclick="annulerPreviewMedia()">Annuler</button><button type="button" class="story-btn-publier" onclick="publierStoryMedia()">Publier la story</button></div></div></section>`;
   d.addEventListener('click',e=>{if(e.target===d)fermerCreationStory();});
   document.body.appendChild(d);
   return d;
@@ -1334,12 +1334,31 @@ function majAudienceContactStory(mode,input){
     else storyAllowedUids=storyAllowedUids.filter(x=>x!==id);
   }
 }
+function basculerEtapeStory(mode){
+  const modal=document.getElementById('storyCreateModal');
+  if(!modal)return;
+  const estMenu=(mode==='menu');
+  const titres={menu:'Créer une story',texte:'Story texte',photo:'Story photo',video:'Story vidéo',sondage:'Story sondage'};
+  const titreEl=document.getElementById('storyCreateTitle');
+  if(titreEl)titreEl.textContent=titres[mode]||'Créer une story';
+  document.getElementById('storyBackBtn')?.classList.toggle('cache',estMenu);
+  modal.querySelector('.story-create-card > p')?.classList.toggle('cache',!estMenu);
+  modal.querySelector('.story-create-options')?.classList.toggle('cache',!estMenu);
+  modal.querySelector('.story-archive-open')?.classList.toggle('cache',!estMenu);
+  modal.querySelector('.story-create-card')?.classList.toggle('story-step-editor',!estMenu);
+  document.getElementById('storyTextEditor')?.classList.toggle('cache',mode!=='texte');
+  document.getElementById('storyPollEditor')?.classList.toggle('cache',mode!=='sondage');
+  document.getElementById('storyMediaPreviewBox')?.classList.toggle('cache',mode!=='photo'&&mode!=='video');
+}
+function retourMenuCreationStory(){
+  annulerPreviewMedia(false);
+  basculerEtapeStory('menu');
+}
 function ouvrirCreationStory(){
   const d=creerMenuCreationStory();
   annulerPreviewMedia(true);
   d.classList.remove('cache');
-  document.getElementById('storyTextEditor')?.classList.add('cache');
-  document.getElementById('storyPollEditor')?.classList.add('cache');
+  basculerEtapeStory('menu');
   const sel=document.getElementById('storyAudienceSelect');
   if(sel)changerAudienceStory(sel.value);
 }
@@ -1349,23 +1368,19 @@ function fermerCreationStory(){
 }
 function choisirTypeStory(type){
   if(type==='texte'){
-    annulerPreviewMedia(true);
-    document.getElementById('storyPollEditor')?.classList.add('cache');
+    annulerPreviewMedia(false);
     storyEditorStyle={background:'#0b5d3b',textColor:'#ffffff',fontFamily:'system',fontSize:30,textAlign:'center'};
-    document.getElementById('storyTextEditor')?.classList.remove('cache');
+    basculerEtapeStory('texte');
     actualiserApercuStory();
     document.getElementById('storyTextInput')?.focus();
     return;
   }
   if(type==='sondage'){
-    annulerPreviewMedia(true);
-    document.getElementById('storyTextEditor')?.classList.add('cache');
-    document.getElementById('storyPollEditor')?.classList.remove('cache');
+    annulerPreviewMedia(false);
+    basculerEtapeStory('sondage');
     document.getElementById('storyPollQuestion')?.focus();
     return;
   }
-  document.getElementById('storyTextEditor')?.classList.add('cache');
-  document.getElementById('storyPollEditor')?.classList.add('cache');
   const input=document.getElementById(type==='photo'?'inputStoryPhoto':'inputStoryVideo');
   if(input)input.click();
 }
@@ -1498,10 +1513,7 @@ async function traiterFichierStory(e,type){
       render.appendChild(vid);
     }
   }
-  modal.querySelector('.story-create-card > p')?.classList.add('cache');
-  modal.querySelector('.story-create-options')?.classList.add('cache');
-  modal.querySelector('.story-archive-open')?.classList.add('cache');
-  if(box)box.classList.remove('cache');
+  basculerEtapeStory(type==='video'?'video':'photo');
   e.target.value='';
 }
 function annulerPreviewMedia(cacher=true){
@@ -1511,12 +1523,7 @@ function annulerPreviewMedia(cacher=true){
   if(render)render.replaceChildren();
   const box=document.getElementById('storyMediaPreviewBox');
   if(box&&cacher)box.classList.add('cache');
-  const modal=document.getElementById('storyCreateModal');
-  if(modal){
-    modal.querySelector('.story-create-card > p')?.classList.remove('cache');
-    modal.querySelector('.story-create-options')?.classList.remove('cache');
-    modal.querySelector('.story-archive-open')?.classList.remove('cache');
-  }
+  if(cacher)basculerEtapeStory('menu');
 }
 async function compresserImageStory(file){
   if(!file||!file.type.startsWith('image/')||file.size<250*1024)return file;
