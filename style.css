@@ -1380,7 +1380,7 @@ body.sombre .bandeau-reponse-en-cours{background:#1e293b;border-color:#334155;co
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
-#ecranAppel .appel-centre-avatar {
+#ecranAppel:not(.video-connectee) .appel-centre-avatar {
   position: relative;
   z-index: 3;
   display: flex;
@@ -8266,7 +8266,7 @@ body.sombre input[type="file"]::file-selector-button,
 }
 
 /* ===== ÉCRAN D'APPEL REDESIGN DJELIBOX (inspiré, boutons avec libellés) ===== */
-#app #ecranAppel {
+#ecranAppel {
   background: radial-gradient(ellipse at 50% 22%, #242d29 0%, #141917 55%, #0c100e 100%) !important;
   display: flex !important;
   flex-direction: column !important;
@@ -8274,10 +8274,10 @@ body.sombre input[type="file"]::file-selector-button,
   justify-content: space-between !important;
   padding: calc(22px + env(safe-area-inset-top, 0px)) 18px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
 }
-#app #ecranAppel.cache {
+#ecranAppel.cache {
   display: none !important;
 }
-#app #ecranAppel .appel-top-bar {
+#ecranAppel .appel-top-bar {
   width: 100% !important;
   display: flex !important;
   flex-direction: column !important;
@@ -8285,34 +8285,34 @@ body.sombre input[type="file"]::file-selector-button,
   gap: 6px !important;
   z-index: 5 !important;
 }
-#app #ecranAppel .appel-badge-securite {
+#ecranAppel .appel-badge-securite {
   font-size: 11px !important;
   opacity: 0.72 !important;
   padding: 4px 10px !important;
   border-radius: 999px !important;
   background: rgba(255,255,255,0.08) !important;
 }
-#app #ecranAppel .appel-top-spacer { display: none !important; }
-#app #ecranAppel .appel-identite h2 {
+#ecranAppel .appel-top-spacer { display: none !important; }
+#ecranAppel .appel-identite h2 {
   font-size: 24px !important;
   font-weight: 700 !important;
   color: #ffffff !important;
   margin: 4px 0 2px !important;
   text-align: center !important;
 }
-#app #ecranAppel .appel-meta-ligne {
+#ecranAppel .appel-meta-ligne {
   justify-content: center !important;
   color: rgba(255,255,255,0.72) !important;
   font-size: 14px !important;
 }
-#app #ecranAppel .appel-centre-avatar {
+#ecranAppel .appel-centre-avatar {
   flex: 1 1 auto !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   z-index: 3 !important;
 }
-#app #ecranAppel #avatarAppel {
+#ecranAppel #avatarAppel {
   width: 148px !important;
   height: 148px !important;
   margin: 0 !important;
@@ -8321,7 +8321,7 @@ body.sombre input[type="file"]::file-selector-button,
   box-shadow: 0 18px 46px rgba(0,0,0,0.5) !important;
 }
 /* ===== BARRE D'APPEL UNIQUE & PROPRE (DJELIBOX 26) ===== */
-#app #ecranAppel .djeli-call-dock {
+#ecranAppel .djeli-call-dock {
   display: inline-flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
@@ -8329,20 +8329,20 @@ body.sombre input[type="file"]::file-selector-button,
   justify-content: center !important;
   width: auto !important;
   min-width: 0 !important;
-  max-width: calc(100vw - 20px) !important;
+  max-width: calc(100vw - 16px) !important;
   margin: 0 auto !important;
-  padding: 14px 16px 12px !important;
-  border-radius: 30px !important;
-  background: rgba(24, 29, 27, 0.86) !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
-  gap: 8px !important;
+  padding: 8px 6px 6px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  gap: 14px !important;
   z-index: 6 !important;
   box-sizing: border-box !important;
 }
-#app #ecranAppel .djeli-call-action {
+#ecranAppel .djeli-call-action {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -8357,11 +8357,11 @@ body.sombre input[type="file"]::file-selector-button,
   text-align: center !important;
   box-sizing: border-box !important;
 }
-#app #ecranAppel .djeli-call-action.cache,
-#app #ecranAppel .djeli-call-action:has(.btn-appel.cache) {
+#ecranAppel .djeli-call-action.cache,
+#ecranAppel .djeli-call-action:has(.btn-appel.cache) {
   display: none !important;
 }
-#app #ecranAppel .djeli-call-action .btn-appel {
+#ecranAppel .djeli-call-action .btn-appel {
   width: 54px !important;
   height: 54px !important;
   min-width: 54px !important;
@@ -8379,27 +8379,27 @@ body.sombre input[type="file"]::file-selector-button,
   justify-content: center !important;
   box-sizing: border-box !important;
 }
-#app #ecranAppel .djeli-call-action .btn-appel svg,
-#app #ecranAppel .djeli-call-action .btn-appel .material-icons {
+#ecranAppel .djeli-call-action .btn-appel svg,
+#ecranAppel .djeli-call-action .btn-appel .material-icons {
   margin: 0 !important;
   display: block !important;
 }
-#app #ecranAppel .djeli-call-action .btn-appel.rouge {
+#ecranAppel .djeli-call-action .btn-appel.rouge {
   background: #ef233c !important;
   border-color: #ef233c !important;
 }
-#app #ecranAppel .djeli-call-action .btn-appel.vert {
+#ecranAppel .djeli-call-action .btn-appel.vert {
   background: #22c55e !important;
   border-color: #22c55e !important;
 }
-#app #ecranAppel .djeli-call-action .btn-appel.etat-coupe {
+#ecranAppel .djeli-call-action .btn-appel.etat-coupe {
   background: #ffffff !important;
   color: #141917 !important;
 }
-#app #ecranAppel .djeli-call-action .btn-appel.etat-coupe .svg-etat-appel {
+#ecranAppel .djeli-call-action .btn-appel.etat-coupe .svg-etat-appel {
   stroke: #141917 !important;
 }
-#app #ecranAppel .djeli-call-label {
+#ecranAppel .djeli-call-label {
   display: block !important;
   width: 100% !important;
   margin: 0 auto !important;
@@ -8412,7 +8412,7 @@ body.sombre input[type="file"]::file-selector-button,
   letter-spacing: -0.01em !important;
   white-space: nowrap !important;
 }
-#app #ecranAppel .video-placeholder {
+#ecranAppel .video-placeholder {
   position: absolute !important;
   left: 50% !important;
   top: auto !important;
@@ -8424,11 +8424,11 @@ body.sombre input[type="file"]::file-selector-button,
   text-overflow: ellipsis !important;
 }
 @media (max-width: 365px) {
-  #app #ecranAppel .djeli-call-dock {
+  #ecranAppel .djeli-call-dock {
     padding: 12px 10px 10px !important;
     gap: 4px !important;
   }
-  #app #ecranAppel .djeli-call-action {
+  #ecranAppel .djeli-call-action {
     flex: 0 0 68px !important;
     width: 68px !important;
     min-width: 68px !important;
