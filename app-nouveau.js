@@ -5751,6 +5751,8 @@ async function chargerBoutiquesPro() {
           isPro: true,
           proCategory: p.proCategory || '',
           proLocation: p.proLocation || '',
+          proCountry: p.proCountry || '',
+          proDeliveryScope: p.proDeliveryScope || 'local',
           proHours: p.proHours || '',
           proDescription: p.proDescription || '',
           proCurrency: p.proCurrency || 'XOF',
@@ -5869,7 +5871,7 @@ function afficherListeBoutiquesPro(filtre = '') {
   const liste = (boutiquesProCache || []).filter(b => {
     if (catF && !String(b.proCategory || '').toLowerCase().includes(catF)) return false;
     if (!q) return true;
-    return [nomBoutiqueAffiche(b), b.nom, b.proCategory, b.proLocation, b.proDescription, b.pseudo, b.proCurrency]
+    return [nomBoutiqueAffiche(b), b.nom, b.proCategory, b.proCountry, b.proLocation, b.proDescription, b.pseudo, b.proCurrency]
       .some(v => String(v || '').toLowerCase().includes(q));
   });
   // Ne pas marquer les canaux comme lus depuis l'onglet Boutiques
@@ -5882,7 +5884,9 @@ function afficherListeBoutiquesPro(filtre = '') {
     const uid = b.uid || b.uidLocal || '';
     const nom = nomBoutiqueAffiche(b);
     const cat = b.proCategory || 'Commerce vérifié';
-    const lieu = b.proLocation || 'International';
+    const pays = String(b.proCountry || '').trim();
+    const lieu = [b.proLocation, pays].filter(Boolean).join(', ') || 'International';
+    const intl = b.proDeliveryScope === 'international' ? ' • Livraison int.' : '';
     const horaires = b.proHours || 'Ouvert';
     const devise = libelleDevisePro(b.proCurrency || 'XOF');
     return `<article class="carte-boutique-pro" onclick="ouvrirBoutiquePro('${echapperHTML(uid)}')">
@@ -5890,7 +5894,7 @@ function afficherListeBoutiquesPro(filtre = '') {
       <div class="carte-boutique-infos">
         <div class="carte-boutique-titre"><b>${echapperHTML(nom)}</b>${badgeProHTML({ isPro: true })}</div>
         <span class="carte-boutique-cat">${echapperHTML(cat)} · ${echapperHTML(devise)}</span>
-        <small>${echapperHTML(lieu)} • ${echapperHTML(horaires)}</small>
+        <small>${echapperHTML(lieu)}${echapperHTML(intl)} • ${echapperHTML(horaires)}</small>
       </div>
       <span class="carte-boutique-cta">Voir</span>
     </article>`;
@@ -6002,6 +6006,8 @@ async function chargerRubriqueBoutiquePro() {
     else { avPreview.classList.add('cache'); avPreview.innerHTML = ''; }
   }
   setVal('proCategorieInput', moi.proCategory || local.proCategory || '');
+  setVal('proPaysInput', moi.proCountry || local.proCountry || '');
+  setVal('proLivraisonInput', moi.proDeliveryScope || local.proDeliveryScope || 'local');
   setVal('proLocalisationInput', moi.proLocation || local.proLocation || '');
   setVal('proHorairesInput', moi.proHours || local.proHours || '');
   setVal('proDescriptionInput', moi.proDescription || local.proDescription || '');
@@ -6043,6 +6049,15 @@ function previsualiserAvatarBoutiquePro(e) {
   box.classList.remove('cache');
 }
 window.previsualiserAvatarBoutiquePro = previsualiserAvatarBoutiquePro;
+function majIndicatifBoutiquePro() {
+  const sel = document.getElementById('proPaysInput');
+  const tel = document.getElementById('proTelephoneInput');
+  if (!sel || !tel) return;
+  const dial = sel.options[sel.selectedIndex]?.getAttribute('data-dial') || '';
+  if (dial) tel.placeholder = `Ex : ${dial} 00 00 00 00`;
+}
+window.majIndicatifBoutiquePro = majIndicatifBoutiquePro;
+
 
 async function sauverBoutiquePro(silent = false) {
   const uid = uidCompteActif();
@@ -6051,6 +6066,8 @@ async function sauverBoutiquePro(silent = false) {
   const proShopPhone = String(document.getElementById('proTelephoneInput')?.value || '').trim();
   const proShopId = obtenirOuCreerShopIdPro();
   const proCategory = String(document.getElementById('proCategorieInput')?.value || '').trim();
+  const proCountry = String(document.getElementById('proPaysInput')?.value || '').trim();
+  const proDeliveryScope = document.getElementById('proLivraisonInput')?.value === 'international' ? 'international' : 'local';
   const proLocation = String(document.getElementById('proLocalisationInput')?.value || '').trim();
   const proHours = String(document.getElementById('proHorairesInput')?.value || '').trim();
   const proDescription = String(document.getElementById('proDescriptionInput')?.value || '').trim();
@@ -6084,6 +6101,8 @@ async function sauverBoutiquePro(silent = false) {
     moi.proShopPhone = proShopPhone;
     moi.proShopAvatar = proShopAvatar;
     moi.proCategory = proCategory;
+    moi.proCountry = proCountry;
+    moi.proDeliveryScope = proDeliveryScope;
     moi.proLocation = proLocation;
     moi.proHours = proHours;
     moi.proDescription = proDescription;
@@ -6094,7 +6113,7 @@ async function sauverBoutiquePro(silent = false) {
     localStorage.setItem('ivoirechat-users', JSON.stringify(utilisateurs));
   }
   const shopAvFinal = proShopAvatar;
-  sauverBoutiqueLocale(uid, { isPro, proShopId, proShopName, proShopPhone, proShopAvatar: shopAvFinal, proCategory, proLocation, proHours, proDescription, proSalesTerms, proCurrency, proPaymentMethods, proPaymentLink });
+  sauverBoutiqueLocale(uid, { isPro, proShopId, proShopName, proShopPhone, proShopAvatar: shopAvFinal, proCategory, proCountry, proDeliveryScope, proLocation, proHours, proDescription, proSalesTerms, proCurrency, proPaymentMethods, proPaymentLink });
   majLienBoutiqueProInput();
   majLibelleDevisePro();
 
@@ -6108,6 +6127,8 @@ async function sauverBoutiquePro(silent = false) {
         proShopPhone,
         proShopAvatar: shopAvFinal,
         proCategory,
+        proCountry,
+        proDeliveryScope,
         proLocation,
         proHours,
         proDescription,

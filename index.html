@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261227o" rel="stylesheet"/>
+<link href="style.css?v=20261227q" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -928,6 +928,145 @@
           <option value="Autre commerce">Autre commerce</option>
         </select>
       </label>
+      <label class="reglage-champ"><span>Pays de la boutique</span>
+        <select id="proPaysInput" onchange="majIndicatifBoutiquePro()">
+          <option value="">Choisir un pays et son indicatif</option>
+          <option value="Côte d’Ivoire" data-dial="+225">Côte d’Ivoire (+225)</option>
+          <option value="Guinée" data-dial="+224">Guinée (+224)</option>
+          <option value="Sénégal" data-dial="+221">Sénégal (+221)</option>
+          <option value="Mali" data-dial="+223">Mali (+223)</option>
+          <option value="Burkina Faso" data-dial="+226">Burkina Faso (+226)</option>
+          <option value="Niger" data-dial="+227">Niger (+227)</option>
+          <option value="Bénin" data-dial="+229">Bénin (+229)</option>
+          <option value="Togo" data-dial="+228">Togo (+228)</option>
+          <option value="Ghana" data-dial="+233">Ghana (+233)</option>
+          <option value="Nigeria" data-dial="+234">Nigeria (+234)</option>
+          <option value="Cameroun" data-dial="+237">Cameroun (+237)</option>
+          <option value="Gabon" data-dial="+241">Gabon (+241)</option>
+          <option value="Congo" data-dial="+242">Congo (+242)</option>
+          <option value="RD Congo" data-dial="+243">RD Congo (+243)</option>
+          <option value="Tchad" data-dial="+235">Tchad (+235)</option>
+          <option value="Centrafrique" data-dial="+236">Centrafrique (+236)</option>
+          <option value="Guinée équatoriale" data-dial="+240">Guinée équatoriale (+240)</option>
+          <option value="Guinée-Bissau" data-dial="+245">Guinée-Bissau (+245)</option>
+          <option value="Cap-Vert" data-dial="+238">Cap-Vert (+238)</option>
+          <option value="Gambie" data-dial="+220">Gambie (+220)</option>
+          <option value="Sierra Leone" data-dial="+232">Sierra Leone (+232)</option>
+          <option value="Liberia" data-dial="+231">Liberia (+231)</option>
+          <option value="Mauritanie" data-dial="+222">Mauritanie (+222)</option>
+          <option value="Maroc" data-dial="+212">Maroc (+212)</option>
+          <option value="Algérie" data-dial="+213">Algérie (+213)</option>
+          <option value="Tunisie" data-dial="+216">Tunisie (+216)</option>
+          <option value="Libye" data-dial="+218">Libye (+218)</option>
+          <option value="Égypte" data-dial="+20">Égypte (+20)</option>
+          <option value="Afrique du Sud" data-dial="+27">Afrique du Sud (+27)</option>
+          <option value="Angola" data-dial="+244">Angola (+244)</option>
+          <option value="Botswana" data-dial="+267">Botswana (+267)</option>
+          <option value="Burundi" data-dial="+257">Burundi (+257)</option>
+          <option value="Comores" data-dial="+269">Comores (+269)</option>
+          <option value="Djibouti" data-dial="+253">Djibouti (+253)</option>
+          <option value="Érythrée" data-dial="+291">Érythrée (+291)</option>
+          <option value="Eswatini" data-dial="+268">Eswatini (+268)</option>
+          <option value="Éthiopie" data-dial="+251">Éthiopie (+251)</option>
+          <option value="Kenya" data-dial="+254">Kenya (+254)</option>
+          <option value="Lesotho" data-dial="+266">Lesotho (+266)</option>
+          <option value="Madagascar" data-dial="+261">Madagascar (+261)</option>
+          <option value="Malawi" data-dial="+265">Malawi (+265)</option>
+          <option value="Maurice" data-dial="+230">Maurice (+230)</option>
+          <option value="Mozambique" data-dial="+258">Mozambique (+258)</option>
+          <option value="Namibie" data-dial="+264">Namibie (+264)</option>
+          <option value="Ouganda" data-dial="+256">Ouganda (+256)</option>
+          <option value="Rwanda" data-dial="+250">Rwanda (+250)</option>
+          <option value="São Tomé-et-Príncipe" data-dial="+239">São Tomé-et-Príncipe (+239)</option>
+          <option value="Seychelles" data-dial="+248">Seychelles (+248)</option>
+          <option value="Somalie" data-dial="+252">Somalie (+252)</option>
+          <option value="Soudan" data-dial="+249">Soudan (+249)</option>
+          <option value="Soudan du Sud" data-dial="+211">Soudan du Sud (+211)</option>
+          <option value="Tanzanie" data-dial="+255">Tanzanie (+255)</option>
+          <option value="Zambie" data-dial="+260">Zambie (+260)</option>
+          <option value="Zimbabwe" data-dial="+263">Zimbabwe (+263)</option>
+          <option value="France" data-dial="+33">France (+33)</option>
+          <option value="Belgique" data-dial="+32">Belgique (+32)</option>
+          <option value="Suisse" data-dial="+41">Suisse (+41)</option>
+          <option value="Luxembourg" data-dial="+352">Luxembourg (+352)</option>
+          <option value="Allemagne" data-dial="+49">Allemagne (+49)</option>
+          <option value="Espagne" data-dial="+34">Espagne (+34)</option>
+          <option value="Italie" data-dial="+39">Italie (+39)</option>
+          <option value="Portugal" data-dial="+351">Portugal (+351)</option>
+          <option value="Pays-Bas" data-dial="+31">Pays-Bas (+31)</option>
+          <option value="Royaume-Uni" data-dial="+44">Royaume-Uni (+44)</option>
+          <option value="Irlande" data-dial="+353">Irlande (+353)</option>
+          <option value="Autriche" data-dial="+43">Autriche (+43)</option>
+          <option value="Danemark" data-dial="+45">Danemark (+45)</option>
+          <option value="Finlande" data-dial="+358">Finlande (+358)</option>
+          <option value="Grèce" data-dial="+30">Grèce (+30)</option>
+          <option value="Hongrie" data-dial="+36">Hongrie (+36)</option>
+          <option value="Islande" data-dial="+354">Islande (+354)</option>
+          <option value="Norvège" data-dial="+47">Norvège (+47)</option>
+          <option value="Pologne" data-dial="+48">Pologne (+48)</option>
+          <option value="République tchèque" data-dial="+420">République tchèque (+420)</option>
+          <option value="Roumanie" data-dial="+40">Roumanie (+40)</option>
+          <option value="Russie" data-dial="+7">Russie (+7)</option>
+          <option value="Slovaquie" data-dial="+421">Slovaquie (+421)</option>
+          <option value="Suède" data-dial="+46">Suède (+46)</option>
+          <option value="Turquie" data-dial="+90">Turquie (+90)</option>
+          <option value="Ukraine" data-dial="+380">Ukraine (+380)</option>
+          <option value="Canada" data-dial="+1">Canada (+1)</option>
+          <option value="États-Unis" data-dial="+1">États-Unis (+1)</option>
+          <option value="Brésil" data-dial="+55">Brésil (+55)</option>
+          <option value="Mexique" data-dial="+52">Mexique (+52)</option>
+          <option value="Argentine" data-dial="+54">Argentine (+54)</option>
+          <option value="Chili" data-dial="+56">Chili (+56)</option>
+          <option value="Colombie" data-dial="+57">Colombie (+57)</option>
+          <option value="Pérou" data-dial="+51">Pérou (+51)</option>
+          <option value="Venezuela" data-dial="+58">Venezuela (+58)</option>
+          <option value="Équateur" data-dial="+593">Équateur (+593)</option>
+          <option value="Bolivie" data-dial="+591">Bolivie (+591)</option>
+          <option value="Paraguay" data-dial="+595">Paraguay (+595)</option>
+          <option value="Uruguay" data-dial="+598">Uruguay (+598)</option>
+          <option value="Costa Rica" data-dial="+506">Costa Rica (+506)</option>
+          <option value="Panama" data-dial="+507">Panama (+507)</option>
+          <option value="Haïti" data-dial="+509">Haïti (+509)</option>
+          <option value="République dominicaine" data-dial="+1">République dominicaine (+1)</option>
+          <option value="Jamaïque" data-dial="+1">Jamaïque (+1)</option>
+          <option value="Guadeloupe" data-dial="+590">Guadeloupe (+590)</option>
+          <option value="Martinique" data-dial="+596">Martinique (+596)</option>
+          <option value="Guyane française" data-dial="+594">Guyane française (+594)</option>
+          <option value="La Réunion" data-dial="+262">La Réunion (+262)</option>
+          <option value="Mayotte" data-dial="+262">Mayotte (+262)</option>
+          <option value="Arabie saoudite" data-dial="+966">Arabie saoudite (+966)</option>
+          <option value="Émirats arabes unis" data-dial="+971">Émirats arabes unis (+971)</option>
+          <option value="Qatar" data-dial="+974">Qatar (+974)</option>
+          <option value="Koweït" data-dial="+965">Koweït (+965)</option>
+          <option value="Bahreïn" data-dial="+973">Bahreïn (+973)</option>
+          <option value="Oman" data-dial="+968">Oman (+968)</option>
+          <option value="Jordanie" data-dial="+962">Jordanie (+962)</option>
+          <option value="Liban" data-dial="+961">Liban (+961)</option>
+          <option value="Israël" data-dial="+972">Israël (+972)</option>
+          <option value="Chine" data-dial="+86">Chine (+86)</option>
+          <option value="Hong Kong" data-dial="+852">Hong Kong (+852)</option>
+          <option value="Japon" data-dial="+81">Japon (+81)</option>
+          <option value="Corée du Sud" data-dial="+82">Corée du Sud (+82)</option>
+          <option value="Inde" data-dial="+91">Inde (+91)</option>
+          <option value="Pakistan" data-dial="+92">Pakistan (+92)</option>
+          <option value="Bangladesh" data-dial="+880">Bangladesh (+880)</option>
+          <option value="Indonésie" data-dial="+62">Indonésie (+62)</option>
+          <option value="Malaisie" data-dial="+60">Malaisie (+60)</option>
+          <option value="Singapour" data-dial="+65">Singapour (+65)</option>
+          <option value="Thaïlande" data-dial="+66">Thaïlande (+66)</option>
+          <option value="Viêt Nam" data-dial="+84">Viêt Nam (+84)</option>
+          <option value="Philippines" data-dial="+63">Philippines (+63)</option>
+          <option value="Australie" data-dial="+61">Australie (+61)</option>
+          <option value="Nouvelle-Zélande" data-dial="+64">Nouvelle-Zélande (+64)</option>
+          <option value="Autre pays">Autre pays</option>
+        </select>
+      </label>
+      <label class="reglage-champ"><span>Zone de livraison</span>
+        <select id="proLivraisonInput">
+          <option value="local">Livraison locale uniquement (dans mon pays)</option>
+          <option value="international">Livraison internationale possible</option>
+        </select>
+      </label>
       <label class="reglage-champ"><span>Quartier &amp; Ville</span><input id="proLocalisationInput" placeholder="Ex : Plateau, Abidjan" maxlength="100"/></label>
       <label class="reglage-champ"><span>Horaires d’ouverture</span><input id="proHorairesInput" placeholder="Ex : Lun–Sam · 08h30–19h30" maxlength="100"/></label>
       <label class="reglage-champ"><span>Description de l’activité</span><textarea id="proDescriptionInput" rows="3" placeholder="Présente tes produits, délais de livraison..." maxlength="400"></textarea></label>
@@ -1253,12 +1392,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261227o"></script>
+<script src="supabase-config.js?v=20261227q"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261227o"></script>
-<script src="supabase-sync.js?v=20261227o"></script>
-<script src="appels-webrtc.js?v=20261227o"></script>
-<script src="app-nouveau.js?v=20261227o"></script>
+<script src="supabase-client.js?v=20261227q"></script>
+<script src="supabase-sync.js?v=20261227q"></script>
+<script src="appels-webrtc.js?v=20261227q"></script>
+<script src="app-nouveau.js?v=20261227q"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
