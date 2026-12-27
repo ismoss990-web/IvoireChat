@@ -7891,18 +7891,29 @@ function renderMessagesBoiteBoutique() {
       const delta = 0.006;
       const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map(v => v.toFixed(6)).join('%2C');
       const titreLoc = /boutique/i.test(String(m.text || '')) ? 'Position de la boutique' : 'Position pour la livraison';
-      const osmUrl = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lng)}#map=16/${encodeURIComponent(lat)}/${encodeURIComponent(lng)}`;
       const gmapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}`;
-      txtHtml = `<div class="carte-position-message">` +
+      // Vraie photo/nom de l'expéditeur du fil boutique (jamais celle du chat privé)
+      let pinPhoto = '';
+      let pinNom = '';
+      if (estMoi) {
+        pinPhoto = (role === 'shop' ? (boiteBoutiqueActive?.shopPhoto || '') : '')
+          || (typeof lireValeurCompte === 'function' ? lireValeurCompte('ivoirechat-photo', '') : '')
+          || (document.getElementById('photoProfil')?.getAttribute('src') || '');
+        pinNom = role === 'shop' ? (boiteBoutiqueActive?.shopName || 'Boutique') : (monNom || 'Client');
+      } else {
+        const headerAv = document.querySelector('#boiteBoutiqueAvatar img');
+        pinPhoto = (role === 'shop' ? (boiteBoutiqueActive?.buyerPhoto || '') : (boiteBoutiqueActive?.shopPhoto || ''))
+          || (headerAv ? (headerAv.currentSrc || headerAv.src || '') : '');
+        pinNom = role === 'shop' ? (boiteBoutiqueActive?.buyerName || 'Client') : (boiteBoutiqueActive?.shopName || 'Boutique');
+      }
+      txtHtml = `<div class="carte-position-message carte-boutique-propre" data-pin-photo="${echapperHTML(pinPhoto)}" data-pin-name="${echapperHTML(pinNom)}">` +
         `<div class="apercu-carte-position"><iframe title="Carte OpenStreetMap de la position" loading="lazy" referrerpolicy="no-referrer" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&amp;layer=mapnik&amp;marker=${encodeURIComponent(lat + ',' + lng)}" style="display:block;width:100%;height:100%;border:0;"></iframe></div>` +
-        `<div class="infos-carte-position"><b>${echapperHTML(titreLoc)}</b><small>${lat.toFixed(5)}, ${lng.toFixed(5)}</small>` +
-        `<a href="${osmUrl}" target="_blank" rel="noopener noreferrer" class="ouvrir-carte-lien">Ouvrir dans OpenStreetMap</a>` +
-        `<a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="ouvrir-carte-lien">Ouvrir dans Google Maps</a>` +
-        `<small style="display:block;margin-top:4px;font-size:10px;opacity:.7">Carte © OpenStreetMap</small></div></div>`;
+        `<div class="infos-carte-position"><b>${echapperHTML(titreLoc)}</b>` +
+        `<a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-ouvrir-gmaps-boutique">Ouvrir dans Google Maps</a></div></div>`;
     } else if (m.text) {
       txtHtml = `<div>${echapperHTML(m.text)}</div>`;
     }
-    return `${sepHtml}<div class="boite-msg-bulle ${estMoi ? 'moi' : 'autre'}">${imgHtml}${txtHtml}<small>${echapperHTML(h)}</small></div>`;
+    return `${sepHtml}<div class="boite-msg-bulle ${estMoi ? 'moi' : 'autre'}${locMatch ? ' est-carte' : ''}">${imgHtml}${txtHtml}<small class="boite-msg-heure">${echapperHTML(h)}</small></div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -11976,7 +11987,10 @@ window.ouvrirLienInterneIvoire = ouvrirLienInterneIvoire;
         iframe.src = iframe.src.replace(/&marker=[^&]*/g, '');
       }
       const msgEl = carte.closest('.msg');
-      const { photo, nom } = photoExpediteurPourMsg(msgEl);
+      const pinInfo = carte.hasAttribute('data-pin-name')
+        ? { photo: carte.getAttribute('data-pin-photo') || '', nom: carte.getAttribute('data-pin-name') || 'B' }
+        : photoExpediteurPourMsg(msgEl);
+      const { photo, nom } = pinInfo;
       const pin = document.createElement('div');
       pin.className = 'ic-map-avatar-pin' + (isLive ? ' is-live' : '');
       const inner = document.createElement('div');

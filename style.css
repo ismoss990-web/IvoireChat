@@ -8658,3 +8658,56 @@ body.appel-reduit #app.ecran.actif {
 #ecranAppel.appel-reduit.video-connectee #videoLocalAppel {
   display: none !important;
 }
+
+/* ===== CARTE DE LOCALISATION BOUTIQUE ÉPURÉE (SANS MARGE ORANGE/GRISE) ===== */
+#app .boite-msg-bulle.est-carte {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  width: min(268px, 84%) !important;
+  max-width: 84% !important;
+  border: 0 !important;
+}
+#app .boite-msg-bulle.est-carte .carte-boutique-propre {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.09) !important;
+}
+#app .boite-msg-bulle.est-carte .infos-carte-position {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  padding: 10px 12px 12px !important;
+  background: #ffffff !important;
+  color: #1c2420 !important;
+}
+#app .boite-msg-bulle.est-carte .infos-carte-position b {
+  font-size: 13.5px !important;
+  color: #1c2420 !important;
+}
+#app .boite-msg-bulle.est-carte .btn-ouvrir-gmaps-boutique {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  background: #fff3e6 !important;
+  color: #d45d00 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+}
+#app .boite-msg-bulle.est-carte > .boite-msg-heure {
+  color: #6b7280 !important;
+  text-align: right !important;
+  padding: 3px 4px 0 !important;
+  opacity: 0.9 !important;
+}
