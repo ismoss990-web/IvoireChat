@@ -8347,10 +8347,10 @@ body.sombre input[type="file"]::file-selector-button,
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  flex: 0 0 74px !important;
-  width: 74px !important;
-  min-width: 74px !important;
-  max-width: 74px !important;
+  flex: 0 0 82px !important;
+  width: 82px !important;
+  min-width: 82px !important;
+  max-width: 82px !important;
   padding: 0 !important;
   margin: 0 !important;
   gap: 7px !important;
@@ -8401,7 +8401,8 @@ body.sombre input[type="file"]::file-selector-button,
 }
 #app #ecranAppel .djeli-call-label {
   display: block !important;
-  width: 100% !important;
+  width: max-content !important;
+  max-width: 96px !important;
   margin: 0 auto !important;
   padding: 0 !important;
   font-size: 10.5px !important;
@@ -8429,10 +8430,10 @@ body.sombre input[type="file"]::file-selector-button,
     gap: 4px !important;
   }
   #app #ecranAppel .djeli-call-action {
-    flex: 0 0 68px !important;
-    width: 68px !important;
-    min-width: 68px !important;
-    max-width: 68px !important;
+    flex: 0 0 76px !important;
+    width: 76px !important;
+    min-width: 76px !important;
+    max-width: 76px !important;
   }
 }
 
