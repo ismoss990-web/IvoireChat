@@ -8771,3 +8771,44 @@ body.appel-reduit #app.ecran.actif {
 .story-create-card.story-step-editor .story-media-preview-actions {
   margin-top: 8px !important;
 }
+
+/* ===== FORMULAIRE SUPPORT (AIDE ET ASSISTANCE) ===== */
+.form-support-aide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.form-support-aide label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: inherit;
+  opacity: 0.85;
+}
+.form-support-aide select,
+.form-support-aide textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1c2420;
+}
+.form-support-aide textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+.form-support-aide .btn-gradient {
+  margin-top: 4px;
+  width: 100%;
+}
+body.sombre .form-support-aide select,
+body.sombre .form-support-aide textarea,
+body.mode-sombre .form-support-aide select,
+body.mode-sombre .form-support-aide textarea {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}

@@ -12793,6 +12793,42 @@ async function demanderSuppressionCompte() {
 }
 window.demanderSuppressionCompte = demanderSuppressionCompte;
 
+async function envoyerTicketSupportAide() {
+  const sujetEl = document.getElementById('supportAideSujet');
+  const msgEl = document.getElementById('supportAideMessage');
+  const btn = document.getElementById('btnEnvoyerSupportAide');
+  const etat = document.getElementById('etatSupportAide');
+  const subject = (sujetEl?.value || 'Assistance générale').trim();
+  const message = (msgEl?.value || '').trim();
+  if (!message || message.length < 5) {
+    if (etat) etat.textContent = 'Décris ton souci en quelques mots avant d’envoyer.';
+    return;
+  }
+  const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+  if (!window.ivoireSupabase?.from || !uid) {
+    if (etat) etat.textContent = 'Connecte-toi pour envoyer un message au support.';
+    return;
+  }
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = 'Envoi en cours…';
+  try {
+    const { error } = await window.ivoireSupabase.from('support_tickets').insert({
+      user_id: uid,
+      subject,
+      message,
+      status: 'open'
+    });
+    if (error) throw error;
+    if (msgEl) msgEl.value = '';
+    if (etat) etat.textContent = 'Message envoyé au support. Nous te répondrons dès que possible.';
+  } catch (e) {
+    if (etat) etat.textContent = 'Envoi impossible pour le moment : ' + (e?.message || 'réessaie plus tard.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.envoyerTicketSupportAide = envoyerTicketSupportAide;
+
 // ===== BULLE D'APPEL AUTOMATIQUE DANS LA DISCUSSION NORMALE =====
 window.ajouterBulleAppelDiscussion = function (info) {
   try {

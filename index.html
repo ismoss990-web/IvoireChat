@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261227n" rel="stylesheet"/>
+<link href="style.css?v=20261227o" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -1042,6 +1042,26 @@
     <details class="reglage-faq"><summary>Comment sauvegarder mes discussions ?</summary><p>Rends-toi dans <b>Profil → Stockage et données</b> puis appuie sur <b>Exporter ma sauvegarde</b> pour enregistrer un fichier JSON sur ton appareil.</p></details>
     <details class="reglage-faq"><summary>Comment modifier mon e-mail ou mon numéro ?</summary><p>Ouvre <b>Sécurité du compte</b> (ou appuie sur Modifier dans ton profil) et utilise les boutons de vérification en 2 étapes.</p></details>
     <details class="reglage-faq"><summary>Comment bloquer ou débloquer un contact ?</summary><p>Dans une discussion, ouvre le menu en haut à droite puis choisis <b>Bloquer le contact</b>. Tu peux le débloquer à tout moment dans <b>Comptes bloqués</b>.</p></details>
+    <details class="reglage-faq"><summary>Comment recharger ou retirer mes Djélis ?</summary><p>Ouvre <b>Profil → Portefeuille</b> pour recharger tes Djélis. Pour un retrait, le minimum est de <b>5 000 FCFA</b> par Mobile Money ou carte, et <b>20 000 FCFA</b> par virement bancaire.</p></details>
+    <details class="reglage-faq"><summary>Comment fonctionne une commande Boutique Pro ?</summary><p>Depuis une boutique, passe commande et échange dans la <b>messagerie Boutique</b> (séparée de tes chats privés). Tu peux y partager directement ta position de livraison.</p></details>
+    <details class="reglage-faq"><summary>Comment supprimer mon compte et mes données ?</summary><p>Rends-toi dans <b>Profil → Sécurité du compte</b> et utilise l’option de suppression de compte pour enregistrer ta demande définitive.</p></details>
+  </div>
+  <div class="reglage-groupe-label">Contacter le support</div>
+  <div class="reglage-carte reglage-carte-pad">
+    <form class="form-support-aide" onsubmit="event.preventDefault(); envoyerTicketSupportAide();">
+      <label for="supportAideSujet">Sujet</label>
+      <select id="supportAideSujet">
+        <option value="Assistance générale">Assistance générale</option>
+        <option value="Problème de paiement / Djélis">Problème de paiement / Djélis</option>
+        <option value="Commande / Boutique Pro">Commande / Boutique Pro</option>
+        <option value="Appel / Message / Story">Appel / Message / Story</option>
+        <option value="Signaler un abus ou un bug">Signaler un abus ou un bug</option>
+      </select>
+      <label for="supportAideMessage">Ton message</label>
+      <textarea id="supportAideMessage" rows="3" maxlength="1000" placeholder="Explique-nous ton souci en quelques mots…"></textarea>
+      <button type="submit" class="btn-gradient" id="btnEnvoyerSupportAide">Envoyer au support</button>
+      <p id="etatSupportAide" class="etat-formulaire" role="status"></p>
+    </form>
   </div>
   <div class="reglage-groupe-label">Règles &amp; Confidentialité</div>
   <div class="reglage-carte">
@@ -1052,7 +1072,7 @@
   <div class="reglage-carte reglage-carte-pad reglage-apropos">
     <b>DjeliBox</b>
     <small>« Rapproche les cœurs, au-delà des frontières »</small>
-    <small>Version Web • Propulsée par Supabase & WebRTC</small>
+    <small>Version Web 1.0 • DjeliBox</small>
   </div>
 </section>
 </div>
@@ -1233,12 +1253,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261227n"></script>
+<script src="supabase-config.js?v=20261227o"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261227n"></script>
-<script src="supabase-sync.js?v=20261227n"></script>
-<script src="appels-webrtc.js?v=20261227n"></script>
-<script src="app-nouveau.js?v=20261227n"></script>
+<script src="supabase-client.js?v=20261227o"></script>
+<script src="supabase-sync.js?v=20261227o"></script>
+<script src="appels-webrtc.js?v=20261227o"></script>
+<script src="app-nouveau.js?v=20261227o"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
