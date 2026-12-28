@@ -389,10 +389,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261227q"></script>
+  <script src="supabase-config.js?v=20261228c"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261227q"></script>
-  <script src="supabase-sync.js?v=20261227q"></script>
+  <script src="supabase-client.js?v=20261228c"></script>
+  <script src="supabase-sync.js?v=20261228c"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -461,11 +461,33 @@
       notice._t = setTimeout(() => el.classList.add('cache'), 3500);
     }
 
-    function logAction(text) {
+    function logAction(text, targetType = '', targetId = '', details = {}) {
       const list = readJson(JOURNAL_KEY, []);
       list.unshift({ at: new Date().toISOString(), text: String(text || '') });
       writeJson(JOURNAL_KEY, list.slice(0, 60));
       renderJournal();
+      try {
+        const sb = getSb();
+        if (sb && currentUser) {
+          sb.rpc('admin_log_action', {
+            p_action: String(text || '').slice(0, 240),
+            p_target_type: String(targetType || '').slice(0, 60),
+            p_target_id: String(targetId || '').slice(0, 120),
+            p_details: details || {}
+          }).then(() => {}).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    async function verifierAccesAdmin(sb) {
+      try {
+        if (!sb) return false;
+        const { data, error } = await sb.rpc('is_ivoirechat_admin');
+        if (error) return false;
+        return data === true;
+      } catch (_) {
+        return false;
+      }
     }
 
     function changerOngletAdmin(tab) {
@@ -530,6 +552,12 @@
         if (!sb) throw new Error('Supabase non initialisé (vérifie ta connexion Internet).');
         const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
         if (error) throw error;
+        const isAdm = await verifierAccesAdmin(sb);
+        if (!isAdm) {
+          try { await sb.auth.signOut(); } catch (_) {}
+          currentUser = null;
+          throw new Error('Accès refusé : ce compte n’est pas administrateur DjeliBox.');
+        }
         currentUser = data.user;
         document.getElementById('loginCard').classList.add('cache');
         document.getElementById('adminApp').classList.remove('cache');
@@ -591,10 +619,20 @@
             revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm, at: o.funds_released_at || o.updated_at || o.created_at });
           });
         }
-        (allAds || []).filter(a => a.status === 'active' || a.status === 'paused').forEach(a => {
-          const b = Number(a.budgetFcfa ?? (a.budgetFcfa ?? a.budget_fcfa) ?? a.budget ?? 0);
-          if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub : ' + (a.title || 'Campagne'), net: b, at: a.createdAt || (a.createdAt || a.created_at) });
-        });
+        const hasCompletedAdTx = (txs || []).some(tx => String(tx.tx_type || '').toLowerCase() === 'ad_payment' && String(tx.status || '').toLowerCase() === 'completed');
+        if (hasCompletedAdTx) {
+          (txs || []).forEach(tx => {
+            if (String(tx.tx_type || '').toLowerCase() === 'ad_payment' && String(tx.status || '').toLowerCase() === 'completed') {
+              const b = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
+              if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub encaissée', net: b, at: tx.created_at });
+            }
+          });
+        } else {
+          (allAds || []).filter(a => (a.payment_verified === true || a.paymentVerified === true) && (a.status === 'active' || a.status === 'paused')).forEach(a => {
+            const b = Number(a.budgetFcfa ?? a.budget_fcfa ?? a.budget ?? 0);
+            if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub vérifiée : ' + (a.title || 'Campagne'), net: b, at: a.paid_at || a.createdAt || a.created_at });
+          });
+        }
 
         const pendAds = allAds.filter(a => a.status === 'pending').length;
         const pendPay = allPayouts.filter(p => p.status === 'pending').length;
@@ -845,9 +883,12 @@
     }
     async function resoudreLitige(id, resolution) {
       try {
-        await window.ivoireDataSync.adminResolveShopDispute(id, resolution);
-        logAction(`Litige commande ${id} → ${resolution}`);
-        notice('Décision enregistrée.');
+        const res = await window.ivoireDataSync.adminResolveShopDispute(id, resolution);
+        if (!res || res.ok !== true) {
+          throw new Error(res?.error || 'Décision refusée par le serveur.');
+        }
+        logAction(`Litige commande ${id} → ${resolution}`, 'shop_order', String(id || ''), { resolution, result: res });
+        notice(res.already_released ? 'Fonds déjà libérés.' : res.already_refunded ? 'Commande déjà remboursée.' : 'Décision enregistrée.');
         await chargerDonneesAdmin();
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
@@ -892,9 +933,29 @@
           </div>`;
         }).join('') + `</div>`;
     }
-    function toggleUserFlag(uid, flag) {
+    async function toggleUserFlag(uid, flag) {
       const ov = readJson(USER_OVERRIDES_KEY, {}); ov[uid] = ov[uid] || {}; ov[uid][flag] = !ov[uid][flag];
-      writeJson(USER_OVERRIDES_KEY, ov); logAction(`Utilisateur ${uid} : ${flag} = ${ov[uid][flag]}`); renderUsers();
+      writeJson(USER_OVERRIDES_KEY, ov);
+      if (flag === 'suspended' || flag === 'blocked') {
+        try {
+          const sb = getSb();
+          if (sb) {
+            const nextStatus = ov[uid][flag] ? 'suspended' : 'active';
+            const { data: sr, error: se } = await sb.rpc('admin_set_user_status', {
+              p_user_id: uid,
+              p_status: nextStatus,
+              p_reason: 'Action depuis espace administrateur'
+            });
+            if (se) throw se;
+            if (sr && sr.ok === false) throw new Error(sr.error || 'Refusé');
+            notice(nextStatus === 'suspended' ? 'Compte suspendu côté serveur.' : 'Compte réactivé côté serveur.');
+          }
+        } catch (e) {
+          notice('Statut serveur non appliqué : ' + (e.message || e), 'err');
+        }
+      }
+      logAction(`Utilisateur ${uid} : ${flag} = ${ov[uid][flag]}`, 'profile', String(uid || ''), { flag, value: ov[uid][flag] });
+      renderUsers();
     }
 
     function renderChannels() {
@@ -941,9 +1002,13 @@
       try {
         const sb = getSb();
         if (!sb) throw new Error('Supabase non initialisé.');
-        const { error } = await sb.from('channels').delete().eq('id', channelId);
+        const { data: delRes, error } = await sb.rpc('admin_archive_or_delete_channel', {
+          p_channel_id: channelId,
+          p_reason: 'Suppression depuis espace administrateur'
+        });
         if (error) throw error;
-        logAction(`Canal ${channelId} supprimé`);
+        if (delRes && delRes.ok === false) throw new Error(delRes.error || 'Suppression refusée.');
+        logAction(`Canal ${channelId} supprimé`, 'channel', String(channelId || ''));
         notice('Canal supprimé.');
         await chargerDonneesAdmin();
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
@@ -1050,10 +1115,18 @@
         const sb = await attendreSb(6000);
         const { data } = await sb?.auth?.getSession() || {};
         if (data?.session?.user) {
-          currentUser = data.session.user;
-          document.getElementById('loginCard').classList.add('cache');
-          document.getElementById('adminApp').classList.remove('cache');
-          await chargerDonneesAdmin();
+          const isAdm = await verifierAccesAdmin(sb);
+          if (isAdm) {
+            currentUser = data.session.user;
+            document.getElementById('loginCard').classList.add('cache');
+            document.getElementById('adminApp').classList.remove('cache');
+            await chargerDonneesAdmin();
+          } else {
+            try { await sb.auth.signOut(); } catch (_) {}
+            currentUser = null;
+            const errEl = document.getElementById('loginErr');
+            if (errEl) errEl.textContent = 'Accès refusé : ce compte n’est pas administrateur DjeliBox.';
+          }
         }
       } catch (_) {}
     })();

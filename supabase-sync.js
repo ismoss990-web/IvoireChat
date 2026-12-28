@@ -1579,30 +1579,26 @@
 
   s.createShopOrder = async function (order) {
     const sb = client();
-    const row = {
-      shop_owner_id: order.shopOwnerId,
-      buyer_id: order.buyerId,
-      buyer_name: String(order.buyerName || "Client").slice(0, 80),
-      items: Array.isArray(order.items) ? order.items : [],
-      total_amount: Math.max(0, Math.round(Number(order.totalAmount) || 0)),
-      currency: String(order.currency || "XOF").slice(0, 12),
-      payment_method: String(order.paymentMethod || "").slice(0, 80),
-      buyer_note: String(order.buyerNote || "").slice(0, 300),
-      status: "pending"
-    };
-    const { data, error } = await sb.from("shop_orders").insert(row).select("*").single();
+    const reqId = (order && order.clientRequestId) || (
+      (typeof crypto !== "undefined" && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : "00000000-0000-4000-8000-" + Date.now().toString(16).padStart(12, "0").slice(-12)
+    );
+    const items = (Array.isArray(order.items) ? order.items : []).map((it) => ({
+      productId: it.productId || it.id,
+      qty: Math.max(1, Math.min(100, Math.round(Number(it.qty) || 1)))
+    }));
+    const { data, error } = await sb.rpc("create_shop_order", {
+      p_shop_owner_id: order.shopOwnerId,
+      p_items: items,
+      p_buyer_name: String(order.buyerName || "Client").slice(0, 80),
+      p_payment_method: String(order.paymentMethod || "").slice(0, 80),
+      p_buyer_note: String(order.buyerNote || "").slice(0, 300),
+      p_client_request_id: reqId
+    });
     if (error) throw error;
-    try {
-      const nb = (row.items || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0);
-      await sb.from("notifications").insert({
-        user_id: row.shop_owner_id,
-        type: "commande",
-        title: "Nouvelle commande (" + row.buyer_name + ")",
-        body: nb + " article(s) • Total : " + row.total_amount + " " + row.currency,
-        chat_id: ""
-      });
-    } catch (_) {}
-    return adapterCommandeBoutique(data);
+    const saved = (data && data.order) ? data.order : data;
+    return adapterCommandeBoutique(saved);
   };
 
   s.listShopOrdersForSeller = async function (ownerUid) {
@@ -2165,48 +2161,37 @@
     throw new Error("RECHARGE_CLIENT_DESACTIVEE : utilise le paiement Sandbox sécurisé.");
   };
 
-  s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "") {
-    const amount = Math.max(100, Number(amountFcfa) || 0);
+  s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "", clientRef = "") {
+    const amount = Math.max(100, Math.round(Number(amountFcfa) || 0));
     const sb = client();
-    const w = await s.getMyWallet(senderUid);
-    const currentCoins = Number(w.coins_balance) || 0;
-    if (currentCoins < amount) {
-      const err = new Error("SOLDE_INSUFFISANT");
-      err.code = "SOLDE_INSUFFISANT";
-      err.missing = amount - currentCoins;
-      throw err;
-    }
-    const nextCoins = currentCoins - amount;
-    const { error: errUp } = await sb
-      .from("wallets")
-      .update({ coins_balance: nextCoins, updated_at: new Date().toISOString() })
-      .eq("user_id", senderUid);
-    if (errUp) throw errUp;
-
-    const commPct = txKind === "vip_earning" ? 15 : 30;
-    const ref = "TX-" + Date.now().toString(36).toUpperCase();
-    await sb.from("wallet_transactions").insert({
-      user_id: senderUid,
-      tx_type: txKind === "vip_earning" ? "vip_pass" : "gift_sent",
-      amount_fcfa: amount,
-      commission_fcfa: Math.round((amount * commPct) / 100),
-      net_fcfa: amount,
-      coins_delta: -amount,
-      reference: ref,
-      provider: "coins_wallet",
-      status: "completed",
-      meta: { label, creatorUid }
+    const safeKind = txKind === "vip_earning" ? "vip_earning" : "gift_received";
+    const ref = String(clientRef || "").trim() || (
+      "TX-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase()
+    );
+    const { data, error } = await sb.rpc("spend_coins_and_credit_creator", {
+      p_creator_uid: creatorUid || senderUid,
+      p_amount: amount,
+      p_tx_kind: safeKind,
+      p_label: String(label || "").slice(0, 120),
+      p_reference: ref
     });
-    if (creatorUid && creatorUid !== senderUid) {
-      await sb.rpc("credit_creator_earning", {
-        target_user_id: creatorUid,
-        gross_fcfa: amount,
-        commission_rate: commPct,
-        tx_kind: txKind,
-        tx_ref: ref
-      });
+    if (error) {
+      const msg = String(error.message || error);
+      if (msg.includes("SOLDE_INSUFFISANT")) {
+        const err = new Error("SOLDE_INSUFFISANT");
+        err.code = "SOLDE_INSUFFISANT";
+        const m = msg.match(/SOLDE_INSUFFISANT:(\d+)/);
+        if (m) err.missing = Number(m[1]);
+        throw err;
+      }
+      throw error;
     }
-    return { coins_balance: nextCoins, reference: ref };
+    return {
+      coins_balance: Number(data?.coins_balance ?? 0),
+      reference: data?.reference || ref,
+      commission_fcfa: Number(data?.commission_fcfa ?? Math.round(amount * 0.30)),
+      net_fcfa: Number(data?.net_fcfa ?? Math.round(amount * 0.70))
+    };
   };
 
   s.requestCreatorPayout = async function (userId, userName, amountFcfa, method, phoneOrAccount) {
@@ -2252,26 +2237,16 @@
 
   s.processPayoutRequest = async function (reqId, status, adminNote = "") {
     const sb = client();
-    const { data, error } = await sb
-      .from("payout_requests")
-      .update({ status, admin_note: adminNote, processed_at: new Date().toISOString() })
-      .eq("id", reqId)
-      .select("*")
-      .single();
-    if (error) throw error;
-    if (status === "paid" && data?.user_id) {
-      const w = await s.getMyWallet(data.user_id);
-      await sb.from("wallets").update({
-        total_withdrawn_fcfa: (Number(w.total_withdrawn_fcfa) || 0) + (Number(data.amount_fcfa) || 0),
-        updated_at: new Date().toISOString()
-      }).eq("user_id", data.user_id);
-    } else if (status === "rejected" && data?.user_id) {
-      const w = await s.getMyWallet(data.user_id);
-      await sb.from("wallets").update({
-        earnings_fcfa: (Number(w.earnings_fcfa) || 0) + (Number(data.amount_fcfa) || 0),
-        updated_at: new Date().toISOString()
-      }).eq("user_id", data.user_id);
+    const note = String(adminNote || "").trim();
+    if (status === "paid" && note.length < 3) {
+      throw new Error("Référence de paiement obligatoire pour marquer un retrait comme payé.");
     }
+    const { data, error } = await sb.rpc("process_creator_payout", {
+      p_request_id: reqId,
+      p_status: status,
+      p_admin_note: note
+    });
+    if (error) throw error;
     return data;
   };
 

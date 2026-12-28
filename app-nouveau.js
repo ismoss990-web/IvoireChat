@@ -5350,6 +5350,116 @@ function formaterPrixDjeliUnitaire() {
   }
   return '1 Djéli = 5\u00A0FCFA';
 }
+
+/* ===== RÈGLE CENTRALE DJELIBOX : 10 PAYS CINETPAY / USD / TAUX RÉEL / DRAPEAUX ===== */
+const DJELI_CINETPAY_10 = {
+  CI: { name: 'Côte d’Ivoire', currency: 'XOF', flag: '🇨🇮', label: 'FCFA (XOF)' },
+  SN: { name: 'Sénégal', currency: 'XOF', flag: '🇸🇳', label: 'FCFA (XOF)' },
+  ML: { name: 'Mali', currency: 'XOF', flag: '🇲🇱', label: 'FCFA (XOF)' },
+  BF: { name: 'Burkina Faso', currency: 'XOF', flag: '🇧🇫', label: 'FCFA (XOF)' },
+  NE: { name: 'Niger', currency: 'XOF', flag: '🇳🇪', label: 'FCFA (XOF)' },
+  BJ: { name: 'Bénin', currency: 'XOF', flag: '🇧🇯', label: 'FCFA (XOF)' },
+  TG: { name: 'Togo', currency: 'XOF', flag: '🇹🇬', label: 'FCFA (XOF)' },
+  CM: { name: 'Cameroun', currency: 'XAF', flag: '🇨🇲', label: 'FCFA (XAF)' },
+  GN: { name: 'Guinée', currency: 'GNF', flag: '🇬🇳', label: 'GNF' },
+  CD: { name: 'RD Congo', currency: 'CDF', flag: '🇨🇩', label: 'CDF' }
+};
+const DJELI_COUNTRY_FLAGS = {
+  'côte d’ivoire': '🇨🇮', "cote d'ivoire": '🇨🇮', 'guinée': '🇬🇳', 'guinee': '🇬🇳',
+  'sénégal': '🇸🇳', 'senegal': '🇸🇳', 'mali': '🇲🇱', 'burkina faso': '🇧🇫',
+  'niger': '🇳🇪', 'bénin': '🇧🇯', 'benin': '🇧🇯', 'togo': '🇹🇬',
+  'cameroun': '🇨🇲', 'rd congo': '🇨🇩', 'congo': '🇨🇬', 'gabon': '🇬🇦',
+  'ghana': '🇬🇭', 'nigeria': '🇳🇬', 'maroc': '🇲🇦', 'algérie': '🇩🇿',
+  'tunisie': '🇹🇳', 'égypte': '🇪🇬', 'afrique du sud': '🇿🇦', 'kenya': '🇰🇪',
+  'rwanda': '🇷🇼', 'tchad': '🇹🇩', 'centrafrique': '🇨🇫', 'france': '🇫🇷',
+  'belgique': '🇧🇪', 'suisse': '🇨🇭', 'allemagne': '🇩🇪', 'espagne': '🇪🇸',
+  'italie': '🇮🇹', 'portugal': '🇵🇹', 'royaume-uni': '🇬🇧', 'pays-bas': '🇳🇱',
+  'canada': '🇨🇦', 'états-unis': '🇺🇸', 'etats-unis': '🇺🇸', 'brésil': '🇧🇷',
+  'mexique': '🇲🇽', 'haïti': '🇭🇹', 'chine': '🇨🇳', 'japon': '🇯🇵',
+  'inde': '🇮🇳', 'émirats arabes unis': '🇦🇪', 'arabie saoudite': '🇸🇦',
+  'turquie': '🇹🇷', 'australie': '🇦🇺', 'luxembourg': '🇱🇺'
+};
+const DJELI_RATES_TO_XOF = { XOF: 1, XAF: 1, USD: 614.91, EUR: 655.957, GNF: 0.0684, CDF: 0.22 };
+
+function normaliserNomPays(p) {
+  return String(p || '').trim().toLowerCase().replace(/’/g, "'");
+}
+function drapeauPourPays(pays) {
+  const s = String(pays || '').trim();
+  if (!s) return '';
+  if (DJELI_CINETPAY_10[s.toUpperCase()]) return DJELI_CINETPAY_10[s.toUpperCase()].flag;
+  const k = s.toLowerCase();
+  return DJELI_COUNTRY_FLAGS[k] || DJELI_COUNTRY_FLAGS[normaliserNomPays(s)] || '🌍';
+}
+function reglePaysCinetPay(paysOuCode) {
+  const raw = String(paysOuCode || '').trim();
+  const up = raw.toUpperCase();
+  if (DJELI_CINETPAY_10[up]) {
+    return { inCinetPay: true, code: up, ...DJELI_CINETPAY_10[up] };
+  }
+  const norm = normaliserNomPays(raw);
+  for (const [code, info] of Object.entries(DJELI_CINETPAY_10)) {
+    if (normaliserNomPays(info.name) === norm) {
+      return { inCinetPay: true, code, ...info };
+    }
+  }
+  return { inCinetPay: false, code: 'INTL', name: raw || 'International', currency: 'USD', flag: drapeauPourPays(raw) || '🌍', label: 'USD ($)' };
+}
+async function chargerTauxChangeDjeli() {
+  try {
+    if (window.ivoireSupabase?.from) {
+      const { data } = await window.ivoireSupabase.from('exchange_rates').select('currency_code,rate_to_xof');
+      if (Array.isArray(data)) {
+        data.forEach(r => {
+          const c = String(r.currency_code || '').toUpperCase();
+          const v = Number(r.rate_to_xof);
+          if (c && Number.isFinite(v) && v > 0) DJELI_RATES_TO_XOF[c] = v;
+        });
+      }
+    }
+  } catch (_) {}
+  return DJELI_RATES_TO_XOF;
+}
+function convertirAvecTauxDjeli(montant, deviseSource, deviseCible) {
+  const m = Number(montant || 0);
+  const src = String(deviseSource || 'XOF').toUpperCase();
+  const dst = String(deviseCible || 'XOF').toUpperCase();
+  if (!Number.isFinite(m) || m <= 0 || src === dst) return { montant: m, taux: 1 };
+  const rSrc = DJELI_RATES_TO_XOF[src] || 1;
+  const rDst = DJELI_RATES_TO_XOF[dst] || 1;
+  const xof = m * rSrc;
+  const out = xof / rDst;
+  return { montant: out, taux: rSrc / rDst };
+}
+function majDeviseCanalVip() {
+  const pays = document.getElementById('canalPaysInput')?.value || 'Côte d’Ivoire';
+  const r = reglePaysCinetPay(pays);
+  const lbl = document.getElementById('canalVipPriceLabel');
+  if (lbl) {
+    lbl.textContent = r.inCinetPay
+      ? `Tarif d’accès VIP (${r.flag} ${r.label} — Mobile Money, carte, virement)`
+      : `Tarif d’accès VIP (🌍 USD ($) — Carte bancaire, virement)`;
+  }
+  const eq = document.getElementById('canalVipPriceEquiv');
+  const val = Number(document.getElementById('canalVipPriceInput')?.value || 0);
+  if (eq) {
+    if (!val) eq.textContent = '0 = accès sur demande';
+    else if (r.currency === 'XOF' || r.currency === 'XAF') eq.textContent = `${val.toLocaleString('fr-FR')} ${r.label}`;
+    else {
+      const conv = convertirAvecTauxDjeli(val, r.currency, 'XOF');
+      const taux = DJELI_RATES_TO_XOF[r.currency] || 1;
+      eq.textContent = `${val} ${r.currency} ≈ ${Math.ceil(conv.montant).toLocaleString('fr-FR')} FCFA (taux du jour : 1 ${r.currency} ≈ ${taux >= 1 ? Math.round(taux) : taux.toFixed(4)} FCFA)`;
+    }
+  }
+}
+window.DJELI_CINETPAY_10 = DJELI_CINETPAY_10;
+window.drapeauPourPays = drapeauPourPays;
+window.reglePaysCinetPay = reglePaysCinetPay;
+window.chargerTauxChangeDjeli = chargerTauxChangeDjeli;
+window.convertirAvecTauxDjeli = convertirAvecTauxDjeli;
+window.majDeviseCanalVip = majDeviseCanalVip;
+setTimeout(() => { chargerTauxChangeDjeli(); }, 1500);
+
 const DJELI_PAYS_PAIEMENTS = {
   CI: { dial: '+225', methods: [['wave', 'Wave'], ['orange_money', 'Orange Money'], ['mtn_momo', 'MTN MoMo'], ['moov_money', 'Moov Money']] },
   SN: { dial: '+221', methods: [['wave', 'Wave'], ['orange_money', 'Orange Money'], ['free_money', 'Mixx by Yas (Free Money)']] },
@@ -5386,7 +5496,18 @@ function majPaysRechargeWallet() {
   const cfg = DJELI_PAYS_PAIEMENTS[code] || DJELI_PAYS_PAIEMENTS.AF_OTHER;
   if (sel) {
     const prev = sel.value;
-    const opts = [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)'], ['bank_transfer', 'Virement bancaire (gros montants)']];
+    const estCinetPay = !!DJELI_CINETPAY_10[code];
+    const opts = estCinetPay
+      ? [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)'], ['bank_transfer', 'Virement bancaire (gros montants)']]
+      : [['card', 'Carte bancaire internationale — USD ($)'], ['bank_transfer', 'Virement bancaire — USD ($)']];
+    const rp = document.getElementById('walletRechargeRatePreview');
+    if (rp) {
+      const rUsd = Number(DJELI_RATES_TO_XOF.USD || 614.91);
+      rp.textContent = estCinetPay
+        ? `Zone CinetPay (${DJELI_CINETPAY_10[code].flag} ${DJELI_CINETPAY_10[code].label}) • Mobile Money, carte et virement disponibles.`
+        : `Hors des 10 pays CinetPay : paiement en USD ($) par carte ou virement • Taux du jour : 1 $ ≈ ${Math.round(rUsd)} FCFA.`;
+      rp.classList.remove('cache');
+    }
     sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
     if (opts.some(([v]) => v === prev)) sel.value = prev;
   }
@@ -5845,6 +5966,7 @@ function afficherApercuArticlesRecents(filtre = '') {
         <div class="vedette-img-wrap">
           ${pct > 0 ? `<span class="vedette-promo-badge">-${pct}%</span>` : ''}
           ${epuise ? `<span class="vedette-stock-badge is-out">Épuisé</span>` : (stockLow ? `<span class="vedette-stock-badge is-low">Plus que ${Number(p.stockQty)}</span>` : '')}
+          ${sh.proCountry ? `<span class="vedette-flag-badge" title="${echapperHTML(sh.proCountry)}">${drapeauPourPays(sh.proCountry)}</span>` : ''}
           ${p.imageUrl ? `<img src="${echapperHTML(p.imageUrl)}" alt="${echapperHTML(p.title)}" loading="lazy"/>` : '<div class="vedette-img-vide"><span class="material-icons">shopping_bag</span></div>'}
         </div>
         <div class="vedette-infos">
@@ -5885,8 +6007,9 @@ function afficherListeBoutiquesPro(filtre = '') {
     const nom = nomBoutiqueAffiche(b);
     const cat = b.proCategory || 'Commerce vérifié';
     const pays = String(b.proCountry || '').trim();
-    const lieu = [b.proLocation, pays].filter(Boolean).join(', ') || 'International';
-    const intl = b.proDeliveryScope === 'international' ? ' • Livraison int.' : '';
+    const flag = pays ? drapeauPourPays(pays) + ' ' : '';
+    const lieu = flag + ([b.proLocation, pays].filter(Boolean).join(', ') || 'International');
+    const intl = '';
     const horaires = b.proHours || 'Ouvert';
     const devise = libelleDevisePro(b.proCurrency || 'XOF');
     return `<article class="carte-boutique-pro" onclick="ouvrirBoutiquePro('${echapperHTML(uid)}')">
@@ -6052,9 +6175,17 @@ window.previsualiserAvatarBoutiquePro = previsualiserAvatarBoutiquePro;
 function majIndicatifBoutiquePro() {
   const sel = document.getElementById('proPaysInput');
   const tel = document.getElementById('proTelephoneInput');
-  if (!sel || !tel) return;
+  const dev = document.getElementById('proDeviseInput');
+  if (!sel) return;
   const dial = sel.options[sel.selectedIndex]?.getAttribute('data-dial') || '';
-  if (dial) tel.placeholder = `Ex : ${dial} 00 00 00 00`;
+  if (tel && dial) tel.placeholder = `Ex : ${dial} 00 00 00 00`;
+  if (dev && sel.value) {
+    const r = reglePaysCinetPay(sel.value);
+    if (Array.from(dev.options).some(o => o.value === r.currency)) {
+      dev.value = r.currency;
+      if (typeof majLibelleDevisePro === 'function') majLibelleDevisePro();
+    }
+  }
 }
 window.majIndicatifBoutiquePro = majIndicatifBoutiquePro;
 
@@ -6823,7 +6954,19 @@ async function ouvrirBoutiquePro(shopIdOrUid) {
   const catEl = document.getElementById('boutiqueProCat');
   if (catEl) catEl.textContent = (shop.proCategory || 'Boutique vérifiée') + ' · ' + libelleDevisePro(devise);
   const lieuEl = document.getElementById('boutiqueProLieu');
-  if (lieuEl) lieuEl.innerHTML = '<span class="material-icons">location_on</span> ' + echapperHTML(shop.proLocation || 'International');
+  if (lieuEl) {
+    const _pays = String(shop.proCountry || '').trim();
+    const _flag = _pays ? drapeauPourPays(_pays) + ' ' : '';
+    const _txtLieu = [shop.proLocation, _pays].filter(Boolean).join(' • ') || 'International';
+    lieuEl.innerHTML = '<span class="material-icons">location_on</span> ' + echapperHTML(_flag + _txtLieu);
+  }
+  const _livEl = document.getElementById('boutiqueProLivraison');
+  if (_livEl) {
+    const _intl = shop.proDeliveryScope === 'international';
+    _livEl.textContent = _intl ? '🌍 Livraison internationale' : '📍 Livraison locale uniquement';
+    _livEl.classList.toggle('is-intl', _intl);
+    _livEl.classList.remove('cache');
+  }
   const horEl = document.getElementById('boutiqueProHoraires');
   if (horEl) horEl.innerHTML = '<span class="material-icons">schedule</span> ' + echapperHTML(shop.proHours || 'Horaires non précisés');
   const descEl = document.getElementById('boutiqueProDesc');

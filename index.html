@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261227q" rel="stylesheet"/>
+<link href="style.css?v=20261228c" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -179,7 +179,10 @@
             <span id="boutiqueProLieu"><span class="material-icons">location_on</span> Abidjan</span>
             <span id="boutiqueProHoraires"><span class="material-icons">schedule</span> Ouvert</span>
           </div>
-          <div id="boutiqueProNoteResume" class="boutique-note-resume cache"></div>
+          <div class="boutique-badges-ligne">
+            <div id="boutiqueProNoteResume" class="boutique-note-resume cache"></div>
+            <span id="boutiqueProLivraison" class="boutique-livraison-badge cache"></span>
+          </div>
         </div>
       </div>
       <div class="boutique-pro-actions-rapides">
@@ -311,6 +314,21 @@
       <label class="reglage-champ"><span>Description</span><textarea id="canalDescInput" rows="3" maxlength="300" placeholder="Ce que les abonnés trouveront dans ce canal..."></textarea></label>
       <label class="reglage-champ"><span>Message épinglé en haut du canal (optionnel)</span><textarea id="canalPinnedInput" rows="2" maxlength="240" placeholder="Ex : Règlement du canal ou infos pour contacter l’admin"></textarea></label>
       <div id="canalVipOptionsWrap" class="canal-vip-options-wrap cache">
+        <label class="reglage-champ"><span>Pays du canal (règle la devise et les paiements)</span>
+          <select id="canalPaysInput" onchange="majDeviseCanalVip()">
+            <option value="Côte d’Ivoire" selected>🇨🇮 Côte d’Ivoire — FCFA (XOF)</option>
+            <option value="Sénégal">🇸🇳 Sénégal — FCFA (XOF)</option>
+            <option value="Mali">🇲🇱 Mali — FCFA (XOF)</option>
+            <option value="Burkina Faso">🇧🇫 Burkina Faso — FCFA (XOF)</option>
+            <option value="Niger">🇳🇪 Niger — FCFA (XOF)</option>
+            <option value="Bénin">🇧🇯 Bénin — FCFA (XOF)</option>
+            <option value="Togo">🇹🇬 Togo — FCFA (XOF)</option>
+            <option value="Cameroun">🇨🇲 Cameroun — FCFA (XAF)</option>
+            <option value="Guinée">🇬🇳 Guinée — GNF</option>
+            <option value="RD Congo">🇨🇩 RD Congo — CDF</option>
+            <option value="Hors zone CinetPay">🌍 Hors des 10 pays (Diaspora / Monde) — USD ($)</option>
+          </select>
+        </label>
         <label class="reglage-champ"><span id="canalVipPriceLabel">Tarif d’accès VIP (Djélis · 1 Djéli = 5&nbsp;FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="20" value="0" placeholder="Ex : 400" oninput="majApercuTarifVipCanal()"/><small id="canalVipPriceEquiv" class="wallet-custom-equiv" style="display:block;margin-top:4px">0 = accès sur demande</small></label>
         <label class="reglage-champ"><span>Durée d’abonnement VIP (jours)</span><select id="canalVipDurationInput"><option value="30">30 jours (Mensuel)</option><option value="90">90 jours (Trimestriel)</option><option value="365">365 jours (Annuel)</option><option value="3650">À vie</option></select></label>
         <label class="reglage-ligne"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" checked/></label>
@@ -646,7 +664,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261224a" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261228c" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -1392,12 +1410,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261227q"></script>
+<script src="supabase-config.js?v=20261228c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261227q"></script>
-<script src="supabase-sync.js?v=20261227q"></script>
-<script src="appels-webrtc.js?v=20261227q"></script>
-<script src="app-nouveau.js?v=20261227q"></script>
+<script src="supabase-client.js?v=20261228c"></script>
+<script src="supabase-sync.js?v=20261228c"></script>
+<script src="appels-webrtc.js?v=20261228c"></script>
+<script src="app-nouveau.js?v=20261228c"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
