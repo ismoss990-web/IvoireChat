@@ -7290,6 +7290,7 @@ async function validerCommandePanier() {
               body: JSON.stringify({
                 action: 'init_payment',
                 purpose: 'shop_order',
+                provider: document.getElementById('panierProvider')?.value || 'fedapay',
                 order_id: createdOrder.id,
                 user_id: buyerUid,
                 amount_fcfa: Math.round(total),
@@ -10947,6 +10948,7 @@ async function lancerRechargePieces() {
         user_id: uid,
         amount_fcfa: montantFcfa,
         purpose: 'recharge',
+        provider: document.getElementById('walletRechargeProvider')?.value || 'fedapay',
         method,
         country,
         phone,

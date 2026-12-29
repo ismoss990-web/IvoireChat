@@ -279,6 +279,12 @@
         </optgroup>
                   </select>
                 </label>
+                <label><span>Passerelle de paiement</span>
+                  <select id="adPayProvider">
+                    <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
+                    <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
+                  </select>
+                </label>
                 <label><span>Moyen de paiement</span>
                   <select id="adPayMethod" onchange="majChampsPaiementAds()">
                     <option value="wave">Wave</option>
@@ -470,10 +476,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261229d"></script>
+  <script src="supabase-config.js?v=20261229e"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261229d"></script>
-  <script src="supabase-sync.js?v=20261229d"></script>
+  <script src="supabase-client.js?v=20261229e"></script>
+  <script src="supabase-sync.js?v=20261229e"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -864,6 +870,7 @@
               user_id: currentUser.id,
               amount_fcfa: selectedBudget,
               purpose: 'ad_payment',
+              provider: document.getElementById('adPayProvider')?.value || 'fedapay',
               method: paymentMethod,
               country: paymentCountry,
               phone: paymentPhone,
