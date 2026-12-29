@@ -10473,14 +10473,13 @@ async function payerAccesCanalVip() {
     'Activer',
     async () => {
       try {
-        const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, prix, 'vip_earning', ch.title);
+        const res = window.ivoireDataSync.purchaseVipChannelAccess
+          ? await window.ivoireDataSync.purchaseVipChannelAccess(ch.id)
+          : await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, prix, 'vip_earning', ch.title);
         monPortefeuilleCache.coins_balance = res.coins_balance;
         actualiserBadgeWalletProfil();
-        const m = await window.ivoireDataSync.joinOrRequestChannel(ch.id, uid, monNom || 'Membre VIP', 'public');
-        if (window.ivoireDataSync.updateChannelMemberStatus) {
-          await window.ivoireDataSync.updateChannelMemberStatus(ch.id, uid, 'active');
-        }
-        mesAdhesionsCanauxMap[ch.id] = { ...(m || {}), status: 'active', expires_at: new Date(Date.now() + (ch.vipDurationDays || 30) * 86400000).toISOString() };
+        const expiresAt = res.expires_at || new Date(Date.now() + (ch.vipDurationDays || 30) * 86400000).toISOString();
+        mesAdhesionsCanauxMap[ch.id] = { ...(mesAdhesionsCanauxMap[ch.id] || {}), channel_id: ch.id, user_id: uid, status: 'active', role: 'subscriber', expires_at: expiresAt };
         await ouvrirDetailCanal(ch.id);
         afficherToastIvoire('Accès VIP activé !', 'success');
       } catch (e) {

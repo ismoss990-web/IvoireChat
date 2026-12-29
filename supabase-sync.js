@@ -1651,13 +1651,15 @@
     return data;
   };
 
-  s.adminResolveShopDispute = async (orderId, resolution) => {
+  s.adminResolveShopDispute = async (orderId, resolution, refundRef = "") => {
     const sb = client();
     if (!sb) throw new Error("Supabase non initialisé");
-    const { data, error } = await sb.rpc("admin_resolve_shop_dispute", {
+    const payload = {
       p_order_id: orderId,
       p_resolution: String(resolution || "").trim()
-    });
+    };
+    if (refundRef) payload.p_refund_ref = String(refundRef).trim();
+    const { data, error } = await sb.rpc("admin_resolve_shop_dispute", payload);
     if (error) throw error;
     return data;
   };
@@ -2161,6 +2163,24 @@
     throw new Error("RECHARGE_CLIENT_DESACTIVEE : utilise le paiement Sandbox sécurisé.");
   };
 
+  s.purchaseVipChannelAccess = async function (channelId) {
+    if (!channelId) throw new Error("Canal VIP invalide.");
+    const sb = client();
+    const { data, error } = await sb.rpc("purchase_vip_channel_access", {
+      p_channel_id: channelId
+    });
+    if (error) {
+      const msg = String(error.message || error);
+      if (msg.includes("INSUFFICIENT_COINS") || msg.includes("SOLDE_INSUFFISANT")) {
+        const err = new Error("SOLDE_INSUFFISANT");
+        err.code = "SOLDE_INSUFFISANT";
+        throw err;
+      }
+      throw error;
+    }
+    return data || {};
+  };
+
   s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "", clientRef = "") {
     const amount = Math.max(100, Math.round(Number(amountFcfa) || 0));
     const sb = client();
@@ -2195,33 +2215,18 @@
   };
 
   s.requestCreatorPayout = async function (userId, userName, amountFcfa, method, phoneOrAccount) {
-    const amount = Math.max(1000, Number(amountFcfa) || 0);
-    if (!phoneOrAccount) throw new Error("Numéro de réception requis.");
+    const amount = Math.round(Number(amountFcfa) || 0);
+    if (amount < 1000) throw new Error("Montant minimum de retrait invalide.");
+    const dest = String(phoneOrAccount || "").trim().slice(0, 80);
+    if (!dest) throw new Error("Numéro de réception requis.");
     const sb = client();
-    const w = await s.getMyWallet(userId);
-    if ((Number(w.earnings_fcfa) || 0) < amount) {
-      throw new Error("Solde de gains insuffisant pour ce retrait.");
-    }
-    const { data, error } = await sb
-      .from("payout_requests")
-      .insert({
-        user_id: userId,
-        user_name: String(userName || "Créateur").slice(0, 80),
-        amount_fcfa: amount,
-        method: String(method || "wave"),
-        phone_or_account: String(phoneOrAccount).trim().slice(0, 80),
-        status: "pending"
-      })
-      .select("*")
-      .single();
+    const { data, error } = await sb.rpc("request_creator_payout", {
+      p_amount: amount,
+      p_method: String(method || "wave").slice(0, 40),
+      p_phone_or_account: dest,
+      p_user_name: String(userName || "Créateur").slice(0, 80)
+    });
     if (error) throw error;
-    await sb
-      .from("wallets")
-      .update({
-        earnings_fcfa: Math.max(0, (Number(w.earnings_fcfa) || 0) - amount),
-        updated_at: new Date().toISOString()
-      })
-      .eq("user_id", userId);
     return data;
   };
 

@@ -470,10 +470,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261228c"></script>
+  <script src="supabase-config.js?v=20261228f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261228c"></script>
-  <script src="supabase-sync.js?v=20261228c"></script>
+  <script src="supabase-client.js?v=20261228f"></script>
+  <script src="supabase-sync.js?v=20261228f"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -497,7 +497,7 @@
     const DEVISE_KEY = 'djelibox_display_currency';
     const USD_RATE_KEY = 'djelibox_usd_rate';
     function getDeviseAds() { try { return localStorage.getItem(DEVISE_KEY) === 'USD' ? 'USD' : 'XOF'; } catch (_) { return 'XOF'; } }
-    function getTauxUsdAds() { try { const v = Number(localStorage.getItem(USD_RATE_KEY) || 600); return v >= 100 ? v : 600; } catch (_) { return 600; } }
+    function getTauxUsdAds() { try { const v = Number(window._liveUsdRateAds || localStorage.getItem(USD_RATE_KEY) || 614.91); return v >= 100 ? v : 614.91; } catch (_) { return 614.91; } }
     function labelPlacementAds(pl) {
       if (pl === 'all_placements') return 'Chats + Canaux + Stories';
       if (pl === 'both') return 'Canaux + Stories';
@@ -825,7 +825,7 @@
         const paymentPhone = (document.getElementById('adPayMobileNumber')?.value || document.getElementById('adContact')?.value || '').trim();
         const paymentRefInput = (document.getElementById('adPaymentRef')?.value || '').trim();
         const _payExtra = construireResumePaiementAds();
-        const _baseRef = paymentRefInput || ('PUB-' + Date.now().toString(36).toUpperCase());
+        const _baseRef = paymentRefInput || ('MANUEL-EN-ATTENTE-' + Date.now().toString(36).toUpperCase());
         const paymentRef = _payExtra ? `${_baseRef} (${_payExtra})` : _baseRef;
         const advertiserContact = (document.getElementById('adContact')?.value || '').trim();
         const adPayload = {
@@ -1032,13 +1032,20 @@
         }
         throw new Error('Hors ligne');
       } catch (e) {
-        const list = readJson(SUPPORT_KEY, []);
-        list.unshift({ subject, message, from: currentUser?.email || 'Annonceur', status: 'open', at: new Date().toISOString() });
-        writeJson(SUPPORT_KEY, list);
-        document.getElementById('supSubject').value = '';
-        document.getElementById('supMessage').value = '';
-        notice('Demande enregistrée localement (exécute le SQL support_tickets pour l’envoyer en ligne).');
+        notice('Envoi au serveur impossible (' + (e?.message || 'hors ligne') + '). Ton message n’a pas encore été transmis au support.', 'err');
       }
+    }
+
+    async function chargerTauxUsdAdsServeur() {
+      try {
+        const sb = getSb();
+        if (!sb) return;
+        const { data } = await sb.from('exchange_rates').select('rate_to_xof').eq('currency_code', 'USD').maybeSingle();
+        if (data && Number(data.rate_to_xof) >= 100) {
+          window._liveUsdRateAds = Number(data.rate_to_xof);
+          try { localStorage.setItem(USD_RATE_KEY, String(window._liveUsdRateAds)); } catch (_) {}
+        }
+      } catch (_) {}
     }
 
     async function verifierRetourPaiementAdsFedaPay() {
@@ -1150,6 +1157,7 @@
           document.getElementById('loginCard').classList.add('cache');
           document.getElementById('adsApp').classList.remove('cache');
           chargerProfilUI();
+          await chargerTauxUsdAdsServeur();
           await verifierRetourPaiementAdsFedaPay();
           await chargerCampagnes();
         }

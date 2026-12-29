@@ -361,7 +361,7 @@
                 <label><span>Commission Cadeaux (%)</span><input type="number" id="setCommGift" min="0" max="90"/></label>
                 <label><span>Commission Canaux VIP (%)</span><input type="number" id="setCommVip" min="0" max="90"/></label>
                 <label><span>Commission Boutiques Pro (%)</span><input type="number" id="setCommShop" min="0" max="90"/></label>
-                <label><span>Taux USD (1 $ en FCFA)</span><input type="number" id="setUsdRate" min="100" max="2000" step="10" value="600"/></label>
+                <label><span>Taux USD (1 $ en FCFA)</span><input type="number" id="setUsdRate" min="100" max="2000" step="0.01" value="614.91"/></label>
               </div>
               <label><span>Annonce globale</span><input id="setGlobalBanner" placeholder="Ex. Maintenance dimanche 02h00"/></label>
               <label><span>Mots ou liens bloqués</span><textarea id="setBlockedWords" placeholder="ex. arnaque, bit.ly"></textarea></label>
@@ -372,9 +372,14 @@
               <button type="button" class="btn btn-grad" onclick="sauvegarderParametresAdmin()">Enregistrer</button>
             </div>
             <div class="card" style="margin:0">
-              <div class="row" style="margin-bottom:8px">
-                <h3 style="margin:0">Journal complet</h3>
-                <button type="button" class="btn btn-ghost" onclick="effacerJournalAdmin()">Vider</button>
+              <div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap">
+                <h3 style="margin:0">Journal d’audit serveur</h3>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-ghost" onclick="exporterCsvAdmin('revenus')">CSV Revenus</button>
+                  <button type="button" class="btn btn-ghost" onclick="exporterCsvAdmin('commandes')">CSV Commandes</button>
+                  <button type="button" class="btn btn-ghost" onclick="exporterCsvAdmin('retraits')">CSV Retraits</button>
+                  <button type="button" class="btn btn-ghost" onclick="effacerJournalAdmin()">Vider cache local</button>
+                </div>
               </div>
               <div id="adminJournalBox" class="muted">Aucune action.</div>
             </div>
@@ -389,10 +394,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261228c"></script>
+  <script src="supabase-config.js?v=20261228f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261228c"></script>
-  <script src="supabase-sync.js?v=20261228c"></script>
+  <script src="supabase-client.js?v=20261228f"></script>
+  <script src="supabase-sync.js?v=20261228f"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -430,7 +435,7 @@
     const DEVISE_KEY = 'djelibox_display_currency';
     const USD_RATE_KEY = 'djelibox_usd_rate';
     function getDeviseAdmin() { try { return localStorage.getItem(DEVISE_KEY) === 'USD' ? 'USD' : 'XOF'; } catch (_) { return 'XOF'; } }
-    function getTauxUsdAdmin() { try { const v = Number(localStorage.getItem(USD_RATE_KEY) || 600); return v >= 100 ? v : 600; } catch (_) { return 600; } }
+    function getTauxUsdAdmin() { try { const v = Number(window._liveUsdRate || localStorage.getItem(USD_RATE_KEY) || 614.91); return v >= 100 ? v : 614.91; } catch (_) { return 614.91; } }
     function fmtFcfa(n) {
       const val = Number(n) || 0;
       if (getDeviseAdmin() === 'USD') return '$' + (val / getTauxUsdAdmin()).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -634,6 +639,26 @@
           });
         }
 
+        // Charger le taux USD réel du marché + résumé revenus serveur + journal d'audit serveur
+        window._serverRevSummary = null;
+        if (sb) {
+          try {
+            const { data: fx } = await sb.from('exchange_rates').select('rate_to_xof').eq('currency_code', 'USD').maybeSingle();
+            if (fx && Number(fx.rate_to_xof) >= 100) {
+              window._liveUsdRate = Number(fx.rate_to_xof);
+              try { localStorage.setItem(USD_RATE_KEY, String(window._liveUsdRate)); } catch (_) {}
+            }
+          } catch (_) {}
+          try {
+            const { data: revSum, error: revErr } = await sb.rpc('admin_revenue_summary');
+            if (!revErr && revSum && revSum.ok === true) window._serverRevSummary = revSum;
+          } catch (_) {}
+          try {
+            const { data: srvLogs, error: logErr } = await sb.from('admin_audit_log').select('*').order('created_at', { ascending: false }).limit(40);
+            if (!logErr && Array.isArray(srvLogs)) window._serverAuditLogs = srvLogs;
+          } catch (_) {}
+        }
+
         const pendAds = allAds.filter(a => a.status === 'pending').length;
         const pendPay = allPayouts.filter(p => p.status === 'pending').length;
         const openRep = allReports.filter(r => r.status === 'open' || r.status === 'pending' || !r.status).length;
@@ -674,7 +699,8 @@
     function renderOverview(pendAds, pendPay, openRep, openDisp) {
       const sum = (t) => revenueEvents.filter(e => e.type === t).reduce((s, e) => s + e.net, 0);
       const g = sum('gift'), v = sum('vip'), a = sum('ad'), sh = sum('shop');
-      const total = g + v + a + sh;
+      const srvSum = window._serverRevSummary;
+      const total = (srvSum && srvSum.ok === true) ? Number(srvSum.total_revenue_fcfa || 0) : (g + v + a + sh);
       document.getElementById('ovTotalRev').textContent = fmtFcfa(total);
       document.getElementById('ovUsers').textContent = String(allUsers.length);
       document.getElementById('ovChShops').textContent = String(allChannels.length + allShops.length);
@@ -758,8 +784,30 @@
     }
 
     async function majAd(id, status, adminNote = '') {
-      try { await window.ivoireDataSync.updateSponsoredAd(id, { status, adminNote }); logAction(`Pub ${id} → ${status}`); notice('Campagne mise à jour.'); await chargerDonneesAdmin(); }
-      catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      try {
+        const sb = getSb();
+        let handled = false;
+        if (sb && (status === 'active' || status === 'paused' || status === 'rejected')) {
+          const payload = {
+            p_ad_id: id,
+            p_content_status: status === 'rejected' ? 'rejected' : 'approved',
+            p_payment_status: status === 'active' ? 'confirmed' : null,
+            p_delivery_status: status === 'active' ? 'running' : 'paused',
+            p_reason: String(adminNote || '')
+          };
+          const { data: mr, error: me } = await sb.rpc('admin_moderate_ad_v2', payload);
+          if (!me && mr) {
+            if (mr.ok === false) throw new Error(mr.error || 'Modération refusée.');
+            handled = true;
+          }
+        }
+        if (!handled) {
+          await window.ivoireDataSync.updateSponsoredAd(id, { status, adminNote });
+        }
+        logAction(`Pub ${id} → ${status}`, 'sponsored_ad', String(id || ''), { status, adminNote });
+        notice('Campagne mise à jour.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
     async function refuserAdAvecMotif(id) {
       const reason = String(document.getElementById('refusMotif-' + id)?.value || 'Non conforme aux règles.').trim();
@@ -883,7 +931,15 @@
     }
     async function resoudreLitige(id, resolution) {
       try {
-        const res = await window.ivoireDataSync.adminResolveShopDispute(id, resolution);
+        let refundRef = '';
+        if (resolution === 'refund') {
+          refundRef = String(window.prompt('Référence de remboursement PSP (Wave / CinetPay / FedaPay) obligatoire :') || '').trim();
+          if (refundRef.length < 3) {
+            notice('Remboursement annulé : référence PSP obligatoire.', 'err');
+            return;
+          }
+        }
+        const res = await window.ivoireDataSync.adminResolveShopDispute(id, resolution, refundRef);
         if (!res || res.ok !== true) {
           throw new Error(res?.error || 'Décision refusée par le serveur.');
         }
@@ -1043,7 +1099,7 @@
     }
 
     function chargerParametresUI() {
-      const s = readJson(SETTINGS_KEY, { commGift: 30, commVip: 30, commShop: 6, usdRate: 600, globalBanner: '', blockedWords: '', maintenance: false });
+      const s = readJson(SETTINGS_KEY, { commGift: 30, commVip: 30, commShop: 6, usdRate: getTauxUsdAdmin(), globalBanner: '', blockedWords: '', maintenance: false });
       document.getElementById('setCommGift').value = s.commGift;
       document.getElementById('setCommVip').value = s.commVip;
       document.getElementById('setCommShop').value = s.commShop ?? 6;
@@ -1067,13 +1123,44 @@
     }
 
     function renderJournal() {
-      const list = readJson(JOURNAL_KEY, []);
+      const srv = Array.isArray(window._serverAuditLogs) ? window._serverAuditLogs.map(r => ({
+        text: r.action + (r.target_type ? ` [${r.target_type}${r.target_id ? ':' + String(r.target_id).slice(0,8) : ''}]` : ''),
+        at: r.created_at
+      })) : [];
+      const list = srv.length ? srv : readJson(JOURNAL_KEY, []);
       const b1 = document.getElementById('adminJournalBox');
-      if (b1) b1.innerHTML = list.length ? list.slice(0, 20).map(j => `<div class="item-line"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleString('fr-FR')}</div></div>`).join('') : 'Aucune action.';
+      if (b1) b1.innerHTML = list.length ? list.slice(0, 25).map(j => `<div class="item-line"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleString('fr-FR')}</div></div>`).join('') : 'Aucune action.';
       const b2 = document.getElementById('ovJournalList');
       if (b2) b2.innerHTML = list.length ? list.slice(0, 4).map(j => `<div class="item-line" style="margin:0"><b>${esc(j.text)}</b><div class="muted">${new Date(j.at).toLocaleTimeString('fr-FR')}</div></div>`).join('') : '<div class="muted">Aucune action enregistrée.</div>';
     }
-    function effacerJournalAdmin() { writeJson(JOURNAL_KEY, []); renderJournal(); notice('Journal vidé.'); }
+    function effacerJournalAdmin() {
+      writeJson(JOURNAL_KEY, []);
+      renderJournal();
+      notice('Cache local vidé. Le journal d’audit serveur reste intact et inviolable.');
+    }
+    function exporterCsvAdmin(kind) {
+      const csvCell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      let rows = [];
+      let fname = `djelibox-${kind}-${new Date().toISOString().slice(0,10)}.csv`;
+      if (kind === 'revenus') {
+        rows.push(['Date', 'Type', 'Libelle', 'Montant_Net_FCFA']);
+        (revenueEvents || []).forEach(e => rows.push([e.at || '', e.type || '', e.label || '', e.net || 0]));
+      } else if (kind === 'commandes') {
+        rows.push(['ID', 'Date', 'Total', 'Devise', 'Statut', 'Paiement', 'Sequestre', 'Ref_Remboursement']);
+        (allOrders || []).forEach(o => rows.push([o.id || '', o.created_at || o.createdAt || '', o.total_amount || o.totalAmount || 0, o.currency || 'XOF', o.status || '', o.payment_status || '', o.escrow_status || o.escrowStatus || '', o.refund_psp_ref || '']));
+      } else if (kind === 'retraits') {
+        rows.push(['ID', 'Date', 'Utilisateur', 'Montant_FCFA', 'Methode', 'Compte', 'Statut', 'Reference']);
+        (allPayouts || []).forEach(p => rows.push([p.id || '', p.created_at || '', p.user_name || p.user_id || '', p.amount_fcfa || 0, p.method || '', p.phone_or_account || '', p.status || '', p.admin_note || '']));
+      }
+      if (rows.length <= 1) { notice('Aucune donnée à exporter pour ' + kind + '.', 'err'); return; }
+      const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notice('Export CSV téléchargé : ' + fname);
+    }
 
     function renderSupport() {
       const box = document.getElementById('supportGrid');
