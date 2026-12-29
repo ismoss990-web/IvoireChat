@@ -394,10 +394,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261229e"></script>
+  <script src="supabase-config.js?v=20261229f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261229e"></script>
-  <script src="supabase-sync.js?v=20261229e"></script>
+  <script src="supabase-client.js?v=20261229f"></script>
+  <script src="supabase-sync.js?v=20261229f"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -742,7 +742,7 @@
       const netEstEl = document.getElementById('kpiNetEst');
       if (netEstEl) netEstEl.textContent = 'Net estimé (après 2,5 % frais) : ' + fmtFcfa(Math.round(totalBrutRev * 0.975));
       document.getElementById('kpiGifts').textContent = fmtFcfa(g);
-      document.getElementById('kpiGiftsSub').textContent = cnt('gift') + ' envois';
+      const _gCnt = cnt('gift'); document.getElementById('kpiGiftsSub').textContent = _gCnt + (_gCnt > 1 ? ' envois' : ' envoi');
       document.getElementById('kpiVip').textContent = fmtFcfa(v);
       document.getElementById('kpiVipSub').textContent = cnt('vip') + ' abonnements';
       document.getElementById('kpiAds').textContent = fmtFcfa(a);

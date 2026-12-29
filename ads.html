@@ -285,18 +285,12 @@
                     <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
                   </select>
                 </label>
-                <label><span>Moyen de paiement</span>
-                  <select id="adPayMethod" onchange="majChampsPaiementAds()">
-                    <option value="wave">Wave</option>
-                    <option value="orange_money">Orange Money</option>
-                    <option value="mtn_momo">MTN MoMo</option>
-                    <option value="moov_money">Moov Money</option>
-                    <option value="card">Carte bancaire (Visa / Mastercard)</option>
-                    <option value="bank_transfer">Virement bancaire (gros budgets)</option>
-                  </select>
-                </label>
+                <input type="hidden" id="adPayMethod" value="checkout" />
+                <div style="grid-column:1 / -1;font-size:12px;opacity:.82;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
+                  Tu choisiras ton moyen de paiement (Mobile Money, carte, etc.) directement sur la page sécurisée de la passerelle. Les éventuels frais d’agrégateur et le taux de conversion y sont affichés avant confirmation.
+                </div>
               </div>
-              <div id="adPayMobileWrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
+              <div id="adPayMobileWrap" class="cache" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
                 <label style="margin:0"><span>Numéro Mobile Money</span><input type="tel" id="adPayMobileNum" placeholder="Ex. +225 07 00 00 00 00"/></label>
                 <label style="margin:0"><span>Nom du titulaire (optionnel)</span><input type="text" id="adPayMobileHolder" placeholder="Ex. Kouamé Jean"/></label>
               </div>
@@ -306,7 +300,7 @@
                   <label style="margin:0"><span>Numéro de carte (test)</span><input type="text" id="adPayCardNumber" inputmode="numeric" maxlength="19" placeholder="•••• •••• •••• 4242"/></label>
                   <label style="margin:0"><span>Exp. (MM/AA)</span><input type="text" id="adPayCardExp" maxlength="5" placeholder="12/28"/></label>
                 </div>
-                <small class="muted">Mode test FedaPay Sandbox : la saisie se fait sur la page sécurisée FedaPay (Visa succès : 4111111111111111 · MasterCard : 5555555555554444 · Mobile Money : 66000001 MTN Bénin ou 64000001 Moov Bénin).</small>
+                <small class="muted">Mode test FedaPay Sandbox : la saisie se fait sur la page sécurisée FedaPay (Visa succès : 4111111111111111 · MasterCard : 5555555555554444 · Mobile Money : 0166000001 Momo Test Bénin ou 64000001 Moov Bénin).</small>
               </div>
               <div id="adPayBankWrap" class="cache" style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
                 <label style="margin:0"><span>Nom de la banque</span><input type="text" id="adPayBankName" placeholder="Ex. UBA Côte d’Ivoire, Ecobank, SGBCI…"/></label>
@@ -476,10 +470,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261229e"></script>
+  <script src="supabase-config.js?v=20261229f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261229e"></script>
-  <script src="supabase-sync.js?v=20261229e"></script>
+  <script src="supabase-client.js?v=20261229f"></script>
+  <script src="supabase-sync.js?v=20261229f"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -826,7 +820,7 @@
           const uploaded = await window.ivoireDataSync.uploadMedia(currentUser.id, selectedMediaFile, 'ads');
           if (uploaded?.url) imageUrl = uploaded.url;
         }
-        const paymentMethod = document.getElementById('adPayMethod')?.value || 'wave';
+        const paymentMethod = document.getElementById('adPayMethod')?.value || 'checkout';
         const paymentCountry = document.getElementById('adPayCountry')?.value || 'CI';
         const paymentPhone = (document.getElementById('adPayMobileNumber')?.value || document.getElementById('adContact')?.value || '').trim();
         const paymentRefInput = (document.getElementById('adPaymentRef')?.value || '').trim();

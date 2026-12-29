@@ -5535,10 +5535,9 @@ function majPaysRetraitWallet() {
 }
 window.majPaysRetraitWallet = majPaysRetraitWallet;
 function majChampsRechargeMethode() {
-  const method = document.getElementById('walletRechargeMethod')?.value || 'wave';
-  document.getElementById('walletRechargeMobileWrap')?.classList.toggle('cache', method === 'card' || method === 'bank_transfer');
-  document.getElementById('walletRechargeCardWrap')?.classList.toggle('cache', method !== 'card');
-  document.getElementById('walletRechargeBankWrap')?.classList.toggle('cache', method !== 'bank_transfer');
+  document.getElementById('walletRechargeMobileWrap')?.classList.add('cache');
+  document.getElementById('walletRechargeCardWrap')?.classList.add('cache');
+  document.getElementById('walletRechargeBankWrap')?.classList.add('cache');
 }
 function getMinRetraitFcfa(method) {
   return (method === 'bank_transfer' || method === 'bank_local') ? 20000 : 5000;
@@ -7273,43 +7272,55 @@ async function validerCommandePanier() {
           );
         } catch (_) {}
       }
-      // Raccordement paiement boutique (purpose: 'shop_order') si passerelle disponible
-      const isOnlineMethod = /wave|orange|mtn|moov|card|carte|mobile|cinetpay|fedapay/i.test(paymentMethod);
-      if (isOnlineMethod && createdOrder?.id && window.IVOIRE_SUPABASE_URL && window.supabaseClient) {
+      // Raccordement paiement boutique (purpose: 'shop_order') via config Supabase officielle
+      const isCashOnDelivery = /livraison|cash|esp[eè]ce/i.test(paymentMethod);
+      const isOnlineMethod = !isCashOnDelivery;
+      const cfgShop = window.IVOIRECHAT_CONFIG || {};
+      const baseUrlShop = String(cfgShop.SUPABASE_URL || '').replace(/\/+$/, '');
+      const anonKeyShop = String(cfgShop.SUPABASE_ANON_KEY || '');
+      if (isOnlineMethod && createdOrder?.id && baseUrlShop && anonKeyShop && window.ivoireSupabase?.getAccessToken) {
         try {
-          const { data: sData } = await window.supabaseClient.auth.getSession();
-          const token = sData?.session?.access_token;
-          if (token) {
-            const normMethod = /card|carte/i.test(paymentMethod) ? 'card'
-              : (/wave/i.test(paymentMethod) ? 'wave'
-              : (/mtn/i.test(paymentMethod) ? 'mtn_momo'
-              : (/moov/i.test(paymentMethod) ? 'moov_money' : 'orange_money')));
-            const pgResp = await fetch(`${window.IVOIRE_SUPABASE_URL}/functions/v1/payment-gateway`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-              body: JSON.stringify({
-                action: 'init_payment',
-                purpose: 'shop_order',
-                provider: document.getElementById('panierProvider')?.value || 'fedapay',
-                order_id: createdOrder.id,
-                user_id: buyerUid,
-                amount_fcfa: Math.round(total),
-                method: normMethod,
-                country: (shop.countryCode || 'CI').toUpperCase(),
-                name: monNom || 'Client',
-                return_url: window.location.href.split('#')[0]
-              })
-            });
-            const pgJson = await pgResp.json().catch(() => ({}));
-            if (pgJson?.ok && pgJson?.payment_url) {
-              delete panierBoutiqueMap[shopUid];
-              fermerPanierBoutique();
-              window.location.href = pgJson.payment_url;
-              return;
-            }
+          const token = await window.ivoireSupabase.getAccessToken();
+          if (!token) throw new Error('Reconnecte-toi avant de payer.');
+          const pgProvider = document.getElementById('panierProvider')?.value || 'fedapay';
+          const pgCountry = (shop.countryCode || document.getElementById('walletRechargeCountry')?.value || 'CI').toUpperCase();
+          const pgEmail = String(localStorage.getItem('ivoirechat-email') || '').trim() || 'client@djelibox.app';
+          const pgResp = await fetch(`${baseUrlShop}/functions/v1/payment-gateway`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: anonKeyShop,
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              action: 'init_payment',
+              purpose: 'shop_order',
+              provider: pgProvider,
+              order_id: createdOrder.id,
+              user_id: buyerUid,
+              amount_fcfa: Math.round(total),
+              method: 'checkout',
+              country: pgCountry,
+              email: pgEmail,
+              name: monNom || 'Client DjeliBox',
+              return_url: window.location.origin + window.location.pathname
+            })
+          });
+          const pgJson = await pgResp.json().catch(() => ({}));
+          if (pgJson?.ok && pgJson?.payment_url) {
+            delete panierBoutiqueMap[shopUid];
+            fermerPanierBoutique();
+            window.location.href = pgJson.payment_url;
+            return;
           }
-        } catch (_) {
-          // Si les clés PSP ne sont pas encore actives, la commande reste proprement en attente de paiement
+          const errMsg = pgJson?.error || 'Impossible d’ouvrir la page de paiement.';
+          if (etat) etat.textContent = 'Commande enregistrée, mais paiement non lancé : ' + errMsg;
+          if (btn) btn.disabled = false;
+          return;
+        } catch (pgErr) {
+          if (etat) etat.textContent = 'Commande enregistrée, mais erreur paiement : ' + (pgErr?.message || pgErr);
+          if (btn) btn.disabled = false;
+          return;
         }
       }
     }
@@ -7402,7 +7413,7 @@ async function chargerCommandesRecuesPro() {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:11.5px;">
         ${o.txRef ? `<span style="opacity:.78;">Réf : <b>${echapperHTML(o.txRef)}</b></span>` : ''}
-        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':'Sous séquestre'))}</span>
+        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))}</span>
         ${o.escrowStatus==='released' && o.sellerNetFcfa > 0 ? `<span style="color:#22c55e;font-weight:700;">+${o.sellerNetFcfa.toLocaleString('fr-FR')} F (comm. ${o.commissionFcfa.toLocaleString('fr-FR')} F)</span>` : ''}
       </div>
       ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Litige client : ${echapperHTML(o.disputeReason)}</p>` : ''}
@@ -7530,7 +7541,7 @@ async function ouvrirMesCommandesClient() {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:11.5px;">
         ${o.txRef ? `<span style="opacity:.78;">Réf : <b>${echapperHTML(o.txRef)}</b></span>` : ''}
-        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':'Sous séquestre'))}</span>
+        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))}</span>
       </div>
       ${o.escrowStatus==='held' && o.deliveryPin && o.status!=='cancelled' ? `<div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,122,0,.1);border:1px dashed rgba(255,122,0,.45);font-size:12.5px;">
         <div style="opacity:.85;">Code PIN livraison (à donner au livreur à réception) :</div>
@@ -10898,7 +10909,26 @@ async function chargerPortefeuilleProfil() {
         box.innerHTML = '<p class="reglage-sous-texte">Aucune transaction pour le moment.</p>';
       } else {
         const labels = { recharge: 'Recharge Djélis', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (70 %)', shop_sale: 'Vente Boutique (94 %)', ad_payment: 'Publicité', payout: 'Retrait' };
-        box.innerHTML = txs.map(t => `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small></div><span class="cmd-badge st-confirmed">${formaterMontantCompte(t.net_fcfa || t.amount_fcfa || 0, { court: true })}</span></div></article>`).join('');
+        const statusInfo = (st) => {
+          const s = String(st || '').toLowerCase();
+          if (s === 'completed' || s === 'approved' || s === 'paid') return ['Réussi', '#15803d', 'rgba(34,197,94,.16)'];
+          if (s === 'pending') return ['En attente', '#b45309', 'rgba(245,158,11,.18)'];
+          if (s === 'failed' || s === 'declined' || s === 'refused') return ['Échoué', '#b91c1c', 'rgba(239,68,68,.16)'];
+          if (s === 'cancelled' || s === 'canceled') return ['Annulé', '#475569', 'rgba(148,163,184,.22)'];
+          if (s === 'expired') return ['Expiré', '#475569', 'rgba(148,163,184,.22)'];
+          return [s || '—', '#475569', 'rgba(148,163,184,.2)'];
+        };
+        box.innerHTML = txs.map(t => {
+          const [stLabel, stColor, stBg] = statusInfo(t.status);
+          const meta = t.meta || {};
+          const prov = t.provider ? String(t.provider).toLowerCase() : '';
+          const provLabel = prov === 'cinetpay' ? 'CinetPay' : (prov === 'fedapay' ? 'FedaPay' : '');
+          const usedMethod = meta.gateway_method && meta.gateway_method !== 'checkout' ? String(meta.gateway_method) : '';
+          const extId = meta.gateway_transaction_id ? String(meta.gateway_transaction_id) : '';
+          const refText = t.reference ? String(t.reference) : '';
+          const details = [provLabel, usedMethod, refText ? ('Réf : ' + refText) : '', (extId && extId !== refText) ? ('ID : ' + extId) : ''].filter(Boolean).join(' · ');
+          return `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small>${details ? `<small style="display:block;opacity:.75;font-size:11px;margin-top:2px;word-break:break-all">${details}</small>` : ''}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="cmd-badge st-confirmed">${formaterMontantCompte(t.net_fcfa || t.amount_fcfa || 0, { court: true })}</span><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:${stBg};color:${stColor}">${stLabel}</span></div></div></article>`;
+        }).join('');
       }
     }
   } catch (_) {}
@@ -10909,7 +10939,7 @@ const DJELI_PENDING_PAYMENT_KEY = 'djelibox-pending-gateway';
 
 async function lancerRechargePieces() {
   const uid = uidCompteActif();
-  const method = document.getElementById('walletRechargeMethod')?.value || 'wave';
+  const method = document.getElementById('walletRechargeMethod')?.value || 'checkout';
   const country = document.getElementById('walletRechargeCountry')?.value || 'CI';
   const phone = String(document.getElementById('walletRechargePhone')?.value || '').trim();
   const etat = document.getElementById('etatWalletRecharge');

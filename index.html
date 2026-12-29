@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261229e" rel="stylesheet"/>
+<link href="style.css?v=20261229f" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -236,7 +236,13 @@
         <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
       </select>
     </label>
-    <label class="reglage-champ" id="blocPanierPaiement"><span>Moyen de paiement</span><select id="panierMethodePaiement"></select></label>
+    <label class="reglage-champ" id="blocPanierPaiement"><span>Mode de règlement</span>
+      <select id="panierMethodePaiement">
+        <option value="Paiement en ligne sécurisé">Paiement en ligne sécurisé (Mobile Money / Carte)</option>
+        <option value="Paiement à la livraison">Paiement à la livraison</option>
+      </select>
+    </label>
+    <p class="wallet-method-note" style="margin:0 0 8px">Pour un paiement en ligne, tu choisiras ton moyen de paiement sur la page sécurisée de la passerelle (les éventuels frais d’agrégateur y sont affichés avant confirmation).</p>
     <label class="reglage-champ"><span>Précision pour le vendeur (quartier, taille, heure...)</span><textarea id="panierNoteClient" rows="2" placeholder="Ex : Livraison à Cocody Angré, taille M..." maxlength="300"></textarea></label>
     <button type="button" class="btn-gradient" id="btnValiderCommandePanier" onclick="validerCommandePanier()"><span class="material-icons">check_circle</span> Valider la commande</button>
     <p id="etatPanierBoutique" class="etat-formulaire" role="status"></p>
@@ -658,11 +664,11 @@
   </div>
   <div class="wallet-sandbox-banner">
     <span class="material-icons">info</span>
-    <span><b>Mode test FedaPay Sandbox actif :</b> les paiements passent par FedaPay en simulation. Utilise <b>66000001</b> (MTN Bénin), <b>64000001</b> (Moov Bénin) ou la carte Visa <b>4111111111111111</b>.</span>
+    <span><b>Mode test FedaPay Sandbox actif :</b> les paiements passent par FedaPay en simulation. Utilise <b>0166000001</b> (Momo Test Bénin), <b>64000001</b> (Moov Bénin) ou la carte Visa <b>4111111111111111</b>.</span>
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261229e" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261229f" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -741,17 +747,9 @@
         <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
       </select>
     </label>
-    <label class="reglage-champ"><span>Moyen de paiement</span>
-      <select id="walletRechargeMethod" onchange="majChampsRechargeMethode()">
-        <option value="wave">Wave</option>
-        <option value="orange_money">Orange Money</option>
-        <option value="mtn_momo">MTN MoMo</option>
-        <option value="moov_money">Moov Money</option>
-        <option value="card">Carte bancaire (Visa / Mastercard)</option>
-        <option value="bank_transfer">Virement bancaire (gros montants)</option>
-      </select>
-    </label>
-    <div id="walletRechargeMobileWrap" class="wallet-method-details">
+    <input type="hidden" id="walletRechargeMethod" value="checkout" />
+    <p class="wallet-method-note" style="margin:2px 0 8px">Tu choisiras ton moyen de paiement (Mobile Money, carte, etc.) directement sur la page sécurisée de la passerelle. Les éventuels frais de l’agrégateur et le taux de conversion y sont affichés avant confirmation.</p>
+    <div id="walletRechargeMobileWrap" class="wallet-method-details cache">
       <label class="reglage-champ" style="margin:0"><span>Numéro Mobile Money (facultatif en Sandbox)</span><input type="tel" id="walletRechargePhone" placeholder="Ex : +225 07 00 00 00 00"/></label>
     </div>
     <div id="walletRechargeCardWrap" class="wallet-method-details cache">
@@ -1426,12 +1424,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261229e"></script>
+<script src="supabase-config.js?v=20261229f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261229e"></script>
-<script src="supabase-sync.js?v=20261229e"></script>
-<script src="appels-webrtc.js?v=20261229e"></script>
-<script src="app-nouveau.js?v=20261229e"></script>
+<script src="supabase-client.js?v=20261229f"></script>
+<script src="supabase-sync.js?v=20261229f"></script>
+<script src="appels-webrtc.js?v=20261229f"></script>
+<script src="app-nouveau.js?v=20261229f"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
