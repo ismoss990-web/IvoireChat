@@ -5477,7 +5477,6 @@ body.sombre .panier-mode-titre{color:#cbd5e1}
 .panier-mode-pills{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .panier-mode-pill{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;padding:8px;font-size:12.5px;font-weight:700;cursor:pointer}
 .panier-mode-pill.actif{background:#ea580c;color:#fff;border-color:#ea580c}
-.panier-acompte-detail{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:12px;color:#15803d;font-weight:600}
 .recu-modal-carte{max-width:440px}
 .recu-canvas{width:100%;height:auto;border-radius:14px;border:1px solid #e2e8f0;display:block;background:#fff;margin-bottom:8px}
 

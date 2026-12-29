@@ -7216,37 +7216,10 @@ function renderModalPanierBoutique() {
       blocPay.classList.remove('cache');
     }
   }
-  majAffichageModePaiementPanier(total, devise);
   const etat = document.getElementById('etatPanierBoutique');
   if (etat) etat.textContent = '';
 }
 
-var modePaiementPanierActif = 'full';
-function definirModePaiementPanier(mode) {
-  modePaiementPanierActif = mode === 'deposit30' ? 'deposit30' : 'full';
-  document.getElementById('btnModePayFull')?.classList.toggle('actif', modePaiementPanierActif === 'full');
-  document.getElementById('btnModePayAcompte')?.classList.toggle('actif', modePaiementPanierActif === 'deposit30');
-  const shop = boutiqueActiveData;
-  if (shop) {
-    const shopUid = shop.uid || shop.uidLocal || '';
-    const { total } = calculerResumePanier(shopUid);
-    majAffichageModePaiementPanier(total, deviseBoutiqueUtilisateur(shop));
-  }
-}
-function majAffichageModePaiementPanier(total, devise) {
-  const det = document.getElementById('panierAcompteDetail');
-  if (!det) return;
-  if (modePaiementPanierActif !== 'deposit30' || !(Number(total) > 0)) {
-    det.classList.add('cache');
-    return;
-  }
-  const acompte = Math.round(Number(total) * 0.30);
-  const reste = Math.max(0, Number(total) - acompte);
-  det.innerHTML = `<span>À payer maintenant (30%) : <b>${echapperHTML(formaterPrixDevise(acompte, devise))}</b></span><span>À la livraison (70%) : <b>${echapperHTML(formaterPrixDevise(reste, devise))}</b></span>`;
-  det.classList.remove('cache');
-}
-window.definirModePaiementPanier = definirModePaiementPanier;
-window.majAffichageModePaiementPanier = majAffichageModePaiementPanier;
 
 async function validerCommandePanier() {
   const shop = boutiqueActiveData;
@@ -7274,13 +7247,6 @@ async function validerCommandePanier() {
   }
   const paymentMethod = String(document.getElementById('panierMethodePaiement')?.value || '').trim();
   let buyerNote = String(document.getElementById('panierNoteClient')?.value || '').trim();
-  let acompteMontant = 0, resteMontant = 0;
-  if (modePaiementPanierActif === 'deposit30' && total > 0) {
-    acompteMontant = Math.round(total * 0.30);
-    resteMontant = Math.max(0, total - acompteMontant);
-    const infoAcompte = `[Acompte 30% : ${formaterPrixDevise(acompteMontant, devise)} maintenant / ${formaterPrixDevise(resteMontant, devise)} à la livraison]`;
-    buyerNote = buyerNote ? (buyerNote + '\n' + infoAcompte) : infoAcompte;
-  }
 
   if (btn) btn.disabled = true;
   if (etat) etat.textContent = 'Envoi de la commande…';
