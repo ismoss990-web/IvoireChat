@@ -2604,6 +2604,8 @@ body.sombre .cadeau-svg-card{background:#252a28;border-color:rgba(255,255,255,.0
 .wallet-cards-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .wallet-stat-card{padding:14px;border-radius:16px;background:linear-gradient(135deg,#FF7A00,#e85d04);color:#fff;display:flex;flex-direction:column;gap:4px}
 .wallet-stat-card.earnings{background:linear-gradient(135deg,#7B2FF7,#5b21b6)}
+.wallet-stat-card.shop-earnings{background:linear-gradient(135deg,#0d9488,#0f766e);grid-column:1/-1}
+@media(min-width:680px){.wallet-cards-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.wallet-stat-card.shop-earnings{grid-column:auto}}
 .wallet-stat-card small{font-size:11px;opacity:.9}
 .wallet-stat-card b{font-size:20px;font-weight:800}
 .wallet-stat-card span{font-size:11px;opacity:.85}

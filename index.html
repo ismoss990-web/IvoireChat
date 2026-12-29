@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261229a" rel="stylesheet"/>
+<link href="style.css?v=20261229c" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -664,14 +664,19 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261229a" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261229c" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
     <div class="wallet-stat-card earnings">
-      <small>Mes Gains Créateur (70 % Cadeaux • 70 % VIP • 94 % Boutique Pro)</small>
+      <small>Mes Gains Créateur (70 % Cadeaux • 70 % VIP)</small>
       <b id="walletEarningsDisplay">0 F</b>
-      <span>Disponible pour retrait (Mobile Money, Carte, Virement)</span>
+      <span>Disponible pour retrait créateur</span>
+    </div>
+    <div class="wallet-stat-card shop-earnings">
+      <small>Mes Gains Boutique (94 % Boutique Pro)</small>
+      <b id="walletShopEarningsDisplay">0 F</b>
+      <span>Ventes validées par code PIN (retrait séparé)</span>
     </div>
   </div>
   <div class="reglage-carte reglage-carte-pad">
@@ -763,7 +768,14 @@
     <p id="etatWalletRecharge" class="reglage-statut"></p>
   </div>
   <div class="reglage-carte reglage-carte-pad">
-    <h4 class="reglage-sous-titre" style="margin-top:0">Retirer mes gains créateur</h4>
+    <h4 class="reglage-sous-titre" style="margin-top:0">Retirer mes gains</h4>
+    <label class="reglage-champ"><span>Source du retrait</span>
+      <select id="walletWithdrawSource" onchange="majSourceRetraitWallet()">
+        <option value="creator" selected>Gains créateur (70 % Cadeaux &amp; VIP)</option>
+        <option value="shop">Gains boutique (94 % Boutique Pro)</option>
+      </select>
+      <small id="walletWithdrawSourceDispo" class="wallet-custom-equiv">Disponible : 0 F</small>
+    </label>
     <label class="reglage-champ"><span id="walletWithdrawLabel">Montant à retirer (min. 5 000 FCFA)</span><input type="number" id="walletWithdrawAmount" min="5000" step="any" placeholder="Ex : 5000"/></label>
     <label class="reglage-champ"><span>Pays / Région</span>
       <select id="walletWithdrawCountry" onchange="majPaysRetraitWallet()">
@@ -1410,12 +1422,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261229a"></script>
+<script src="supabase-config.js?v=20261229c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261229a"></script>
-<script src="supabase-sync.js?v=20261229a"></script>
-<script src="appels-webrtc.js?v=20261229a"></script>
-<script src="app-nouveau.js?v=20261229a"></script>
+<script src="supabase-client.js?v=20261229c"></script>
+<script src="supabase-sync.js?v=20261229c"></script>
+<script src="appels-webrtc.js?v=20261229c"></script>
+<script src="app-nouveau.js?v=20261229c"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

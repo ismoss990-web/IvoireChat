@@ -2140,14 +2140,14 @@
   };
 
   s.getMyWallet = async function (userId) {
-    if (!userId) return { user_id: "", coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, total_withdrawn_fcfa: 0 };
+    if (!userId) return { user_id: "", coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, shop_earnings_fcfa: 0, shop_total_earned_fcfa: 0, total_withdrawn_fcfa: 0 };
     const sb = client();
     const { data, error } = await sb.from("wallets").select("*").eq("user_id", userId).maybeSingle();
     if (error) throw error;
     if (data) return data;
     const { data: created, error: errIns } = await sb
       .from("wallets")
-      .insert({ user_id: userId, coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, total_withdrawn_fcfa: 0 })
+      .insert({ user_id: userId, coins_balance: 0, earnings_fcfa: 0, total_earned_fcfa: 0, shop_earnings_fcfa: 0, shop_total_earned_fcfa: 0, total_withdrawn_fcfa: 0 })
       .select("*")
       .single();
     if (errIns) throw errIns;
@@ -2223,17 +2223,19 @@
     };
   };
 
-  s.requestCreatorPayout = async function (userId, userName, amountFcfa, method, phoneOrAccount) {
+  s.requestCreatorPayout = async function (userId, userName, amountFcfa, method, phoneOrAccount, source = "creator") {
     const amount = Math.round(Number(amountFcfa) || 0);
     if (amount < 1000) throw new Error("Montant minimum de retrait invalide.");
     const dest = String(phoneOrAccount || "").trim().slice(0, 80);
     if (!dest) throw new Error("Numéro de réception requis.");
+    const safeSource = String(source || "creator").toLowerCase() === "shop" ? "shop" : "creator";
     const sb = client();
     const { data, error } = await sb.rpc("request_creator_payout", {
       p_amount: amount,
       p_method: String(method || "wave").slice(0, 40),
       p_phone_or_account: dest,
-      p_user_name: String(userName || "Créateur").slice(0, 80)
+      p_user_name: String(userName || "Créateur").slice(0, 80),
+      p_source: safeSource
     });
     if (error) throw error;
     return data;

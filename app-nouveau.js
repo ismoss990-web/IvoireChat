@@ -5612,10 +5612,13 @@ function rafraichirDevisePartout() {
   const cd = document.getElementById('walletCoinsDisplay');
   const ce = document.getElementById('walletCoinsEquiv');
   const ed = document.getElementById('walletEarningsDisplay');
+  const sed = document.getElementById('walletShopEarningsDisplay');
   const soldeFcfa = Number(monPortefeuilleCache?.coins_balance || 0);
   if (cd) cd.textContent = fcfaEnPiecesSolde(soldeFcfa).toLocaleString('fr-FR') + ' Djélis';
   if (ce) ce.textContent = `≈ ${formaterMontantCompte(soldeFcfa, { nbsp: true })} · ${formaterPrixDjeliUnitaire()}`;
   if (ed) ed.textContent = formaterMontantCompte(monPortefeuilleCache?.earnings_fcfa || 0, { court: true });
+  if (sed) sed.textContent = formaterMontantCompte(monPortefeuilleCache?.shop_earnings_fcfa || 0, { court: true });
+  if (typeof majSourceRetraitWallet === 'function') majSourceRetraitWallet();
   if (piecesPersoSelectionnees > 0) {
     saisirPiecesPersonnalisees(piecesPersoSelectionnees);
   } else {
@@ -10911,12 +10914,15 @@ async function chargerPortefeuilleProfil() {
     monPortefeuilleCache = await window.ivoireDataSync.getMyWallet(uid);
     const cd = document.getElementById('walletCoinsDisplay');
     const ed = document.getElementById('walletEarningsDisplay');
+    const sed = document.getElementById('walletShopEarningsDisplay');
     const soldeFcfa = Number(monPortefeuilleCache.coins_balance || 0);
     const soldePieces = fcfaEnPiecesSolde(soldeFcfa);
     if (cd) cd.textContent = soldePieces.toLocaleString('fr-FR') + ' Djélis';
     const ce = document.getElementById('walletCoinsEquiv');
     if (ce) ce.textContent = `≈ ${formaterMontantCompte(soldeFcfa, { nbsp: true })} · ${formaterPrixDjeliUnitaire()}`;
     if (ed) ed.textContent = formaterMontantCompte(monPortefeuilleCache.earnings_fcfa || 0, { court: true });
+    if (sed) sed.textContent = formaterMontantCompte(monPortefeuilleCache.shop_earnings_fcfa || 0, { court: true });
+    if (typeof majSourceRetraitWallet === 'function') majSourceRetraitWallet();
     rafraichirDevisePartout();
     const box = document.getElementById('listeWalletTransactions');
     if (box && window.ivoireDataSync.listMyWalletTransactions) {
@@ -10924,7 +10930,7 @@ async function chargerPortefeuilleProfil() {
       if (!txs.length) {
         box.innerHTML = '<p class="reglage-sous-texte">Aucune transaction pour le moment.</p>';
       } else {
-        const labels = { recharge: 'Recharge Djélis', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (70 %)', ad_payment: 'Publicité', payout: 'Retrait' };
+        const labels = { recharge: 'Recharge Djélis', gift_sent: 'Cadeau envoyé', gift_received: 'Gain Cadeau (70 %)', vip_pass: 'Accès VIP', vip_earning: 'Gain VIP (70 %)', shop_sale: 'Vente Boutique (94 %)', ad_payment: 'Publicité', payout: 'Retrait' };
         box.innerHTML = txs.map(t => `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small></div><span class="cmd-badge st-confirmed">${formaterMontantCompte(t.net_fcfa || t.amount_fcfa || 0, { court: true })}</span></div></article>`).join('');
       }
     }
@@ -11089,8 +11095,20 @@ async function verifierRetourPaiementFedaPay() {
 window.verifierRetourPaiementFedaPay = verifierRetourPaiementFedaPay;
 setTimeout(() => { verifierRetourPaiementFedaPay().catch(() => {}); }, 2200);
 
+function majSourceRetraitWallet() {
+  const src = String(document.getElementById('walletWithdrawSource')?.value || 'creator').toLowerCase() === 'shop' ? 'shop' : 'creator';
+  const el = document.getElementById('walletWithdrawSourceDispo');
+  if (!el) return;
+  const dispo = src === 'shop'
+    ? Number(monPortefeuilleCache?.shop_earnings_fcfa || 0)
+    : Number(monPortefeuilleCache?.earnings_fcfa || 0);
+  el.textContent = `Disponible (${src === 'shop' ? 'Boutique 94 %' : 'Créateur 70 %'}) : ${formaterMontantCompte(dispo, { court: true })}`;
+}
+window.majSourceRetraitWallet = majSourceRetraitWallet;
+
 async function demanderRetraitCreateur() {
   const uid = uidCompteActif();
+  const source = String(document.getElementById('walletWithdrawSource')?.value || 'creator').toLowerCase() === 'shop' ? 'shop' : 'creator';
   const rawAmount = Number(document.getElementById('walletWithdrawAmount')?.value || 0);
   const amount = getDeviseAffichage() === 'USD' ? Math.round(rawAmount * getTauxUsd()) : Math.round(rawAmount);
   const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
@@ -11099,6 +11117,13 @@ async function demanderRetraitCreateur() {
   if (!uid || !window.ivoireDataSync?.requestCreatorPayout) return;
   const minRetrait = getMinRetraitFcfa(method);
   if (amount < minRetrait) { if (etat) etat.textContent = `Montant minimum pour ce moyen : ${formaterMontantCompte(minRetrait)}.`; return; }
+  const dispo = source === 'shop'
+    ? Number(monPortefeuilleCache?.shop_earnings_fcfa || 0)
+    : Number(monPortefeuilleCache?.earnings_fcfa || 0);
+  if (amount > dispo) {
+    if (etat) etat.textContent = `Solde ${source === 'shop' ? 'boutique' : 'créateur'} insuffisant (${formaterMontantCompte(dispo, { court: true })} disponible).`;
+    return;
+  }
   let phone = '';
   if (method === 'bank_transfer') {
     const bank = String(document.getElementById('walletWithdrawBankName')?.value || '').trim();
@@ -11130,7 +11155,7 @@ async function demanderRetraitCreateur() {
   }
   if (btn) btn.disabled = true;
   try {
-    await window.ivoireDataSync.requestCreatorPayout(uid, monNom || 'Créateur', amount, method, phone);
+    await window.ivoireDataSync.requestCreatorPayout(uid, monNom || 'Créateur', amount, method, phone, source);
     if (etat) etat.textContent = 'Demande de retrait envoyée ! Elle sera validée depuis l’espace propriétaire.';
     document.getElementById('walletWithdrawAmount').value = '';
     await chargerPortefeuilleProfil();
