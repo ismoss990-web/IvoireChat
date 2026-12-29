@@ -394,10 +394,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261228f"></script>
+  <script src="supabase-config.js?v=20261229a"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261228f"></script>
-  <script src="supabase-sync.js?v=20261228f"></script>
+  <script src="supabase-client.js?v=20261229a"></script>
+  <script src="supabase-sync.js?v=20261229a"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -479,7 +479,11 @@
             p_target_type: String(targetType || '').slice(0, 60),
             p_target_id: String(targetId || '').slice(0, 120),
             p_details: details || {}
-          }).then(() => {}).catch(() => {});
+          }).then(({ error: logErr }) => {
+            if (logErr) notice('Attention : journal serveur non enregistré (' + (logErr.message || 'erreur') + ')', 'err');
+          }).catch(() => {
+            notice('Attention : journal serveur inaccessible.', 'err');
+          });
         }
       } catch (_) {}
     }
@@ -773,26 +777,82 @@
             ${(a.subtitle || a.body) ? `<p style="font-size:12.5px;margin:0 0 8px;color:#cbd5e1">${esc(a.subtitle || a.body)}</p>` : ''}
             ${st === 'pending' ? `<input id="refusMotif-${esc(a.id)}" placeholder="Motif de refus optionnel" style="margin-bottom:8px"/>` : ''}
           </div>
-          <div class="row" style="justify-content:flex-start;margin-top:8px">
-            ${st === 'pending' ? `<button class="btn btn-green" onclick="majAd('${esc(a.id)}','active')">Valider</button><button class="btn btn-red" onclick="refuserAdAvecMotif('${esc(a.id)}')">Refuser</button>` : ''}
+          <div class="row" style="justify-content:flex-start;margin-top:8px;flex-wrap:wrap;gap:6px">
+            ${st === 'pending' ? `<button class="btn btn-ghost" onclick="modererContenuAd('${esc(a.id)}','approved')">Valider contenu</button><button class="btn btn-green" onclick="confirmerPaiementAd('${esc(a.id)}')">Confirmer paiement</button><button class="btn btn-red" onclick="refuserAdAvecMotif('${esc(a.id)}')">Refuser</button>` : ''}
             ${st === 'active' ? `<button class="btn btn-ghost" onclick="majAd('${esc(a.id)}','paused')">Pause</button>` : ''}
-            ${st === 'paused' ? `<button class="btn btn-green" onclick="majAd('${esc(a.id)}','active')">Activer</button>` : ''}
+            ${st === 'paused' ? `<button class="btn btn-green" onclick="diffuserAd('${esc(a.id)}')">Diffuser</button>` : ''}
             <button class="btn btn-red" onclick="supprimerAd('${esc(a.id)}')">Supprimer</button>
           </div>
         </div>`;
       }).join('') : '<div class="card muted">Aucune campagne publicitaire.</div>';
     }
 
+    async function modererContenuAd(id, contentStatus = 'approved') {
+      try {
+        const sb = getSb();
+        if (!sb) throw new Error('Supabase non initialisé.');
+        const { data: mr, error: me } = await sb.rpc('admin_moderate_ad_v2', {
+          p_ad_id: id,
+          p_content_status: contentStatus,
+          p_payment_status: null,
+          p_delivery_status: null,
+          p_reason: 'Contenu vérifié par administrateur'
+        });
+        if (me) throw me;
+        if (mr && mr.ok === false) throw new Error(mr.error || 'Modération refusée.');
+        logAction(`Pub ${id} contenu → ${contentStatus}`, 'sponsored_ad', String(id || ''), { contentStatus });
+        notice('Contenu validé (paiement non modifié).');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+    }
+    async function confirmerPaiementAd(id) {
+      const ref = String(prompt('Référence de preuve de paiement (PSP / reçu bancaire) obligatoire :') || '').trim();
+      if (ref.length < 4) { notice('Confirmation annulée : référence justificative obligatoire (4 caractères min).', 'err'); return; }
+      try {
+        const sb = getSb();
+        if (!sb) throw new Error('Supabase non initialisé.');
+        const { data: mr, error: me } = await sb.rpc('admin_moderate_ad_v2', {
+          p_ad_id: id,
+          p_content_status: null,
+          p_payment_status: 'confirmed',
+          p_delivery_status: null,
+          p_reason: 'Preuve financière : ' + ref
+        });
+        if (me) throw me;
+        if (mr && mr.ok === false) throw new Error(mr.error || 'Confirmation paiement refusée.');
+        logAction(`Pub ${id} paiement confirmé (Réf: ${ref})`, 'sponsored_ad', String(id || ''), { paymentStatus: 'confirmed', ref });
+        notice('Paiement confirmé avec preuve.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+    }
+    async function diffuserAd(id) {
+      try {
+        const sb = getSb();
+        if (!sb) throw new Error('Supabase non initialisé.');
+        const { data: mr, error: me } = await sb.rpc('admin_moderate_ad_v2', {
+          p_ad_id: id,
+          p_content_status: null,
+          p_payment_status: null,
+          p_delivery_status: 'running',
+          p_reason: 'Démarrage de diffusion'
+        });
+        if (me) throw me;
+        if (mr && mr.ok === false) throw new Error(mr.error || 'Diffusion refusée (vérifie contenu approuvé et paiement confirmé).');
+        logAction(`Pub ${id} diffusion → running`, 'sponsored_ad', String(id || ''), { deliveryStatus: 'running' });
+        notice('Diffusion démarrée.');
+        await chargerDonneesAdmin();
+      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+    }
     async function majAd(id, status, adminNote = '') {
       try {
         const sb = getSb();
         let handled = false;
-        if (sb && (status === 'active' || status === 'paused' || status === 'rejected')) {
+        if (sb && (status === 'paused' || status === 'rejected')) {
           const payload = {
             p_ad_id: id,
-            p_content_status: status === 'rejected' ? 'rejected' : 'approved',
-            p_payment_status: status === 'active' ? 'confirmed' : null,
-            p_delivery_status: status === 'active' ? 'running' : 'paused',
+            p_content_status: status === 'rejected' ? 'rejected' : null,
+            p_payment_status: null,
+            p_delivery_status: 'paused',
             p_reason: String(adminNote || '')
           };
           const { data: mr, error: me } = await sb.rpc('admin_moderate_ad_v2', payload);
@@ -802,6 +862,7 @@
           }
         }
         if (!handled) {
+          if (status === 'active') throw new Error('Utilise « Valider contenu », « Confirmer paiement » puis « Diffuser ».');
           await window.ivoireDataSync.updateSponsoredAd(id, { status, adminNote });
         }
         logAction(`Pub ${id} → ${status}`, 'sponsored_ad', String(id || ''), { status, adminNote });

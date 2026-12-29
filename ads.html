@@ -470,10 +470,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261228f"></script>
+  <script src="supabase-config.js?v=20261229a"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261228f"></script>
-  <script src="supabase-sync.js?v=20261228f"></script>
+  <script src="supabase-client.js?v=20261229a"></script>
+  <script src="supabase-sync.js?v=20261229a"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -875,20 +875,24 @@
           });
           const payData = await resp.json().catch(() => ({}));
           if (payData?.ok && payData?.payment_url) {
-            try {
-              const sbIntent = getSb();
-              if (sbIntent) {
-                await sbIntent.from('ad_payment_intents').upsert({
-                  user_id: currentUser.id,
-                  payment_reference: payData.reference,
-                  provider: payData.provider || 'fedapay',
-                  external_tx_id: String(payData.transaction_id || ''),
-                  ad_payload: adPayload,
-                  pay_extra: String(_payExtra || ''),
-                  status: 'pending'
-                }, { onConflict: 'payment_reference' });
-              }
-            } catch (_) {}
+            const sbIntent = getSb();
+            if (!sbIntent) {
+              notice('Session serveur indisponible : paiement non lancé.', 'err');
+              return;
+            }
+            const { error: intentErr } = await sbIntent.from('ad_payment_intents').insert({
+              user_id: currentUser.id,
+              payment_reference: payData.reference,
+              provider: payData.provider || 'fedapay',
+              external_tx_id: String(payData.transaction_id || ''),
+              ad_payload: adPayload,
+              pay_extra: String(_payExtra || ''),
+              status: 'pending'
+            });
+            if (intentErr) {
+              notice('Impossible de sauvegarder l\'intention pub sur le serveur (' + (intentErr.message || 'erreur') + '). Paiement non lancé.', 'err');
+              return;
+            }
             try {
               localStorage.setItem('djelibox-pending-ad-fedapay', JSON.stringify({
                 transaction_id: payData.transaction_id,
@@ -1120,27 +1124,13 @@
           const pspTag = String(data.provider || pending.provider || 'fedapay').toUpperCase();
           p.paymentRef = `${pspTag}-${data.transaction_id || pending.transaction_id}${extra}`;
           await window.ivoireDataSync.createSponsoredAd(currentUser.id, p);
-          try {
-            const sbIntent = getSb();
-            if (sbIntent) {
-              await sbIntent.from('ad_payment_intents')
-                .update({ status: 'finalized', finalized_at: new Date().toISOString() })
-                .eq('payment_reference', pending.reference);
-            }
-          } catch (_) {}
+          // Statut finalized géré côté serveur (ad_payment_intents verrouillé contre UPDATE client)
           localStorage.removeItem('djelibox-pending-ad-fedapay');
           cleanUrl();
           notice(`Paiement ${pspTag} validé ! Campagne soumise en attente de validation admin.`);
           changerOngletAds('campaigns');
         } else if (status === 'canceled' || status === 'declined' || status === 'failed') {
-          try {
-            const sbIntent = getSb();
-            if (sbIntent) {
-              await sbIntent.from('ad_payment_intents')
-                .update({ status: 'failed' })
-                .eq('payment_reference', pending.reference);
-            }
-          } catch (_) {}
+          // Statut failed/cancelled mis à jour côté serveur par payment-gateway
           localStorage.removeItem('djelibox-pending-ad-fedapay');
           cleanUrl();
           notice('Paiement annulé ou refusé. Tu peux réessayer.', 'err');

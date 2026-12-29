@@ -1601,28 +1601,32 @@
     return adapterCommandeBoutique(saved);
   };
 
-  s.listShopOrdersForSeller = async function (ownerUid) {
+  s.listShopOrdersForSeller = async function (ownerUid, limit = 60, offset = 0) {
     if (!ownerUid) return [];
     const sb = client();
+    const safeLimit = Math.max(1, Math.min(200, Number(limit) || 60));
+    const safeOffset = Math.max(0, Number(offset) || 0);
     const { data, error } = await sb
       .from("shop_orders")
       .select("*")
       .eq("shop_owner_id", ownerUid)
       .order("created_at", { ascending: false })
-      .limit(60);
+      .range(safeOffset, safeOffset + safeLimit - 1);
     if (error) throw error;
     return (data || []).map(adapterCommandeBoutique);
   };
 
-  s.listShopOrdersForBuyer = async function (buyerUid) {
+  s.listShopOrdersForBuyer = async function (buyerUid, limit = 60, offset = 0) {
     if (!buyerUid) return [];
     const sb = client();
+    const safeLimit = Math.max(1, Math.min(200, Number(limit) || 60));
+    const safeOffset = Math.max(0, Number(offset) || 0);
     const { data, error } = await sb
       .from("shop_orders")
       .select("*")
       .eq("buyer_id", buyerUid)
       .order("created_at", { ascending: false })
-      .limit(60);
+      .range(safeOffset, safeOffset + safeLimit - 1);
     if (error) throw error;
     return (data || []).map(adapterCommandeBoutique);
   };
@@ -1664,29 +1668,34 @@
     return data;
   };
 
-  s.listShopOrdersForAdmin = async () => {
+  s.listShopOrdersForAdmin = async (limit = 150, offset = 0) => {
     const sb = client();
     if (!sb) return [];
+    const safeLimit = Math.max(1, Math.min(500, Number(limit) || 150));
+    const safeOffset = Math.max(0, Number(offset) || 0);
     const { data, error } = await sb
       .from("shop_orders")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(150);
+      .range(safeOffset, safeOffset + safeLimit - 1);
     if (error) throw error;
     return data || [];
   };
 
   s.updateShopOrderStatus = async function (orderId, status, sellerNote = "") {
-    if (!orderId) return;
+    if (!orderId) return null;
     const sb = client();
-    const patch = {
-      status: String(status || "pending"),
-      updated_at: new Date().toISOString()
-    };
-    if (sellerNote !== undefined) patch.seller_note = String(sellerNote || "").slice(0, 300);
-    const { data: ord, error } = await sb.from("shop_orders").update(patch).eq("id", orderId).select("buyer_id,status").maybeSingle();
+    const { data, error } = await sb.rpc("update_shop_order_status", {
+      p_order_id: orderId,
+      p_status: String(status || "pending"),
+      p_seller_note: String(sellerNote || "").slice(0, 300)
+    });
     if (error) throw error;
-    };
+    if (data && data.ok === false) {
+      throw new Error(data.error || "Mise à jour de la commande refusée.");
+    }
+    return data;
+  };
 
   // ===== CANAUX PUBLICS & VIP + PUBLICITÉS SPONSORISÉES =====
   function adapterCanal(r) {

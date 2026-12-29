@@ -7282,8 +7282,9 @@ async function validerCommandePanier() {
   if (btn) btn.disabled = true;
   if (etat) etat.textContent = 'Envoi de la commande…';
   try {
+    let createdOrder = null;
     if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createShopOrder === 'function') {
-      await window.ivoireDataSync.createShopOrder({
+      createdOrder = await window.ivoireDataSync.createShopOrder({
         shopOwnerId: shopUid,
         buyerId: buyerUid,
         buyerName: monNom || 'Client',
@@ -7298,10 +7299,48 @@ async function validerCommandePanier() {
           await window.ivoireDataSync.createNotification(
             shopUid,
             'shop_order',
-            '🛒 Nouvelle commande reçue',
-            `${monNom || 'Un client'} a commandé ${count} article(s) (${formaterPrixDevise(total, devise)}).`
+            '🕒 Commande en attente de paiement',
+            `${monNom || 'Un client'} a initié une commande de ${count} article(s) (${formaterPrixDevise(total, devise)}). Paiement non encore confirmé.`
           );
         } catch (_) {}
+      }
+      // Raccordement paiement boutique (purpose: 'shop_order') si passerelle disponible
+      const isOnlineMethod = /wave|orange|mtn|moov|card|carte|mobile|cinetpay|fedapay/i.test(paymentMethod);
+      if (isOnlineMethod && createdOrder?.id && window.IVOIRE_SUPABASE_URL && window.supabaseClient) {
+        try {
+          const { data: sData } = await window.supabaseClient.auth.getSession();
+          const token = sData?.session?.access_token;
+          if (token) {
+            const normMethod = /card|carte/i.test(paymentMethod) ? 'card'
+              : (/wave/i.test(paymentMethod) ? 'wave'
+              : (/mtn/i.test(paymentMethod) ? 'mtn_momo'
+              : (/moov/i.test(paymentMethod) ? 'moov_money' : 'orange_money')));
+            const pgResp = await fetch(`${window.IVOIRE_SUPABASE_URL}/functions/v1/payment-gateway`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              body: JSON.stringify({
+                action: 'init_payment',
+                purpose: 'shop_order',
+                order_id: createdOrder.id,
+                user_id: buyerUid,
+                amount_fcfa: Math.round(total),
+                method: normMethod,
+                country: (shop.countryCode || 'CI').toUpperCase(),
+                name: monNom || 'Client',
+                return_url: window.location.href.split('#')[0]
+              })
+            });
+            const pgJson = await pgResp.json().catch(() => ({}));
+            if (pgJson?.ok && pgJson?.payment_url) {
+              delete panierBoutiqueMap[shopUid];
+              fermerPanierBoutique();
+              window.location.href = pgJson.payment_url;
+              return;
+            }
+          }
+        } catch (_) {
+          // Si les clés PSP ne sont pas encore actives, la commande reste proprement en attente de paiement
+        }
       }
     }
     if (shopUid !== uidCompteActif()) marquerAchatBoutiquePro(shopUid);
