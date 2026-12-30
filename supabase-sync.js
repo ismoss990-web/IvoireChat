@@ -104,6 +104,10 @@
       const ids = [...new Set((uids || []).filter(Boolean))];
       if (!ids.length) return [];
       const sb = getClient();
+      const { data: rpcData, error: rpcErr } = await sb.rpc("get_public_profiles", { p_uids: ids });
+      if (!rpcErr && Array.isArray(rpcData)) {
+        return rpcData.map(adapterProfil);
+      }
       const { data, error } = await sb.from("profiles").select("*").in("id", ids);
       if (error) throw error;
       return (data || []).map(adapterProfil);
@@ -126,6 +130,10 @@
         const tail = digits.slice(-8);
         if (tail && tail !== digits) clauses.push(`phone.ilike.%${tail}%`);
         clauses.push(`phone.ilike.${pattern}`);
+      }
+      const { data: rpcData, error: rpcErr } = await sb.rpc("search_profiles", { p_term: q, p_limit: limit });
+      if (!rpcErr && Array.isArray(rpcData)) {
+        return rpcData.map(adapterProfil);
       }
       const { data, error } = await sb
         .from("profiles")
@@ -666,6 +674,10 @@
         upsert: false
       });
       if (error) throw error;
+      const { data: signed, error: signErr } = await sb.storage.from("ivoirechat-media").createSignedUrl(path, 60 * 60 * 24 * 7);
+      if (!signErr && signed && signed.signedUrl) {
+        return { url: signed.signedUrl, path, size: finalFile.size, name: finalFile.name };
+      }
       const { data: pub } = sb.storage.from("ivoirechat-media").getPublicUrl(path);
       return { url: pub.publicUrl, path, size: finalFile.size, name: finalFile.name };
     },
@@ -2408,7 +2420,7 @@
       const paths = [];
       expired.forEach(st => {
         const u = String(st.media_url || "");
-        const m = u.match(/\/storage\/v1\/object\/public\/ivoirechat-media\/(.+)$/);
+        const m = u.match(/\/storage\/v1\/object\/(?:public|sign)\/ivoirechat-media\/([^?]+)/);
         if (m && m[1]) paths.push(decodeURIComponent(m[1].split("?")[0]));
       });
       if (paths.length) {
@@ -2448,4 +2460,101 @@
       try { sb.removeChannel(ch); } catch (_) {}
     };
   };
+})();
+
+
+// ===== RÉ-SIGNATURE AUTOMATIQUE DES MÉDIAS PRIVÉS (ivoirechat-media) =====
+(function () {
+  const SIGNED_CACHE = new Map();
+  const CACHE_TTL_MS = 50 * 60 * 1000; // 50 minutes
+
+  function extractMediaPath(url) {
+    if (!url || typeof url !== "string") return "";
+    const m = url.match(/\/storage\/v1\/object\/(?:public|sign)\/ivoirechat-media\/([^?]+)/);
+    return m && m[1] ? decodeURIComponent(m[1]) : "";
+  }
+
+  async function resolveSignedUrl(path) {
+    if (!path) return "";
+    const now = Date.now();
+    const cached = SIGNED_CACHE.get(path);
+    if (cached && cached.exp > now) return cached.url;
+    try {
+      const sb = window.ivoireSupabase && window.ivoireSupabase.client;
+      if (!sb || !sb.storage) return "";
+      const { data, error } = await sb.storage.from("ivoirechat-media").createSignedUrl(path, 3600);
+      if (!error && data && data.signedUrl) {
+        SIGNED_CACHE.set(path, { url: data.signedUrl, exp: now + CACHE_TTL_MS });
+        return data.signedUrl;
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  window.djeliResolveMediaUrl = async function (url) {
+    const p = extractMediaPath(url);
+    if (!p) return url;
+    const s = await resolveSignedUrl(p);
+    return s || url;
+  };
+
+  async function hydrateElement(el) {
+    if (!el || !el.getAttribute) return;
+    const src = el.getAttribute("src") || "";
+    if (!src || src.indexOf("/ivoirechat-media/") === -1) return;
+    if (el.dataset && el.dataset.djeliSigned === "1" && src.indexOf("/object/sign/") !== -1) return;
+    const path = extractMediaPath(src);
+    if (!path) return;
+    if (el.dataset) el.dataset.djeliSigned = "1";
+    const fresh = await resolveSignedUrl(path);
+    if (fresh && el.getAttribute("src") !== fresh) {
+      el.setAttribute("src", fresh);
+    }
+  }
+
+  function scanRoot(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('img[src*="/ivoirechat-media/"], audio[src*="/ivoirechat-media/"], video[src*="/ivoirechat-media/"], source[src*="/ivoirechat-media/"]').forEach(hydrateElement);
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("error", function (ev) {
+      const el = ev.target;
+      if (!el || !el.tagName || !/^(IMG|AUDIO|VIDEO|SOURCE)$/.test(el.tagName)) return;
+      const src = el.getAttribute && el.getAttribute("src") || "";
+      if (src.indexOf("/ivoirechat-media/") !== -1 && (!el.dataset || el.dataset.djeliRetried !== "1")) {
+        if (el.dataset) { el.dataset.djeliRetried = "1"; el.dataset.djeliSigned = "0"; }
+        const path = extractMediaPath(src);
+        if (path) {
+          SIGNED_CACHE.delete(path);
+          hydrateElement(el);
+        }
+      }
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      const obs = new MutationObserver(function (mutations) {
+        for (const m of mutations) {
+          if (m.type === "attributes" && m.target) hydrateElement(m.target);
+          if (m.addedNodes) {
+            m.addedNodes.forEach(function (n) {
+              if (n.nodeType !== 1) return;
+              hydrateElement(n);
+              scanRoot(n);
+            });
+          }
+        }
+      });
+      const startObs = function () {
+        if (!document.body) return;
+        scanRoot(document.body);
+        obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+      };
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startObs, { once: true });
+      } else {
+        startObs();
+      }
+    }
+  }
 })();

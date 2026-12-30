@@ -1248,7 +1248,7 @@
     document.getElementById("zoneVideoAppel")?.classList.toggle("cache", groupType !== "video");
     toggleCallAction(document.getElementById("btnCameraAppel"), groupType !== "video");
 
-    groupChannel = sb.channel("group-call-" + roomId, { config: { broadcast: { self: false } } });
+    groupChannel = sb.channel("group-call-" + roomId, { config: { private: true, broadcast: { self: false } } });
     groupChannel.on("broadcast", { event: "signal" }, async ({ payload }) => {
       if (!payload || payload.from === myUid) return;
       if (payload.to && payload.to !== myUid) return;
@@ -1348,7 +1348,7 @@
     await joinRoom(roomId, type);
 
     for (const uid of targets) {
-      const ch = sb.channel("group-invite-" + uid);
+      const ch = sb.channel("group-invite-" + uid, { config: { private: true } });
       await ch.subscribe();
       await ch.send({
         type: "broadcast",
@@ -1364,7 +1364,7 @@
     const myUid = getMyUid();
     if (!sb || !myUid) return;
     if (inviteListener) try { sb.removeChannel(inviteListener); } catch (_) {}
-    inviteListener = sb.channel("group-invite-" + myUid)
+    inviteListener = sb.channel("group-invite-" + myUid, { config: { private: true } })
       .on("broadcast", { event: "invite" }, ({ payload }) => {
         if (!payload || !payload.roomId || groupRoomId) return;
         pendingInvite = payload;
