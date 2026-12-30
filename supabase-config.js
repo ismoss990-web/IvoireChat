@@ -26,7 +26,7 @@ window.IVOIRECHAT_CONFIG = {
     DUREE_POSITION_TEMPS_REEL_MINUTES: 30
   },
 
-  // Serveurs STUN (gratuits) et TURN (ajoute tes identifiants Cloudflare / Metered gratuits si besoin)
+  // Serveurs STUN (gratuits) (les identifiants TURN viennent de la fonction turn-credentials)
   ICE_SERVERS: [
     {
       urls: [
@@ -35,26 +35,6 @@ window.IVOIRECHAT_CONFIG = {
         "stun:stun.l.google.com:19302",
         "stun:stun1.l.google.com:19302"
       ]
-    },
-    {
-      urls: "turn:global.relay.metered.ca:80",
-      username: "56b75a3e966dd51ff76b3216",
-      credential: "2Io6D32judqmbiby"
-    },
-    {
-      urls: "turn:global.relay.metered.ca:80?transport=tcp",
-      username: "56b75a3e966dd51ff76b3216",
-      credential: "2Io6D32judqmbiby"
-    },
-    {
-      urls: "turn:global.relay.metered.ca:443",
-      username: "56b75a3e966dd51ff76b3216",
-      credential: "2Io6D32judqmbiby"
-    },
-    {
-      urls: "turns:global.relay.metered.ca:443?transport=tcp",
-      username: "56b75a3e966dd51ff76b3216",
-      credential: "2Io6D32judqmbiby"
     }
   ]
 };

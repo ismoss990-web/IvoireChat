@@ -1405,7 +1405,7 @@
       const titre = role === "shop" ? (msg.shopName || "Boutique Pro") : (msg.buyerName || "Client boutique");
       const corps = String(msg.text || (msg.mediaUrl ? "📷 Photo envoyée" : "")).slice(0, 120);
       if (typeof s.createNotification === "function") {
-        s.createNotification(destUid, "message", `🛍️ ${titre}`, corps).catch(() => {});
+        s.createNotification(destUid, "boutique", `🛍️ ${titre}`, corps, String(msg.shopId || "")).catch(() => {});
       }
       if (typeof s.sendPushNotification === "function") {
         s.sendPushNotification(destUid, {
@@ -1565,6 +1565,7 @@
       status: r.status || "pending",
       sellerNote: r.seller_note || "",
       escrowStatus: r.escrow_status || "held",
+      paymentStatus: r.payment_status || "unpaid",
       txRef: r.tx_ref || "",
       deliveryPin: r.delivery_pin || "",
       disputeReason: r.dispute_reason || "",
@@ -1608,7 +1609,7 @@
     const safeOffset = Math.max(0, Number(offset) || 0);
     const { data, error } = await sb
       .from("shop_orders")
-      .select("*")
+      .select("id,shop_owner_id,buyer_id,buyer_name,items,total_amount,currency,payment_method,buyer_note,status,seller_note,escrow_status,payment_status,payment_reference,tx_ref,dispute_reason,escrow_release_at,funds_released_at,commission_fcfa,seller_net_fcfa,created_at,updated_at")
       .eq("shop_owner_id", ownerUid)
       .order("created_at", { ascending: false })
       .range(safeOffset, safeOffset + safeLimit - 1);
@@ -1623,12 +1624,15 @@
     const safeOffset = Math.max(0, Number(offset) || 0);
     const { data, error } = await sb
       .from("shop_orders")
-      .select("*")
+      .select("id,shop_owner_id,buyer_id,buyer_name,items,total_amount,currency,payment_method,buyer_note,status,seller_note,escrow_status,payment_status,payment_reference,tx_ref,dispute_reason,escrow_release_at,funds_released_at,commission_fcfa,seller_net_fcfa,created_at,updated_at")
       .eq("buyer_id", buyerUid)
       .order("created_at", { ascending: false })
       .range(safeOffset, safeOffset + safeLimit - 1);
     if (error) throw error;
-    return (data || []).map(adapterCommandeBoutique);
+    const pins = await sb.rpc("get_my_order_pins");
+    if (pins.error) throw pins.error;
+    const parId = new Map((pins.data || []).map(p => [p.order_id, p.pin]));
+    return (data || []).map(r => adapterCommandeBoutique({ ...r, delivery_pin: parId.get(r.id) }));
   };
 
 
@@ -1675,7 +1679,7 @@
     const safeOffset = Math.max(0, Number(offset) || 0);
     const { data, error } = await sb
       .from("shop_orders")
-      .select("*")
+      .select("id,shop_owner_id,buyer_id,buyer_name,items,total_amount,currency,payment_method,buyer_note,status,seller_note,escrow_status,payment_status,payment_reference,tx_ref,dispute_reason,escrow_release_at,funds_released_at,commission_fcfa,seller_net_fcfa,created_at,updated_at")
       .order("created_at", { ascending: false })
       .range(safeOffset, safeOffset + safeLimit - 1);
     if (error) throw error;
@@ -1961,7 +1965,7 @@
           const notifTitle = row.post_type === "comment" ? `💬 ${chTitle}` : `📢 ${chTitle}`;
           await Promise.allSettled(targets.map(async (uidTarget) => {
             if (typeof s.createNotification === "function") {
-              await s.createNotification(uidTarget, "canal", notifTitle, excerpt).catch(() => {});
+              await s.createNotification(uidTarget, "canal", notifTitle, excerpt, String(channelId)).catch(() => {});
             }
             if (typeof s.sendPushNotification === "function") {
               await s.sendPushNotification(uidTarget, {

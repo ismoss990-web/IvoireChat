@@ -303,6 +303,21 @@
         <!-- 8. UTILISATEURS -->
         <section id="tab-users" class="cache">
           <div class="card">
+            <h3 style="margin:0 0 10px">Compte Pro</h3>
+            <input id="proEmailInput" type="email" placeholder="E-mail de connexion du vendeur" style="margin-bottom:10px"/>
+            <button type="button" onclick="adminPro(true)">Autoriser Pro</button>
+            <button type="button" onclick="adminPro(false)">Retirer Pro</button>
+          </div>
+          <script>
+            async function adminPro(actif) {
+              const email = document.getElementById('proEmailInput').value.trim();
+              const sb = window.ivoireSupabase?.supabase;
+              if (!email || !sb) return;
+              const { data, error } = await sb.rpc('admin_set_pro', { p_email: email, p_active: actif });
+              alert(error ? error.message : data ? (actif ? 'Pro autorisé.' : 'Pro retiré.') : 'Aucun compte avec cet e-mail.');
+            }
+          </script>
+          <div class="card">
             <div class="row" style="margin-bottom:10px">
               <h3 style="margin:0">Annuaire des utilisateurs</h3>
               <span class="badge st-info" id="usersCountBadge">0</span>
@@ -394,10 +409,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261230a"></script>
+  <script src="supabase-config.js?v=20261230d"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261230a"></script>
-  <script src="supabase-sync.js?v=20261230a"></script>
+  <script src="supabase-client.js?v=20261230d"></script>
+  <script src="supabase-sync.js?v=20261230d"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -616,6 +631,7 @@
           } else if (kind === 'vip_pass' || (kind.includes('vip') && !kind.includes('earning'))) {
             revenueEvents.push({ type: 'vip', label: 'Abonnement VIP (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at });
           } else if (kind === 'shop_sale' || (kind.includes('shop') && !kind.includes('refund'))) {
+            if (String(tx.provider || '').toLowerCase() !== 'escrow_pin') return;
             window._shopGrossVolume += gross;
             revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm > 0 ? comm : Math.round(gross * 0.06), at: tx.created_at });
           }
