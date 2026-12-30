@@ -394,10 +394,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261229f"></script>
+  <script src="supabase-config.js?v=20261230a"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261229f"></script>
-  <script src="supabase-sync.js?v=20261229f"></script>
+  <script src="supabase-client.js?v=20261230a"></script>
+  <script src="supabase-sync.js?v=20261230a"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -606,6 +606,8 @@
         revenueEvents = [];
         window._shopGrossVolume = 0;
         (txs || []).forEach(tx => {
+          const txSt = String(tx.status || '').toLowerCase();
+          if (txSt && !['completed', 'approved', 'paid'].includes(txSt)) return;
           const gross = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
           const comm = Math.abs(Number(tx.commission_fcfa || 0));
           const kind = String(tx.tx_type || tx.kind || tx.type || '').toLowerCase();
@@ -744,12 +746,12 @@
       document.getElementById('kpiGifts').textContent = fmtFcfa(g);
       const _gCnt = cnt('gift'); document.getElementById('kpiGiftsSub').textContent = _gCnt + (_gCnt > 1 ? ' envois' : ' envoi');
       document.getElementById('kpiVip').textContent = fmtFcfa(v);
-      document.getElementById('kpiVipSub').textContent = cnt('vip') + ' abonnements';
+      const _vCnt = cnt('vip'); document.getElementById('kpiVipSub').textContent = _vCnt + (_vCnt > 1 ? ' abonnements' : ' abonnement');
       document.getElementById('kpiAds').textContent = fmtFcfa(a);
-      document.getElementById('kpiAdsSub').textContent = cnt('ad') + ' campagnes';
+      const _aCnt = cnt('ad'); document.getElementById('kpiAdsSub').textContent = _aCnt + (_aCnt > 1 ? ' campagnes' : ' campagne');
       document.getElementById('kpiShop').textContent = fmtFcfa(sh);
       const grossVol = Number(window._shopGrossVolume || 0);
-      document.getElementById('kpiShopSub').textContent = cnt('shop') + ' ventes' + (grossVol > 0 ? ' · ' + fmtFcfa(grossVol) + ' volume' : '');
+      const _sCnt = cnt('shop'); document.getElementById('kpiShopSub').textContent = _sCnt + (_sCnt > 1 ? ' ventes' : ' vente') + (grossVol > 0 ? ' · ' + fmtFcfa(grossVol) + ' volume' : '');
       renderRevenueDetails();
     }
 

@@ -7308,6 +7308,21 @@ async function validerCommandePanier() {
           });
           const pgJson = await pgResp.json().catch(() => ({}));
           if (pgJson?.ok && pgJson?.payment_url) {
+            try {
+              localStorage.setItem(DJELI_PENDING_PAYMENT_KEY, JSON.stringify({
+                transaction_id: pgJson.transaction_id,
+                reference: pgJson.reference,
+                provider: pgJson.provider || pgProvider,
+                purpose: 'shop_order',
+                order_id: createdOrder.id,
+                country: pgCountry,
+                amount_fcfa: Math.round(total),
+                method: 'checkout',
+                uid: buyerUid,
+                mode: pgJson.mode || 'sandbox',
+                created_at: Date.now()
+              }));
+            } catch (_) {}
             delete panierBoutiqueMap[shopUid];
             fermerPanierBoutique();
             window.location.href = pgJson.payment_url;
@@ -7413,7 +7428,7 @@ async function chargerCommandesRecuesPro() {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:11.5px;">
         ${o.txRef ? `<span style="opacity:.78;">Réf : <b>${echapperHTML(o.txRef)}</b></span>` : ''}
-        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))}</span>
+        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${(o.status==='cancelled'||o.status==='expired')?'rgba(148,163,184,.2)':(o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':(o.paymentStatus==='paid'?'rgba(20,184,166,.18)':'rgba(245,158,11,.18)'))))};color:${(o.status==='cancelled'||o.status==='expired')?'#94a3b8':(o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':(o.paymentStatus==='paid'?'#0d9488':'#f59e0b'))))};">${o.status==='cancelled'?(o.paymentStatus==='paid'?'Annulée (payée)':'Annulée (non payée)'):(o.status==='expired'?'Expirée (non payée)':(o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))))}</span>
         ${o.escrowStatus==='released' && o.sellerNetFcfa > 0 ? `<span style="color:#22c55e;font-weight:700;">+${o.sellerNetFcfa.toLocaleString('fr-FR')} F (comm. ${o.commissionFcfa.toLocaleString('fr-FR')} F)</span>` : ''}
       </div>
       ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Litige client : ${echapperHTML(o.disputeReason)}</p>` : ''}
@@ -7541,7 +7556,7 @@ async function ouvrirMesCommandesClient() {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:11.5px;">
         ${o.txRef ? `<span style="opacity:.78;">Réf : <b>${echapperHTML(o.txRef)}</b></span>` : ''}
-        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':'rgba(245,158,11,.18)'))};color:${o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':'#f59e0b'))};">${o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))}</span>
+        <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${(o.status==='cancelled'||o.status==='expired')?'rgba(148,163,184,.2)':(o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':(o.paymentStatus==='paid'?'rgba(20,184,166,.18)':'rgba(245,158,11,.18)'))))};color:${(o.status==='cancelled'||o.status==='expired')?'#94a3b8':(o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':(o.paymentStatus==='paid'?'#0d9488':'#f59e0b'))))};">${o.status==='cancelled'?(o.paymentStatus==='paid'?'Annulée (payée)':'Annulée (non payée)'):(o.status==='expired'?'Expirée (non payée)':(o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))))}</span>
       </div>
       ${o.escrowStatus==='held' && o.deliveryPin && o.status!=='cancelled' ? `<div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,122,0,.1);border:1px dashed rgba(255,122,0,.45);font-size:12.5px;">
         <div style="opacity:.85;">Code PIN livraison (à donner au livreur à réception) :</div>
@@ -11063,17 +11078,22 @@ async function verifierRetourPaiementFedaPay() {
         window.history.replaceState({}, '', cleanUrl);
       }
       let msg = 'Paiement Sandbox validé et recharge finalisée côté serveur.';
-      try {
-        const result = data.result || {};
-        const credFcfa = Number(result.credited_fcfa || 0);
-        const credDjeli = Number(result.credited_djeli || 0);
-        const pieces = credDjeli > 0 ? credDjeli : (credFcfa > 0 ? fcfaEnPiecesSolde(credFcfa) : 0);
-        if (pieces > 0) {
-          msg = `Paiement validé ! +${pieces.toLocaleString('fr-FR')} Djélis créditées.`;
+      if (data?.purpose === 'shop_order' || pending?.purpose === 'shop_order') {
+        msg = 'Paiement de commande confirmé ! Fonds placés sous séquestre jusqu’à la remise du code PIN.';
+        try { await chargerPortefeuilleProfil(); } catch (_) {}
+      } else {
+        try {
+          const result = data.result || {};
+          const credFcfa = Number(result.credited_fcfa || 0);
+          const credDjeli = Number(result.credited_djeli || 0);
+          const pieces = credDjeli > 0 ? credDjeli : (credFcfa > 0 ? fcfaEnPiecesSolde(credFcfa) : 0);
+          if (pieces > 0) {
+            msg = `Paiement validé ! +${pieces.toLocaleString('fr-FR')} Djélis créditées.`;
+          }
+          await chargerPortefeuilleProfil();
+        } catch (_) {
+          msg = 'Paiement validé. Actualise ton portefeuille pour afficher le nouveau solde.';
         }
-        await chargerPortefeuilleProfil();
-      } catch (_) {
-        msg = 'Paiement validé. Actualise ton portefeuille pour afficher le nouveau solde.';
       }
       if (etat) etat.textContent = msg;
       if (typeof afficherToastDjeli === 'function') afficherToastDjeli(msg);
