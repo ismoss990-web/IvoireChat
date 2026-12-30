@@ -6044,7 +6044,7 @@ function majKpisBoutiquePro() {
   if (cmdEl) cmdEl.textContent = String(_cmdsActives.length);
   if (venEl) {
     const total = _cmdsActives
-      .filter(c => ['confirmed', 'shipped', 'delivered'].includes(String(c?.status || '').toLowerCase()))
+      .filter(c => String(c?.status || '').toLowerCase() === 'delivered')
       .reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
     const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
     const dev = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
@@ -7401,7 +7401,7 @@ async function chargerCommandesRecuesPro() {
     try { orders = await window.ivoireDataSync.listShopOrdersForSeller(uid); } catch (_) {}
   }
   commandesRecuesCache = orders;
-  const enAttente = orders.filter(o => o.status === 'pending').length;
+  const enAttente = orders.filter(o => ['pending', 'confirmed', 'shipped'].includes(String(o?.status || '').toLowerCase())).length;
   if (badge) {
     badge.textContent = String(enAttente);
     badge.classList.toggle('cache', enAttente <= 0);
@@ -8383,7 +8383,7 @@ ${link}`
 window.envoyerLienPaiementBoiteBoutique = envoyerLienPaiementBoiteBoutique;
 
 function actualiserCompteurBoutiquePro() {
-  const pendingOrders = (typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : []).filter(o => o.status === 'pending').length;
+  const pendingOrders = (typeof commandesRecuesCache !== 'undefined' && Array.isArray(commandesRecuesCache) ? commandesRecuesCache : []).filter(o => ['pending', 'confirmed', 'shipped'].includes(String(o?.status || '').toLowerCase())).length;
   const unreadMsgs = listerFilsBoutiqueVendeur().reduce((acc, f) => acc + (Number(f.unread) || 0), 0);
   const total = pendingOrders + unreadMsgs;
 
