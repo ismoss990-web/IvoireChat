@@ -9209,8 +9209,8 @@ function renderPostsCanal(filtre = '') {
         ${shareSideBtn}
       </div>`);
     }
-    if (idx === 0 && adsFeed[0]) itemsHtml.push(cartePubSponsoriseeHTML(adsFeed[0], 'feed'));
   });
+  if (adsFeed[0]) itemsHtml.push(cartePubSponsoriseeHTML(adsFeed[0], 'feed'));
   feed.innerHTML = itemsHtml.join('');
   feed.querySelectorAll('.ic-canal-media-slot').forEach((slot) => {
     const kind = slot.getAttribute('data-kind');
@@ -10027,7 +10027,7 @@ window.reagirPostCanal = reagirPostCanal;
 
 var CATALOGUE_CADEAUX_IVOIRECHAT = [
   // 100 FCFA
-  { id: 'rose', label: 'Rose', price: 100, c1: '#FF4D6D', c2: '#C9184A', shape: 'heart' },
+  { id: 'rose', label: 'Rose', price: 100, c1: '#E11D48', c2: '#9F1239', shape: 'rose' },
   { id: 'coeur', label: 'Cœur', price: 100, c1: '#FF758F', c2: '#E63946', shape: 'heart' },
   { id: 'bravo', label: 'Bravo', price: 100, c1: '#FFB703', c2: '#FB8500', shape: 'star' },
   { id: 'cafe', label: 'Café', price: 100, c1: '#B08968', c2: '#7F5539', shape: 'cup' },
@@ -10121,6 +10121,7 @@ function cadeauSvgMarkup(g) {
   const c1 = g?.c1 || '#FF7A00', c2 = g?.c2 || '#7B2FF7';
   const shapes = {
     heart: `<path d="M16 27s-9.5-5.8-11.5-11.4C3 11.4 5.5 7 9.8 7c2.4 0 4.5 1.3 6.2 3.3C17.7 8.3 19.8 7 22.2 7 26.5 7 29 11.4 27.5 15.6 25.5 21.2 16 27 16 27z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/>`,
+    rose: `<path d="M16 17v11" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round"/><path d="M16 22c-3.5-2.2-6-.8-6.5 1 2.2 1.8 4.8 1.2 6.5-1z" fill="#22C55E" stroke="#15803D" stroke-width="1"/><path d="M16 20c3.5-2.2 6-.8 6.5 1-2.2 1.8-4.8 1.2-6.5-1z" fill="#16A34A" stroke="#15803D" stroke-width="1"/><path d="M16 17.5c-4.8 0-7.5-3.2-7-7.2 1.8 1.1 3 .6 3.5-1.6 1.5-2.8 5.5-2.8 7 0 .5 2.2 1.7 2.7 3.5 1.6.5 4-2.2 7.2-7 7.2z" fill="${c1}" stroke="${c2}" stroke-width="1.4"/><path d="M13.2 10.5c1.5-1.8 4.1-1.8 5.6 0-1.2 1.9-4.4 1.9-5.6 0z" fill="rgba(255,255,255,.32)"/>`,
     star: `<path d="M16 4l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L16 22.6 8.8 26.4l1.4-8.1-5.9-5.7 8.1-1.2z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/>`,
     gem: `<path d="M9 6h14l5 7-12 14L4 13z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 13h24M16 27l-4-14 4-7 4 7z" fill="rgba(255,255,255,.32)"/>`,
     crown: `<path d="M4 23l2-12 6 5 4-8 4 8 6-5 2 12z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/><rect x="5" y="24" width="22" height="3.2" rx="1.5" fill="${c2}"/>`,

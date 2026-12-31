@@ -415,10 +415,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261231f"></script>
+  <script src="supabase-config.js?v=20261231g"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261231f"></script>
-  <script src="supabase-sync.js?v=20261231f"></script>
+  <script src="supabase-client.js?v=20261231g"></script>
+  <script src="supabase-sync.js?v=20261231g"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -898,7 +898,9 @@
       } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
     }
     async function confirmerPaiementAd(id) {
-      const ref = String(prompt('Référence de preuve de paiement (PSP / reçu bancaire) obligatoire :') || '').trim();
+      const adObj = (typeof adsCache !== 'undefined' && Array.isArray(adsCache)) ? adsCache.find(x => String(x.id) === String(id)) : null;
+      const defaultRef = String(adObj?.paymentRef || adObj?.payment_ref || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+      const ref = String(prompt('Référence de preuve de paiement (PSP / reçu bancaire) obligatoire :', defaultRef) || '').trim();
       if (ref.length < 4) { notice('Confirmation annulée : référence justificative obligatoire (4 caractères min).', 'err'); return; }
       try {
         const sb = getSb();

@@ -315,7 +315,7 @@
         try { chHang.send({ type: "broadcast", event: "hangup", payload: { role: activeCallRole, callId: endId, status: "ended" } }).catch(() => {}); } catch (_) {}
       }
       clearReconnectTimers();
-      cleanupCall(msg);
+      cleanupCall(msg, 1500);
       if (sbEnd && endId && isUuid(endId)) {
         try {
           Promise.resolve(
@@ -393,7 +393,7 @@
       } else if (pc.connectionState === "failed") {
         declencherGraceReconnexion(hasConnectedOnce ? 12000 : 10000);
       } else if (pc.connectionState === "closed") {
-        cleanupCall("Appel terminé");
+        cleanupCall("Appel terminé", 1500);
       }
     };
 
@@ -483,7 +483,7 @@
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_signals", filter: `id=eq.${callId}` }, async (payload) => {
         const row = payload.new;
         if (!row) return;
-        if (row.status === "ended" || row.status === "rejected") {
+        if (row.status === "ended" || row.status === "rejected" || row.status === "missed" || row.status === "cancelled") {
           // Le côté appelant écrit une seule ligne commune aux deux comptes.
           // Le sens (entrant/sortant) sera ensuite calculé pour chaque utilisateur.
           if (role === "caller") journaliserAppelTerminal(row).catch(() => {});
@@ -583,7 +583,7 @@
 
   window._djeliRecordCallData = recordPeerCallData;
 
-  async function cleanupCall(reason = "") {
+  async function cleanupCall(reason = "", delayIceRemoveMs = 0) {
     const closingCallId = activeCallId || "";
     const closingKind = currentCallType || "vocal";
     activeCallId = null;
@@ -655,7 +655,11 @@
     }
     if (iceBroadcastChannel && sb) {
       const ch = iceBroadcastChannel; iceBroadcastChannel = null;
-      try { sb.removeChannel(ch); } catch (_) {}
+      if (delayIceRemoveMs > 0) {
+        setTimeout(() => { try { sb.removeChannel(ch); } catch (_) {} }, delayIceRemoveMs);
+      } else {
+        try { sb.removeChannel(ch); } catch (_) {}
+      }
     }
     iceSendQueue = Promise.resolve();
     fermerNotifsAppelEntrant(closingCallId);
@@ -963,13 +967,19 @@
           (async () => {
             let row = null;
             try {
-              const result = await sb.from("call_signals").select("*").eq("id", id).maybeSingle();
-              if (!result.error) row = result.data;
+              const { data: updRows, error } = await sb
+                .from("call_signals")
+                .update({ status: finalStatus, duration_seconds: dur, updated_at: new Date().toISOString() })
+                .eq("id", id)
+                .neq("status", "rejected")
+                .select("*");
+              if (error) console.warn("[DjeliBox appels] Fin d’appel non synchronisée :", error.message);
+              if (Array.isArray(updRows) && updRows[0]) row = updRows[0];
             } catch (_) {}
-            if (row?.status !== "rejected") {
+            if (!row) {
               try {
-                const { error } = await sb.from("call_signals").update({ status: finalStatus, duration_seconds: dur, updated_at: new Date().toISOString() }).eq("id", id);
-                if (error) console.warn("[DjeliBox appels] Fin d’appel non synchronisée :", error.message);
+                const result = await sb.from("call_signals").select("*").eq("id", id).maybeSingle();
+                if (!result.error) row = result.data;
               } catch (_) {}
             }
             const updatedRow = {
@@ -1293,13 +1303,17 @@
   function cleanupGroupCall() {
     api._stopRing?.();
     if (groupChannel) {
-      groupChannel.send({
-        type: "broadcast",
-        event: "signal",
-        payload: { kind: "leave", from: getMyUid() }
-      }).catch(() => {});
-      try { getSb()?.removeChannel(groupChannel); } catch (_) {}
+      const chToClose = groupChannel;
       groupChannel = null;
+      const sbGrp = getSb();
+      try {
+        chToClose.send({
+          type: "broadcast",
+          event: "signal",
+          payload: { kind: "leave", from: getMyUid() }
+        }).catch(() => {});
+      } catch (_) {}
+      setTimeout(() => { try { sbGrp?.removeChannel(chToClose); } catch (_) {} }, 1200);
     }
     groupPeers.forEach(entry => { const rec = window._djeliRecordCallData; if (typeof rec === "function") { Promise.race([rec(entry.pc, groupType), new Promise(r => setTimeout(r, 1000))]).catch(() => {}).finally(() => { try { entry.pc.close(); } catch (_) {} }); } else { try { entry.pc.close(); } catch (_) {} } });
     groupPeers.clear();
