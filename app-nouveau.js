@@ -5727,7 +5727,8 @@ function rafraichirDevisePartout() {
   }
 }
 function changerDeviseAffichage(code) {
-  const norm = String(code || 'XOF').toUpperCase() === 'USD' ? 'USD' : 'XOF';
+  const _rawDev = String(code || 'XOF').toUpperCase();
+  const norm = (_rawDev === 'USD' || _rawDev === 'GNF') ? _rawDev : 'XOF';
   try { localStorage.setItem(DEVISE_AFFICHAGE_KEY, norm); } catch (_) {}
   rafraichirDevisePartout();
   const wSec = document.getElementById('reglage-wallet');
@@ -6144,7 +6145,7 @@ function majKpisBoutiquePro() {
       .reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
     const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
     const dev = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
-    venEl.textContent = (typeof getDeviseAffichage === 'function' && getDeviseAffichage() === 'USD' && dev === 'XOF') ? formaterMontantCompte(total) : (typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F'));
+    venEl.textContent = (typeof getDeviseAffichage === 'function' && getDeviseAffichage() !== 'XOF' && dev === 'XOF') ? formaterMontantCompte(total) : (typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F'));
   }
   if (stEl && sw) stEl.textContent = sw.checked ? 'Vérifiée' : 'En pause';
 }
@@ -11257,7 +11258,8 @@ async function demanderRetraitCreateur() {
   const uid = uidCompteActif();
   const source = String(document.getElementById('walletWithdrawSource')?.value || 'creator').toLowerCase() === 'shop' ? 'shop' : 'creator';
   const rawAmount = Number(document.getElementById('walletWithdrawAmount')?.value || 0);
-  const amount = getDeviseAffichage() === 'USD' ? Math.round(rawAmount * getTauxUsd()) : Math.round(rawAmount);
+  const _wDev = getDeviseAffichage();
+  const amount = _wDev === 'USD' ? Math.round(rawAmount * getTauxUsd()) : (_wDev === 'GNF' ? Math.round(rawAmount * ((typeof DJELI_RATES_TO_XOF !== 'undefined' && DJELI_RATES_TO_XOF.GNF) ? DJELI_RATES_TO_XOF.GNF : 0.0684)) : Math.round(rawAmount));
   const method = document.getElementById('walletWithdrawMethod')?.value || 'wave';
   const etat = document.getElementById('etatWalletWithdraw');
   const btn = document.getElementById('btnDemanderRetrait');
