@@ -5426,10 +5426,61 @@ function reglePaysCinetPay(paysOuCode) {
   }
   return { inCinetPay: false, code: 'INTL', name: raw || 'International', currency: 'USD', flag: drapeauPourPays(raw) || '🌍', label: 'USD ($)' };
 }
-async function chargerTauxChangeDjeli() {
+const LIVE_FX_CACHE_KEY = 'djelibox_live_fx_v1';
+const LIVE_FX_TTL_MS = 24 * 60 * 60 * 1000;
+function appliquerTauxLiveCache(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  let ok = false;
+  if (Number.isFinite(Number(obj.USD)) && Number(obj.USD) >= 100 && Number(obj.USD) <= 2000) {
+    DJELI_RATES_TO_XOF.USD = Number(obj.USD);
+    try { localStorage.setItem(USD_RATE_KEY, String(Math.round(DJELI_RATES_TO_XOF.USD * 100) / 100)); } catch (_) {}
+    ok = true;
+  }
+  if (Number.isFinite(Number(obj.GNF)) && Number(obj.GNF) > 0 && Number(obj.GNF) < 10) {
+    DJELI_RATES_TO_XOF.GNF = Number(obj.GNF);
+    ok = true;
+  }
+  return ok;
+}
+async function chargerTauxChangeDjeli(force = false) {
+  // 1. Lire le cache local 24h immédiatement (zéro latence)
   try {
-    if (window.ivoireSupabase?.from) {
-      const { data } = await window.ivoireSupabase.from('exchange_rates').select('currency_code,rate_to_xof');
+    const raw = localStorage.getItem(LIVE_FX_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.rates) {
+        appliquerTauxLiveCache(parsed.rates);
+        if (!force && (Date.now() - Number(parsed.ts || 0) < LIVE_FX_TTL_MS)) {
+          return DJELI_RATES_TO_XOF;
+        }
+      }
+    }
+  } catch (_) {}
+  // 2. Mettre à jour depuis le marché (API publique gratuite, sans clé)
+  try {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+    const resp = await fetch('https://open.er-api.com/v6/latest/USD', ctrl ? { signal: ctrl.signal } : undefined);
+    if (t) clearTimeout(t);
+    if (resp && resp.ok) {
+      const json = await resp.json();
+      const xofPerUsd = Number(json?.rates?.XOF || 0);
+      const gnfPerUsd = Number(json?.rates?.GNF || 0);
+      if (xofPerUsd >= 100 && xofPerUsd <= 2000 && gnfPerUsd > 100) {
+        const rates = { USD: xofPerUsd, GNF: xofPerUsd / gnfPerUsd };
+        appliquerTauxLiveCache(rates);
+        try { localStorage.setItem(LIVE_FX_CACHE_KEY, JSON.stringify({ ts: Date.now(), rates })); } catch (_) {}
+        try { if (typeof majPacksWalletUI === 'function') majPacksWalletUI(); } catch (_) {}
+        try { if (typeof majApercuTarifVipCanal === 'function') majApercuTarifVipCanal(); } catch (_) {}
+        return DJELI_RATES_TO_XOF;
+      }
+    }
+  } catch (_) {}
+  // 3. Repli propre sur la table Supabase exchange_rates (avec .supabase corrigé)
+  try {
+    const sb = window.ivoireSupabase?.supabase;
+    if (sb && typeof sb.from === 'function') {
+      const { data } = await sb.from('exchange_rates').select('currency_code,rate_to_xof');
       if (Array.isArray(data)) {
         data.forEach(r => {
           const c = String(r.currency_code || '').toUpperCase();
@@ -5441,6 +5492,9 @@ async function chargerTauxChangeDjeli() {
   } catch (_) {}
   return DJELI_RATES_TO_XOF;
 }
+try {
+  setTimeout(() => { try { chargerTauxChangeDjeli(false); } catch (_) {} }, 1200);
+} catch (_) {}
 function convertirAvecTauxDjeli(montant, deviseSource, deviseCible) {
   const m = Number(montant || 0);
   const src = String(deviseSource || 'XOF').toUpperCase();
@@ -5635,7 +5689,7 @@ function majPacksWalletUI() {
     const fxTxt = dev === 'USD'
       ? `≈ ${amt.toLocaleString('fr-FR')} F · ${(amt / 655.957).toFixed(2).replace('.', ',')} €`
       : `≈ ${(amt / 655.957).toFixed(2).replace('.', ',')} € · ${(amt / getTauxUsd()).toFixed(2).replace('.', ',')} $`;
-    btn.innerHTML = `<b>${info.djeli}</b><small>${formaterMontantCompte(amt, { court: true })}${info.bonus}</small><span class="pack-fx">${fxTxt}</span>`;
+    btn.innerHTML = `<b>${info.djeli}</b><small>${formaterMontantCompte(amt, { court: true })}${info.bonus}</small>`;
   });
 }
 function rafraichirDevisePartout() {
@@ -10230,12 +10284,7 @@ function calculerPiecesPackRecharge(fcfa) {
   if (n >= 2500) return Math.round(base * 1.05);
   return base;
 }
-function formaterEquivFx(fcfa) {
-  const n = Number(fcfa) || 0;
-  const eur = (n / 655.96).toFixed(2).replace('.', ',');
-  const usd = (n / 600).toFixed(2).replace('.', ',');
-  return `≈ ${eur} € · ${usd} $`;
-}
+function formaterEquivFx() { return ''; }
 window.formaterEquivFx = formaterEquivFx;
 window.fcfaEnPieces = fcfaEnPieces;
 window.fcfaEnPiecesSolde = fcfaEnPiecesSolde;
@@ -10974,7 +11023,7 @@ function saisirPiecesPersonnalisees(val) {
     if (btn) btn.textContent = `Minimum 100 Djélis (${formaterMontantCompte(500)})`;
     return;
   }
-  if (eq) eq.textContent = `${raw.toLocaleString('fr-FR')} Djélis = ${formaterMontantCompte(fcfa)} · ${formaterEquivFx(fcfa)}`;
+  if (eq) eq.textContent = `${raw.toLocaleString('fr-FR')} Djélis = ${formaterMontantCompte(fcfa)}`;
   if (btn) btn.textContent = `Recharger ${raw.toLocaleString('fr-FR')} Djélis (${formaterMontantCompte(fcfa)})`;
 }
 window.selectionnerPackPieces = selectionnerPackPieces;
