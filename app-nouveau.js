@@ -7351,6 +7351,15 @@ async function validerCommandePanier() {
   }
   const paymentMethod = String(document.getElementById('panierMethodePaiement')?.value || '').trim();
   let buyerNote = String(document.getElementById('panierNoteClient')?.value || '').trim();
+  // Conversion automatique devise boutique (GNF / USD / etc.) -> FCFA (monnaie pivot interne & FedaPay)
+  const _devUpper = String(devise || 'XOF').toUpperCase();
+  const _totalFcfa = (_devUpper === 'XOF' || _devUpper === 'XAF')
+    ? Math.max(0, Math.round(total))
+    : Math.max(1, Math.round((typeof convertirAvecTauxDjeli === 'function' ? convertirAvecTauxDjeli(total, _devUpper, 'XOF').montant : total)));
+  if (_devUpper !== 'XOF' && _devUpper !== 'XAF') {
+    const _tagDev = `[Prix boutique : ${formaterPrixDevise(total, _devUpper)}]`;
+    buyerNote = buyerNote ? `${buyerNote} · ${_tagDev}` : _tagDev;
+  }
 
   if (btn) btn.disabled = true;
   if (etat) etat.textContent = 'Envoi de la commande…';
@@ -7362,18 +7371,21 @@ async function validerCommandePanier() {
         buyerId: buyerUid,
         buyerName: monNom || 'Client',
         items: lignes,
-        totalAmount: total,
-        currency: devise,
+        totalAmount: _totalFcfa,
+        currency: 'XOF',
         paymentMethod,
         buyerNote
       });
       if (typeof window.ivoireDataSync.createNotification === 'function') {
         try {
+          const _notifMontant = (_devUpper !== 'XOF' && _devUpper !== 'XAF')
+            ? `${formaterPrixDevise(total, _devUpper)} ≈ ${_totalFcfa.toLocaleString('fr-FR')} FCFA`
+            : formaterPrixDevise(_totalFcfa, 'XOF');
           await window.ivoireDataSync.createNotification(
             shopUid,
             'shop_order',
             '🕒 Commande en attente de paiement',
-            `${monNom || 'Un client'} a initié une commande de ${count} article(s) (${formaterPrixDevise(total, devise)}). Paiement non encore confirmé.`
+            `${monNom || 'Un client'} a initié une commande de ${count} article(s) (${_notifMontant}). Paiement non encore confirmé.`
           );
         } catch (_) {}
       }
@@ -7403,7 +7415,7 @@ async function validerCommandePanier() {
               provider: pgProvider,
               order_id: createdOrder.id,
               user_id: buyerUid,
-              amount_fcfa: Math.round(total),
+              amount_fcfa: _totalFcfa,
               method: 'checkout',
               country: pgCountry,
               email: pgEmail,
@@ -7421,7 +7433,7 @@ async function validerCommandePanier() {
                 purpose: 'shop_order',
                 order_id: createdOrder.id,
                 country: pgCountry,
-                amount_fcfa: Math.round(total),
+                amount_fcfa: _totalFcfa,
                 method: 'checkout',
                 uid: buyerUid,
                 mode: pgJson.mode || 'sandbox',
