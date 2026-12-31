@@ -221,6 +221,7 @@
             <button type="button" class="subtab" onclick="filtrerRevenus('vip',this)">👑 Canaux VIP</button>
             <button type="button" class="subtab" onclick="filtrerRevenus('ad',this)">📢 Publicités</button>
             <button type="button" class="subtab" onclick="filtrerRevenus('shop',this)">🛍️ Boutiques Pro</button>
+            <button type="button" class="subtab" onclick="filtrerRevenus('recharge',this)">💳 Recharges</button>
           </div>
           <div id="revenueDetails" class="card-grid"></div>
         </section>
@@ -409,10 +410,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261231a"></script>
+  <script src="supabase-config.js?v=20261231d"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261231a"></script>
-  <script src="supabase-sync.js?v=20261231a"></script>
+  <script src="supabase-client.js?v=20261231d"></script>
+  <script src="supabase-sync.js?v=20261231d"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -430,7 +431,7 @@
         }, { once: true });
       });
     }
-    let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], allOrders = [], allTickets = [], revenueEvents = [];
+    let allAds = [], allPayouts = [], allReports = [], allChannels = [], allShops = [], allUsers = [], allOrders = [], allTickets = [], revenueEvents = [], rechargeEvents = [];
     let revFilter = 'all', chFilter = 'all', currentUser = null;
 
     const SETTINGS_KEY = 'djelibox_admin_settings';
@@ -619,6 +620,52 @@
         }
 
         revenueEvents = [];
+        const _gwByOrderId = new Map();
+        (txs || []).forEach(t => {
+          const p = String(t.provider || '').toLowerCase();
+          if (p === 'fedapay' || p === 'cinetpay') {
+            const m = t.meta || {};
+            const oid = String(m.order_id || m.orderId || '');
+            if (oid) _gwByOrderId.set(oid, t);
+          }
+        });
+        const _fmtTrace = (tx, gwTx) => {
+          const parts = [];
+          const ref = tx && tx.reference ? String(tx.reference) : '';
+          if (ref) parts.push('Réf : ' + ref);
+          const g = gwTx || tx;
+          const m = (g && g.meta) || {};
+          const pv = String((g && g.provider) || '').toLowerCase();
+          if (pv === 'fedapay' || pv === 'cinetpay') {
+            const pvLabel = pv === 'fedapay' ? 'FedaPay' : 'CinetPay';
+            const extId = m.gateway_transaction_id ? String(m.gateway_transaction_id) : '';
+            const gwRef = g && g.reference && g.reference !== ref ? String(g.reference) : '';
+            parts.push(pvLabel + (extId ? (' · ID : ' + extId) : '') + (gwRef ? (' · Réf. paiement : ' + gwRef) : ''));
+          }
+          return parts.join(' · ');
+        };
+        rechargeEvents = [];
+        (txs || []).forEach(tx => {
+          const kind = String(tx.tx_type || tx.kind || tx.type || '').toLowerCase();
+          if (kind !== 'recharge') return;
+          const amt = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
+          const st = String(tx.status || '').toLowerCase();
+          const stLbl = (st === 'completed' || st === 'approved' || st === 'paid') ? 'Réussi'
+            : (st === 'pending' ? 'En attente'
+            : (st === 'failed' || st === 'declined' || st === 'refused' ? 'Échoué'
+            : (st === 'cancelled' || st === 'canceled' ? 'Annulé'
+            : (st === 'expired' ? 'Expiré' : (st || '—')))));
+          const stCls = (st === 'completed' || st === 'approved' || st === 'paid') ? 'st-ok'
+            : (st === 'pending' ? 'st-pending' : 'st-rejected');
+          rechargeEvents.push({
+            label: 'Recharge Djélis',
+            amount: amt,
+            statusLabel: stLbl,
+            statusCls: stCls,
+            at: tx.created_at,
+            trace: _fmtTrace(tx, null)
+          });
+        });
         window._shopGrossVolume = 0;
         (txs || []).forEach(tx => {
           const txSt = String(tx.status || '').toLowerCase();
@@ -627,13 +674,15 @@
           const comm = Math.abs(Number(tx.commission_fcfa || 0));
           const kind = String(tx.tx_type || tx.kind || tx.type || '').toLowerCase();
           if (kind === 'gift_sent' || (kind.includes('cadeau') && !kind.includes('received'))) {
-            revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at });
+            revenueEvents.push({ type: 'gift', label: 'Cadeau envoyé (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at, trace: _fmtTrace(tx, null) });
           } else if (kind === 'vip_pass' || (kind.includes('vip') && !kind.includes('earning'))) {
-            revenueEvents.push({ type: 'vip', label: 'Abonnement VIP (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at });
+            revenueEvents.push({ type: 'vip', label: 'Abonnement VIP (30 %)', net: comm > 0 ? comm : Math.round(gross * 0.30), at: tx.created_at, trace: _fmtTrace(tx, null) });
           } else if (kind === 'shop_sale' || (kind.includes('shop') && !kind.includes('refund'))) {
             if (String(tx.provider || '').toLowerCase() !== 'escrow_pin') return;
             window._shopGrossVolume += gross;
-            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm > 0 ? comm : Math.round(gross * 0.06), at: tx.created_at });
+            const oid = String((tx.meta && (tx.meta.order_id || tx.meta.orderId)) || '');
+            const gwTx = oid ? _gwByOrderId.get(oid) : null;
+            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm > 0 ? comm : Math.round(gross * 0.06), at: tx.created_at, trace: _fmtTrace(tx, gwTx) });
           }
         });
         // Si une commande est libérée sans ligne shop_sale dans txs, on la compte une seule fois
@@ -643,7 +692,9 @@
             const gross = Math.abs(Number(o.total_amount || 0));
             const comm = Math.abs(Number(o.commission_fcfa || 0)) || Math.round(gross * 0.06);
             window._shopGrossVolume += gross;
-            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm, at: o.funds_released_at || o.updated_at || o.created_at });
+            const ref = o.order_number || o.reference || o.id || '';
+            const gwTx = o.id ? _gwByOrderId.get(String(o.id)) : null;
+            revenueEvents.push({ type: 'shop', label: 'Vente Boutique (6 %)', net: comm, at: o.funds_released_at || o.updated_at || o.created_at, trace: _fmtTrace({ reference: ref }, gwTx) });
           });
         }
         const hasCompletedAdTx = (txs || []).some(tx => String(tx.tx_type || '').toLowerCase() === 'ad_payment' && String(tx.status || '').toLowerCase() === 'completed');
@@ -651,13 +702,14 @@
           (txs || []).forEach(tx => {
             if (String(tx.tx_type || '').toLowerCase() === 'ad_payment' && String(tx.status || '').toLowerCase() === 'completed') {
               const b = Math.abs(Number(tx.amount_fcfa || tx.amount || 0));
-              if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub encaissée', net: b, at: tx.created_at });
+              if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub encaissée', net: b, at: tx.created_at, trace: _fmtTrace(tx, null) });
             }
           });
         } else {
           (allAds || []).filter(a => (a.payment_verified === true || a.paymentVerified === true) && (a.status === 'active' || a.status === 'paused')).forEach(a => {
             const b = Number(a.budgetFcfa ?? a.budget_fcfa ?? a.budget ?? 0);
-            if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub vérifiée : ' + (a.title || 'Campagne'), net: b, at: a.paid_at || a.createdAt || a.created_at });
+            const adRef = a.paymentRef || a.payment_ref || '';
+            if (b > 0) revenueEvents.push({ type: 'ad', label: 'Pub vérifiée : ' + (a.title || 'Campagne'), net: b, at: a.paid_at || a.createdAt || a.created_at, trace: adRef ? ('Réf : ' + adRef) : '' });
           });
         }
 
@@ -773,11 +825,21 @@
 
     function renderRevenueDetails() {
       const box = document.getElementById('revenueDetails');
+      if (revFilter === 'recharge') {
+        box.innerHTML = rechargeEvents.length ? rechargeEvents.slice(0, 80).map(e => `
+          <div class="card">
+            <div class="row"><b>${esc(e.label)} · ${fmtFcfa(e.amount)}</b><span class="badge ${esc(e.statusCls)}">${esc(e.statusLabel)}</span></div>
+            <div class="muted" style="margin-top:6px">${e.at ? new Date(e.at).toLocaleString('fr-FR') : '—'}</div>
+            ${e.trace ? `<div class="muted" style="margin-top:3px;font-size:11px;word-break:break-all;opacity:.88">${esc(e.trace)}</div>` : ''}
+          </div>`).join('') : '<div class="card muted">Aucune recharge enregistrée (non comptées dans les revenus).</div>';
+        return;
+      }
       const list = revFilter === 'all' ? revenueEvents : revenueEvents.filter(e => e.type === revFilter);
       box.innerHTML = list.length ? list.slice(0, 60).map(e => `
         <div class="card">
           <div class="row"><b>${esc(e.label)}</b><span class="badge st-ok">+${fmtFcfa(e.net)}</span></div>
           <div class="muted" style="margin-top:6px">${e.at ? new Date(e.at).toLocaleString('fr-FR') : '—'}</div>
+          ${e.trace ? `<div class="muted" style="margin-top:3px;font-size:11px;word-break:break-all;opacity:.88">${esc(e.trace)}</div>` : ''}
         </div>`).join('') : '<div class="card muted">Aucune transaction dans cette catégorie.</div>';
     }
 

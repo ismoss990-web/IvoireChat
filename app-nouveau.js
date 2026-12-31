@@ -9117,8 +9117,8 @@ function renderPostsCanal(filtre = '') {
       })();
       const priceBadge = giftPriceNum > 0 ? `<span class="canal-tg-gift-price">${fcfaEnPieces(giftPriceNum).toLocaleString('fr-FR')} Djélis</span>` : '';
       const icoHtml = gMeta ? `<span class="canal-tg-gift-art" data-gift-id="${echapperHTML(gMeta.id)}">${cadeauSvgMarkup(gMeta)}</span>` : `<span class="canal-tg-gift-art is-emoji">🎁</span>`;
-      if (gMeta && !(window.CADEAUX_IMAGES_IVOIRECHAT && window.CADEAUX_IMAGES_IVOIRECHAT[gMeta.id]) && typeof window.assurerImagesCadeauxChargees === 'function') {
-        window.assurerImagesCadeauxChargees().then(() => {
+      if (gMeta && !(window.CADEAUX_IMAGES_IVOIRECHAT && window.CADEAUX_IMAGES_IVOIRECHAT[gMeta.id]) && typeof window.chargerCadeauxImages === 'function') {
+        window.chargerCadeauxImages().then(() => {
           document.querySelectorAll('.canal-tg-gift-art[data-gift-id]').forEach(el => {
             const gid = el.getAttribute('data-gift-id');
             const gm = typeof trouverCadeauCatalogue === 'function' ? trouverCadeauCatalogue(gid) : null;
@@ -10953,7 +10953,7 @@ async function chargerPortefeuilleProfil() {
           const extId = meta.gateway_transaction_id ? String(meta.gateway_transaction_id) : '';
           const refText = t.reference ? String(t.reference) : '';
           const details = [provLabel, usedMethod, refText ? ('Réf : ' + refText) : '', (extId && extId !== refText) ? ('ID : ' + extId) : ''].filter(Boolean).join(' · ');
-          return `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${labels[t.tx_type] || t.tx_type}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small>${details ? `<small style="display:block;opacity:.75;font-size:11px;margin-top:2px;word-break:break-all">${details}</small>` : ''}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="cmd-badge st-confirmed">${formaterMontantCompte(t.net_fcfa || t.amount_fcfa || 0, { court: true })}</span><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:${stBg};color:${stColor}">${stLabel}</span></div></div></article>`;
+          return `<article class="carte-commande-pro"><div class="cmd-entete"><div><b>${(t.tx_type === 'shop_sale' && prov !== 'escrow_pin') ? 'Achat Boutique' : (labels[t.tx_type] || t.tx_type)}</b><small>${new Date(t.created_at).toLocaleString('fr-FR')}</small>${details ? `<small style="display:block;opacity:.75;font-size:11px;margin-top:2px;word-break:break-all">${details}</small>` : ''}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="cmd-badge st-confirmed">${formaterMontantCompte(t.net_fcfa || t.amount_fcfa || 0, { court: true })}</span><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:${stBg};color:${stColor}">${stLabel}</span></div></div></article>`;
         }).join('');
       }
     }

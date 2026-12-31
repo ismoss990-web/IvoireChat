@@ -1,5 +1,5 @@
 // Service Worker DjeliBox — Notifications Web Push renforcées (regroupement & vraies icônes)
-const DJELIBOX_SW_VERSION = "20261231a";
+const DJELIBOX_SW_VERSION = "20261231d";
 const IC_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-192.png";
 const IC_SHOP_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-boutique-192.png";
 const IC_VOICE_ICON = "https://ismoss990-web.github.io/IvoireChat/notif-vocal-192.png";
@@ -272,4 +272,21 @@ self.addEventListener("notificationclick", (event) => {
       if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = event.request && event.request.url ? event.request.url : "";
+  if (url.indexOf("fonts.googleapis.com") !== -1 || url.indexOf("fonts.gstatic.com") !== -1) {
+    event.respondWith(
+      caches.open("djelibox-fonts-v1").then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((resp) => {
+            if (resp && resp.ok) cache.put(event.request, resp.clone());
+            return resp;
+          }).catch(() => cached);
+        })
+      )
+    );
+  }
 });
