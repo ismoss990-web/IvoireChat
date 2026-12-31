@@ -2580,3 +2580,38 @@
     }
   }
 })();
+
+
+// ===== DjeliBox68 : Verrouillage définitif pays & devise =====
+async function djeliLockMyCountry(countryCode) {
+  const sb = window.ivoireSupabase && window.ivoireSupabase.supabase;
+  if (!sb) throw new Error('Connexion serveur indisponible.');
+  const code = String(countryCode || '').trim().toUpperCase();
+  if (!code) throw new Error('Choisis un pays.');
+  const { data, error } = await sb.rpc('lock_my_country', { p_country: code });
+  if (!error && data) return data;
+  // Repli si la migration SQL n'est pas encore exécutée
+  const msg = String((error && error.message) || '');
+  if (msg.toLowerCase().includes('définitivement') || msg.toLowerCase().includes('verrouill')) {
+    throw new Error(msg);
+  }
+  const u = (window.ivoireSupabase.currentUser && window.ivoireSupabase.currentUser.id)
+    || (typeof utilisateurCourant !== 'undefined' && utilisateurCourant && utilisateurCourant.id);
+  if (!u) throw new Error(msg || 'Utilisateur non connecté.');
+  const cur = (typeof devisePourPaysDjeli === 'function') ? devisePourPaysDjeli(code) : 'USD';
+  const { error: upErr } = await sb.from('profiles').update({ country: code, account_currency: cur }).eq('id', u);
+  if (upErr) throw upErr;
+  return { country: code, account_currency: cur };
+}
+async function djeliAdminSetUserCountry(userId, countryCode) {
+  const sb = window.ivoireSupabase && window.ivoireSupabase.supabase;
+  if (!sb) throw new Error('Connexion serveur indisponible.');
+  const { data, error } = await sb.rpc('admin_set_user_country', {
+    p_user_id: userId,
+    p_country: String(countryCode || '').trim().toUpperCase()
+  });
+  if (error) throw error;
+  return data;
+}
+window.djeliLockMyCountry = djeliLockMyCountry;
+window.djeliAdminSetUserCountry = djeliAdminSetUserCountry;

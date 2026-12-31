@@ -5326,10 +5326,14 @@ function getTauxUsd() {
   return 600;
 }
 function devisePourPaysDjeli(pays) {
-  const p = String(pays || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const raw = String(pays || '').trim();
+  const p = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (!p) return 'XOF';
+  // Zone UEMOA (inclut Guinée-Bissau GW !) -> XOF (FCFA)
+  if (/(guinee.?bissau|\bgw\b|cote d.?ivoire|senegal|mali|burkina|niger|benin|togo|\bci\b|\bsn\b|\bml\b|\bbf\b|\bne\b|\bbj\b|\btg\b)/.test(p)) return 'XOF';
+  // Guinée (Conakry) -> GNF
   if (p.includes('guinee') || p === 'gn') return 'GNF';
-  if (/(cote d.?ivoire|senegal|mali|burkina|niger|benin|togo|\bci\b|\bsn\b|\bml\b|\bbf\b|\bne\b|\bbj\b|\btg\b)/.test(p)) return 'XOF';
+  // Tous les autres pays -> USD ($)
   return 'USD';
 }
 function getDeviseAffichage() {
@@ -6298,6 +6302,7 @@ window.majIndicatifBoutiquePro = majIndicatifBoutiquePro;
 
 
 async function sauverBoutiquePro(silent = false) {
+  if (!demanderVerrouPaysSiNecessaire('créer ou gérer une boutique', () => sauverBoutiquePro())) return;
   const uid = uidCompteActif();
   const isPro = !!document.getElementById('proActifSwitch')?.checked;
   const proShopName = String(document.getElementById('proNomBoutiqueInput')?.value || '').trim();
@@ -8786,6 +8791,7 @@ function fermerCreationCanal() {
 window.fermerCreationCanal = fermerCreationCanal;
 
 async function enregistrerCanal() {
+  if (!window._editingChannelId && !demanderVerrouPaysSiNecessaire('créer un nouveau canal', () => enregistrerCanal())) return;
   const uid = uidCompteActif();
   const editId = String(document.getElementById('canalEditId')?.value || '').trim();
   const title = String(document.getElementById('canalNomInput')?.value || '').trim();
@@ -11267,6 +11273,7 @@ function majSourceRetraitWallet() {
 window.majSourceRetraitWallet = majSourceRetraitWallet;
 
 async function demanderRetraitCreateur() {
+  if (!demanderVerrouPaysSiNecessaire('retirer mes gains', () => demanderRetraitCreateur())) return;
   const uid = uidCompteActif();
   const source = String(document.getElementById('walletWithdrawSource')?.value || 'creator').toLowerCase() === 'shop' ? 'shop' : 'creator';
   const rawAmount = Number(document.getElementById('walletWithdrawAmount')?.value || 0);
@@ -13312,3 +13319,201 @@ if (navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener =
     } catch (_) {}
   });
 }
+
+
+// ===== DjeliBox68 : Verrouillage définitif pays & devise (Boutique / Canal / Retrait) =====
+const DJELI_LOCK_COUNTRY_KEY = 'djelibox_locked_country';
+const DJELI_LOCK_CURRENCY_KEY = 'djelibox_locked_currency';
+const DJELI_LOCK_COUNTRY_LABELS = {
+  CI: 'Côte d’Ivoire', SN: 'Sénégal', ML: 'Mali', BF: 'Burkina Faso',
+  NE: 'Niger', BJ: 'Bénin', TG: 'Togo', GW: 'Guinée-Bissau',
+  GN: 'Guinée', CM: 'Cameroun', CD: 'RD Congo', GA: 'Gabon',
+  CG: 'Congo', GH: 'Ghana', NG: 'Nigeria', MA: 'Maroc',
+  FR: 'France', INTL: 'International / Diaspora'
+};
+const DJELI_LOCK_COUNTRY_FLAGS = {
+  CI: '🇨🇮', SN: '🇸🇳', ML: '🇲🇱', BF: '🇧🇫',
+  NE: '🇳🇪', BJ: '🇧🇯', TG: '🇹🇬', GW: '🇬🇼',
+  GN: '🇬🇳', CM: '🇨🇲', CD: '🇨🇩', GA: '🇬🇦',
+  CG: '🇨🇬', GH: '🇬🇭', NG: '🇳🇬', MA: '🇲🇦',
+  FR: '🇫🇷', INTL: '🌍'
+};
+let _djeliPendingLockCallback = null;
+
+function getPaysVerrouilleDjeli() {
+  try {
+    const prof = (window.ivoireSupabase && window.ivoireSupabase.currentProfile) || null;
+    if (prof && prof.country) {
+      const c = String(prof.country).trim().toUpperCase();
+      if (c) {
+        localStorage.setItem(DJELI_LOCK_COUNTRY_KEY, c);
+        const cur = prof.account_currency ? String(prof.account_currency).toUpperCase() : devisePourPaysDjeli(c);
+        localStorage.setItem(DJELI_LOCK_CURRENCY_KEY, cur);
+        return c;
+      }
+    }
+    return String(localStorage.getItem(DJELI_LOCK_COUNTRY_KEY) || '').trim().toUpperCase();
+  } catch (_) { return ''; }
+}
+function getDeviseVerrouilleeDjeli() {
+  const c = getPaysVerrouilleDjeli();
+  if (!c) return '';
+  try {
+    const cur = String(localStorage.getItem(DJELI_LOCK_CURRENCY_KEY) || '').toUpperCase();
+    if (cur === 'XOF' || cur === 'GNF' || cur === 'USD') return cur;
+  } catch (_) {}
+  return devisePourPaysDjeli(c);
+}
+function estPaysVerrouilleDjeli() {
+  return !!getPaysVerrouilleDjeli();
+}
+function libelleDeviseDjeli(code) {
+  if (code === 'GNF') return 'GNF (Franc guinéen)';
+  if (code === 'USD') return 'USD ($ — Dollar américain)';
+  return 'FCFA (XOF — Zone UEMOA)';
+}
+function majApercuVerrouPaysDjeli() {
+  const sel = document.getElementById('lockCountrySelect');
+  const box = document.getElementById('lockCurrencyPreview');
+  if (!sel || !box) return;
+  const code = sel.value;
+  if (!code) {
+    box.innerHTML = 'Devise attribuée automatiquement : <b>—</b>';
+    return;
+  }
+  const cur = devisePourPaysDjeli(code);
+  const flag = DJELI_LOCK_COUNTRY_FLAGS[code] || '🌍';
+  const nom = DJELI_LOCK_COUNTRY_LABELS[code] || code;
+  box.innerHTML = flag + ' <b>' + nom + '</b> &rarr; devise définitive : <b>' + libelleDeviseDjeli(cur) + '</b>';
+}
+function ouvrirModalVerrouPaysDjeli(actionLabel, onSuccess) {
+  _djeliPendingLockCallback = (typeof onSuccess === 'function') ? onSuccess : null;
+  const modal = document.getElementById('modalVerrouPaysDjeli');
+  if (!modal) return;
+  const hint = document.getElementById('lockCountryActionHint');
+  if (hint) hint.textContent = 'Requis avant : ' + (actionLabel || 'cette action');
+  const sel = document.getElementById('lockCountrySelect');
+  if (sel) sel.value = '';
+  const chk = document.getElementById('lockCountryConfirmCheck');
+  if (chk) chk.checked = false;
+  const err = document.getElementById('lockCountryError');
+  if (err) { err.style.display = 'none'; err.textContent = ''; }
+  majApercuVerrouPaysDjeli();
+  modal.classList.remove('cache');
+}
+function fermerModalVerrouPaysDjeli() {
+  const modal = document.getElementById('modalVerrouPaysDjeli');
+  if (modal) modal.classList.add('cache');
+  _djeliPendingLockCallback = null;
+}
+async function confirmerVerrouPaysDjeli() {
+  const sel = document.getElementById('lockCountrySelect');
+  const chk = document.getElementById('lockCountryConfirmCheck');
+  const err = document.getElementById('lockCountryError');
+  const btn = document.getElementById('btnConfirmerVerrouPays');
+  const code = sel ? sel.value.trim().toUpperCase() : '';
+  const showErr = (m) => { if (err) { err.textContent = m; err.style.display = 'block'; } };
+  if (!code) return showErr('Choisis ton pays pour continuer.');
+  if (!chk || !chk.checked) return showErr('Coche la case pour confirmer que ce choix est définitif.');
+  if (err) { err.style.display = 'none'; err.textContent = ''; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Verrouillage...'; }
+  try {
+    let res = { country: code, account_currency: devisePourPaysDjeli(code) };
+    if (typeof window.djeliLockMyCountry === 'function') {
+      res = await window.djeliLockMyCountry(code);
+    }
+    const lockedCode = String(res.country || code).toUpperCase();
+    const lockedCur = String(res.account_currency || devisePourPaysDjeli(lockedCode)).toUpperCase();
+    localStorage.setItem(DJELI_LOCK_COUNTRY_KEY, lockedCode);
+    localStorage.setItem(DJELI_LOCK_CURRENCY_KEY, lockedCur);
+    localStorage.setItem(typeof DEVISE_AFFICHAGE_KEY !== 'undefined' ? DEVISE_AFFICHAGE_KEY : 'djelibox_display_currency', lockedCur);
+    if (window.ivoireSupabase && window.ivoireSupabase.currentProfile) {
+      window.ivoireSupabase.currentProfile.country = lockedCode;
+      window.ivoireSupabase.currentProfile.account_currency = lockedCur;
+    }
+    appliquerVerrouPaysPartout();
+    const cb = _djeliPendingLockCallback;
+    fermerModalVerrouPaysDjeli();
+    if (typeof afficherToast === 'function') {
+      afficherToast((DJELI_LOCK_COUNTRY_FLAGS[lockedCode] || '') + ' Pays verrouillé : ' + (DJELI_LOCK_COUNTRY_LABELS[lockedCode] || lockedCode) + ' (' + lockedCur + ')');
+    }
+    if (typeof cb === 'function') cb();
+  } catch (e) {
+    showErr((e && e.message) ? e.message : 'Impossible de verrouiller le pays.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Confirmer et verrouiller'; }
+  }
+}
+function demanderVerrouPaysSiNecessaire(actionLabel, onSuccess) {
+  if (estPaysVerrouilleDjeli()) {
+    appliquerVerrouPaysPartout();
+    return true;
+  }
+  ouvrirModalVerrouPaysDjeli(actionLabel, onSuccess);
+  return false;
+}
+function appliquerVerrouPaysPartout() {
+  const code = getPaysVerrouilleDjeli();
+  if (!code) return;
+  const cur = getDeviseVerrouilleeDjeli();
+  const label = DJELI_LOCK_COUNTRY_LABELS[code] || code;
+  try {
+    localStorage.setItem(typeof DEVISE_AFFICHAGE_KEY !== 'undefined' ? DEVISE_AFFICHAGE_KEY : 'djelibox_display_currency', cur);
+  } catch (_) {}
+
+  // Verrouiller les sélecteurs de devise du compte
+  ['profilDeviseSelect', 'walletDeviseSelect', 'proDeviseInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = cur;
+    el.disabled = true;
+    el.title = 'Devise verrouillée définitivement sur votre compte (' + label + ')';
+  });
+  // Verrouiller le sélecteur de pays des retraits
+  const wCountry = document.getElementById('walletWithdrawCountry');
+  if (wCountry) {
+    wCountry.value = code;
+    wCountry.disabled = true;
+    wCountry.title = 'Pays verrouillé définitivement pour les retraits';
+  }
+  // Verrouiller le pays de la boutique pro (drapeau produit garanti identique)
+  const pPays = document.getElementById('proPaysInput');
+  if (pPays) {
+    for (let i = 0; i < pPays.options.length; i++) {
+      const opt = pPays.options[i];
+      if (opt.value && devisePourPaysDjeli(opt.value) === cur && opt.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(' ')[0])) {
+        pPays.value = opt.value;
+        break;
+      }
+    }
+    pPays.disabled = true;
+    pPays.title = 'Pays verrouillé définitivement sur votre compte';
+  }
+  // Verrouiller le sélecteur de région du canal
+  const cPays = document.getElementById('canalPaysInput');
+  if (cPays) {
+    for (let i = 0; i < cPays.options.length; i++) {
+      const opt = cPays.options[i];
+      if (opt.value && devisePourPaysDjeli(opt.value) === cur) {
+        if (opt.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(' ')[0])) {
+          cPays.value = opt.value;
+          break;
+        }
+      }
+    }
+    cPays.disabled = true;
+    cPays.title = 'Pays verrouillé définitivement sur votre compte';
+  }
+}
+window.getPaysVerrouilleDjeli = getPaysVerrouilleDjeli;
+window.getDeviseVerrouilleeDjeli = getDeviseVerrouilleeDjeli;
+window.estPaysVerrouilleDjeli = estPaysVerrouilleDjeli;
+window.majApercuVerrouPaysDjeli = majApercuVerrouPaysDjeli;
+window.ouvrirModalVerrouPaysDjeli = ouvrirModalVerrouPaysDjeli;
+window.fermerModalVerrouPaysDjeli = fermerModalVerrouPaysDjeli;
+window.confirmerVerrouPaysDjeli = confirmerVerrouPaysDjeli;
+window.demanderVerrouPaysSiNecessaire = demanderVerrouPaysSiNecessaire;
+window.appliquerVerrouPaysPartout = appliquerVerrouPaysPartout;
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(appliquerVerrouPaysPartout, 800);
+});

@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261231l" rel="stylesheet"/>
+<link href="style.css?v=20261231m" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -230,7 +230,7 @@
     <div id="panierBoutiqueNom" class="panier-boutique-sous-titre"></div>
     <div id="listeArticlesPanier" class="liste-articles-panier"></div>
     <div class="panier-total-ligne"><span>Total à payer</span><b id="panierTotalModal">0 FCFA</b></div>
-    <label class="reglage-champ" id="blocPanierProvider"><span>Passerelle de paiement</span>
+    <label class="reglage-champ" id="blocPanierProvider" style="display:none"><span>Passerelle de paiement</span>
       <select id="panierProvider">
         <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
         <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
@@ -330,7 +330,7 @@
             <option value="Cameroun">🇨🇲 Cameroun — FCFA (XAF)</option>
             <option value="Guinée">🇬🇳 Guinée — GNF</option>
             <option value="RD Congo">🇨🇩 RD Congo — CDF</option>
-            <option value="Hors zone CinetPay">🌍 Hors des 10 pays (Diaspora / Monde) — USD ($)</option>
+            <option value="Hors zone UEMOA / Guinée">🌍 Autre pays (Diaspora / Monde) — USD ($)</option>
           </select>
         </label>
         <label class="reglage-champ"><span id="canalVipPriceLabel">Tarif d’accès VIP (FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="any" value="0" placeholder="Ex : 5000" oninput="majApercuTarifVipCanal()"/><small id="canalVipPriceEquiv" class="wallet-custom-equiv" style="display:block;margin-top:4px">0 = accès sur demande</small></label>
@@ -670,7 +670,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261231l" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261231m" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -743,7 +743,7 @@
         </optgroup>
       </select>
     </label>
-    <label class="reglage-champ"><span>Passerelle de paiement</span>
+    <label class="reglage-champ" style="display:none"><span>Passerelle de paiement</span>
       <select id="walletRechargeProvider">
         <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
         <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
@@ -1416,12 +1416,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261231l"></script>
+<script src="supabase-config.js?v=20261231m"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261231l"></script>
-<script src="supabase-sync.js?v=20261231l"></script>
-<script src="appels-webrtc.js?v=20261231l"></script>
-<script src="app-nouveau.js?v=20261231l"></script>
+<script src="supabase-client.js?v=20261231m"></script>
+<script src="supabase-sync.js?v=20261231m"></script>
+<script src="appels-webrtc.js?v=20261231m"></script>
+<script src="app-nouveau.js?v=20261231m"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
@@ -1575,5 +1575,61 @@
 </div>
 
 <div id="ivoireToast" class="ivoire-toast cache"></div>
+
+  <!-- Modale de verrouillage définitif du pays & de la devise (Boutique / Canal / Retrait) -->
+  <div id="modalVerrouPaysDjeli" class="modal-overlay cache" role="dialog" aria-modal="true" aria-labelledby="titreVerrouPaysDjeli" style="z-index:10050">
+    <div class="modal-carte" style="max-width:420px;width:92%">
+      <div class="modal-entete">
+        <h3 id="titreVerrouPaysDjeli" style="margin:0;font-size:1.05rem">Pays &amp; devise définitifs</h3>
+        <button type="button" class="btn-icone" onclick="fermerModalVerrouPaysDjeli()" aria-label="Fermer">✕</button>
+      </div>
+      <div style="background:#FFF3E0;border-left:4px solid #E65100;color:#7C2D12;padding:10px 12px;border-radius:8px;font-size:.86rem;line-height:1.45;margin:10px 0 12px">
+        <b>Action définitive et irréversible :</b> une fois validé, ton pays et la devise de ton compte ne pourront <b>plus être modifiés</b> par toi-même (seul l’administrateur peut corriger une erreur réelle). Ce pays s’appliquera à ta boutique, tes canaux, tes fiches produits et tes retraits.
+      </div>
+      <label class="reglage-champ">
+        <span id="lockCountryActionHint">Sélectionne ton pays réel</span>
+        <select id="lockCountrySelect" onchange="majApercuVerrouPaysDjeli()">
+          <option value="">— Choisir mon pays —</option>
+          <optgroup label="Zone UEMOA → FCFA (XOF)">
+            <option value="CI">🇨🇮 Côte d’Ivoire (+225) — FCFA</option>
+            <option value="SN">🇸🇳 Sénégal (+221) — FCFA</option>
+            <option value="ML">🇲🇱 Mali (+223) — FCFA</option>
+            <option value="BF">🇧🇫 Burkina Faso (+226) — FCFA</option>
+            <option value="NE">🇳🇪 Niger (+227) — FCFA</option>
+            <option value="BJ">🇧🇯 Bénin (+229) — FCFA</option>
+            <option value="TG">🇹🇬 Togo (+228) — FCFA</option>
+            <option value="GW">🇬🇼 Guinée-Bissau (+245) — FCFA</option>
+          </optgroup>
+          <optgroup label="Guinée → GNF">
+            <option value="GN">🇬🇳 Guinée (+224) — GNF</option>
+          </optgroup>
+          <optgroup label="Autres pays → USD ($)">
+            <option value="CM">🇨🇲 Cameroun (+237) — USD</option>
+            <option value="CD">🇨🇩 RD Congo (+243) — USD</option>
+            <option value="GA">🇬🇦 Gabon (+241) — USD</option>
+            <option value="CG">🇨🇬 Congo (+242) — USD</option>
+            <option value="GH">🇬🇭 Ghana (+233) — USD</option>
+            <option value="NG">🇳🇬 Nigeria (+234) — USD</option>
+            <option value="MA">🇲🇦 Maroc (+212) — USD</option>
+            <option value="FR">🇫🇷 France (+33) — USD</option>
+            <option value="INTL">🌍 Autre pays / Diaspora — USD</option>
+          </optgroup>
+        </select>
+      </label>
+      <div id="lockCurrencyPreview" style="background:#F3F4F6;border:1px solid #E5E7EB;border-radius:8px;padding:9px 12px;font-size:.88rem;color:#111827;margin:8px 0 12px">
+        Devise attribuée automatiquement : <b>—</b>
+      </div>
+      <label style="display:flex;align-items:flex-start;gap:10px;font-size:.85rem;color:#374151;margin:0 0 12px;cursor:pointer">
+        <input type="checkbox" id="lockCountryConfirmCheck" style="width:18px;min-width:18px;height:18px;margin-top:2px" />
+        <span>Je confirme que ce pays est bien le mien et que ce choix est <b>définitif</b>.</span>
+      </label>
+      <div id="lockCountryError" style="display:none;color:#B91C1C;background:#FEE2E2;padding:8px 10px;border-radius:6px;font-size:.84rem;margin-bottom:10px"></div>
+      <div class="reglage-actions-ligne">
+        <button type="button" class="btn-secondaire" onclick="fermerModalVerrouPaysDjeli()">Annuler</button>
+        <button type="button" class="btn-gradient" id="btnConfirmerVerrouPays" onclick="confirmerVerrouPaysDjeli()">Confirmer et verrouiller</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
