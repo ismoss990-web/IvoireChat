@@ -69,9 +69,15 @@
     .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
     .subtab{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
     .subtab.actif{background:var(--orange);border-color:var(--orange);color:#fff}
-    .toast{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px;border:1px solid var(--border);background:var(--card2)}
-    .toast.ok{border-color:rgba(34,197,94,.45);color:#86efac}
-    .toast.err{border-color:rgba(239,68,68,.45);color:#fca5a5}
+    .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);width:max-content;padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:600;border:1px solid var(--border);background:rgba(22,27,34,.97);box-shadow:0 12px 32px rgba(0,0,0,.55);backdrop-filter:blur(8px);text-align:center}
+    .toast.ok{border-color:rgba(34,197,94,.6);color:#86efac}
+    .toast.err{border-color:rgba(239,68,68,.65);color:#fca5a5}
+    .ad-step{padding:14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--border);margin-bottom:14px}
+    .ad-step h3{margin:0 0 12px;display:flex;align-items:center;gap:8px;font-size:15px}
+    .ad-step-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;font-size:12px;font-weight:800;flex-shrink:0}
+    .ad-media-box{padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.18);margin-bottom:12px}
+    .ad-inline-err{padding:10px 12px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#fca5a5;font-size:12.5px;margin-bottom:10px;line-height:1.45}
+    .ad-inline-info{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.45}
     .muted{color:var(--muted);font-size:12.5px}
     .refusal-box{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#fca5a5;font-size:12px}
     .preview-sticky{position:sticky;top:76px}
@@ -198,137 +204,137 @@
         <section id="adstab-create" class="cache">
           <div class="studio">
             <div class="card" style="margin:0">
-              <h3>1. Emplacement &amp; forfait</h3>
-              <div class="packs" id="packsGrid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">
-                <div class="pack actif" data-placement="canaux" data-budget="5000" data-days="7" onclick="choisirPack(this)">
-                  <b>Canaux</b><span>5 000 FCFA</span><small>7 jours · Annuaire &amp; fil public.</small>
-                </div>
-                <div class="pack" data-placement="stories" data-budget="7500" data-days="7" onclick="choisirPack(this)">
-                  <b>Stories</b><span>7 500 FCFA</span><small>7 jours · Plein écran vertical.</small>
-                </div>
-                <div class="pack" data-placement="both" data-budget="10000" data-days="14" onclick="choisirPack(this)">
-                  <b>Canaux + Stories</b><span>10 000 FCFA</span><small>14 jours · Double portée.</small>
-                </div>
-                <div class="pack" data-placement="all_placements" data-budget="15000" data-days="14" onclick="choisirPack(this)">
-                  <b>Pack Premium</b><span>15 000 FCFA</span><small>14 jours · Chats + Canaux + Stories.</small>
+              <div class="ad-step">
+                <h3><span class="ad-step-num">1</span>Forfait &amp; emplacement</h3>
+                <div class="packs" id="packsGrid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:0">
+                  <div class="pack actif" data-placement="canaux" data-budget="5000" data-days="7" onclick="choisirPack(this)">
+                    <b>Canaux</b><span>5 000 FCFA</span><small>7 jours · Annuaire &amp; fil public.</small>
+                  </div>
+                  <div class="pack" data-placement="stories" data-budget="7500" data-days="7" onclick="choisirPack(this)">
+                    <b>Stories</b><span>7 500 FCFA</span><small>7 jours · Plein écran vertical.</small>
+                  </div>
+                  <div class="pack" data-placement="both" data-budget="10000" data-days="14" onclick="choisirPack(this)">
+                    <b>Canaux + Stories</b><span>10 000 FCFA</span><small>14 jours · Double portée.</small>
+                  </div>
+                  <div class="pack" data-placement="all_placements" data-budget="15000" data-days="14" onclick="choisirPack(this)">
+                    <b>Pack Premium</b><span>15 000 FCFA</span><small>14 jours · Chats + Canaux + Stories.</small>
+                  </div>
                 </div>
               </div>
 
-              <h3>2. Contenu de l’annonce</h3>
-              <div class="grid-2">
-                <label><span>Titre</span><input id="adTitle" placeholder="Ex. Nouvelle collection" oninput="majApercuPub()"/></label>
-                <label><span>Texte du bouton (CTA)</span><input id="adCta" value="Voir l’offre" oninput="majApercuPub()"/></label>
-              </div>
-              <label><span>Description</span><textarea id="adBody" placeholder="Décris brièvement ton offre…" oninput="majApercuPub()"></textarea></label>
-              <label>
-                <span>Choisir une photo ou une vidéo depuis ton téléphone</span>
-                <input type="file" id="adMediaFile" accept="image/*,video/*" onchange="previsualiserMediaLocalPub(this)"/>
-                <small id="adMediaStatus" class="muted" style="display:block;margin-top:4px">Format photo ou vidéo courte (MP4/WebM).</small>
-              </label>
-              <div class="grid-2">
-                <label><span>Ou coller une URL (optionnel)</span><input id="adMedia" placeholder="https://..." oninput="majApercuPub()"/></label>
-                <label><span>Lien de destination</span><input id="adUrl" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
-              </div>
-              <div class="grid-2">
-                <label><span>Contact annonceur (WhatsApp / Tél.)</span><input id="adContact" placeholder="Ex. +225 07 00 00 00 00"/></label>
-                <label><span>Référence de paiement (test auto si vide)</span><input id="adPaymentRef" placeholder="Ex. WAVE-12345 (auto en mode test)"/></label>
+              <div class="ad-step">
+                <h3><span class="ad-step-num">2</span>Contenu &amp; visuel</h3>
+                <div class="grid-2">
+                  <label><span>Titre de l’annonce</span><input id="adTitle" placeholder="Ex. Nouvel arrivage mode" oninput="majApercuPub()"/></label>
+                  <label><span>Texte du bouton (CTA)</span><input id="adCta" value="Voir l’offre" oninput="majApercuPub()"/></label>
+                </div>
+                <label><span>Description</span><textarea id="adBody" placeholder="Décris brièvement ton offre…" oninput="majApercuPub()"></textarea></label>
+                <div class="ad-media-box">
+                  <label style="margin:0">
+                    <span>Photo ou vidéo (depuis ton téléphone)</span>
+                    <input type="file" id="adMediaFile" accept="image/*,video/*" onchange="previsualiserMediaLocalPub(this)"/>
+                    <small id="adMediaStatus" class="muted" style="display:block;margin-top:4px">Format photo (JPG/PNG) ou vidéo courte (MP4/WebM).</small>
+                  </label>
+                  <details style="margin-top:8px">
+                    <summary class="muted" style="cursor:pointer;font-size:12px">Ou utiliser le lien direct d’une image / vidéo (optionnel)</summary>
+                    <label style="margin:8px 0 0">
+                      <span>URL directe du fichier média (laisser vide si tu as choisi un fichier ci-dessus)</span>
+                      <input id="adMedia" placeholder="https://.../mon-image.jpg" oninput="majApercuPub()"/>
+                    </label>
+                  </details>
+                </div>
+                <div class="grid-2">
+                  <label style="margin-bottom:0"><span>Lien de destination (ta boutique ou site)</span><input id="adUrl" placeholder="https://ismoss990-web.github.io/IvoireChat/?boutique=..."/></label>
+                  <label style="margin-bottom:0"><span>Contact annonceur (WhatsApp / Tél.)</span><input id="adContact" placeholder="Ex. +225 07 00 00 00 00"/></label>
+                </div>
               </div>
 
-              <h3>3. Dates &amp; ciblage</h3>
-              <div class="grid-2">
-                <label><span>Date de début</span><input type="date" id="adStartDate" onchange="majDateFinAutoAds()"/></label>
-                <label><span>Date de fin (verrouillée selon le pack)</span><input type="date" id="adEndDate" readonly style="opacity:.75;cursor:not-allowed"/></label>
-                <label><span>Pays / Région</span>
-                  <select id="adPayCountry" onchange="majPaysPaiementAds()">
-        <optgroup label="Afrique de l’Ouest">
-          <option value="CI" selected>Côte d’Ivoire (+225)</option>
-          <option value="SN">Sénégal (+221)</option>
-          <option value="ML">Mali (+223)</option>
-          <option value="BF">Burkina Faso (+226)</option>
-          <option value="NE">Niger (+227)</option>
-          <option value="GN">Guinée (+224)</option>
-          <option value="BJ">Bénin (+229)</option>
-          <option value="TG">Togo (+228)</option>
-          <option value="GH">Ghana (+233)</option>
-          <option value="NG">Nigeria (+234)</option>
-        </optgroup>
-        <optgroup label="Afrique Centrale">
-          <option value="CM">Cameroun (+237)</option>
-          <option value="GA">Gabon (+241)</option>
-          <option value="CG">Congo (+242)</option>
-          <option value="CD">RD Congo (+243)</option>
-          <option value="TD">Tchad (+235)</option>
-          <option value="CF">Centrafrique (+236)</option>
-        </optgroup>
-        <optgroup label="Afrique de l’Est &amp; Australe">
-          <option value="KE">Kenya (+254)</option>
-          <option value="TZ">Tanzanie (+255)</option>
-          <option value="UG">Ouganda (+256)</option>
-          <option value="RW">Rwanda (+250)</option>
-          <option value="ZA">Afrique du Sud (+27)</option>
-        </optgroup>
-        <optgroup label="Afrique du Nord">
-          <option value="MA">Maroc (+212)</option>
-          <option value="TN">Tunisie (+216)</option>
-          <option value="DZ">Algérie (+213)</option>
-          <option value="EG">Égypte (+20)</option>
-        </optgroup>
-        <optgroup label="Autres">
-          <option value="AF_OTHER">Autre pays d’Afrique</option>
-          <option value="INTL">Europe / Amérique / International</option>
-        </optgroup>
-                  </select>
-                </label>
-                <label><span>Passerelle de paiement</span>
-                  <select id="adPayProvider">
-                    <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
-                    <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
-                  </select>
-                </label>
+              <div class="ad-step">
+                <h3><span class="ad-step-num">3</span>Période &amp; audience</h3>
+                <div class="grid-2">
+                  <label><span>Date de début</span><input type="date" id="adStartDate" onchange="majDateFinAutoAds()"/></label>
+                  <label><span>Date de fin (selon le pack)</span><input type="date" id="adEndDate" readonly style="opacity:.75;cursor:not-allowed"/></label>
+                </div>
+                <div class="grid-2">
+                  <label style="margin-bottom:0"><span>Zone ciblée</span>
+                    <select id="adTargetZone">
+                      <option value="afrique-ouest">Afrique de l’Ouest (XOF)</option>
+                      <option value="afrique-centrale">Afrique centrale (XAF)</option>
+                      <option value="toute-afrique">Toute l’Afrique</option>
+                      <option value="diaspora">International / Diaspora</option>
+                    </select>
+                  </label>
+                  <label style="margin-bottom:0"><span>Catégorie</span>
+                    <select id="adTargetCat">
+                      <option value="all">Toutes catégories</option>
+                      <option value="commerce">Mode &amp; Commerce</option>
+                      <option value="trading">Trading &amp; Finance</option>
+                      <option value="tech">Tech &amp; Services</option>
+                      <option value="sport">Sport &amp; Culture</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div class="ad-step" style="margin-bottom:14px">
+                <h3><span class="ad-step-num">4</span>Paiement sécurisé</h3>
+                <div class="grid-2">
+                  <label><span>Pays de paiement</span>
+                    <select id="adPayCountry" onchange="majPaysPaiementAds()">
+                      <optgroup label="Afrique de l’Ouest">
+                        <option value="CI" selected>Côte d’Ivoire (+225)</option>
+                        <option value="SN">Sénégal (+221)</option>
+                        <option value="ML">Mali (+223)</option>
+                        <option value="BF">Burkina Faso (+226)</option>
+                        <option value="NE">Niger (+227)</option>
+                        <option value="GN">Guinée (+224)</option>
+                        <option value="BJ">Bénin (+229)</option>
+                        <option value="TG">Togo (+228)</option>
+                        <option value="GH">Ghana (+233)</option>
+                        <option value="NG">Nigeria (+234)</option>
+                      </optgroup>
+                      <optgroup label="Afrique Centrale">
+                        <option value="CM">Cameroun (+237)</option>
+                        <option value="GA">Gabon (+241)</option>
+                        <option value="CG">Congo (+242)</option>
+                        <option value="CD">RD Congo (+243)</option>
+                        <option value="TD">Tchad (+235)</option>
+                        <option value="CF">Centrafrique (+236)</option>
+                      </optgroup>
+                      <optgroup label="Afrique de l’Est &amp; Australe">
+                        <option value="KE">Kenya (+254)</option>
+                        <option value="TZ">Tanzanie (+255)</option>
+                        <option value="UG">Ouganda (+256)</option>
+                        <option value="RW">Rwanda (+250)</option>
+                        <option value="ZA">Afrique du Sud (+27)</option>
+                      </optgroup>
+                      <optgroup label="Afrique du Nord">
+                        <option value="MA">Maroc (+212)</option>
+                        <option value="TN">Tunisie (+216)</option>
+                        <option value="DZ">Algérie (+213)</option>
+                        <option value="EG">Égypte (+20)</option>
+                      </optgroup>
+                      <optgroup label="Autres">
+                        <option value="AF_OTHER">Autre pays d’Afrique</option>
+                        <option value="INTL">Europe / Amérique / International</option>
+                      </optgroup>
+                    </select>
+                  </label>
+                  <label><span>Passerelle de paiement</span>
+                    <select id="adPayProvider">
+                      <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
+                      <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
+                    </select>
+                  </label>
+                </div>
                 <input type="hidden" id="adPayMethod" value="checkout" />
-                <div style="grid-column:1 / -1;font-size:12px;opacity:.82;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
-                  Tu choisiras ton moyen de paiement (Mobile Money, carte, etc.) directement sur la page sécurisée de la passerelle. Les éventuels frais d’agrégateur et le taux de conversion y sont affichés avant confirmation.
+                <div class="ad-inline-info">
+                  Tu choisiras ton moyen de paiement (Mobile Money, carte, etc.) directement sur la page sécurisée de la passerelle. Les éventuels frais et le taux de conversion y sont affichés avant confirmation.
                 </div>
-              </div>
-              <div id="adPayMobileWrap" class="cache" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
-                <label style="margin:0"><span>Numéro Mobile Money</span><input type="tel" id="adPayMobileNum" placeholder="Ex. +225 07 00 00 00 00"/></label>
-                <label style="margin:0"><span>Nom du titulaire (optionnel)</span><input type="text" id="adPayMobileHolder" placeholder="Ex. Kouamé Jean"/></label>
-              </div>
-              <div id="adPayCardWrap" class="cache" style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
-                <label style="margin:0"><span>Nom du titulaire de la carte</span><input type="text" id="adPayCardName" placeholder="Ex. Jean Kouamé"/></label>
-                <div style="display:grid;grid-template-columns:1.4fr .8fr;gap:8px">
-                  <label style="margin:0"><span>Numéro de carte (test)</span><input type="text" id="adPayCardNumber" inputmode="numeric" maxlength="19" placeholder="•••• •••• •••• 4242"/></label>
-                  <label style="margin:0"><span>Exp. (MM/AA)</span><input type="text" id="adPayCardExp" maxlength="5" placeholder="12/28"/></label>
-                </div>
-                <small class="muted">Mode test FedaPay Sandbox : la saisie se fait sur la page sécurisée FedaPay (Visa succès : 4111111111111111 · MasterCard : 5555555555554444 · Mobile Money : 0166000001 Momo Test Bénin ou 64000001 Moov Bénin).</small>
-              </div>
-              <div id="adPayBankWrap" class="cache" style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
-                <label style="margin:0"><span>Nom de la banque</span><input type="text" id="adPayBankName" placeholder="Ex. UBA Côte d’Ivoire, Ecobank, SGBCI…"/></label>
-                <label style="margin:0"><span>Titulaire du compte</span><input type="text" id="adPayBankHolder" placeholder="Nom exact sur le compte bancaire"/></label>
-                <label style="margin:0"><span>Numéro de compte / IBAN (RIB)</span><input type="text" id="adPayBankIban" placeholder="Ex. CI093 01001 001234567890 12"/></label>
-                <label style="margin:0"><span>Code SWIFT / BIC (optionnel)</span><input type="text" id="adPayBankSwift" placeholder="Ex. UNAFCIAB"/></label>
-              </div>
-              <div class="grid-2">
-                <label><span>Zone / Pays</span>
-                  <select id="adTargetZone">
-                    <option value="afrique-ouest">Afrique de l’Ouest (XOF)</option>
-                    <option value="afrique-centrale">Afrique centrale (XAF)</option>
-                    <option value="toute-afrique">Toute l’Afrique</option>
-                    <option value="diaspora">International / Diaspora</option>
-                  </select>
-                </label>
-                <label><span>Catégorie</span>
-                  <select id="adTargetCat">
-                    <option value="all">Toutes catégories</option>
-                    <option value="commerce">Mode &amp; Commerce</option>
-                    <option value="trading">Trading &amp; Finance</option>
-                    <option value="tech">Tech &amp; Services</option>
-                    <option value="sport">Sport &amp; Culture</option>
-                  </select>
-                </label>
               </div>
 
-              <button type="button" class="btn btn-grad" id="btnSubmitAd" onclick="soumettreCampagne()">Soumettre ma campagne (5 000 FCFA)</button>
+              <div id="adSubmitError" class="ad-inline-err cache" role="alert"></div>
+              <button type="button" class="btn btn-grad" id="btnSubmitAd" style="width:100%" onclick="soumettreCampagne()">Soumettre ma campagne (5 000 FCFA · 7 j)</button>
             </div>
 
             <div class="card preview-sticky" style="margin:0">
@@ -470,10 +476,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261231e"></script>
+  <script src="supabase-config.js?v=20261231f"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261231e"></script>
-  <script src="supabase-sync.js?v=20261231e"></script>
+  <script src="supabase-client.js?v=20261231f"></script>
+  <script src="supabase-sync.js?v=20261231f"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -559,17 +565,7 @@
       INTL: { dial: '+', methods: [] }
     };
     function majPaysPaiementAds() {
-      const code = document.getElementById('adPayCountry')?.value || 'CI';
-      const sel = document.getElementById('adPayMethod');
-      const phone = document.getElementById('adPayMobileNum');
-      const cfg = DJELI_ADS_PAYS_PAIEMENTS[code] || DJELI_ADS_PAYS_PAIEMENTS.AF_OTHER;
-      if (sel) {
-        const prev = sel.value;
-        const opts = [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)'], ['bank_transfer', 'Virement bancaire (gros budgets)']];
-        sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
-        if (opts.some(([v]) => v === prev)) sel.value = prev;
-      }
-      if (phone) phone.placeholder = cfg.dial === '+' ? 'Ex. +261 34 00 000 00' : `Ex. ${cfg.dial} 00 00 00 00`;
+      // Paiement simplifié : la méthode (Mobile Money, carte, etc.) est choisie sur la page sécurisée de la passerelle.
       majChampsPaiementAds();
     }
     function majPaysProfilAds(preferredVal) {
@@ -585,31 +581,8 @@
         if (opts.some(([v]) => v === prev)) sel.value = prev;
       }
     }
-    function majChampsPaiementAds() {
-      const m = document.getElementById('adPayMethod')?.value || 'wave';
-      document.getElementById('adPayMobileWrap')?.classList.toggle('cache', m === 'card' || m === 'bank_transfer');
-      document.getElementById('adPayCardWrap')?.classList.toggle('cache', m !== 'card');
-      document.getElementById('adPayBankWrap')?.classList.toggle('cache', m !== 'bank_transfer');
-    }
-    function construireResumePaiementAds() {
-      const m = document.getElementById('adPayMethod')?.value || 'wave';
-      if (m === 'bank_transfer') {
-        const b = (document.getElementById('adPayBankName')?.value || '').trim();
-        const h = (document.getElementById('adPayBankHolder')?.value || '').trim();
-        const i = (document.getElementById('adPayBankIban')?.value || '').trim();
-        const s = (document.getElementById('adPayBankSwift')?.value || '').trim();
-        return [b, h, i, s ? 'SWIFT:' + s : ''].filter(Boolean).join(' · ');
-      }
-      if (m === 'card') {
-        const n = (document.getElementById('adPayCardName')?.value || '').trim();
-        const num = (document.getElementById('adPayCardNumber')?.value || '').trim();
-        const last4 = num ? '**** ' + num.replace(/\D/g, '').slice(-4) : '';
-        return [n, last4].filter(Boolean).join(' · ');
-      }
-      const tel = (document.getElementById('adPayMobileNum')?.value || '').trim();
-      const h = (document.getElementById('adPayMobileHolder')?.value || '').trim();
-      return [tel, h].filter(Boolean).join(' · ');
-    }
+    function majChampsPaiementAds() {}
+    function construireResumePaiementAds() { return ''; }
     function changerDeviseAds(code) {
       try { localStorage.setItem(DEVISE_KEY, code === 'USD' ? 'USD' : 'XOF'); } catch (_) {}
       majAffichageDeviseAds();
@@ -729,7 +702,7 @@
         if (!myAds.length && all.length && !all.some(a => (a.ownerId ?? a.owner_id))) myAds = all;
         document.getElementById('adsCount').textContent = String(myAds.length);
         renderStats(); renderCampaigns(); renderBilling();
-      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      } catch (e) { const em = 'Erreur : ' + (e.message || e); setAdSubmitError(em); notice(em, 'err'); }
     }
 
     function renderStats() {
@@ -808,21 +781,47 @@
       majApercuPub(); changerOngletAds('create');
       notice('Campagne dupliquée.');
     }
+    function setAdSubmitError(msg) {
+      const box = document.getElementById('adSubmitError');
+      if (!box) return;
+      if (!msg) { box.textContent = ''; box.classList.add('cache'); return; }
+      box.textContent = msg;
+      box.classList.remove('cache');
+    }
+    function withTimeout(promise, ms, label) {
+      let timer;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label || 'Délai dépassé. Réessaie.')), ms); })
+      ]).finally(() => clearTimeout(timer));
+    }
     async function soumettreCampagne() {
+      setAdSubmitError('');
       const title = document.getElementById('adTitle').value.trim();
-      if (!title) { notice('Ajoute un titre.', 'err'); return; }
+      if (!title) {
+        const m = 'Ajoute un titre pour ton annonce.';
+        setAdSubmitError(m); notice(m, 'err'); return;
+      }
       const btn = document.getElementById('btnSubmitAd');
       const oldTxt = btn ? btn.textContent : '';
       try {
-        if (btn) { btn.disabled = true; btn.textContent = selectedMediaFile ? 'Envoi du média…' : 'Envoi en cours…'; }
-        let imageUrl = document.getElementById('adMedia').value.trim();
-        if (selectedMediaFile && window.ivoireDataSync?.uploadMedia && currentUser?.id) {
-          const uploaded = await window.ivoireDataSync.uploadMedia(currentUser.id, selectedMediaFile, 'ads');
-          if (uploaded?.url) imageUrl = uploaded.url;
+        if (btn) { btn.disabled = true; btn.textContent = selectedMediaFile ? 'Envoi du média…' : 'Préparation du paiement…'; }
+        let imageUrl = selectedMediaFile ? '' : (document.getElementById('adMedia')?.value || '').trim();
+        if (selectedMediaFile) {
+          if (!window.ivoireDataSync?.uploadMedia || !currentUser?.id) {
+            throw new Error('Connexion au serveur indisponible pour envoyer la photo. Reconnecte-toi et réessaie.');
+          }
+          const uploaded = await withTimeout(
+            window.ivoireDataSync.uploadMedia(currentUser.id, selectedMediaFile, 'ads'),
+            30000,
+            'L’envoi du média a pris trop de temps (30 s). Vérifie ta connexion ou choisis une image plus légère.'
+          );
+          if (!uploaded?.url) throw new Error('Le serveur n’a pas retourné d’URL pour ton média.');
+          imageUrl = uploaded.url;
         }
         const paymentMethod = document.getElementById('adPayMethod')?.value || 'checkout';
         const paymentCountry = document.getElementById('adPayCountry')?.value || 'CI';
-        const paymentPhone = (document.getElementById('adPayMobileNumber')?.value || document.getElementById('adContact')?.value || '').trim();
+        const paymentPhone = (document.getElementById('adContact')?.value || '').trim();
         const paymentRefInput = (document.getElementById('adPaymentRef')?.value || '').trim();
         const _payExtra = construireResumePaiementAds();
         const _baseRef = paymentRefInput || ('MANUEL-EN-ATTENTE-' + Date.now().toString(36).toUpperCase());
@@ -852,7 +851,7 @@
           if (!accessToken) throw new Error('Reconnecte-toi avant de lancer le paiement.');
           if (btn) btn.textContent = 'Ouverture du paiement Sandbox…';
           const returnUrl = window.location.origin + window.location.pathname;
-          const resp = await fetch(`${baseUrl}/functions/v1/payment-gateway`, {
+          const resp = await withTimeout(fetch(`${baseUrl}/functions/v1/payment-gateway`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -873,12 +872,13 @@
               return_url: returnUrl,
               meta: { title, placement: selectedPlacement, days: selectedDays }
             })
-          });
+          }), 25000, 'La passerelle de paiement met trop de temps à répondre. Réessaie.');
           const payData = await resp.json().catch(() => ({}));
           if (payData?.ok && payData?.payment_url) {
             const sbIntent = getSb();
             if (!sbIntent) {
-              notice('Session serveur indisponible : paiement non lancé.', 'err');
+              const em = 'Session serveur indisponible : paiement non lancé.';
+              setAdSubmitError(em); notice(em, 'err');
               return;
             }
             const { error: intentErr } = await sbIntent.from('ad_payment_intents').insert({
@@ -891,7 +891,8 @@
               status: 'pending'
             });
             if (intentErr) {
-              notice('Impossible de sauvegarder l\'intention pub sur le serveur (' + (intentErr.message || 'erreur') + '). Paiement non lancé.', 'err');
+              const em = 'Impossible de sauvegarder l\'intention pub sur le serveur (' + (intentErr.message || 'erreur') + '). Paiement non lancé.';
+              setAdSubmitError(em); notice(em, 'err');
               return;
             }
             try {
@@ -920,9 +921,9 @@
         const fInp = document.getElementById('adMediaFile'); if (fInp) fInp.value = '';
         if (selectedMediaPreviewUrl) { try { URL.revokeObjectURL(selectedMediaPreviewUrl); } catch (_) {} selectedMediaPreviewUrl = ''; }
         selectedMediaFile = null;
-        const st = document.getElementById('adMediaStatus'); if (st) st.textContent = 'Format photo ou vidéo courte (MP4/WebM).';
+        const st = document.getElementById('adMediaStatus'); if (st) st.textContent = 'Format photo (JPG/PNG) ou vidéo courte (MP4/WebM).';
         majApercuPub(); await chargerCampagnes(); changerOngletAds('campaigns');
-      } catch (e) { notice('Erreur : ' + (e.message || e), 'err'); }
+      } catch (e) { const em = 'Erreur : ' + (e.message || e); setAdSubmitError(em); notice(em, 'err'); }
       finally { if (btn) { btn.disabled = false; btn.textContent = oldTxt || `Soumettre ma campagne (${fmtFcfa(selectedBudget)})`; } }
     }
 
