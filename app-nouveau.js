@@ -333,7 +333,7 @@ function aller(page){
  if(page==='chats'&&typeof window.rafraichirStatutsChatsCloud==='function'){window.rafraichirStatutsChatsCloud();}
  if(page==='appels'){afficherHistoriqueAppels();if(typeof window.chargerHistoriqueAppelsCloud==='function')window.chargerHistoriqueAppelsCloud().catch(()=>{});}
  if(page==='notifications')afficherNotifications();
- if(page==='profil'){chargerProfil();fermerRubriqueProfil();try{if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();if(typeof actualiserTousLesBadges==='function')actualiserTousLesBadges();}catch(_){}}
+ if(page==='profil'){chargerProfil();fermerRubriqueProfil();try{if(typeof actualiserCompteurBoutiquePro==='function')actualiserCompteurBoutiquePro();if(typeof estMonCompteProActif==='function'&&estMonCompteProActif()&&typeof chargerCommandesRecuesPro==='function')chargerCommandesRecuesPro().catch(()=>{});if(typeof actualiserTousLesBadges==='function')actualiserTousLesBadges();}catch(_){}}
 }
 function ouvrirMenu3Points(){fermerMenuNouveauChat();fermerMenuContactsPlus();const m=document.getElementById('menuPrincipal');if(!m)return;const dejaOuvert=!m.classList.contains('cache');m.classList.toggle('cache');if(dejaOuvert)return;const sec=(sectionMenuActive==='chats'&&typeof ongletChatsActif!=='undefined'&&ongletChatsActif!=='chats')?ongletChatsActif:sectionMenuActive;m.querySelectorAll('[data-menu-section]').forEach(el=>el.classList.toggle('cache',el.dataset.menuSection!==sec));}
 function fermerMenuPrincipal(){document.getElementById('menuPrincipal')?.classList.add('cache');}
@@ -9116,7 +9116,18 @@ function renderPostsCanal(filtre = '') {
         return m ? Number(m[1].replace(/\s+/g, '')) : 0;
       })();
       const priceBadge = giftPriceNum > 0 ? `<span class="canal-tg-gift-price">${fcfaEnPieces(giftPriceNum).toLocaleString('fr-FR')} Djélis</span>` : '';
-      const icoHtml = gMeta ? `<span class="canal-tg-gift-art">${cadeauSvgMarkup(gMeta)}</span>` : `<span class="canal-tg-gift-art is-emoji">🎁</span>`;
+      const icoHtml = gMeta ? `<span class="canal-tg-gift-art" data-gift-id="${echapperHTML(gMeta.id)}">${cadeauSvgMarkup(gMeta)}</span>` : `<span class="canal-tg-gift-art is-emoji">🎁</span>`;
+      if (gMeta && !(window.CADEAUX_IMAGES_IVOIRECHAT && window.CADEAUX_IMAGES_IVOIRECHAT[gMeta.id]) && typeof window.assurerImagesCadeauxChargees === 'function') {
+        window.assurerImagesCadeauxChargees().then(() => {
+          document.querySelectorAll('.canal-tg-gift-art[data-gift-id]').forEach(el => {
+            const gid = el.getAttribute('data-gift-id');
+            const gm = typeof trouverCadeauCatalogue === 'function' ? trouverCadeauCatalogue(gid) : null;
+            if (gm && window.CADEAUX_IMAGES_IVOIRECHAT && window.CADEAUX_IMAGES_IVOIRECHAT[gm.id]) {
+              el.innerHTML = cadeauSvgMarkup(gm);
+            }
+          });
+        }).catch(() => {});
+      }
       const vipBadge = ch.accessType === 'vip' ? ' <span class="canal-vip-mini-badge">VIP</span>' : '';
       const isLuxe = gMeta && gMeta.pack === 'luxe';
       itemsHtml.push(`<div class="canal-tg-gift-wrap">

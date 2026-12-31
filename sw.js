@@ -1,5 +1,5 @@
 // Service Worker DjeliBox — Notifications Web Push renforcées (regroupement & vraies icônes)
-const DJELIBOX_SW_VERSION = "20261230f";
+const DJELIBOX_SW_VERSION = "20261231a";
 const IC_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-192.png";
 const IC_SHOP_ICON = "https://ismoss990-web.github.io/IvoireChat/icon-boutique-192.png";
 const IC_VOICE_ICON = "https://ismoss990-web.github.io/IvoireChat/notif-vocal-192.png";
