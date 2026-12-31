@@ -153,7 +153,7 @@
           <h1 id="adsPageTitle">Tableau de bord</h1>
         </div>
         <div class="topbar-actions">
-          <select id="adsCurrencySelect" onchange="changerDeviseAds(this.value)" style="width:auto;padding:7px 8px;border-radius:10px;background:#0f141a;color:#fff;border:1px solid var(--border);font-size:12px"><option value="XOF">FCFA</option><option value="USD">USD $</option></select>
+          <select id="adsCurrencySelect" onchange="changerDeviseAds(this.value)" style="width:auto;padding:7px 8px;border-radius:10px;background:#0f141a;color:#fff;border:1px solid var(--border);font-size:12px"><option value="XOF">FCFA</option><option value="GNF">GNF</option><option value="USD">USD $</option></select>
           <button type="button" class="btn btn-ghost" onclick="changerOngletAds('create')" title="Créer"><span class="material-icons" style="font-size:16px">add</span><span class="btn-label-hide-sm">Créer</span></button>
           <a href="./" class="btn btn-ghost" title="Ouvrir DjeliBox"><span class="material-icons" style="font-size:16px">open_in_new</span><span class="btn-label-hide-sm">Ouvrir DjeliBox</span></a>
           <button type="button" class="btn btn-ghost" onclick="deconnexion()" title="Déconnexion"><span class="material-icons" style="font-size:16px">logout</span></button>
@@ -476,10 +476,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261231h"></script>
+  <script src="supabase-config.js?v=20261231i"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261231h"></script>
-  <script src="supabase-sync.js?v=20261231h"></script>
+  <script src="supabase-client.js?v=20261231i"></script>
+  <script src="supabase-sync.js?v=20261231i"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -584,7 +584,8 @@
     function majChampsPaiementAds() {}
     function construireResumePaiementAds() { return ''; }
     function changerDeviseAds(code) {
-      try { localStorage.setItem(DEVISE_KEY, code === 'USD' ? 'USD' : 'XOF'); } catch (_) {}
+      const c = (code === 'USD' || code === 'GNF') ? code : 'XOF';
+      try { localStorage.setItem(DEVISE_KEY, c); } catch (_) {}
       majAffichageDeviseAds();
     }
     const SUPPORT_KEY = 'djelibox_support_tickets';
@@ -594,7 +595,9 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function fmtFcfa(n) {
       const val = Number(n) || 0;
-      if (getDeviseAds() === 'USD') return '$' + (val / getTauxUsdAds()).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const dev = getDeviseAds();
+      if (dev === 'USD') return '$' + (val / getTauxUsdAds()).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (dev === 'GNF') return 'GNF ' + Math.round(val / 0.0684).toLocaleString('fr-FR');
       return Math.round(val).toLocaleString('fr-FR') + ' FCFA';
     }
     function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; } }

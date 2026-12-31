@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261231h" rel="stylesheet"/>
+<link href="style.css?v=20261231i" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -335,9 +335,9 @@
         </label>
         <label class="reglage-champ"><span id="canalVipPriceLabel">Tarif d’accès VIP (FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="any" value="0" placeholder="Ex : 5000" oninput="majApercuTarifVipCanal()"/><small id="canalVipPriceEquiv" class="wallet-custom-equiv" style="display:block;margin-top:4px">0 = accès sur demande</small></label>
         <label class="reglage-champ"><span>Durée d’abonnement VIP (jours)</span><select id="canalVipDurationInput"><option value="30">30 jours (Mensuel)</option><option value="90">90 jours (Trimestriel)</option><option value="365">365 jours (Annuel)</option><option value="3650">À vie</option></select></label>
-        <label class="reglage-ligne" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" style="flex-shrink:0;margin:0" checked/></label>
+        <label class="reglage-ligne" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" style="width:20px!important;min-width:20px!important;height:20px!important;flex:0 0 20px!important;margin:0!important" checked/></label>
       </div>
-      <label class="reglage-ligne" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Commentaires des abonnés</b><small>Si activé, les abonnés peuvent réagir et écrire sous les posts</small></span><input type="checkbox" class="reglage-switch" id="canalAllowCommentsInput" style="flex-shrink:0;margin:0"/></label>
+      <label class="reglage-ligne" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Commentaires des abonnés</b><small>Si activé, les abonnés peuvent réagir et écrire sous les posts</small></span><input type="checkbox" class="reglage-switch" id="canalAllowCommentsInput" style="width:20px!important;min-width:20px!important;height:20px!important;flex:0 0 20px!important;margin:0!important"/></label>
       <div class="reglage-actions-ligne">
         <button type="button" class="btn-gradient" id="btnSauverCanal" onclick="enregistrerCanal()"><span id="lblBtnSauverCanal">Publier le canal</span></button>
       </div>
@@ -660,16 +660,17 @@
     <span style="font-size:13px;font-weight:600">Devise d’affichage</span>
     <select id="walletDeviseSelect" onchange="changerDeviseAffichage(this.value)" style="width:auto;min-width:140px;padding:7px 10px;border-radius:10px">
       <option value="XOF">FCFA (XOF)</option>
+      <option value="GNF">GNF (Franc guinéen)</option>
       <option value="USD">USD ($)</option>
     </select>
   </div>
   <div class="wallet-sandbox-banner">
     <span class="material-icons">info</span>
-    <span><b>Mode test FedaPay Sandbox actif :</b> les paiements passent par FedaPay en simulation. Utilise <b>0166000001</b> (Momo Test Bénin), <b>64000001</b> (Moov Bénin) ou la carte Visa <b>4111111111111111</b>.</span>
+    <span><b>Mode test FedaPay Sandbox actif :</b> les paiements passent par FedaPay en simulation. Utilise <b>0166000001</b> (Momo Test Bénin), <b>64000001</b> (Moov Bénin) ou la carte Visa <b>4111111111111111</b>. Si tu affiches en <b>USD</b>, le débit FedaPay passe en équivalent <b>XOF (FCFA)</b>.</span>
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261231h" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261231i" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -1425,12 +1426,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261231h"></script>
+<script src="supabase-config.js?v=20261231i"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261231h"></script>
-<script src="supabase-sync.js?v=20261231h"></script>
-<script src="appels-webrtc.js?v=20261231h"></script>
-<script src="app-nouveau.js?v=20261231h"></script>
+<script src="supabase-client.js?v=20261231i"></script>
+<script src="supabase-sync.js?v=20261231i"></script>
+<script src="appels-webrtc.js?v=20261231i"></script>
+<script src="app-nouveau.js?v=20261231i"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

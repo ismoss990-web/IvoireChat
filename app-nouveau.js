@@ -5276,7 +5276,7 @@ const DEVISES_BOUTIQUE_PRO = {
   GBP: { sym: '£', apres: false },
   CAD: { sym: '$ CA', apres: true },
   CHF: { sym: 'CHF', apres: true },
-  GNF: { sym: 'GNF', apres: true },
+  GNF: { sym: 'GNF ', apres: false },
   GHS: { sym: 'GH₵', apres: false },
   NGN: { sym: '₦', apres: false },
   MAD: { sym: 'DH', apres: true },
@@ -5325,28 +5325,49 @@ function getTauxUsd() {
   } catch (_) {}
   return 600;
 }
+function devisePourPaysDjeli(pays) {
+  const p = String(pays || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (!p) return 'XOF';
+  if (p.includes('guinee') || p === 'gn') return 'GNF';
+  if (/(cote d.?ivoire|senegal|mali|burkina|niger|benin|togo|\bci\b|\bsn\b|\bml\b|\bbf\b|\bne\b|\bbj\b|\btg\b)/.test(p)) return 'XOF';
+  return 'USD';
+}
 function getDeviseAffichage() {
   try {
     const d = String(localStorage.getItem(DEVISE_AFFICHAGE_KEY) || 'XOF').toUpperCase();
-    return d === 'USD' ? 'USD' : 'XOF';
+    return (d === 'USD' || d === 'GNF') ? d : 'XOF';
   } catch (_) { return 'XOF'; }
 }
-function formaterMontantCompte(fcfa, opts = {}) {
+function formaterMontantDansDevise(fcfa, code = 'XOF', opts = {}) {
   const val = Number(fcfa) || 0;
   const nbsp = opts.nbsp ? '\u00A0' : ' ';
-  if (getDeviseAffichage() === 'USD') {
+  const cur = String(code || 'XOF').toUpperCase();
+  if (cur === 'USD') {
     const usd = val / getTauxUsd();
     const abs = Math.abs(usd);
     const dec = (opts.precis || (abs > 0 && abs < 0.1)) ? 4 : 2;
     return (usd < 0 ? '-$' : '$') + Math.abs(usd).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
+  if (cur === 'GNF') {
+    const rate = (typeof DJELI_RATES_TO_XOF !== 'undefined' && DJELI_RATES_TO_XOF.GNF) ? DJELI_RATES_TO_XOF.GNF : 0.0684;
+    const gnf = Math.round(val / rate);
+    return `GNF${nbsp}${gnf.toLocaleString('fr-FR')}`;
+  }
   const rounded = Math.round(val).toLocaleString('fr-FR');
   return opts.court ? `${rounded}${nbsp}F` : `${rounded}${nbsp}FCFA`;
 }
+function formaterMontantCompte(fcfa, opts = {}) {
+  return formaterMontantDansDevise(fcfa, getDeviseAffichage(), opts);
+}
 function formaterPrixDjeliUnitaire() {
-  if (getDeviseAffichage() === 'USD') {
+  const dev = getDeviseAffichage();
+  if (dev === 'USD') {
     const u = 5 / getTauxUsd();
     return `1 Djéli ≈ $${u.toFixed(4)}`;
+  }
+  if (dev === 'GNF') {
+    const rate = (typeof DJELI_RATES_TO_XOF !== 'undefined' && DJELI_RATES_TO_XOF.GNF) ? DJELI_RATES_TO_XOF.GNF : 0.0684;
+    return `1 Djéli ≈ GNF ${Math.round(5 / rate).toLocaleString('fr-FR')}`;
   }
   return '1 Djéli = 5\u00A0FCFA';
 }
@@ -5431,9 +5452,23 @@ function convertirAvecTauxDjeli(montant, deviseSource, deviseCible) {
   const out = xof / rDst;
   return { montant: out, taux: rSrc / rDst };
 }
+function deviseCanalVipPourAffichage(ch) {
+  if (!ch) return getDeviseAffichage();
+  const srv = String(ch.vipCurrency || ch.vip_currency || '').toUpperCase();
+  if (srv === 'XOF' || srv === 'GNF' || srv === 'USD') return srv;
+  try {
+    if (ch.id) {
+      const saved = String(localStorage.getItem('djelibox_canal_currency:' + ch.id) || '').toUpperCase();
+      if (saved === 'XOF' || saved === 'GNF' || saved === 'USD') return saved;
+    }
+  } catch (_) {}
+  return getDeviseAffichage();
+}
 function deviseCanalVipActuelle() {
   const pays = document.getElementById('canalPaysInput')?.value || 'Côte d’Ivoire';
-  return reglePaysCinetPay(pays);
+  const r = reglePaysCinetPay(pays);
+  const target = devisePourPaysDjeli(pays);
+  return { ...r, currency: target, label: target === 'GNF' ? 'GNF' : (target === 'USD' ? 'USD ($)' : 'FCFA (XOF)') };
 }
 function majDeviseCanalVip() {
   majApercuTarifVipCanal();
@@ -5633,7 +5668,8 @@ function rafraichirDevisePartout() {
   majChampRetraitMethode();
   const btnPay = document.getElementById('btnPayerAccesVip');
   if (btnPay && canalActifData && Number(canalActifData.vipPriceFcfa) > 0 && !btnPay.classList.contains('cache')) {
-    btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(canalActifData.vipPriceFcfa).toLocaleString('fr-FR')} Djélis · ${formaterMontantCompte(canalActifData.vipPriceFcfa)})`;
+    const _cCur1 = deviseCanalVipPourAffichage(canalActifData);
+    btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(canalActifData.vipPriceFcfa).toLocaleString('fr-FR')} Djélis · ${formaterMontantDansDevise(canalActifData.vipPriceFcfa, _cCur1)})`;
   }
 }
 function changerDeviseAffichage(code) {
@@ -5644,6 +5680,9 @@ function changerDeviseAffichage(code) {
   if (wSec && !wSec.classList.contains('cache')) chargerPortefeuilleProfil();
 }
 window.getDeviseAffichage = getDeviseAffichage;
+window.formaterMontantDansDevise = formaterMontantDansDevise;
+window.devisePourPaysDjeli = devisePourPaysDjeli;
+window.deviseCanalVipPourAffichage = deviseCanalVipPourAffichage;
 window.getTauxUsd = getTauxUsd;
 window.formaterMontantCompte = formaterMontantCompte;
 window.formaterPrixDjeliUnitaire = formaterPrixDjeliUnitaire;
@@ -6178,6 +6217,14 @@ function previsualiserAvatarBoutiquePro(e) {
 }
 window.previsualiserAvatarBoutiquePro = previsualiserAvatarBoutiquePro;
 function majIndicatifBoutiquePro() {
+  try {
+    const pVal = document.getElementById('proPaysInput')?.value || '';
+    const dSel = document.getElementById('proDeviseInput');
+    if (pVal && dSel) {
+      dSel.value = devisePourPaysDjeli(pVal);
+      if (typeof majLibelleDevisePro === 'function') majLibelleDevisePro();
+    }
+  } catch (_) {}
   const sel = document.getElementById('proPaysInput');
   const tel = document.getElementById('proTelephoneInput');
   const dev = document.getElementById('proDeviseInput');
@@ -8704,12 +8751,14 @@ async function enregistrerCanal() {
     }
     if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createChannel === 'function') {
       if (editId) {
-        const patch = { title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipDurationDays, antiCopy };
+        const vipCurrency = _rVip.currency || 'XOF';
+        try { localStorage.setItem('djelibox_canal_currency:' + editId, vipCurrency); } catch (_) {}
+        const patch = { title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipCurrency, vipDurationDays, antiCopy };
         if (avatarUrl !== undefined) patch.avatarUrl = avatarUrl;
         await window.ivoireDataSync.updateChannel(editId, uid, patch);
       } else {
         await window.ivoireDataSync.createChannel(uid, {
-          title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipDurationDays, antiCopy,
+          title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipCurrency: (_rVip.currency || 'XOF'), vipDurationDays, antiCopy,
           avatarUrl: avatarUrl || '', ownerName: monNom || 'Admin'
         });
       }
@@ -8833,7 +8882,8 @@ async function ouvrirDetailCanal(channelId) {
     const notePay = document.getElementById('canalPaywallModeNote');
     if (btnPay) {
       if (Number(ch.vipPriceFcfa) > 0) {
-        btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(ch.vipPriceFcfa).toLocaleString('fr-FR')} Djélis · ${formaterMontantCompte(ch.vipPriceFcfa)})`;
+        const _cCur2 = deviseCanalVipPourAffichage(ch);
+        btnPay.textContent = `Débloquer l’accès VIP (${fcfaEnPieces(ch.vipPriceFcfa).toLocaleString('fr-FR')} Djélis · ${formaterMontantDansDevise(ch.vipPriceFcfa, _cCur2)})`;
         btnPay.classList.remove('cache');
         notePay?.classList.remove('cache');
       } else {

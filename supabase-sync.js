@@ -1731,6 +1731,7 @@
       allowComments: !!r.allow_comments,
       antiCopy: r.anti_copy !== false,
       vipPriceFcfa: Number(r.vip_price_fcfa) || 0,
+      vipCurrency: String(r.vip_currency || '').toUpperCase(),
       vipDurationDays: Number(r.vip_duration_days) || 30,
       isLive: !!r.is_live,
       liveStartedAt: r.live_started_at || "",
@@ -1809,6 +1810,7 @@
       allow_comments: !!ch.allowComments,
       anti_copy: ch.antiCopy !== false,
       vip_price_fcfa: Math.max(0, Number(ch.vipPriceFcfa) || 0),
+      vip_currency: String(ch.vipCurrency || 'XOF').toUpperCase(),
       vip_duration_days: Math.max(1, Number(ch.vipDurationDays) || 30),
       members_count: 1
     };
@@ -1839,6 +1841,7 @@
     if (patch.allowComments !== undefined) row.allow_comments = !!patch.allowComments;
     if (patch.antiCopy !== undefined) row.anti_copy = !!patch.antiCopy;
     if (patch.vipPriceFcfa !== undefined) row.vip_price_fcfa = Math.max(0, Number(patch.vipPriceFcfa) || 0);
+    if (patch.vipCurrency !== undefined) row.vip_currency = String(patch.vipCurrency || 'XOF').toUpperCase();
     if (patch.vipDurationDays !== undefined) row.vip_duration_days = Math.max(1, Number(patch.vipDurationDays) || 30);
     if (patch.isLive !== undefined) {
       row.is_live = !!patch.isLive;
