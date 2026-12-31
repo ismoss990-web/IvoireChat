@@ -474,7 +474,7 @@
           let senderName = String(payload.authorName || "").trim();
           if (!senderName && payload.authorUid) {
             try {
-              const { data: prof } = await sb.from("profiles").select("display_name,full_name,name").eq("id", payload.authorUid).maybeSingle();
+              const { data: prof } = await sb.rpc("get_public_profiles", { p_uids: [payload.authorUid] }).maybeSingle();
               senderName = String(prof?.display_name || prof?.full_name || prof?.name || "").trim();
             } catch (_) {}
           }
@@ -669,16 +669,21 @@
 
       const ext = (finalFile.name || "bin").split(".").pop().replace(/[^a-z0-9]/gi, "") || "bin";
       const path = `${uid}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const { error } = await sb.storage.from("ivoirechat-media").upload(path, finalFile, {
+      const bucket = ["chats", "chat", "channel-posts"].includes(folder) ? "djelibox-prive" : "ivoirechat-media";
+      const { error } = await sb.storage.from(bucket).upload(path, finalFile, {
         cacheControl: "3600",
         upsert: false
       });
       if (error) throw error;
-      const { data: signed, error: signErr } = await sb.storage.from("ivoirechat-media").createSignedUrl(path, 60 * 60 * 24 * 7);
-      if (!signErr && signed && signed.signedUrl) {
-        return { url: signed.signedUrl, path, size: finalFile.size, name: finalFile.name };
+      // Pour djelibox-prive, l'URL stockée est une référence ré-signée à l'affichage.
+      // Pour ivoirechat-media (déjà privé en base), on signe tout de suite (7 jours) + fallback auto-signeur.
+      if (bucket === "ivoirechat-media") {
+        const { data: signed, error: signErr } = await sb.storage.from(bucket).createSignedUrl(path, 60 * 60 * 24 * 7);
+        if (!signErr && signed && signed.signedUrl) {
+          return { url: signed.signedUrl, path, size: finalFile.size, name: finalFile.name };
+        }
       }
-      const { data: pub } = sb.storage.from("ivoirechat-media").getPublicUrl(path);
+      const { data: pub } = sb.storage.from(bucket).getPublicUrl(path);
       return { url: pub.publicUrl, path, size: finalFile.size, name: finalFile.name };
     },
 
@@ -1329,31 +1334,29 @@
     };
   }
 
+  async function profilsPublics(sb, ids) {
+    if (!ids.length) return [];
+    const { data, error } = await sb.rpc("get_public_profiles", { p_uids: ids });
+    if (error) throw error;
+    return data || [];
+  }
+
   s.listProShops = async function (limit = 60) {
     const sb = client();
-    const { data, error } = await sb
-      .from("profiles")
-      .select("*")
-      .eq("is_pro", true)
-      .order("display_name", { ascending: true })
-      .limit(limit);
+    const { data, error } = await sb.rpc("list_pro_shop_ids", { p_limit: limit });
     if (error) throw error;
-    return (data || []).map(adapterProfil);
+    const rows = await profilsPublics(sb, data || []);
+    return rows.sort((x, y) => String(x.display_name).localeCompare(String(y.display_name))).map(adapterProfil);
   };
 
   s.getProShopById = async function (shopOrOwnerId) {
     const id = String(shopOrOwnerId || "").trim();
-    if (!id) return null;
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    if (!isUuid) return null;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
     const sb = client();
-    const { data, error } = await sb
-      .from("profiles")
-      .select("*")
-      .or(`pro_shop_id.eq.${id},id.eq.${id}`)
-      .limit(1);
+    const { data, error } = await sb.rpc("find_shop_owner", { p_id: id });
     if (error) throw error;
-    return data?.[0] ? adapterProfil(data[0]) : null;
+    const rows = data ? await profilsPublics(sb, [data]) : [];
+    return rows[0] ? adapterProfil(rows[0]) : null;
   };
 
   function adapterMessageBoutique(m) {
@@ -1921,9 +1924,7 @@
     if (authorIds.length) {
       try {
         const { data: profs } = await sb
-          .from("profiles")
-          .select("id, photo_url")
-          .in("id", authorIds);
+          .rpc("get_public_profiles", { p_uids: authorIds });
         const avMap = {};
         (profs || []).forEach(pr => {
           if (pr && pr.id && pr.photo_url) avMap[pr.id] = pr.photo_url;
@@ -2463,28 +2464,30 @@
 })();
 
 
-// ===== RÉ-SIGNATURE AUTOMATIQUE DES MÉDIAS PRIVÉS (ivoirechat-media) =====
+// ===== RÉ-SIGNATURE AUTOMATIQUE DES MÉDIAS PRIVÉS (djelibox-prive & ivoirechat-media) =====
 (function () {
   const SIGNED_CACHE = new Map();
   const CACHE_TTL_MS = 50 * 60 * 1000; // 50 minutes
 
-  function extractMediaPath(url) {
-    if (!url || typeof url !== "string") return "";
-    const m = url.match(/\/storage\/v1\/object\/(?:public|sign)\/ivoirechat-media\/([^?]+)/);
-    return m && m[1] ? decodeURIComponent(m[1]) : "";
+  function extractMediaInfo(url) {
+    if (!url || typeof url !== "string") return null;
+    const m = url.match(/\/storage\/v1\/object\/(?:public|sign)\/(djelibox-prive|ivoirechat-media)\/([^?]+)/);
+    if (!m || !m[1] || !m[2]) return null;
+    return { bucket: m[1], path: decodeURIComponent(m[2]) };
   }
 
-  async function resolveSignedUrl(path) {
-    if (!path) return "";
+  async function resolveSignedUrl(bucket, path) {
+    if (!bucket || !path) return "";
+    const cacheKey = bucket + "/" + path;
     const now = Date.now();
-    const cached = SIGNED_CACHE.get(path);
+    const cached = SIGNED_CACHE.get(cacheKey);
     if (cached && cached.exp > now) return cached.url;
     try {
-      const sb = window.ivoireSupabase && window.ivoireSupabase.client;
+      const sb = window.ivoireSupabase && window.ivoireSupabase.supabase;
       if (!sb || !sb.storage) return "";
-      const { data, error } = await sb.storage.from("ivoirechat-media").createSignedUrl(path, 3600);
+      const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
       if (!error && data && data.signedUrl) {
-        SIGNED_CACHE.set(path, { url: data.signedUrl, exp: now + CACHE_TTL_MS });
+        SIGNED_CACHE.set(cacheKey, { url: data.signedUrl, exp: now + CACHE_TTL_MS });
         return data.signedUrl;
       }
     } catch (_) {}
@@ -2492,29 +2495,43 @@
   }
 
   window.djeliResolveMediaUrl = async function (url) {
-    const p = extractMediaPath(url);
-    if (!p) return url;
-    const s = await resolveSignedUrl(p);
-    return s || url;
+    const info = extractMediaInfo(url);
+    if (!info) return url;
+    return (await resolveSignedUrl(info.bucket, info.path)) || url;
   };
 
   async function hydrateElement(el) {
     if (!el || !el.getAttribute) return;
-    const src = el.getAttribute("src") || "";
-    if (!src || src.indexOf("/ivoirechat-media/") === -1) return;
+    const attr = el.tagName === "A" ? "href" : "src";
+    const src = el.getAttribute(attr) || "";
+    if (!src || (src.indexOf("/djelibox-prive/") === -1 && src.indexOf("/ivoirechat-media/") === -1)) return;
+    if (attr === "href" && src.indexOf("/object/sign/") !== -1) return;
     if (el.dataset && el.dataset.djeliSigned === "1" && src.indexOf("/object/sign/") !== -1) return;
-    const path = extractMediaPath(src);
-    if (!path) return;
+    const info = extractMediaInfo(src);
+    if (!info) return;
     if (el.dataset) el.dataset.djeliSigned = "1";
-    const fresh = await resolveSignedUrl(path);
-    if (fresh && el.getAttribute("src") !== fresh) {
-      el.setAttribute("src", fresh);
+    const fresh = await resolveSignedUrl(info.bucket, info.path);
+    if (fresh && el.getAttribute(attr) !== fresh) {
+      el.setAttribute(attr, fresh);
     }
+  }
+
+  async function hydrateBackground(el) {
+    const m = String(el?.style?.backgroundImage || "").match(/url\("([^"]*\/object\/public\/(?:djelibox-prive|ivoirechat-media)\/[^"]*)"\)/);
+    if (!m) return;
+    const info = extractMediaInfo(m[1]);
+    if (!info) return;
+    const fresh = await resolveSignedUrl(info.bucket, info.path);
+    if (fresh) el.style.backgroundImage = `url("${fresh}")`;
   }
 
   function scanRoot(root) {
     if (!root || !root.querySelectorAll) return;
-    root.querySelectorAll('img[src*="/ivoirechat-media/"], audio[src*="/ivoirechat-media/"], video[src*="/ivoirechat-media/"], source[src*="/ivoirechat-media/"]').forEach(hydrateElement);
+    root.querySelectorAll(
+      'img[src*="/djelibox-prive/"], audio[src*="/djelibox-prive/"], video[src*="/djelibox-prive/"], source[src*="/djelibox-prive/"], a[href*="/djelibox-prive/"], ' +
+      'img[src*="/ivoirechat-media/"], audio[src*="/ivoirechat-media/"], video[src*="/ivoirechat-media/"], source[src*="/ivoirechat-media/"], a[href*="/ivoirechat-media/"]'
+    ).forEach(hydrateElement);
+    root.querySelectorAll('[style*="/djelibox-prive/"], [style*="/ivoirechat-media/"]').forEach(hydrateBackground);
   }
 
   if (typeof document !== "undefined") {
@@ -2522,12 +2539,14 @@
       const el = ev.target;
       if (!el || !el.tagName || !/^(IMG|AUDIO|VIDEO|SOURCE)$/.test(el.tagName)) return;
       const src = el.getAttribute && el.getAttribute("src") || "";
-      if (src.indexOf("/ivoirechat-media/") !== -1 && (!el.dataset || el.dataset.djeliRetried !== "1")) {
+      if ((src.indexOf("/djelibox-prive/") !== -1 || src.indexOf("/ivoirechat-media/") !== -1) && (!el.dataset || el.dataset.djeliRetried !== "1")) {
         if (el.dataset) { el.dataset.djeliRetried = "1"; el.dataset.djeliSigned = "0"; }
-        const path = extractMediaPath(src);
-        if (path) {
-          SIGNED_CACHE.delete(path);
-          hydrateElement(el);
+        const info = extractMediaInfo(src);
+        if (info) {
+          SIGNED_CACHE.delete(info.bucket + "/" + info.path);
+          resolveSignedUrl(info.bucket, info.path).then(function (fresh) {
+            if (fresh) el.setAttribute("src", fresh);
+          });
         }
       }
     }, true);
@@ -2535,11 +2554,11 @@
     if (typeof MutationObserver !== "undefined") {
       const obs = new MutationObserver(function (mutations) {
         for (const m of mutations) {
-          if (m.type === "attributes" && m.target) hydrateElement(m.target);
+          if (m.type === "attributes" && m.target) { hydrateElement(m.target); hydrateBackground(m.target); }
           if (m.addedNodes) {
             m.addedNodes.forEach(function (n) {
               if (n.nodeType !== 1) return;
-              hydrateElement(n);
+              hydrateElement(n); hydrateBackground(n);
               scanRoot(n);
             });
           }
@@ -2548,7 +2567,7 @@
       const startObs = function () {
         if (!document.body) return;
         scanRoot(document.body);
-        obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+        obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "href", "style"] });
       };
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", startObs, { once: true });

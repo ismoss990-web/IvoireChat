@@ -2493,10 +2493,10 @@ function genererPseudoLocal(nom){const base=String(nom||'djelibox').normalize('N
 function chargerProfil(){const get=(id,key)=>{const e=document.getElementById(id);if(e)e.value=localStorage.getItem(key)||'';};get('inputNom','ivoirechat-nom');get('inputEmail','ivoirechat-email');get('inputBio',cleCompte('ivoirechat-bio'));get('inputNaissance',cleCompte('ivoirechat-naissance'));let id=localStorage.getItem('ivoirechat-identifiant');if(!id){id=genererIdentifiantLocal();localStorage.setItem('ivoirechat-identifiant',id);}const ch=document.getElementById('inputIdentifiant');if(ch)ch.value=id;let pseudo=lireValeurCompte('ivoirechat-pseudo','');if(!pseudo){pseudo=genererPseudoLocal(monNom||'DjeliBox');sauverValeurCompte('ivoirechat-pseudo',pseudo);}const ip=document.getElementById('inputPseudo');if(ip)ip.value=pseudo;const nomAff=document.getElementById('profilNomAffiche');if(nomAff)nomAff.textContent=monNom||'Mon profil';const pseudoAff=document.getElementById('profilPseudoAffiche');if(pseudoAff)pseudoAff.textContent=pseudo;const bioAff=document.getElementById('profilBioAffiche');if(bioAff)bioAff.textContent=lireValeurCompte('ivoirechat-bio','')||'Ajoute une courte présentation à ton profil.';const telAff=document.getElementById('profilTelAffiche');if(telAff)telAff.textContent=localStorage.getItem('ivoirechat-tel')||'Numéro non renseigné';const naissanceAff=document.getElementById('profilNaissanceAffiche');if(naissanceAff){const dn=lireValeurCompte('ivoirechat-naissance','');naissanceAff.textContent=/^\d{4}-\d{2}-\d{2}$/.test(dn)?dn.split('-').reverse().join('/'):(dn||'À renseigner');}const statutAff=document.getElementById('profilStatutAffiche');if(statutAff)statutAff.textContent=libelleStatut(lireValeurCompte('ivoirechat-statut','enligne'));const st=document.getElementById('monStatut');if(st)st.value=lireValeurCompte('ivoirechat-statut','enligne');const ph=lireValeurCompte('ivoirechat-photo','');{const im=document.getElementById('photoProfil');const lt=document.getElementById('lettreProfil');if(ph){if(im){im.src=ph;im.style.display='block';}if(lt)lt.style.display='none';}else{if(im){im.removeAttribute('src');im.style.display='none';}if(lt){lt.textContent=(monNom||'I').trim().charAt(0).toUpperCase();lt.style.display='block';}}}const bioResume=document.getElementById('profilBioResume');if(bioResume)bioResume.textContent=lireValeurCompte('ivoirechat-bio','')||'Modifier ma présentation personnelle';const av=document.getElementById('avatarMoi');if(av)appliquerAvatar(av,ph,monNom||'Moi','#FF6B00');const telComplet=localStorage.getItem('ivoirechat-tel')||'';const sep=separerTel(telComplet);const indEl=document.getElementById('indicatifProfil');if(indEl)indEl.value=sep.indicatif;const telEl=document.getElementById('inputTel');if(telEl)telEl.value=sep.numero;const ce=document.getElementById('compteEmail');if(ce)ce.value=localStorage.getItem('ivoirechat-email')||'';const ct=document.getElementById('compteTel');if(ct)ct.value=telComplet;const p=lirePreferences();const ve=document.getElementById('visibiliteEmailProfil');if(ve)ve.textContent='Visible par : '+libelleVisibilite(p.privacyEmail);const vt=document.getElementById('visibiliteTelProfil');if(vt)vt.textContent='Visible par : '+libelleVisibilite(p.privacyTel);}
 function changerTheme(sombre){document.body.classList.toggle('sombre',!!sombre);sauverValeurCompte('ivoirechat-theme',sombre?'sombre':'clair');}
 function initialiserTheme(){const s=lireValeurCompte('ivoirechat-theme','clair')==='sombre';document.body.classList.toggle('sombre',s);const t=document.getElementById('reglageTheme');if(t)t.checked=s;}
-const CLE_PREFERENCES='ivoirechat-preferences-v1';const PREFERENCES_DEFAUT={privacyProfil:'tous',privacyTel:'tous',privacyEmail:'tous',privacyDernierePresence:'contacts',privacyEnLigne:true,privacyLecture:true,privacyAppels:'tous',appelsSilencieuxInconnus:false,privacyGroupes:'contacts',notifSons:true,notifMessages:true,notifGroupes:true,notifAppels:true,economieDonnees:false};
+const CLE_PREFERENCES='ivoirechat-preferences-v1';const PREFERENCES_DEFAUT={privacyProfil:'tous',privacyTel:'tous',privacyEmail:'tous',privacyDernierePresence:'contacts',privacyEnLigne:true,privacyLecture:true,privacyAppels:'tous',privacyMessages:'tous',appelsSilencieuxInconnus:false,privacyGroupes:'contacts',notifSons:true,notifMessages:true,notifGroupes:true,notifAppels:true,economieDonnees:false};
 function lirePreferences(){try{return {...PREFERENCES_DEFAUT,...JSON.parse(lireValeurCompte(CLE_PREFERENCES,'{}'))};}catch(e){return {...PREFERENCES_DEFAUT};}}
 window.ivoireDataSaverEnabled=function(){try{return !!lirePreferences().economieDonnees;}catch(_){return false;}};
-function sauverPreferences(){const ids=['privacyProfil','privacyTel','privacyEmail','privacyDernierePresence','privacyEnLigne','privacyLecture','privacyAppels','appelsSilencieuxInconnus','privacyGroupes','notifSons','notifMessages','notifGroupes','notifAppels','economieDonnees'];const v={};ids.forEach(id=>{const el=document.getElementById(id);if(el)v[id]=el.type==='checkbox'?el.checked:el.value;});const prefs={...lirePreferences(),...v};sauverValeurCompte(CLE_PREFERENCES,JSON.stringify(prefs));const compte=compteLocalActuel();if(compte){compte.privacySettings=prefs;compte.email=localStorage.getItem('ivoirechat-email')||compte.email||'';compte.tel=localStorage.getItem('ivoirechat-tel')||compte.tel||'';compte.nom=monNom||compte.nom;compte.pseudo=lireValeurCompte('ivoirechat-pseudo',compte.pseudo||'');compte.bio=lireValeurCompte('ivoirechat-bio',compte.bio||'');compte.photoURL=lireValeurCompte('ivoirechat-photo',compte.photoURL||'');localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}chargerProfil();}
+function sauverPreferences(){const ids=['privacyProfil','privacyTel','privacyEmail','privacyDernierePresence','privacyEnLigne','privacyLecture','privacyAppels','privacyMessages','appelsSilencieuxInconnus','privacyGroupes','notifSons','notifMessages','notifGroupes','notifAppels','economieDonnees'];const v={};ids.forEach(id=>{const el=document.getElementById(id);if(el)v[id]=el.type==='checkbox'?el.checked:el.value;});const prefs={...lirePreferences(),...v};sauverValeurCompte(CLE_PREFERENCES,JSON.stringify(prefs));const compte=compteLocalActuel();if(compte){compte.privacySettings=prefs;compte.email=localStorage.getItem('ivoirechat-email')||compte.email||'';compte.tel=localStorage.getItem('ivoirechat-tel')||compte.tel||'';compte.nom=monNom||compte.nom;compte.pseudo=lireValeurCompte('ivoirechat-pseudo',compte.pseudo||'');compte.bio=lireValeurCompte('ivoirechat-bio',compte.bio||'');compte.photoURL=lireValeurCompte('ivoirechat-photo',compte.photoURL||'');localStorage.setItem('ivoirechat-users',JSON.stringify(utilisateurs));}chargerProfil();}
 function chargerPreferences(){const p=lirePreferences();Object.keys(p).forEach(id=>{const el=document.getElementById(id);if(el){if(el.type==='checkbox')el.checked=!!p[id];else el.value=p[id];}});chargerProfil();}
 function ouvrirRubriqueProfil(nom){
  const accueil=document.getElementById('profilAccueil');
@@ -5431,26 +5431,12 @@ function convertirAvecTauxDjeli(montant, deviseSource, deviseCible) {
   const out = xof / rDst;
   return { montant: out, taux: rSrc / rDst };
 }
-function majDeviseCanalVip() {
+function deviseCanalVipActuelle() {
   const pays = document.getElementById('canalPaysInput')?.value || 'Côte d’Ivoire';
-  const r = reglePaysCinetPay(pays);
-  const lbl = document.getElementById('canalVipPriceLabel');
-  if (lbl) {
-    lbl.textContent = r.inCinetPay
-      ? `Tarif d’accès VIP (${r.flag} ${r.label} — Mobile Money, carte, virement)`
-      : `Tarif d’accès VIP (🌍 USD ($) — Carte bancaire, virement)`;
-  }
-  const eq = document.getElementById('canalVipPriceEquiv');
-  const val = Number(document.getElementById('canalVipPriceInput')?.value || 0);
-  if (eq) {
-    if (!val) eq.textContent = '0 = accès sur demande';
-    else if (r.currency === 'XOF' || r.currency === 'XAF') eq.textContent = `${val.toLocaleString('fr-FR')} ${r.label}`;
-    else {
-      const conv = convertirAvecTauxDjeli(val, r.currency, 'XOF');
-      const taux = DJELI_RATES_TO_XOF[r.currency] || 1;
-      eq.textContent = `${val} ${r.currency} ≈ ${Math.ceil(conv.montant).toLocaleString('fr-FR')} FCFA (taux du jour : 1 ${r.currency} ≈ ${taux >= 1 ? Math.round(taux) : taux.toFixed(4)} FCFA)`;
-    }
-  }
+  return reglePaysCinetPay(pays);
+}
+function majDeviseCanalVip() {
+  majApercuTarifVipCanal();
 }
 window.DJELI_CINETPAY_10 = DJELI_CINETPAY_10;
 window.drapeauPourPays = drapeauPourPays;
@@ -5570,14 +5556,31 @@ function majVisibiliteOptionsVipCanal() {
   majApercuTarifVipCanal();
 }
 function majApercuTarifVipCanal() {
+  const r = deviseCanalVipActuelle();
   const lbl = document.getElementById('canalVipPriceLabel');
   const eq = document.getElementById('canalVipPriceEquiv');
-  const djeli = Math.max(0, Math.round(Number(document.getElementById('canalVipPriceInput')?.value || 0)));
-  if (lbl) lbl.textContent = `Tarif d’accès VIP (Djélis · ${formaterPrixDjeliUnitaire()} · 0 = sur demande)`;
+  const inp = document.getElementById('canalVipPriceInput');
+  const localVal = Math.max(0, Number(inp?.value || 0));
+  const curCode = r.currency || 'XOF';
+  const curLabel = r.label || 'FCFA';
+  if (lbl) lbl.textContent = `Tarif d’accès VIP (${r.flag || ''} ${curLabel} · 0 = sur demande)`;
+  if (inp) {
+    inp.placeholder = curCode === 'GNF' ? 'Ex : 10000' : (curCode === 'USD' ? 'Ex : 10' : 'Ex : 5000');
+  }
   if (eq) {
-    eq.textContent = djeli > 0
-      ? `≈ ${formaterMontantCompte(djeli * 5)} pour les abonnés (${djeli.toLocaleString('fr-FR')} Djélis)`
-      : '0 = accès sur demande (validation admin)';
+    if (!localVal) {
+      eq.textContent = '0 = accès sur demande (validation admin)';
+    } else if (curCode === 'XOF' || curCode === 'XAF') {
+      const fcfa = Math.round(localVal);
+      const djeli = Math.max(1, Math.ceil(fcfa / 5));
+      eq.textContent = `${fcfa.toLocaleString('fr-FR')} FCFA · ${djeli.toLocaleString('fr-FR')} Djélis pour les abonnés`;
+    } else {
+      const conv = convertirAvecTauxDjeli(localVal, curCode, 'XOF');
+      const fcfa = Math.max(1, Math.round(conv.montant));
+      const djeli = Math.max(1, Math.ceil(fcfa / 5));
+      const taux = DJELI_RATES_TO_XOF[curCode] || 1;
+      eq.textContent = `${localVal.toLocaleString('fr-FR')} ${curCode} ≈ ${fcfa.toLocaleString('fr-FR')} FCFA · ${djeli.toLocaleString('fr-FR')} Djélis (1 ${curCode} ≈ ${taux >= 1 ? Math.round(taux) : taux.toFixed(4)} FCFA)`;
+    }
   }
 }
 function majPacksWalletUI() {
@@ -8642,7 +8645,17 @@ function ouvrirCreationCanal(canal = null) {
   document.getElementById('canalDescInput').value = canal?.description || '';
   document.getElementById('canalPinnedInput').value = canal?.pinnedMessage || '';
   document.getElementById('canalAllowCommentsInput').checked = !!canal?.allowComments;
-  const vp = document.getElementById('canalVipPriceInput'); if (vp) vp.value = canal?.vipPriceFcfa ? fcfaEnPiecesSolde(canal.vipPriceFcfa) : 0;
+  const vp = document.getElementById('canalVipPriceInput');
+  if (vp) {
+    const rEd = deviseCanalVipActuelle();
+    const fcfaEd = Number(canal?.vipPriceFcfa || 0);
+    if (!fcfaEd) vp.value = 0;
+    else if (rEd.currency === 'XOF' || rEd.currency === 'XAF') vp.value = Math.round(fcfaEd);
+    else {
+      const cEd = convertirAvecTauxDjeli(fcfaEd, 'XOF', rEd.currency);
+      vp.value = rEd.currency === 'USD' ? Number(cEd.montant.toFixed(2)) : Math.round(cEd.montant);
+    }
+  }
   const vd = document.getElementById('canalVipDurationInput'); if (vd) vd.value = String(canal?.vipDurationDays || 30);
   const ac = document.getElementById('canalAntiCopyInput'); if (ac) ac.checked = canal ? canal.antiCopy !== false : true;
   document.getElementById('titreModalCreationCanal').textContent = canal ? 'Modifier le canal' : 'Créer un canal';
@@ -8667,8 +8680,13 @@ async function enregistrerCanal() {
   const description = String(document.getElementById('canalDescInput')?.value || '').trim();
   const pinnedMessage = String(document.getElementById('canalPinnedInput')?.value || '').trim();
   const allowComments = !!document.getElementById('canalAllowCommentsInput')?.checked;
-  const vipPriceDjeli = Math.max(0, Math.round(Number(document.getElementById('canalVipPriceInput')?.value || 0)));
-  const vipPriceFcfa = vipPriceDjeli * 5; // Stockage interne en FCFA (1 Djéli = 5 FCFA)
+  const _rVip = deviseCanalVipActuelle();
+  const _vipLocalVal = Math.max(0, Number(document.getElementById('canalVipPriceInput')?.value || 0));
+  const vipPriceFcfa = !_vipLocalVal
+    ? 0
+    : ((_rVip.currency === 'XOF' || _rVip.currency === 'XAF')
+        ? Math.round(_vipLocalVal)
+        : Math.max(5, Math.round(convertirAvecTauxDjeli(_vipLocalVal, _rVip.currency, 'XOF').montant))); // Conversion devise locale -> FCFA
   const vipDurationDays = Math.max(1, Number(document.getElementById('canalVipDurationInput')?.value || 30));
   const antiCopy = !!document.getElementById('canalAntiCopyInput')?.checked;
   const etat = document.getElementById('etatCreationCanal');
@@ -9525,7 +9543,7 @@ async function enregistrerVocalCanal() {
       const file = new File([blob], 'vocal-canal-' + Date.now() + '.' + ext, { type: blob.type || outMime });
       if (window.ivoireDataSync?.uploadMedia && window.ivoireDataSync?.createChannelPost) {
         try {
-          const up = await window.ivoireDataSync.uploadMedia(uid, file, 'channels');
+          const up = await window.ivoireDataSync.uploadMedia(uid, file, 'channel-posts');
           await window.ivoireDataSync.createChannelPost(ch.id, uid, {
             authorName: monNom || 'Créateur',
             postType: 'post',
@@ -9626,7 +9644,7 @@ function creerLecteurVocalIvoire({ url, id = '', durationSeconds = 0, isCanal = 
     };
     if (window._icWavePeaksCache[url]) { applyPeaks(window._icWavePeaksCache[url]); return; }
     try {
-      const resp = await fetch(url);
+      const resp = await fetch(window.djeliResolveMediaUrl ? await window.djeliResolveMediaUrl(url) : url);
       if (!resp.ok) return;
       const arrBuf = await resp.arrayBuffer();
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -9968,7 +9986,7 @@ async function publierDansCanal() {
     let mediaType = '';
     if (Array.isArray(canalPostMediaFiles) && canalPostMediaFiles.length > 1 && window.ivoireDataSync?.uploadMedia) {
       const uploaded = await Promise.all(canalPostMediaFiles.slice(0, 4).map(async (f) => {
-        const up = await window.ivoireDataSync.uploadMedia(uid, f, 'channels');
+        const up = await window.ivoireDataSync.uploadMedia(uid, f, 'channel-posts');
         return up?.url ? { url: up.url, type: f.type || 'image/jpeg' } : null;
       }));
       const clean = uploaded.filter(Boolean);
@@ -9980,7 +9998,7 @@ async function publierDansCanal() {
         mediaType = clean[0].type;
       }
     } else if (canalPostMediaFile && window.ivoireDataSync?.uploadMedia) {
-      const up = await window.ivoireDataSync.uploadMedia(uid, canalPostMediaFile, 'channels');
+      const up = await window.ivoireDataSync.uploadMedia(uid, canalPostMediaFile, 'channel-posts');
       mediaUrl = up?.url || '';
       mediaType = canalPostMediaFile.type || 'image/jpeg';
     }

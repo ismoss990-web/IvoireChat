@@ -1361,16 +1361,8 @@
 
     await joinRoom(roomId, type);
 
-    for (const uid of targets) {
-      const ch = sb.channel("group-invite-" + uid, { config: { private: true } });
-      await ch.subscribe();
-      await ch.send({
-        type: "broadcast",
-        event: "invite",
-        payload: { roomId, hostUid: myUid, hostName: getMyName(), callType: type, label: label || "Appel de groupe" }
-      }).catch(() => {});
-      setTimeout(() => { try { sb.removeChannel(ch); } catch (_) {} }, 1500);
-    }
+    const { error: inviteErr } = await sb.rpc("send_group_invite", { p_targets: targets, p_room: roomId, p_type: type, p_label: label || "Appel de groupe" });
+    if (inviteErr) console.warn("Invitations de groupe refusées", inviteErr.message);
   };
 
   function listenGroupInvites() {

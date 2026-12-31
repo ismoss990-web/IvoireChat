@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261231g" rel="stylesheet"/>
+<link href="style.css?v=20261231h" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -333,11 +333,11 @@
             <option value="Hors zone CinetPay">🌍 Hors des 10 pays (Diaspora / Monde) — USD ($)</option>
           </select>
         </label>
-        <label class="reglage-champ"><span id="canalVipPriceLabel">Tarif d’accès VIP (Djélis · 1 Djéli = 5&nbsp;FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="20" value="0" placeholder="Ex : 400" oninput="majApercuTarifVipCanal()"/><small id="canalVipPriceEquiv" class="wallet-custom-equiv" style="display:block;margin-top:4px">0 = accès sur demande</small></label>
+        <label class="reglage-champ"><span id="canalVipPriceLabel">Tarif d’accès VIP (FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="any" value="0" placeholder="Ex : 5000" oninput="majApercuTarifVipCanal()"/><small id="canalVipPriceEquiv" class="wallet-custom-equiv" style="display:block;margin-top:4px">0 = accès sur demande</small></label>
         <label class="reglage-champ"><span>Durée d’abonnement VIP (jours)</span><select id="canalVipDurationInput"><option value="30">30 jours (Mensuel)</option><option value="90">90 jours (Trimestriel)</option><option value="365">365 jours (Annuel)</option><option value="3650">À vie</option></select></label>
-        <label class="reglage-ligne"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" checked/></label>
+        <label class="reglage-ligne" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" style="flex-shrink:0;margin:0" checked/></label>
       </div>
-      <label class="reglage-ligne"><span class="reglage-txt"><b>Commentaires des abonnés</b><small>Si activé, les abonnés peuvent réagir et écrire sous les posts</small></span><input type="checkbox" class="reglage-switch" id="canalAllowCommentsInput"/></label>
+      <label class="reglage-ligne" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Commentaires des abonnés</b><small>Si activé, les abonnés peuvent réagir et écrire sous les posts</small></span><input type="checkbox" class="reglage-switch" id="canalAllowCommentsInput" style="flex-shrink:0;margin:0"/></label>
       <div class="reglage-actions-ligne">
         <button type="button" class="btn-gradient" id="btnSauverCanal" onclick="enregistrerCanal()"><span id="lblBtnSauverCanal">Publier le canal</span></button>
       </div>
@@ -619,6 +619,7 @@
       <span class="reglage-ligne-info"><span class="material-icons">done_all</span><span><b>Confirmations de lecture</b><small>Afficher les coches bleues de lecture</small></span></span>
       <span class="switch-toggle"><input id="privacyLecture" onchange="sauverPreferences()" type="checkbox"/><i></i></span>
     </label>
+    <label class="reglage-ligne-select"><span class="reglage-ligne-info"><span class="material-icons">chat</span><span><b>Qui peut m’écrire</b><small>Discussions privées</small></span></span><select id="privacyMessages" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="personne">Personne</option></select></label>
     <label class="reglage-ligne-select">
       <span class="reglage-ligne-info"><span class="material-icons">phone_in_talk</span><span><b>Qui peut m’appeler</b><small>Appels vocaux et vidéo entrants</small></span></span>
       <select id="privacyAppels" onchange="sauverPreferences()"><option value="tous">Tout le monde</option><option value="contacts">Mes contacts</option><option value="personne">Personne</option></select>
@@ -668,7 +669,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261231g" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20261231h" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -1424,12 +1425,12 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261231g"></script>
+<script src="supabase-config.js?v=20261231h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261231g"></script>
-<script src="supabase-sync.js?v=20261231g"></script>
-<script src="appels-webrtc.js?v=20261231g"></script>
-<script src="app-nouveau.js?v=20261231g"></script>
+<script src="supabase-client.js?v=20261231h"></script>
+<script src="supabase-sync.js?v=20261231h"></script>
+<script src="appels-webrtc.js?v=20261231h"></script>
+<script src="app-nouveau.js?v=20261231h"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
