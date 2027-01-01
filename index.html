@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <meta name="apple-mobile-web-app-title" content="DjeliBox"/>
 <link rel="apple-touch-icon" href="icon-192.png"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://ytygsafphvowblfdghch.supabase.co wss://ytygsafphvowblfdghch.supabase.co https://nominatim.openstreetmap.org https://cdn.jsdelivr.net https://unpkg.com; object-src 'none'; base-uri 'self';"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://open.er-api.com https://ytygsafphvowblfdghch.supabase.co wss://ytygsafphvowblfdghch.supabase.co https://nominatim.openstreetmap.org https://cdn.jsdelivr.net https://unpkg.com; object-src 'none'; base-uri 'self';"/>
 <title>DjeliBox</title>
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#141A21"/>
@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20261231m" rel="stylesheet"/>
+<link href="style.css?v=20270101a" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -229,7 +229,9 @@
     </div>
     <div id="panierBoutiqueNom" class="panier-boutique-sous-titre"></div>
     <div id="listeArticlesPanier" class="liste-articles-panier"></div>
-    <div class="panier-total-ligne"><span>Total à payer</span><b id="panierTotalModal">0 FCFA</b></div>
+    <label class="reglage-champ"><span>Pays de livraison</span><select id="panierPaysLivraison"></select></label>
+<div class="panier-total-ligne"><span>Total à payer</span><b id="panierTotalModal">0 FCFA</b></div>
+    <small class="note-xof" style="display:block;margin:6px 0;opacity:.75">Paiement débité en francs CFA (XOF). Les montants en USD ou GNF sont indicatifs (« environ ») ; votre banque peut appliquer son taux et des frais.</small>
     <label class="reglage-champ" id="blocPanierProvider" style="display:none"><span>Passerelle de paiement</span>
       <select id="panierProvider">
         <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
@@ -670,7 +672,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20261231m" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20270101a" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -743,6 +745,7 @@
         </optgroup>
       </select>
     </label>
+    <small class="note-xof" style="display:block;margin:6px 0;opacity:.75">Paiement débité en francs CFA (XOF). Les montants en USD ou GNF sont indicatifs (« environ ») ; votre banque peut appliquer son taux et des frais.</small>
     <label class="reglage-champ" style="display:none"><span>Passerelle de paiement</span>
       <select id="walletRechargeProvider">
         <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
@@ -1131,7 +1134,8 @@
       </div>
       <label class="reglage-champ"><span>Lien de paiement en ligne (optionnel)</span><input id="proLienPaiementInput" type="url" placeholder="https://pay.wave.com/... ou paypal.me/... ou stripe.com/..." maxlength="300"/></label>
       <div class="boutique-actions-edition">
-        <button type="button" class="btn-gradient" onclick="sauverBoutiquePro()"><span class="material-icons">save</span> Enregistrer la boutique</button>
+        <label class="reglage-champ"><span>Pays où je livre (aucun choix = partout)</span><select id="boutiquePaysLivraison" multiple size="5"></select></label>
+<button type="button" class="btn-gradient" onclick="sauverBoutiquePro()"><span class="material-icons">save</span> Enregistrer la boutique</button>
         <button type="button" class="btn-blanc" onclick="previsualiserMaBoutique()"><span class="material-icons">visibility</span> Voir ma boutique</button>
       </div>
       <p id="etatBoutiquePro" class="etat-formulaire" role="status"></p>
@@ -1416,12 +1420,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20261231m"></script>
+<script src="supabase-config.js?v=20270101a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20261231m"></script>
-<script src="supabase-sync.js?v=20261231m"></script>
-<script src="appels-webrtc.js?v=20261231m"></script>
-<script src="app-nouveau.js?v=20261231m"></script>
+<script src="supabase-client.js?v=20270101a"></script>
+<script src="supabase-sync.js?v=20270101a"></script>
+<script src="appels-webrtc.js?v=20270101a"></script>
+<script src="app-nouveau.js?v=20270101a"></script>
+<script src="livraison.js?v=20270101a"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

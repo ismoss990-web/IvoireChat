@@ -5330,7 +5330,8 @@ function devisePourPaysDjeli(pays) {
   const p = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (!p) return 'XOF';
   // Zone UEMOA (inclut Guinée-Bissau GW !) -> XOF (FCFA)
-  if (/(guinee.?bissau|\bgw\b|cote d.?ivoire|senegal|mali|burkina|niger|benin|togo|\bci\b|\bsn\b|\bml\b|\bbf\b|\bne\b|\bbj\b|\btg\b)/.test(p)) return 'XOF';
+  if (/guinee.?equatoriale|papouasie|nigeria|somali/.test(p)) return 'USD';
+  if (/(guinee.?bissau|\bgw\b|cote d.?ivoire|senegal|\bmali\b|burkina|\bniger\b|benin|togo|\bci\b|\bsn\b|\bml\b|\bbf\b|\bne\b|\bbj\b|\btg\b)/.test(p)) return 'XOF';
   // Guinée (Conakry) -> GNF
   if (p.includes('guinee') || p === 'gn') return 'GNF';
   // Tous les autres pays -> USD ($)
@@ -7553,10 +7554,11 @@ async function chargerCommandesRecuesPro() {
         <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${(o.status==='cancelled'||o.status==='expired')?'rgba(148,163,184,.2)':(o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':(o.paymentStatus==='paid'?'rgba(20,184,166,.18)':'rgba(245,158,11,.18)'))))};color:${(o.status==='cancelled'||o.status==='expired')?'#94a3b8':(o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':(o.paymentStatus==='paid'?'#0d9488':'#f59e0b'))))};">${o.status==='cancelled'?(o.paymentStatus==='paid'?'Annulée (payée)':'Annulée (non payée)'):(o.status==='expired'?'Expirée (non payée)':(o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))))}</span>
         ${o.escrowStatus==='released' && o.sellerNetFcfa > 0 ? `<span style="color:#22c55e;font-weight:700;">+${o.sellerNetFcfa.toLocaleString('fr-FR')} F (comm. ${o.commissionFcfa.toLocaleString('fr-FR')} F)</span>` : ''}
       </div>
-      ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Litige client : ${echapperHTML(o.disputeReason)}</p>` : ''}
+      ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Litige : ${echapperHTML(o.disputeReason)}</p>` : ''}
       ${o.escrowStatus==='held' && o.status!=='cancelled' ? `<div style="display:flex;gap:6px;align-items:center;margin:8px 0;">
         <input type="text" inputmode="numeric" maxlength="6" id="pinSeller_${echapperHTML(o.id)}" placeholder="PIN client (6 chiffres)" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,122,0,.35);background:transparent;color:inherit;font-size:13px;font-weight:700;letter-spacing:1px;"/>
         <button type="button" class="btn-cmd-repondre" style="white-space:nowrap;padding:8px 10px;" onclick="validerCodePinCommande('${echapperHTML(o.id)}','pinSeller_${echapperHTML(o.id)}').then(ok=>{if(ok)chargerCommandesRecuesPro();})">Valider PIN</button>
+        <button type="button" class="btn-cmd-repondre" onclick="signalerProblemeVendeur('${echapperHTML(o.id)}')">Signaler un problème</button>
       </div>` : ''}
       ${o.buyerNote ? `<p class="cmd-note">Note client : ${echapperHTML(o.buyerNote)}</p>` : ''}
       <div class="cmd-actions">
@@ -7681,7 +7683,7 @@ async function ouvrirMesCommandesClient() {
         <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:${(o.status==='cancelled'||o.status==='expired')?'rgba(148,163,184,.2)':(o.escrowStatus==='released'?'rgba(34,197,94,.16)':(o.escrowStatus==='disputed'?'rgba(239,68,68,.18)':(o.escrowStatus==='refunded'?'rgba(148,163,184,.2)':(o.paymentStatus==='paid'?'rgba(20,184,166,.18)':'rgba(245,158,11,.18)'))))};color:${(o.status==='cancelled'||o.status==='expired')?'#94a3b8':(o.escrowStatus==='released'?'#22c55e':(o.escrowStatus==='disputed'?'#ef4444':(o.escrowStatus==='refunded'?'#94a3b8':(o.paymentStatus==='paid'?'#0d9488':'#f59e0b'))))};">${o.status==='cancelled'?(o.paymentStatus==='paid'?'Annulée (payée)':'Annulée (non payée)'):(o.status==='expired'?'Expirée (non payée)':(o.escrowStatus==='released'?'Fonds libérés':(o.escrowStatus==='disputed'?'Litige ouvert':(o.escrowStatus==='refunded'?'Remboursée':(o.paymentStatus==='paid'?'Sous séquestre (payé)':'En attente de paiement')))))}</span>
       </div>
       ${o.escrowStatus==='held' && o.deliveryPin && o.status!=='cancelled' ? `<div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,122,0,.1);border:1px dashed rgba(255,122,0,.45);font-size:12.5px;">
-        <div style="opacity:.85;">Code PIN livraison (à donner au livreur à réception) :</div>
+        <div style="opacity:.85;">Code PIN livraison (à donner seulement après avoir vérifié le colis) :</div>
         <b style="font-size:18px;letter-spacing:3px;color:#FF7A00;">${echapperHTML(o.deliveryPin)}</b>
       </div>` : ''}
       ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Motif du litige : ${echapperHTML(o.disputeReason)}</p>` : ''}

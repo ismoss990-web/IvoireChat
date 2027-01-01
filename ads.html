@@ -320,7 +320,8 @@
                       </optgroup>
                     </select>
                   </label>
-                  <label style="display:none"><span>Passerelle de paiement</span>
+                  <small class="note-xof" style="display:block;margin:6px 0;opacity:.75">Paiement débité en francs CFA (XOF). Les montants en USD ou GNF sont indicatifs (« environ ») ; votre banque peut appliquer son taux et des frais.</small>
+<label style="display:none"><span>Passerelle de paiement</span>
                     <select id="adPayProvider">
                       <option value="cinetpay">CinetPay (Côte d’Ivoire)</option>
                       <option value="fedapay" selected>FedaPay (Afrique de l’Ouest)</option>
@@ -476,10 +477,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20261231m"></script>
+  <script src="supabase-config.js?v=20270101a"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20261231m"></script>
-  <script src="supabase-sync.js?v=20261231m"></script>
+  <script src="supabase-client.js?v=20270101a"></script>
+  <script src="supabase-sync.js?v=20270101a"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
