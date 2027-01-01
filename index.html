@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20270101f" rel="stylesheet"/>
+<link href="style.css?v=20270101g" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -556,6 +556,7 @@
       <span>Afficher tous les montants en</span>
       <select id="profilDeviseSelect" onchange="changerDeviseAffichage(this.value)">
         <option value="XOF">Franc CFA (FCFA)</option>
+        <option value="GNF">Franc guinéen (GNF)</option>
         <option value="USD">Dollar américain (USD $)</option>
       </select>
     </label>
@@ -680,7 +681,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20270101f" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20270101g" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -925,6 +926,17 @@
   </div>
 
   <div id="proPanneauInfos">
+    <div class="reglage-groupe-label">Mes boutiques</div>
+    <div class="reglage-carte reglage-carte-pad" id="mesBoutiquesCard" style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <b style="font-size:14.5px">Tes boutiques actives</b>
+        <button type="button" class="btn-gradient" style="padding:8px 12px;font-size:13px" onclick="ouvrirModalNouvelleBoutique()">+ Créer une boutique</button>
+      </div>
+      <div id="listeMesBoutiquesMulti" class="reglage-sous-texte">Chargement de tes boutiques…</div>
+    </div>
+    <details id="proDetailsPrincipale" style="margin-bottom:14px">
+      <summary style="cursor:pointer;font-weight:700;padding:12px 14px;border-radius:14px;background:rgba(255,122,0,.08);border:1px solid rgba(255,122,0,.25);list-style:none">⚙️ Paramètres de la boutique principale</summary>
+      <div style="margin-top:10px">
     <div class="reglage-groupe-label">Statut professionnel</div>
     <div class="reglage-carte">
       <label class="reglage-ligne-switch">
@@ -1135,6 +1147,8 @@
       </div>
       <p id="etatBoutiquePro" class="etat-formulaire" role="status"></p>
     </div>
+      </div>
+    </details>
   </div>
 
   <div id="proPanneauCatalogue" class="cache">
@@ -1415,13 +1429,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20270101f"></script>
+<script src="supabase-config.js?v=20270101g"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20270101f"></script>
-<script src="supabase-sync.js?v=20270101f"></script>
-<script src="appels-webrtc.js?v=20270101f"></script>
-<script src="app-nouveau.js?v=20270101f"></script>
-<script src="livraison.js?v=20270101f"></script>
+<script src="supabase-client.js?v=20270101g"></script>
+<script src="supabase-sync.js?v=20270101g"></script>
+<script src="appels-webrtc.js?v=20270101g"></script>
+<script src="app-nouveau.js?v=20270101g"></script>
+<script src="livraison.js?v=20270101g"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
@@ -1631,5 +1645,63 @@
     </div>
   </div>
 
+
+  <!-- Modale de création / modification d'une boutique (multi-boutiques public.shops) -->
+  <div id="popupCreationBoutique" class="popup cache" role="dialog" aria-modal="true" style="z-index:10040" onclick="if(event.target===this)fermerModalNouvelleBoutique()">
+    <div class="popup-carte" style="max-width:440px;width:92%;max-height:90vh;overflow-y:auto;color:#111827">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+        <h3 id="titreModalNouvelleBoutique" style="margin:0;font-size:1.05rem">Créer une boutique</h3>
+        <button type="button" class="btn-icone" onclick="fermerModalNouvelleBoutique()" aria-label="Fermer">✕</button>
+      </div>
+      <input type="hidden" id="shopEditId" value=""/>
+      <label class="reglage-champ"><span>Nom de la boutique *</span><input type="text" id="shopNameInput" maxlength="80" placeholder="Ex : Style &amp; Mode Abidjan"/></label>
+      <label class="reglage-champ"><span>Catégorie</span>
+        <select id="shopCatInput">
+          <option value="Mode &amp; Beauté">Mode &amp; Beauté</option>
+          <option value="Électronique &amp; Tech">Électronique &amp; Tech</option>
+          <option value="Alimentation &amp; Resto">Alimentation &amp; Resto</option>
+          <option value="Maison &amp; Déco">Maison &amp; Déco</option>
+          <option value="Santé &amp; Bien-être">Santé &amp; Bien-être</option>
+          <option value="Immobilier &amp; Auto">Immobilier &amp; Auto</option>
+          <option value="Services">Services</option>
+          <option value="Autre commerce">Autre commerce</option>
+        </select>
+      </label>
+      <label class="reglage-champ"><span>Téléphone / WhatsApp dédié (optionnel)</span><input type="tel" id="shopPhoneInput" maxlength="40" placeholder="Ex : +225 07 00 00 00 00"/></label>
+      <label class="reglage-champ"><span>Pays &amp; devise de cette boutique</span>
+        <select id="shopCountryInput">
+          <optgroup label="Zone UEMOA — FCFA (XOF)">
+            <option value="CI">🇨🇮 Côte d’Ivoire — FCFA (XOF)</option>
+            <option value="SN">🇸🇳 Sénégal — FCFA (XOF)</option>
+            <option value="ML">🇲🇱 Mali — FCFA (XOF)</option>
+            <option value="BF">🇧🇫 Burkina Faso — FCFA (XOF)</option>
+            <option value="NE">🇳🇪 Niger — FCFA (XOF)</option>
+            <option value="BJ">🇧🇯 Bénin — FCFA (XOF)</option>
+            <option value="TG">🇹🇬 Togo — FCFA (XOF)</option>
+            <option value="GW">🇬🇼 Guinée-Bissau — FCFA (XOF)</option>
+          </optgroup>
+          <optgroup label="Guinée — GNF">
+            <option value="GN">🇬🇳 Guinée — GNF</option>
+          </optgroup>
+          <optgroup label="Hors zone — USD ($)">
+            <option value="CM">🇨🇲 Cameroun — USD ($)</option>
+            <option value="CD">🇨🇩 RD Congo — USD ($)</option>
+            <option value="FR">🇫🇷 France — USD ($)</option>
+            <option value="US">🇺🇸 États-Unis — USD ($)</option>
+            <option value="INTL">🌍 Autre pays — USD ($)</option>
+          </optgroup>
+        </select>
+        <small style="display:block;margin-top:4px;opacity:.75">La devise est figée pour cette boutique après création.</small>
+      </label>
+      <label class="reglage-champ"><span>Ville / Quartier</span><input type="text" id="shopLocationInput" maxlength="120" placeholder="Ex : Cocody, Abidjan"/></label>
+      <label class="reglage-champ"><span>Horaires d’ouverture</span><input type="text" id="shopHoursInput" maxlength="120" placeholder="Ex : Lun-Sam 08h-20h"/></label>
+      <label class="reglage-champ"><span>Description</span><textarea id="shopDescInput" rows="2" maxlength="400" placeholder="Ce que tu vends dans cette boutique..."></textarea></label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button type="button" style="padding:10px 14px;border-radius:10px;border:1px solid #d1d5db;background:#f3f4f6;color:#111827;font-weight:600;cursor:pointer" onclick="fermerModalNouvelleBoutique()">Annuler</button>
+        <button type="button" class="btn-gradient" id="btnSauverNouvelleBoutique" onclick="enregistrerNouvelleBoutique()">Enregistrer</button>
+      </div>
+      <p id="etatNouvelleBoutique" style="font-size:12.5px;margin:8px 0 0;color:#b91c1c"></p>
+    </div>
+  </div>
 </body>
 </html>

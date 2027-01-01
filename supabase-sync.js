@@ -1701,6 +1701,55 @@
     return data || [];
   };
 
+
+  // ===== Multi-boutiques (table public.shops) =====
+  s.listMyShops = async (ownerUid) => {
+    const sb = client();
+    if (!sb || !ownerUid) return [];
+    const { data, error } = await sb
+      .from("shops")
+      .select("id,owner_id,name,phone,avatar_url,category,country,currency,delivery_scope,delivery_countries,location,hours,description,sales_terms,payment_link,is_active,created_at,updated_at")
+      .eq("owner_id", ownerUid)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  };
+
+  s.createShop = async (ownerUid, payload) => {
+    const sb = client();
+    if (!sb || !ownerUid) throw new Error("Connexion serveur requise.");
+    const row = {
+      owner_id: ownerUid,
+      name: String(payload?.name || "").trim().slice(0, 80),
+      category: String(payload?.category || "Autre commerce").slice(0, 80),
+      phone: String(payload?.phone || "").trim().slice(0, 40),
+      country: String(payload?.country || "CI").trim().toUpperCase().slice(0, 8),
+      location: String(payload?.location || "").trim().slice(0, 120),
+      hours: String(payload?.hours || "").trim().slice(0, 120),
+      description: String(payload?.description || "").trim().slice(0, 400),
+      is_active: true,
+    };
+    const { data, error } = await sb.from("shops").insert(row).select("*").single();
+    if (error) throw error;
+    return data;
+  };
+
+  s.updateShop = async (shopId, patch) => {
+    const sb = client();
+    if (!sb || !shopId) throw new Error("Boutique introuvable.");
+    const row = {
+      ...(patch?.name !== undefined ? { name: String(patch.name || "").trim().slice(0, 80) } : {}),
+      ...(patch?.category !== undefined ? { category: String(patch.category || "Autre commerce").slice(0, 80) } : {}),
+      ...(patch?.phone !== undefined ? { phone: String(patch.phone || "").trim().slice(0, 40) } : {}),
+      ...(patch?.location !== undefined ? { location: String(patch.location || "").trim().slice(0, 120) } : {}),
+      ...(patch?.hours !== undefined ? { hours: String(patch.hours || "").trim().slice(0, 120) } : {}),
+      ...(patch?.description !== undefined ? { description: String(patch.description || "").trim().slice(0, 400) } : {}),
+    };
+    const { data, error } = await sb.from("shops").update(row).eq("id", shopId).select("*").single();
+    if (error) throw error;
+    return data;
+  };
+
   s.getOrderMessagesForAdmin = async (orderId) => {
     const sb = client();
     if (!sb || !orderId) return [];

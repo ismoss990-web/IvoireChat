@@ -6305,6 +6305,7 @@ window.majIndicatifBoutiquePro = majIndicatifBoutiquePro;
 
 
 async function sauverBoutiquePro(silent = false) {
+  try { const d = document.getElementById('proDetailsPrincipale'); if (d && !silent) d.open = false; } catch (_) {}
   if (!demanderVerrouPaysSiNecessaire('créer ou gérer une boutique', () => sauverBoutiquePro())) return;
   const uid = uidCompteActif();
   const isPro = !!document.getElementById('proActifSwitch')?.checked;
@@ -13584,3 +13585,103 @@ window.appliquerVerrouPaysPartout = appliquerVerrouPaysPartout;
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(appliquerVerrouPaysPartout, 800);
 });
+
+// ===== MULTI-BOUTIQUES (public.shops) — DjeliBox75 =====
+var mesBoutiquesMultiCache = [];
+async function chargerMesBoutiquesMulti() {
+  const box = document.getElementById('listeMesBoutiquesMulti');
+  if (!box) return;
+  const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+  if (!uid || !window.ivoireDataSync?.listMyShops) {
+    box.innerHTML = '<small class="reglage-sous-texte">Connecte-toi pour gérer tes boutiques.</small>';
+    return;
+  }
+  try {
+    const list = await window.ivoireDataSync.listMyShops(uid);
+    mesBoutiquesMultiCache = Array.isArray(list) ? list : [];
+    if (!mesBoutiquesMultiCache.length) {
+      box.innerHTML = '<small class="reglage-sous-texte">Aucune boutique créée pour le moment. Clique sur <b>+ Créer une boutique</b> ci-dessus.</small>';
+      return;
+    }
+    box.innerHTML = mesBoutiquesMultiCache.map(sh => {
+      const flag = (typeof DJELI_LOCK_COUNTRY_FLAGS !== 'undefined' && DJELI_LOCK_COUNTRY_FLAGS[sh.country]) || '🌍';
+      const linkS = 'https://ismoss990-web.github.io/IvoireChat/?boutique=' + encodeURIComponent(sh.id);
+      return `<article class="carte-commande-pro" style="margin-bottom:8px">
+        <div class="cmd-entete">
+          <div><b>${flag} ${echapperHTML(sh.name || 'Boutique')}</b><small>${echapperHTML(sh.category || '')} • ${echapperHTML(sh.currency || 'XOF')}${sh.location ? ' • ' + echapperHTML(sh.location) : ''}</small></div>
+        </div>
+        <div class="cmd-actions" style="flex-wrap:wrap;gap:6px">
+          <button type="button" class="btn-mini-action" onclick="ouvrirModalNouvelleBoutique((mesBoutiquesMultiCache||[]).find(x=>String(x.id)==='${echapperHTML(sh.id)}'))">Paramètres</button>
+          <button type="button" class="btn-mini-action" onclick="navigator.clipboard?.writeText('${linkS}').then(()=>{if(typeof afficherToastDjeli==='function')afficherToastDjeli('Lien de la boutique copié !');}).catch(()=>prompt('Lien boutique :','${linkS}'))">Copier lien</button>
+        </div>
+      </article>`;
+    }).join('');
+  } catch (e) {
+    box.innerHTML = '<small style="color:#b45309">Exécute <code>20270101_dj75_multi_boutiques_shops.sql</code> dans Supabase pour activer le multi-boutiques.</small>';
+  }
+}
+window.chargerMesBoutiquesMulti = chargerMesBoutiquesMulti;
+
+function ouvrirModalNouvelleBoutique(shop = null) {
+  const m = document.getElementById('popupCreationBoutique');
+  if (!m) return;
+  document.getElementById('titreModalNouvelleBoutique').textContent = shop ? 'Paramètres de la boutique' : 'Créer une boutique';
+  document.getElementById('shopEditId').value = shop?.id || '';
+  document.getElementById('shopNameInput').value = shop?.name || '';
+  document.getElementById('shopCatInput').value = shop?.category || 'Mode & Beauté';
+  document.getElementById('shopPhoneInput').value = shop?.phone || '';
+  const cSel = document.getElementById('shopCountryInput');
+  if (cSel) {
+    cSel.value = shop?.country || (typeof getPaysVerrouilleDjeli === 'function' && getPaysVerrouilleDjeli()) || 'CI';
+    cSel.disabled = !!(shop && shop.id);
+    cSel.title = (shop && shop.id) ? 'La devise de cette boutique est figée.' : '';
+  }
+  document.getElementById('shopLocationInput').value = shop?.location || '';
+  document.getElementById('shopHoursInput').value = shop?.hours || '';
+  document.getElementById('shopDescInput').value = shop?.description || '';
+  const etat = document.getElementById('etatNouvelleBoutique');
+  if (etat) etat.textContent = '';
+  m.classList.remove('cache');
+}
+window.ouvrirModalNouvelleBoutique = ouvrirModalNouvelleBoutique;
+
+function fermerModalNouvelleBoutique() {
+  const m = document.getElementById('popupCreationBoutique');
+  if (m) m.classList.add('cache');
+}
+window.fermerModalNouvelleBoutique = fermerModalNouvelleBoutique;
+
+async function enregistrerNouvelleBoutique() {
+  const uid = typeof uidCompteActif === 'function' ? uidCompteActif() : '';
+  const editId = String(document.getElementById('shopEditId')?.value || '').trim();
+  const name = String(document.getElementById('shopNameInput')?.value || '').trim();
+  const category = document.getElementById('shopCatInput')?.value || 'Autre commerce';
+  const phone = String(document.getElementById('shopPhoneInput')?.value || '').trim();
+  const country = String(document.getElementById('shopCountryInput')?.value || 'CI').trim().toUpperCase();
+  const location = String(document.getElementById('shopLocationInput')?.value || '').trim();
+  const hours = String(document.getElementById('shopHoursInput')?.value || '').trim();
+  const description = String(document.getElementById('shopDescInput')?.value || '').trim();
+  const etat = document.getElementById('etatNouvelleBoutique');
+  const btn = document.getElementById('btnSauverNouvelleBoutique');
+  if (!name) { if (etat) etat.textContent = 'Entre un nom pour ta boutique.'; return; }
+  if (!uid || !window.ivoireDataSync?.createShop) { if (etat) etat.textContent = 'Connexion serveur indisponible.'; return; }
+  if (btn) btn.disabled = true;
+  if (etat) etat.textContent = '';
+  try {
+    if (editId) {
+      await window.ivoireDataSync.updateShop(editId, { name, category, phone, location, hours, description });
+      if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Boutique mise à jour !');
+    } else {
+      await window.ivoireDataSync.createShop(uid, { name, category, phone, country, location, hours, description });
+      if (typeof afficherToastDjeli === 'function') afficherToastDjeli('Nouvelle boutique créée !');
+    }
+    fermerModalNouvelleBoutique();
+    await chargerMesBoutiquesMulti();
+  } catch (e) {
+    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'impossible d’enregistrer la boutique.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.enregistrerNouvelleBoutique = enregistrerNouvelleBoutique;
+setTimeout(() => { try { chargerMesBoutiquesMulti(); } catch (_) {} }, 3500);
