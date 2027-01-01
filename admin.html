@@ -415,10 +415,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20270101a"></script>
+  <script src="supabase-config.js?v=20270101b"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20270101a"></script>
-  <script src="supabase-sync.js?v=20270101a"></script>
+  <script src="supabase-client.js?v=20270101b"></script>
+  <script src="supabase-sync.js?v=20270101b"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -1080,7 +1080,10 @@
             <div class="muted" style="margin:5px 0">${esc(o.buyer_name || 'Client')} · <b>${fmtFcfa(o.total_amount || 0)}</b></div>
             ${o.dispute_reason ? `<p style="font-size:12.5px;color:#fca5a5;margin:6px 0"><b>Litige :</b> ${esc(o.dispute_reason)}</p>` : ''}
           </div>
-          ${es === 'disputed' ? `<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn btn-green" onclick="resoudreLitige('${esc(o.id)}','release')">Libérer au vendeur</button><button class="btn btn-red" onclick="resoudreLitige('${esc(o.id)}','refund')">Rembourser client</button></div>` : ''}
+          <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:8px">
+            <button class="btn" onclick="voirEchangesLitige('${esc(o.id)}','${esc(txRef)}')">Voir les échanges</button>
+            ${es === 'disputed' ? `<button class="btn btn-green" onclick="resoudreLitige('${esc(o.id)}','release')">Libérer au vendeur</button><button class="btn btn-red" onclick="resoudreLitige('${esc(o.id)}','refund')">Rembourser client</button>` : ''}
+          </div>
         </div>`;
       }).join('') : '<div class="card muted">Aucune commande sous séquestre retournée (exécute <code>supabase-migration-escrow-pin.sql</code> dans Supabase pour activer).</div>';
     }
@@ -1372,6 +1375,49 @@
         }
       } catch (_) {}
     })();
+  </script>
+  <div id="disputeMsgsModal" class="cache" style="position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:9999;display:none;align-items:center;justify-content:center;padding:16px">
+    <div style="background:#0f172a;border:1px solid rgba(255,255,255,.12);border-radius:14px;width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden">
+      <div class="row" style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)">
+        <b id="disputeMsgsTitle">Échanges de la commande</b>
+        <button class="btn" onclick="fermerEchangesLitige()">Fermer</button>
+      </div>
+      <div id="disputeMsgsBody" style="padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+  <script>
+    function fermerEchangesLitige() {
+      const m = document.getElementById('disputeMsgsModal');
+      if (m) { m.style.display = 'none'; m.classList.add('cache'); }
+    }
+    async function voirEchangesLitige(orderId, txRef) {
+      const m = document.getElementById('disputeMsgsModal');
+      const t = document.getElementById('disputeMsgsTitle');
+      const b = document.getElementById('disputeMsgsBody');
+      if (!m || !b) return;
+      if (t) t.textContent = 'Échanges · ' + (txRef || 'Commande');
+      b.innerHTML = '<div class="muted">Chargement des messages...</div>';
+      m.classList.remove('cache');
+      m.style.display = 'flex';
+      try {
+        const sync = window.ivoireDataSync;
+        const msgs = sync && sync.getOrderMessagesForAdmin ? await sync.getOrderMessagesForAdmin(orderId) : [];
+        if (!msgs.length) {
+          b.innerHTML = '<div class="muted">Aucun échange trouvé dans shop_messages pour cette commande (ou exécute <code>20270101_admin_litiges_echanges.sql</code>).</div>';
+          return;
+        }
+        b.innerHTML = msgs.map(msg => {
+          const isSeller = String(msg.sender_role || '').toLowerCase() === 'shop' || String(msg.sender_role || '').toLowerCase() === 'seller';
+          const who = isSeller ? ('Vendeur' + (msg.shop_name ? ' · ' + msg.shop_name : '')) : ('Client' + (msg.buyer_name ? ' · ' + msg.buyer_name : ''));
+          const dt = msg.created_at ? new Date(msg.created_at).toLocaleString('fr-FR') : '';
+          return '<div style="padding:9px 11px;border-radius:10px;background:' + (isSeller ? 'rgba(59,130,246,.16)' : 'rgba(255,255,255,.07)') + ';border:1px solid rgba(255,255,255,.08)">' +
+            '<div class="row" style="font-size:11.5px;opacity:.8;margin-bottom:4px"><b>' + esc(who) + '</b><span>' + esc(dt) + '</span></div>' +
+            '<div style="font-size:13px;white-space:pre-wrap">' + esc(msg.text || '') + '</div></div>';
+        }).join('');
+      } catch (e) {
+        b.innerHTML = '<div style="color:#fca5a5">Erreur : ' + esc(e.message || e) + '</div>';
+      }
+    }
   </script>
 </body>
 </html>

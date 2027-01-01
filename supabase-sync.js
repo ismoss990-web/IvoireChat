@@ -1701,6 +1701,14 @@
     return data || [];
   };
 
+  s.getOrderMessagesForAdmin = async (orderId) => {
+    const sb = client();
+    if (!sb || !orderId) return [];
+    const { data, error } = await sb.rpc("admin_get_order_messages", { p_order_id: orderId });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  };
+
   s.updateShopOrderStatus = async function (orderId, status, sellerNote = "") {
     if (!orderId) return null;
     const sb = client();

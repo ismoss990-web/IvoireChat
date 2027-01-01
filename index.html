@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20270101a" rel="stylesheet"/>
+<link href="style.css?v=20270101b" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -672,7 +672,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20270101a" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20270101b" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -706,42 +706,29 @@
     </div>
     <label class="reglage-champ"><span>Pays / Région</span>
       <select id="walletRechargeCountry" onchange="majPaysRechargeWallet()">
-        <optgroup label="Afrique de l’Ouest">
+        <optgroup label="Zone UEMOA — FCFA (XOF)">
           <option value="CI" selected>Côte d’Ivoire (+225)</option>
           <option value="SN">Sénégal (+221)</option>
           <option value="ML">Mali (+223)</option>
           <option value="BF">Burkina Faso (+226)</option>
           <option value="NE">Niger (+227)</option>
-          <option value="GN">Guinée (+224)</option>
           <option value="BJ">Bénin (+229)</option>
           <option value="TG">Togo (+228)</option>
-          <option value="GH">Ghana (+233)</option>
-          <option value="NG">Nigeria (+234)</option>
+          <option value="GW">Guinée-Bissau (+245)</option>
         </optgroup>
-        <optgroup label="Afrique Centrale">
-          <option value="CM">Cameroun (+237)</option>
-          <option value="GA">Gabon (+241)</option>
-          <option value="CG">Congo (+242)</option>
-          <option value="CD">RD Congo (+243)</option>
-          <option value="TD">Tchad (+235)</option>
-          <option value="CF">Centrafrique (+236)</option>
+        <optgroup label="Guinée — GNF">
+          <option value="GN">Guinée (+224)</option>
         </optgroup>
-        <optgroup label="Afrique de l’Est &amp; Australe">
-          <option value="KE">Kenya (+254)</option>
-          <option value="TZ">Tanzanie (+255)</option>
-          <option value="UG">Ouganda (+256)</option>
-          <option value="RW">Rwanda (+250)</option>
-          <option value="ZA">Afrique du Sud (+27)</option>
-        </optgroup>
-        <optgroup label="Afrique du Nord">
-          <option value="MA">Maroc (+212)</option>
-          <option value="TN">Tunisie (+216)</option>
-          <option value="DZ">Algérie (+213)</option>
-          <option value="EG">Égypte (+20)</option>
-        </optgroup>
-        <optgroup label="Autres">
-          <option value="AF_OTHER">Autre pays d’Afrique</option>
-          <option value="INTL">Europe / Amérique / International</option>
+        <optgroup label="Hors zone — USD ($)">
+          <option value="INTL">Autre pays (International — USD)</option>
+          <option value="CM">Cameroun (+237 — USD)</option>
+          <option value="CD">RD Congo (+243 — USD)</option>
+          <option value="GA">Gabon (+241 — USD)</option>
+          <option value="CG">Congo (+242 — USD)</option>
+          <option value="GH">Ghana (+233 — USD)</option>
+          <option value="NG">Nigeria (+234 — USD)</option>
+          <option value="MA">Maroc (+212 — USD)</option>
+          <option value="AF_OTHER">Autre pays d’Afrique (USD)</option>
         </optgroup>
       </select>
     </label>
@@ -1420,13 +1407,13 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20270101a"></script>
+<script src="supabase-config.js?v=20270101b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20270101a"></script>
-<script src="supabase-sync.js?v=20270101a"></script>
-<script src="appels-webrtc.js?v=20270101a"></script>
-<script src="app-nouveau.js?v=20270101a"></script>
-<script src="livraison.js?v=20270101a"></script>
+<script src="supabase-client.js?v=20270101b"></script>
+<script src="supabase-sync.js?v=20270101b"></script>
+<script src="appels-webrtc.js?v=20270101b"></script>
+<script src="app-nouveau.js?v=20270101b"></script>
+<script src="livraison.js?v=20270101b"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">

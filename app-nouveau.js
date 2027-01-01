@@ -5386,9 +5386,10 @@ const DJELI_CINETPAY_10 = {
   NE: { name: 'Niger', currency: 'XOF', flag: '🇳🇪', label: 'FCFA (XOF)' },
   BJ: { name: 'Bénin', currency: 'XOF', flag: '🇧🇯', label: 'FCFA (XOF)' },
   TG: { name: 'Togo', currency: 'XOF', flag: '🇹🇬', label: 'FCFA (XOF)' },
-  CM: { name: 'Cameroun', currency: 'XAF', flag: '🇨🇲', label: 'FCFA (XAF)' },
+  GW: { name: 'Guinée-Bissau', currency: 'XOF', flag: '🇬🇼', label: 'FCFA (XOF)' },
+  CM: { name: 'Cameroun', currency: 'USD', flag: '🇨🇲', label: 'USD ($)' },
   GN: { name: 'Guinée', currency: 'GNF', flag: '🇬🇳', label: 'GNF' },
-  CD: { name: 'RD Congo', currency: 'CDF', flag: '🇨🇩', label: 'CDF' }
+  CD: { name: 'RD Congo', currency: 'USD', flag: '🇨🇩', label: 'USD ($)' }
 };
 const DJELI_COUNTRY_FLAGS = {
   'côte d’ivoire': '🇨🇮', "cote d'ivoire": '🇨🇮', 'guinée': '🇬🇳', 'guinee': '🇬🇳',
@@ -5576,16 +5577,17 @@ function majPaysRechargeWallet() {
   const cfg = DJELI_PAYS_PAIEMENTS[code] || DJELI_PAYS_PAIEMENTS.AF_OTHER;
   if (sel) {
     const prev = sel.value;
-    const estCinetPay = !!DJELI_CINETPAY_10[code];
-    const opts = estCinetPay
-      ? [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)'], ['bank_transfer', 'Virement bancaire (gros montants)']]
-      : [['card', 'Carte bancaire internationale — USD ($)'], ['bank_transfer', 'Virement bancaire — USD ($)']];
+    const infoLocal = DJELI_CINETPAY_10[code];
+    const estLocal = !!infoLocal && (infoLocal.currency === 'XOF' || infoLocal.currency === 'GNF');
+    const opts = estLocal
+      ? [...cfg.methods, ['card', 'Carte bancaire (Visa / Mastercard)']]
+      : [['card', 'Carte bancaire internationale — USD ($)']];
     const rp = document.getElementById('walletRechargeRatePreview');
     if (rp) {
       const rUsd = Number(DJELI_RATES_TO_XOF.USD || 614.91);
-      rp.textContent = estCinetPay
-        ? `Zone CinetPay (${DJELI_CINETPAY_10[code].flag} ${DJELI_CINETPAY_10[code].label}) • Mobile Money, carte et virement disponibles.`
-        : `Hors des 10 pays CinetPay : paiement en USD ($) par carte ou virement • Taux du jour : 1 $ ≈ ${Math.round(rUsd)} FCFA.`;
+      rp.textContent = estLocal
+        ? `Paiement local (${infoLocal.flag} ${infoLocal.label}) • Mobile Money et carte disponibles.`
+        : `Hors zone UEMOA / Guinée : paiement en USD ($) par carte bancaire • Taux indicatif : 1 $ ≈ ${Math.round(rUsd)} FCFA.`;
       rp.classList.remove('cache');
     }
     sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
@@ -11087,7 +11089,7 @@ async function chargerPortefeuilleProfil() {
           const [stLabel, stColor, stBg] = statusInfo(t.status);
           const meta = t.meta || {};
           const prov = t.provider ? String(t.provider).toLowerCase() : '';
-          const provLabel = prov === 'cinetpay' ? 'CinetPay' : (prov === 'fedapay' ? 'FedaPay' : '');
+          const provLabel = prov === 'fedapay' ? 'FedaPay' : (prov === 'cinetpay' ? 'Paiement en ligne' : '');
           const usedMethod = meta.gateway_method && meta.gateway_method !== 'checkout' ? String(meta.gateway_method) : '';
           const extId = meta.gateway_transaction_id ? String(meta.gateway_transaction_id) : '';
           const refText = t.reference ? String(t.reference) : '';
