@@ -324,6 +324,61 @@
             }
           </script>
           <div class="card">
+            <h3 style="margin:0 0 10px">Corriger pays &amp; devise</h3>
+            <p class="muted" style="margin:0 0 10px;font-size:12.5px">La devise du compte est recalculée automatiquement (UEMOA → <b>XOF</b>, Guinée → <b>GNF</b>, autre pays → <b>USD</b>).</p>
+            <input id="fixCountryEmailInput" type="email" placeholder="E-mail de l’utilisateur" style="margin-bottom:8px"/>
+            <select id="fixCountrySelect" style="margin-bottom:10px;width:100%;padding:9px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(15,23,42,.8);color:#fff">
+              <optgroup label="Zone UEMOA — FCFA (XOF)">
+                <option value="CI">Côte d’Ivoire (CI)</option>
+                <option value="SN">Sénégal (SN)</option>
+                <option value="ML">Mali (ML)</option>
+                <option value="BF">Burkina Faso (BF)</option>
+                <option value="NE">Niger (NE)</option>
+                <option value="BJ">Bénin (BJ)</option>
+                <option value="TG">Togo (TG)</option>
+                <option value="GW">Guinée-Bissau (GW)</option>
+              </optgroup>
+              <optgroup label="Guinée — GNF">
+                <option value="GN">Guinée (GN)</option>
+              </optgroup>
+              <optgroup label="Hors zone — USD ($)">
+                <option value="CM">Cameroun (CM)</option>
+                <option value="CD">RD Congo (CD)</option>
+                <option value="GA">Gabon (GA)</option>
+                <option value="CG">Congo (CG)</option>
+                <option value="GH">Ghana (GH)</option>
+                <option value="NG">Nigeria (NG)</option>
+                <option value="MA">Maroc (MA)</option>
+                <option value="FR">France (FR)</option>
+                <option value="US">États-Unis (US)</option>
+              </optgroup>
+            </select>
+            <button type="button" class="btn btn-green" onclick="adminCorrigerPays()">Mettre à jour pays &amp; devise</button>
+          </div>
+          <script>
+            async function adminCorrigerPays() {
+              const email = String(document.getElementById('fixCountryEmailInput')?.value || '').trim().toLowerCase();
+              const country = String(document.getElementById('fixCountrySelect')?.value || '').trim().toUpperCase();
+              const sb = window.ivoireSupabase?.supabase;
+              if (!email || !country || !sb) { alert('Entre un e-mail et choisis un pays.'); return; }
+              let userId = null;
+              if (Array.isArray(allUsers)) {
+                const found = allUsers.find(u => String(u.email || '').trim().toLowerCase() === email);
+                if (found) userId = found.id;
+              }
+              if (!userId) {
+                const { data: pr } = await sb.from('profiles').select('id').ilike('email', email).maybeSingle();
+                if (pr && pr.id) userId = pr.id;
+              }
+              if (!userId) { alert('Aucun compte trouvé avec cet e-mail.'); return; }
+              const { data, error } = await sb.rpc('admin_set_user_country', { p_user_id: userId, p_country: country });
+              if (error) { alert('Erreur : ' + error.message); return; }
+              const newCur = (data && data.account_currency) || (['CI','SN','ML','BF','NE','BJ','TG','GW'].includes(country) ? 'XOF' : (country === 'GN' ? 'GNF' : 'USD'));
+              alert('Pays mis à jour : ' + country + ' → ' + newCur + '.');
+              if (typeof chargerDonneesAdmin === 'function') chargerDonneesAdmin();
+            }
+          </script>
+          <div class="card">
             <div class="row" style="margin-bottom:10px">
               <h3 style="margin:0">Annuaire des utilisateurs</h3>
               <span class="badge st-info" id="usersCountBadge">0</span>
@@ -415,10 +470,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20270101d"></script>
+  <script src="supabase-config.js?v=20270101e"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20270101d"></script>
-  <script src="supabase-sync.js?v=20270101d"></script>
+  <script src="supabase-client.js?v=20270101e"></script>
+  <script src="supabase-sync.js?v=20270101e"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
