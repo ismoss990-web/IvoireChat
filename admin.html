@@ -415,10 +415,10 @@
     </div>
   </div>
 
-  <script src="supabase-config.js?v=20270101b"></script>
+  <script src="supabase-config.js?v=20270101c"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="supabase-client.js?v=20270101b"></script>
-  <script src="supabase-sync.js?v=20270101b"></script>
+  <script src="supabase-client.js?v=20270101c"></script>
+  <script src="supabase-sync.js?v=20270101c"></script>
   <script>
     function getSb() {
       return window.ivoireSupabase?.supabase || null;
@@ -1401,19 +1401,40 @@
       m.style.display = 'flex';
       try {
         const sync = window.ivoireDataSync;
-        const msgs = sync && sync.getOrderMessagesForAdmin ? await sync.getOrderMessagesForAdmin(orderId) : [];
-        if (!msgs.length) {
-          b.innerHTML = '<div class="muted">Aucun échange trouvé dans shop_messages pour cette commande (ou exécute <code>20270101_admin_litiges_echanges.sql</code>).</div>';
-          return;
+        const [evList, msgs] = await Promise.all([
+          (sync && sync.getOrderEvidenceForAdmin ? sync.getOrderEvidenceForAdmin(orderId).catch(() => []) : []),
+          (sync && sync.getOrderMessagesForAdmin ? sync.getOrderMessagesForAdmin(orderId) : [])
+        ]);
+        let htmlOut = '';
+        if (evList && evList.length) {
+          htmlOut += '<div style="font-size:12px;font-weight:700;opacity:.85;margin-bottom:2px">Preuves photo jointes (' + evList.length + ')</div>';
+          htmlOut += evList.map(ev => {
+            const who = ev.uploader_role === 'seller' ? 'Vendeur' : 'Client';
+            const dt = ev.created_at ? new Date(ev.created_at).toLocaleString('fr-FR') : '';
+            const safeImg = String(ev.photo_url || '');
+            return '<div style="padding:9px 11px;border-radius:10px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.28)">' +
+              '<div class="row" style="font-size:11.5px;opacity:.85;margin-bottom:6px"><b>' + esc(who) + '</b><span>' + esc(dt) + '</span></div>' +
+              (safeImg ? '<a href="' + esc(safeImg) + '" target="_blank" rel="noopener"><img src="' + esc(safeImg) + '" alt="Preuve" style="max-width:100%;max-height:220px;border-radius:8px;display:block;margin-bottom:6px"/></a>' : '') +
+              (ev.note ? '<div style="font-size:12.5px">' + esc(ev.note) + '</div>' : '') +
+              '</div>';
+          }).join('');
+        } else {
+          htmlOut += '<div class="muted" style="font-size:12px">Aucune preuve photo jointe pour cette commande.</div>';
         }
-        b.innerHTML = msgs.map(msg => {
-          const isSeller = String(msg.sender_role || '').toLowerCase() === 'shop' || String(msg.sender_role || '').toLowerCase() === 'seller';
-          const who = isSeller ? ('Vendeur' + (msg.shop_name ? ' · ' + msg.shop_name : '')) : ('Client' + (msg.buyer_name ? ' · ' + msg.buyer_name : ''));
-          const dt = msg.created_at ? new Date(msg.created_at).toLocaleString('fr-FR') : '';
-          return '<div style="padding:9px 11px;border-radius:10px;background:' + (isSeller ? 'rgba(59,130,246,.16)' : 'rgba(255,255,255,.07)') + ';border:1px solid rgba(255,255,255,.08)">' +
-            '<div class="row" style="font-size:11.5px;opacity:.8;margin-bottom:4px"><b>' + esc(who) + '</b><span>' + esc(dt) + '</span></div>' +
-            '<div style="font-size:13px;white-space:pre-wrap">' + esc(msg.text || '') + '</div></div>';
-        }).join('');
+        htmlOut += '<div style="font-size:12px;font-weight:700;opacity:.85;margin-top:8px;margin-bottom:2px">Messages échangés</div>';
+        if (!msgs.length) {
+          htmlOut += '<div class="muted">Aucun échange trouvé dans shop_messages pour cette commande (ou exécute <code>20270101_admin_litiges_echanges.sql</code>).</div>';
+        } else {
+          htmlOut += msgs.map(msg => {
+            const isSeller = String(msg.sender_role || '').toLowerCase() === 'shop' || String(msg.sender_role || '').toLowerCase() === 'seller';
+            const who = isSeller ? ('Vendeur' + (msg.shop_name ? ' · ' + msg.shop_name : '')) : ('Client' + (msg.buyer_name ? ' · ' + msg.buyer_name : ''));
+            const dt = msg.created_at ? new Date(msg.created_at).toLocaleString('fr-FR') : '';
+            return '<div style="padding:9px 11px;border-radius:10px;background:' + (isSeller ? 'rgba(59,130,246,.16)' : 'rgba(255,255,255,.07)') + ';border:1px solid rgba(255,255,255,.08)">' +
+              '<div class="row" style="font-size:11.5px;opacity:.8;margin-bottom:4px"><b>' + esc(who) + '</b><span>' + esc(dt) + '</span></div>' +
+              '<div style="font-size:13px;white-space:pre-wrap">' + esc(msg.text || '') + '</div></div>';
+          }).join('');
+        }
+        b.innerHTML = htmlOut;
       } catch (e) {
         b.innerHTML = '<div style="color:#fca5a5">Erreur : ' + esc(e.message || e) + '</div>';
       }

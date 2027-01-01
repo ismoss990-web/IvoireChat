@@ -1709,6 +1709,36 @@
     return Array.isArray(data) ? data : [];
   };
 
+  s.getOrderEvidenceForAdmin = async (orderId) => {
+    const sb = client();
+    if (!sb || !orderId) return [];
+    const { data, error } = await sb.rpc("admin_get_order_evidence", { p_order_id: orderId });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  };
+
+  s.addDisputeEvidence = async (orderId, role, photoUrl, note = "") => {
+    const sb = client();
+    if (!sb) throw new Error("Supabase non initialisé.");
+    const { data: uData } = await sb.auth.getUser();
+    const uid = uData?.user?.id;
+    if (!uid) throw new Error("Utilisateur non connecté.");
+    const safeRole = role === "seller" ? "seller" : "buyer";
+    const { data, error } = await sb
+      .from("shop_dispute_evidence")
+      .insert({
+        order_id: orderId,
+        uploader_id: uid,
+        uploader_role: safeRole,
+        note: String(note || "").slice(0, 300),
+        photo_url: String(photoUrl || ""),
+      })
+      .select("id,created_at")
+      .single();
+    if (error) throw error;
+    return data;
+  };
+
   s.updateShopOrderStatus = async function (orderId, status, sellerNote = "") {
     if (!orderId) return null;
     const sb = client();

@@ -7561,6 +7561,7 @@ async function chargerCommandesRecuesPro() {
         <input type="text" inputmode="numeric" maxlength="6" id="pinSeller_${echapperHTML(o.id)}" placeholder="PIN client (6 chiffres)" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,122,0,.35);background:transparent;color:inherit;font-size:13px;font-weight:700;letter-spacing:1px;"/>
         <button type="button" class="btn-cmd-repondre" style="white-space:nowrap;padding:8px 10px;" onclick="validerCodePinCommande('${echapperHTML(o.id)}','pinSeller_${echapperHTML(o.id)}').then(ok=>{if(ok)chargerCommandesRecuesPro();})">Valider PIN</button>
         <button type="button" class="btn-cmd-repondre" onclick="signalerProblemeVendeur('${echapperHTML(o.id)}')">Signaler un problème</button>
+        <button type="button" class="btn-mini-action" onclick="joindrePreuveLitige('${echapperHTML(o.id)}','seller')">Preuve photo</button>
       </div>` : ''}
       ${o.buyerNote ? `<p class="cmd-note">Note client : ${echapperHTML(o.buyerNote)}</p>` : ''}
       <div class="cmd-actions">
@@ -7697,6 +7698,7 @@ async function ouvrirMesCommandesClient() {
         <button type="button" class="btn-mini-action" onclick="ouvrirRecuCommandeClient('${echapperHTML(o.id)}')"><span class="material-icons">receipt_long</span> Reçu</button>
         <button type="button" class="btn-cmd-repondre" onclick="fermerMesCommandesClient();ouvrirBoutiquePro('${echapperHTML(o.shopOwnerId)}')"><span class="material-icons">storefront</span> Voir la boutique</button>
         ${o.escrowStatus==='held' && o.status!=='cancelled' ? `<button type="button" class="btn-mini-action danger" onclick="document.getElementById('litigeBox_${echapperHTML(o.id)}')?.classList.toggle('cache')">Signaler un litige</button>` : ''}
+        ${(o.escrowStatus==='held' || o.escrowStatus==='disputed') && o.status!=='cancelled' ? `<button type="button" class="btn-mini-action" onclick="joindrePreuveLitige('${echapperHTML(o.id)}','buyer')">Preuve photo</button>` : ''}
         ${o.status === 'delivered' ? `<button type="button" class="btn-mini-action" onclick="ouvrirNoterBoutique('${echapperHTML(o.id)}','${echapperHTML(o.shopOwnerId)}','${echapperHTML(shopName).replace(/'/g, "\\'")}')">⭐ Noter</button>` : ''}
       </div>
     </article>`;
