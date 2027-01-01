@@ -8876,3 +8876,9 @@ body.mode-sombre .wallet-rate-preview {
   color: #fde68a;
   background: rgba(255, 122, 0, 0.12);
 }
+
+/* DjeliBox72 — styles manquants pour #modalVerrouPaysDjeli */
+#modalVerrouPaysDjeli .modal-entete{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#modalVerrouPaysDjeli .reglage-actions-ligne{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+#modalVerrouPaysDjeli .btn-secondaire{padding:10px 14px;border-radius:10px;border:1px solid #d1d5db;background:#f3f4f6;color:#111827;font-weight:600;cursor:pointer}
+#modalVerrouPaysDjeli .popup-carte{color:#111827}
