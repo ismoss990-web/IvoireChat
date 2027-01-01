@@ -7445,7 +7445,20 @@ async function validerCommandePanier() {
                 method: 'checkout',
                 uid: buyerUid,
                 mode: pgJson.mode || 'sandbox',
-                created_at: Date.now()
+                created_at: Date.now(),
+                order_msg: [
+                  `🛒 Commande Boutique Pro (${count} article${count > 1 ? 's' : ''}) — PAYÉE`,
+                  ...lignes.map(l => `• ${l.qty}× ${l.title} (${formaterPrixDevise(l.subtotal, devise)})`),
+                  `💰 Total : ${formaterPrixDevise(total, devise)}`,
+                  paymentMethod ? `💳 Paiement : ${paymentMethod}` : '',
+                  buyerNote ? `📝 Précision : ${buyerNote}` : '',
+                  'Le paiement est sécurisé sous séquestre jusqu’à la remise du code PIN.'
+                ].filter(Boolean).join('\n'),
+                shop_owner_id: shopUid,
+                shop_id: shop.proShopId || shopUid,
+                shop_name: nomBoutiqueAffiche(shop),
+                buyer_id: buyerUid,
+                buyer_name: monNom || 'Client'
               }));
             } catch (_) {}
             delete panierBoutiqueMap[shopUid];
@@ -7557,11 +7570,15 @@ async function chargerCommandesRecuesPro() {
         ${o.escrowStatus==='released' && o.sellerNetFcfa > 0 ? `<span style="color:#22c55e;font-weight:700;">+${o.sellerNetFcfa.toLocaleString('fr-FR')} F (comm. ${o.commissionFcfa.toLocaleString('fr-FR')} F)</span>` : ''}
       </div>
       ${o.escrowStatus==='disputed' && o.disputeReason ? `<p class="cmd-note" style="color:#fca5a5;">Litige : ${echapperHTML(o.disputeReason)}</p>` : ''}
-      ${o.escrowStatus==='held' && o.status!=='cancelled' ? `<div style="display:flex;gap:6px;align-items:center;margin:8px 0;">
-        <input type="text" inputmode="numeric" maxlength="6" id="pinSeller_${echapperHTML(o.id)}" placeholder="PIN client (6 chiffres)" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,122,0,.35);background:transparent;color:inherit;font-size:13px;font-weight:700;letter-spacing:1px;"/>
-        <button type="button" class="btn-cmd-repondre" style="white-space:nowrap;padding:8px 10px;" onclick="validerCodePinCommande('${echapperHTML(o.id)}','pinSeller_${echapperHTML(o.id)}').then(ok=>{if(ok)chargerCommandesRecuesPro();})">Valider PIN</button>
-        <button type="button" class="btn-cmd-repondre" onclick="signalerProblemeVendeur('${echapperHTML(o.id)}')">Signaler un problème</button>
-        <button type="button" class="btn-mini-action" onclick="joindrePreuveLitige('${echapperHTML(o.id)}','seller')">Preuve photo</button>
+      ${o.escrowStatus==='held' && o.status!=='cancelled' ? `<div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;">
+        <div style="display:flex;gap:8px;align-items:stretch;">
+          <input type="text" inputmode="numeric" maxlength="6" id="pinSeller_${echapperHTML(o.id)}" placeholder="000000" aria-label="Code PIN client (6 chiffres)" style="flex:1;min-width:0;padding:12px 10px;border-radius:12px;border:2px solid rgba(255,122,0,.55);background:rgba(255,122,0,.05);color:inherit;font-size:19px;font-weight:800;letter-spacing:5px;text-align:center;"/>
+          <button type="button" class="btn-cmd-repondre" style="white-space:nowrap;padding:10px 14px;font-weight:700;" onclick="validerCodePinCommande('${echapperHTML(o.id)}','pinSeller_${echapperHTML(o.id)}').then(ok=>{if(ok)chargerCommandesRecuesPro();})">Valider PIN</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-mini-action" onclick="signalerProblemeVendeur('${echapperHTML(o.id)}')">Signaler un problème</button>
+          <button type="button" class="btn-mini-action" onclick="joindrePreuveLitige('${echapperHTML(o.id)}','seller')">Preuve photo</button>
+        </div>
       </div>` : ''}
       ${o.buyerNote ? `<p class="cmd-note">Note client : ${echapperHTML(o.buyerNote)}</p>` : ''}
       <div class="cmd-actions">
@@ -8764,6 +8781,11 @@ function ouvrirCreationCanal(canal = null) {
   const ap = document.getElementById('canalPhotoApercu');
   if (ap) { ap.classList.add('cache'); ap.innerHTML = ''; }
   document.getElementById('canalEditId').value = canal?.id || '';
+  const cPaysEl = document.getElementById('canalPaysInput');
+  if (cPaysEl) {
+    cPaysEl.disabled = !!(canal && canal.id);
+    cPaysEl.title = (canal && canal.id) ? 'La devise de ce canal est figée. Crée un nouveau canal pour utiliser une autre devise.' : 'Choisis le pays/devise pour ce nouveau canal';
+  }
   document.getElementById('canalNomInput').value = canal?.title || '';
   document.getElementById('canalTypeInput').value = canal?.accessType || 'public';
   document.getElementById('canalCategorieInput').value = canal?.category || 'Business';
@@ -8797,7 +8819,7 @@ function fermerCreationCanal() {
 window.fermerCreationCanal = fermerCreationCanal;
 
 async function enregistrerCanal() {
-  if (!window._editingChannelId && !demanderVerrouPaysSiNecessaire('créer un nouveau canal', () => enregistrerCanal())) return;
+  // Chaque canal possède sa propre devise figée à la création (indépendante de la boutique).
   const uid = uidCompteActif();
   const editId = String(document.getElementById('canalEditId')?.value || '').trim();
   const title = String(document.getElementById('canalNomInput')?.value || '').trim();
@@ -10998,17 +11020,22 @@ async function chargerMesCanauxProfil(skipFetch = false) {
     box.innerHTML = `<p class="reglage-sous-texte">${tousMiens.length ? 'Aucun canal dans cette catégorie.' : 'Tu n’as pas encore créé de canal. Clique sur « Créer un canal » ci-dessus.'}</p>`;
     return;
   }
-  box.innerHTML = miens.map(c => `<article class="carte-commande-pro">
+  box.innerHTML = miens.map(c => {
+    const _devC = c.vipCurrency || (function(){ try { return localStorage.getItem('djelibox_canal_currency:' + c.id) || ''; } catch(_) { return ''; } })() || 'XOF';
+    const _linkC = 'https://ismoss990-web.github.io/IvoireChat/?canal=' + encodeURIComponent(c.id);
+    return `<article class="carte-commande-pro">
     <div class="cmd-entete">
-      <div><b>${echapperHTML(c.title)}</b><small>${c.accessType === 'vip' ? 'VIP Privé' : 'Public Gratuit'} • ${c.membersCount || 1} abonné(s)</small></div>
+      <div><b>${echapperHTML(c.title)}</b><small>${c.accessType === 'vip' ? 'VIP Privé' : 'Public Gratuit'} • ${c.membersCount || 1} abonné(s) • ${echapperHTML(_devC)}</small></div>
       ${badgeCanalHTML(c.accessType)}
     </div>
-    <div class="cmd-actions">
+    <div class="cmd-actions" style="flex-wrap:wrap;gap:6px;">
       <button type="button" class="btn-cmd-repondre" onclick="ouvrirDetailCanal('${echapperHTML(c.id)}')">Ouvrir</button>
       <button type="button" class="btn-mini-action" onclick="canalActifData=(canauxListeCache||[]).find(x=>String(x.id)==='${echapperHTML(c.id)}');ouvrirGestionCanalActif()">Gérer accès</button>
-      <button type="button" class="btn-mini-action" onclick="ouvrirCreationCanal((canauxListeCache||[]).find(x=>String(x.id)==='${echapperHTML(c.id)}'))">Modifier</button>
+      <button type="button" class="btn-mini-action" onclick="ouvrirCreationCanal((canauxListeCache||[]).find(x=>String(x.id)==='${echapperHTML(c.id)}'))">Paramètres</button>
+      <button type="button" class="btn-mini-action" onclick="navigator.clipboard?.writeText('${_linkC}').then(()=>{if(typeof afficherToastDjeli==='function')afficherToastDjeli('Lien du canal copié !');}).catch(()=>prompt('Lien du canal :','${_linkC}'))">Copier lien</button>
     </div>
-  </article>`).join('');
+  </article>`;
+  }).join('');
 }
 window.chargerMesCanauxProfil = chargerMesCanauxProfil;
 
@@ -11234,6 +11261,20 @@ async function verifierRetourPaiementFedaPay() {
       let msg = 'Paiement Sandbox validé et recharge finalisée côté serveur.';
       if (data?.purpose === 'shop_order' || pending?.purpose === 'shop_order') {
         msg = 'Paiement de commande confirmé ! Fonds placés sous séquestre jusqu’à la remise du code PIN.';
+        if (pending?.order_msg && pending?.shop_owner_id && pending?.buyer_id && typeof envoyerMessageBoutiqueDirect === 'function') {
+          try {
+            await envoyerMessageBoutiqueDirect({
+              shopOwnerId: pending.shop_owner_id,
+              shopId: pending.shop_id || pending.shop_owner_id,
+              shopName: pending.shop_name || 'Boutique',
+              buyerId: pending.buyer_id,
+              buyerName: pending.buyer_name || 'Client',
+              senderRole: 'buyer',
+              text: pending.order_msg,
+              isOrder: true
+            });
+          } catch (_) {}
+        }
         try { await chargerPortefeuilleProfil(); } catch (_) {}
       } else {
         try {
@@ -13330,6 +13371,14 @@ if (navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener =
 // ===== DjeliBox68 : Verrouillage définitif pays & devise (Boutique / Canal / Retrait) =====
 const DJELI_LOCK_COUNTRY_KEY = 'djelibox_locked_country';
 const DJELI_LOCK_CURRENCY_KEY = 'djelibox_locked_currency';
+function djeliLockCountryKey() {
+  const u = typeof uidCompteActif === 'function' ? String(uidCompteActif() || '').trim() : '';
+  return u ? (DJELI_LOCK_COUNTRY_KEY + ':' + u) : DJELI_LOCK_COUNTRY_KEY;
+}
+function djeliLockCurrencyKey() {
+  const u = typeof uidCompteActif === 'function' ? String(uidCompteActif() || '').trim() : '';
+  return u ? (DJELI_LOCK_CURRENCY_KEY + ':' + u) : DJELI_LOCK_CURRENCY_KEY;
+}
 const DJELI_LOCK_COUNTRY_LABELS = {
   CI: 'Côte d’Ivoire', SN: 'Sénégal', ML: 'Mali', BF: 'Burkina Faso',
   NE: 'Niger', BJ: 'Bénin', TG: 'Togo', GW: 'Guinée-Bissau',
@@ -13349,23 +13398,29 @@ let _djeliPendingLockCallback = null;
 function getPaysVerrouilleDjeli() {
   try {
     const prof = (window.ivoireSupabase && window.ivoireSupabase.currentProfile) || null;
-    if (prof && prof.country) {
-      const c = String(prof.country).trim().toUpperCase();
-      if (c) {
-        localStorage.setItem(DJELI_LOCK_COUNTRY_KEY, c);
+    const ck = djeliLockCountryKey();
+    const curk = djeliLockCurrencyKey();
+    if (prof) {
+      if (prof.country && String(prof.country).trim()) {
+        const c = String(prof.country).trim().toUpperCase();
+        localStorage.setItem(ck, c);
         const cur = prof.account_currency ? String(prof.account_currency).toUpperCase() : devisePourPaysDjeli(c);
-        localStorage.setItem(DJELI_LOCK_CURRENCY_KEY, cur);
+        localStorage.setItem(curk, cur);
         return c;
       }
+      // Nouveau compte sans pays verrouillé côté serveur : ne jamais hériter d'un autre compte
+      localStorage.removeItem(ck);
+      localStorage.removeItem(curk);
+      return '';
     }
-    return String(localStorage.getItem(DJELI_LOCK_COUNTRY_KEY) || '').trim().toUpperCase();
+    return String(localStorage.getItem(ck) || '').trim().toUpperCase();
   } catch (_) { return ''; }
 }
 function getDeviseVerrouilleeDjeli() {
   const c = getPaysVerrouilleDjeli();
   if (!c) return '';
   try {
-    const cur = String(localStorage.getItem(DJELI_LOCK_CURRENCY_KEY) || '').toUpperCase();
+    const cur = String(localStorage.getItem(djeliLockCurrencyKey()) || '').toUpperCase();
     if (cur === 'XOF' || cur === 'GNF' || cur === 'USD') return cur;
   } catch (_) {}
   return devisePourPaysDjeli(c);
@@ -13430,8 +13485,8 @@ async function confirmerVerrouPaysDjeli() {
     }
     const lockedCode = String(res.country || code).toUpperCase();
     const lockedCur = String(res.account_currency || devisePourPaysDjeli(lockedCode)).toUpperCase();
-    localStorage.setItem(DJELI_LOCK_COUNTRY_KEY, lockedCode);
-    localStorage.setItem(DJELI_LOCK_CURRENCY_KEY, lockedCur);
+    localStorage.setItem(djeliLockCountryKey(), lockedCode);
+    localStorage.setItem(djeliLockCurrencyKey(), lockedCur);
     localStorage.setItem(typeof DEVISE_AFFICHAGE_KEY !== 'undefined' ? DEVISE_AFFICHAGE_KEY : 'djelibox_display_currency', lockedCur);
     if (window.ivoireSupabase && window.ivoireSupabase.currentProfile) {
       window.ivoireSupabase.currentProfile.country = lockedCode;
@@ -13460,7 +13515,13 @@ function demanderVerrouPaysSiNecessaire(actionLabel, onSuccess) {
 }
 function appliquerVerrouPaysPartout() {
   const code = getPaysVerrouilleDjeli();
-  if (!code) return;
+  if (!code) {
+    ['profilDeviseSelect', 'walletDeviseSelect', 'proDeviseInput', 'walletWithdrawCountry', 'proPaysInput'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.disabled = false; el.title = ''; }
+    });
+    return;
+  }
   const cur = getDeviseVerrouilleeDjeli();
   const label = DJELI_LOCK_COUNTRY_LABELS[code] || code;
   try {

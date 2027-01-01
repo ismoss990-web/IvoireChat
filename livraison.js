@@ -18,7 +18,12 @@
     const { data } = await sb().from("profiles").select("country,delivery_country,shop_delivery_countries").eq("id", uid()).maybeSingle();
     if (!data) return;
     dest.value = data.delivery_country || data.country || "";
-    for (const o of zones.options) o.selected = (data.shop_delivery_countries || []).includes(o.value);
+    const selected = data.shop_delivery_countries || [];
+    for (const o of zones.options) o.selected = selected.includes(o.value);
+    const wrap = document.getElementById("boutiquePaysLivraisonChecks");
+    if (wrap) {
+      wrap.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = selected.includes(cb.value); });
+    }
   }
 
   function compresserImageEnDataUrl(file, maxSide = 960, quality = 0.72) {
@@ -53,12 +58,25 @@
     });
   }
 
-  window.joindrePreuveLitige = function (orderId, role) {
-    if (!orderId || !sb() || !uid()) return;
+  window.joindrePreuveLitige = async function (orderId, role) {
+    if (!orderId) { dire("Commande introuvable."); return; }
+    if (!sb()) { dire("Connexion serveur indisponible."); return; }
+    let currentUid = uid();
+    if (!currentUid) {
+      try {
+        const { data } = await sb().auth.getUser();
+        currentUid = data?.user?.id || "";
+      } catch (_) {}
+    }
+    if (!currentUid) { dire("Connecte-toi pour envoyer une preuve photo."); return; }
     const safeRole = role === "seller" ? "seller" : "buyer";
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
+    input.style.cssText = "position:fixed;left:-9999px;top:-9999px;opacity:0";
+    document.body.appendChild(input);
+    const cleanup = () => { try { input.remove(); } catch (_) {} };
+    input.addEventListener("cancel", cleanup);
     input.onchange = async () => {
       const file = input.files && input.files[0];
       if (!file) return;
@@ -71,7 +89,7 @@
         } else {
           const { error } = await sb().from("shop_dispute_evidence").insert({
             order_id: orderId,
-            uploader_id: uid(),
+            uploader_id: currentUid,
             uploader_role: safeRole,
             note,
             photo_url: photoUrl,
@@ -81,6 +99,8 @@
         dire("Preuve photo envoyée à l’administrateur.");
       } catch (e) {
         dire(e?.message || "Erreur lors de l’envoi de la preuve.");
+      } finally {
+        cleanup();
       }
     };
     input.click();
@@ -120,7 +140,26 @@
     const zones = document.getElementById("boutiquePaysLivraison");
     const options = Object.entries(PAYS).map(([c, n]) => `<option value="${c}">${n}</option>`).join("");
     if (dest) { dest.innerHTML = '<option value="">Choisir…</option>' + options; dest.onchange = () => enregistrer({ delivery_country: dest.value }); }
-    if (zones) { zones.innerHTML = options; zones.onchange = () => enregistrer({ shop_delivery_countries: [...zones.selectedOptions].map((o) => o.value) }); }
+    if (zones) {
+      zones.innerHTML = options;
+      zones.onchange = () => enregistrer({ shop_delivery_countries: [...zones.selectedOptions].map((o) => o.value) });
+      let wrap = document.getElementById("boutiquePaysLivraisonChecks");
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.id = "boutiquePaysLivraisonChecks";
+        wrap.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px";
+        zones.parentNode.insertBefore(wrap, zones.nextSibling);
+        zones.style.display = "none";
+      }
+      wrap.innerHTML = Object.entries(PAYS).map(([c, n]) =>
+        `<label style="display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(148,163,184,.35);border-radius:10px;font-size:12.5px;cursor:pointer"><input type="checkbox" value="${c}" style="width:16px;height:16px;flex:0 0 16px;margin:0"/><span>${n}</span></label>`
+      ).join("");
+      wrap.onchange = () => {
+        const vals = [...wrap.querySelectorAll('input[type="checkbox"]:checked')].map(cb => cb.value);
+        for (const o of zones.options) o.selected = vals.includes(o.value);
+        enregistrer({ shop_delivery_countries: vals });
+      };
+    }
     // recharge les valeurs quand on ouvre ces champs
     [dest, zones].forEach((el) => el && el.addEventListener("focus", remplir, { once: true }));
     setTimeout(remplir, 4000);
