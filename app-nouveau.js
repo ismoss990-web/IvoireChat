@@ -6490,7 +6490,7 @@ function renderStatsStockPro(items, devise) {
     <div class="stat-stock-item is-warn"><b>${faibles}</b><small>Stock faible</small></div>
     <div class="stat-stock-item is-danger"><b>${epuises}</b><small>Épuisés</small></div>
     <div class="stat-stock-item is-muted"><b>${masques}</b><small>Masqués</small></div>
-    <div class="stat-stock-item is-val"><b>${echapperHTML(formaterPrixDevise(valeurStock, devise))}</b><small>Valeur stock</small></div>
+    <div class="stat-stock-item is-val"><b>${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(valeurStock, devise) : formaterPrixDevise(valeurStock, devise)))}</b><small>Valeur stock</small></div>
   `;
 }
 
@@ -6498,7 +6498,7 @@ function renderMesProduitsPro() {
   const box = document.getElementById('listeMesProduitsPro');
   if (!box) return;
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
-  const devise = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
+  const devise = (window.djeliShopActif?.currency) || document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
   const all = Array.isArray(mesProduitsProCache) ? mesProduitsProCache : [];
   renderStatsStockPro(all, devise);
 
@@ -6524,8 +6524,8 @@ function renderMesProduitsPro() {
     const faible = estStockFaibleProduit(p);
     const hasQty = p.stockQty !== null && p.stockQty !== undefined && p.stockQty !== '';
     const prixHtml = promoOn
-      ? `<span class="mes-produits-prix">${echapperHTML(formaterPrixDevise(p.promoPrice, devise))}</span> <s class="prix-barre">${echapperHTML(formaterPrixDevise(p.price, devise))}</s> <span class="badge-promo-mini">−${pct}%</span>`
-      : `<span class="mes-produits-prix">${echapperHTML(formaterPrixDevise(p.price, devise))}</span>`;
+      ? `<span class="mes-produits-prix">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.promoPrice, devise) : formaterPrixDevise(p.promoPrice, devise)))}</span> <s class="prix-barre">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.price, devise) : formaterPrixDevise(p.price, devise)))}</s> <span class="badge-promo-mini">−${pct}%</span>`
+      : `<span class="mes-produits-prix">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.price, devise) : formaterPrixDevise(p.price, devise)))}</span>`;
     const stockBadge = epuise
       ? '<span class="stock-pill is-danger">Épuisé</span>'
       : (faible ? `<span class="stock-pill is-warn">Stock faible (${p.stockQty})</span>` : (hasQty ? `<span class="stock-pill is-ok">Stock : ${p.stockQty}</span>` : '<span class="stock-pill is-ok">En stock</span>'));

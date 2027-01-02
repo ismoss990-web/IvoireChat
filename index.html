@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20270102p" rel="stylesheet"/>
+<link href="style.css?v=20270102q" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -690,7 +690,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20270102p" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20270102q" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -935,6 +935,90 @@ body.sombre #shopDirectMenuPopup{background:#252a27;border-color:#3a403d}
 #shopDirectMenuPopup button:active{background:rgba(255,107,0,.1)}
 #shopDirectMenuPopup button .material-icons{color:#FF6B00;font-size:20px}
 body.sombre #shopDirectMenuPopup button{color:#f5f5f5}
+
+/* === DjeliBox83 : Zéro débordement horizontal + en-têtes modales propres === */
+#app #reglage-boutique,
+#app #reglage-boutique .ic-dash-kpis,
+#app #reglage-boutique .ic-dash-kpi,
+#app #reglage-boutique #carteSoldeBoutique,
+#app #reglage-boutique .pro-sous-onglets,
+#app #reglage-boutique .pro-stock-stats,
+#app #reglage-boutique .mes-produits-carte,
+#app #reglage-boutique .reglage-carte,
+#app #reglage-boutique input,
+#app #reglage-boutique select,
+#app #reglage-boutique textarea {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+#app #reglage-boutique {
+  overflow-x: hidden !important;
+  width: 100% !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+#app #reglage-boutique .ic-dash-kpis {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+#app #reglage-boutique .ic-dash-kpi b {
+  font-size: 16px !important;
+  word-break: break-word !important;
+}
+#app #reglage-boutique .pro-stock-filtres {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  overflow-x: visible !important;
+  padding-right: 0 !important;
+}
+.popup .popup-carte {
+  box-sizing: border-box !important;
+  width: calc(100vw - 24px) !important;
+  max-width: 440px !important;
+  overflow-x: hidden !important;
+}
+.popup .popup-carte input,
+.popup .popup-carte select,
+.popup .popup-carte textarea {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.popup .modal-entete {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid rgba(128,128,128,.16) !important;
+}
+.popup .modal-entete h3 {
+  flex: 1 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  font-size: 16px !important;
+  line-height: 1.25 !important;
+}
+.popup .modal-entete .btn-icone {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(128,128,128,.14) !important;
+  color: inherit !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+}
 </style>
 <section class="profil-rubrique-detail cache vue-liste" id="reglage-boutique">
   <div class="reglage-header"><button class="reglage-retour-btn" onclick="retourBoutiquesDjeli()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Tableau de bord • Boutique Pro</h4><button type="button" id="btnShopMenuDirect" aria-label="Options de la boutique" onclick="window.toggleShopDirectMenu?.(event)"><span class="material-icons">more_vert</span></button><div id="shopDirectMenuPopup" class="cache">
@@ -1461,14 +1545,14 @@ body.sombre #shopDirectMenuPopup button{color:#f5f5f5}
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20270102p"></script>
+<script src="supabase-config.js?v=20270102q"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20270102p"></script>
-<script src="supabase-sync.js?v=20270102p"></script>
-<script src="appels-webrtc.js?v=20270102p"></script>
-<script src="app-nouveau.js?v=20270102p"></script>
-<script src="boutiques-multi.js?v=20270102p"></script>
-<script src="livraison.js?v=20270102p"></script>
+<script src="supabase-client.js?v=20270102q"></script>
+<script src="supabase-sync.js?v=20270102q"></script>
+<script src="appels-webrtc.js?v=20270102q"></script>
+<script src="app-nouveau.js?v=20270102q"></script>
+<script src="boutiques-multi.js?v=20270102q"></script>
+<script src="livraison.js?v=20270102q"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
