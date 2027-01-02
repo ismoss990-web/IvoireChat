@@ -7459,7 +7459,7 @@ async function validerCommandePanier() {
                   'Le paiement est sécurisé sous séquestre jusqu’à la remise du code PIN.'
                 ].filter(Boolean).join('\n'),
                 shop_owner_id: shopUid,
-                shop_id: shop.proShopId || shopUid,
+                shop_id: (window.djeliVitrine?.shop && window.djeliVitrine.owner === shopUid) ? window.djeliVitrine.shop : (shop.proShopId || shopUid),
                 shop_name: nomBoutiqueAffiche(shop),
                 buyer_id: buyerUid,
                 buyer_name: monNom || 'Client'
