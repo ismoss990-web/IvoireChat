@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20270102n" rel="stylesheet"/>
+<link href="style.css?v=20270102p" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -112,6 +112,12 @@
 <button onclick="actionMenuPrincipal('chats-favoris')"><span class="material-icons">star</span> Messages favoris</button>
 <button onclick="actionMenuPrincipal('chats-nonlus')"><span class="material-icons">mark_email_unread</span> Messages non lus</button>
 <button onclick="actionMenuPrincipal('chats-tout-lus')"><span class="material-icons">done_all</span> Tout marquer comme lu</button>
+</div>
+<div class="menu-contextuel cache" data-menu-section="boutique-active">
+<button type="button" onclick="fermerMenuPrincipal();window.shopMenuParametres?.()"><span class="material-icons">settings</span> Paramètres de la boutique</button>
+<button type="button" onclick="fermerMenuPrincipal();window.shopMenuCopierLien?.()"><span class="material-icons">link</span> Copier le lien</button>
+<button type="button" onclick="fermerMenuPrincipal();window.shopMenuRetrait?.()"><span class="material-icons">payments</span> Retirer les ventes</button>
+<button type="button" onclick="fermerMenuPrincipal();window.shopMenuHistorique?.()"><span class="material-icons">history</span> Historique &amp; références</button>
 </div>
 <div class="menu-contextuel cache" data-menu-section="boutiques">
 <button onclick="actionMenuPrincipal('boutiques-gerer')"><span class="material-icons">storefront</span> Gérer ma Boutique Pro</button>
@@ -684,7 +690,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20270102n" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20270102p" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -916,9 +922,27 @@
 #app #reglage-boutique.vue-liste #proDashboardKpis,#app #reglage-boutique.vue-liste .pro-sous-onglets,#app #reglage-boutique.vue-liste #proDetailsPrincipale{display:none!important}
 #app #reglage-boutique #carteBoutiquePrincipale,#app #reglage-boutique #proDetailsPrincipale{display:none!important}
 #reglage-boutique:not(.vue-liste) #mesBoutiquesCard,#reglage-boutique:not(.vue-liste) .label-mes-boutiques,#reglage-boutique:not(.vue-liste) #carteBoutiquePrincipale{display:none!important}
+#app #topBar{z-index:9400!important}
+#app #topBar .menu-principal{z-index:9500!important}
+#app #reglage-boutique .reglage-header{position:relative;justify-content:space-between;padding:8px 2px 12px}
+#app #reglage-boutique .reglage-header h4{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+#btnShopMenuDirect{display:none;flex-shrink:0;width:38px;height:38px;border:0;border-radius:50%;background:#f3f4f6;color:#222;align-items:center;justify-content:center;cursor:pointer}
+body.sombre #btnShopMenuDirect{background:#2d3230;color:#f5f5f5}
+#app #reglage-boutique:not(.vue-liste) #btnShopMenuDirect{display:flex}
+#shopDirectMenuPopup{position:absolute;right:0;top:52px;z-index:9600;min-width:220px;padding:7px;border:1px solid rgba(0,0,0,.08);border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+body.sombre #shopDirectMenuPopup{background:#252a27;border-color:#3a403d}
+#shopDirectMenuPopup button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:#222;font-size:14px;text-align:left;cursor:pointer}
+#shopDirectMenuPopup button:active{background:rgba(255,107,0,.1)}
+#shopDirectMenuPopup button .material-icons{color:#FF6B00;font-size:20px}
+body.sombre #shopDirectMenuPopup button{color:#f5f5f5}
 </style>
 <section class="profil-rubrique-detail cache vue-liste" id="reglage-boutique">
-  <div class="reglage-header"><button class="reglage-retour-btn" onclick="retourBoutiquesDjeli()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Tableau de bord • Boutique Pro</h4></div>
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="retourBoutiquesDjeli()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Tableau de bord • Boutique Pro</h4><button type="button" id="btnShopMenuDirect" aria-label="Options de la boutique" onclick="window.toggleShopDirectMenu?.(event)"><span class="material-icons">more_vert</span></button><div id="shopDirectMenuPopup" class="cache">
+<button type="button" onclick="window.closeShopDirectMenu?.();window.shopMenuParametres?.()"><span class="material-icons">settings</span> Paramètres de la boutique</button>
+<button type="button" onclick="window.closeShopDirectMenu?.();window.shopMenuCopierLien?.()"><span class="material-icons">link</span> Copier le lien</button>
+<button type="button" onclick="window.closeShopDirectMenu?.();window.shopMenuRetrait?.()"><span class="material-icons">payments</span> Retirer les ventes</button>
+<button type="button" onclick="window.closeShopDirectMenu?.();window.shopMenuHistorique?.()"><span class="material-icons">history</span> Historique &amp; références</button>
+</div></div>
   <div class="ic-dash-kpis" id="proDashboardKpis">
     <div class="ic-dash-kpi"><small>Articles</small><b id="proKpiArticles">0</b><span>En catalogue</span></div>
     <div class="ic-dash-kpi"><small>Commandes</small><b id="proKpiCommandes">0</b><span>Reçues</span></div>
@@ -1437,14 +1461,14 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20270102n"></script>
+<script src="supabase-config.js?v=20270102p"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20270102n"></script>
-<script src="supabase-sync.js?v=20270102n"></script>
-<script src="appels-webrtc.js?v=20270102n"></script>
-<script src="app-nouveau.js?v=20270102n"></script>
-<script src="boutiques-multi.js?v=20270102n"></script>
-<script src="livraison.js?v=20270102n"></script>
+<script src="supabase-client.js?v=20270102p"></script>
+<script src="supabase-sync.js?v=20270102p"></script>
+<script src="appels-webrtc.js?v=20270102p"></script>
+<script src="app-nouveau.js?v=20270102p"></script>
+<script src="boutiques-multi.js?v=20270102p"></script>
+<script src="livraison.js?v=20270102p"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
@@ -1739,6 +1763,27 @@
       <button type="button" class="btn-icone" onclick="fermerDashboardCanalDjeli()" aria-label="Fermer">✕</button>
     </div>
     <div id="corpsDashboardCanal" class="popup-corps"></div>
+  </div>
+</div>
+
+
+<div id="popupRetraitBoutique" class="popup cache" role="dialog" aria-modal="true" style="z-index:10055" onclick="if(event.target===this)this.classList.add('cache')">
+  <div class="popup-carte" style="max-width:420px;width:92%;max-height:90vh;overflow-y:auto">
+    <div class="modal-entete">
+      <h3 id="titrePopupRetraitBoutique" style="margin:0;font-size:1.05rem">Retirer les ventes</h3>
+      <button type="button" class="btn-icone" onclick="document.getElementById('popupRetraitBoutique')?.classList.add('cache')" aria-label="Fermer">✕</button>
+    </div>
+    <div id="corpsPopupRetraitBoutique" class="popup-corps"></div>
+  </div>
+</div>
+
+<div id="popupHistoriqueBoutique" class="popup cache" role="dialog" aria-modal="true" style="z-index:10055" onclick="if(event.target===this)this.classList.add('cache')">
+  <div class="popup-carte" style="max-width:460px;width:94%;max-height:90vh;overflow-y:auto">
+    <div class="modal-entete">
+      <h3 id="titrePopupHistoriqueBoutique" style="margin:0;font-size:1.05rem">Historique &amp; références</h3>
+      <button type="button" class="btn-icone" onclick="document.getElementById('popupHistoriqueBoutique')?.classList.add('cache')" aria-label="Fermer">✕</button>
+    </div>
+    <div id="corpsPopupHistoriqueBoutique" class="popup-corps"></div>
   </div>
 </div>
 

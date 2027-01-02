@@ -387,4 +387,169 @@
     if (id) window.ouvrirDashboardCanalDjeli(id);
     else dire('Ouvre d’abord un canal.');
   };
+
+  // ===== DjeliBox82 : Raccordement complet public.shops + devises verrouillées =====
+  window.djeliRatesCache = { XOF: 1, GNF: 0, USD: 0 };
+
+  async function chargerTauxCache() {
+    if (!sb()) return window.djeliRatesCache;
+    try {
+      const { data } = await sb().from('exchange_rates').select('currency_code,rate_to_xof');
+      (data || []).forEach((r) => {
+        const k = String(r.currency_code || '').toUpperCase();
+        const v = Number(r.rate_to_xof) || 0;
+        if (k && v > 0) window.djeliRatesCache[k] = v;
+      });
+    } catch (_) {}
+    return window.djeliRatesCache;
+  }
+
+  window.djeliFormaterPrixEnDevise = function (montantXof, devise) {
+    const dev = String(devise || 'XOF').toUpperCase();
+    const n = Math.max(0, Number(montantXof) || 0);
+    const rate = Number(window.djeliRatesCache?.[dev] || 0);
+    if (dev === 'XOF' || !rate) {
+      return Math.round(n).toLocaleString('fr-FR') + ' FCFA';
+    }
+    const local = n / rate;
+    const txt = local.toLocaleString('fr-FR', { maximumFractionDigits: dev === 'USD' ? 2 : 0 });
+    return dev === 'USD' ? ('$' + txt) : (txt + ' ' + dev);
+  };
+
+  function adapterShopPublic(s) {
+    return {
+      uid: s.owner_id,
+      uidLocal: s.owner_id,
+      id: s.id,
+      isMultiShop: true,
+      proShopId: s.id,
+      nom: s.name || 'Boutique Pro',
+      proShopName: s.name || 'Boutique Pro',
+      proShopAvatar: s.avatar_url || '',
+      proShopPhone: s.phone || '',
+      photoURL: s.avatar_url || '',
+      tel: s.phone || '',
+      isPro: true,
+      proCategory: s.category || 'Autre commerce',
+      proCountry: s.country || 'CI',
+      proCurrency: s.currency || 'XOF',
+      proLocation: s.location || '',
+      proHours: s.hours || '',
+      proDescription: s.description || '',
+      proSalesTerms: s.sales_terms || '',
+      proPaymentMethods: Array.isArray(s.payment_methods) ? s.payment_methods : [],
+      proPaymentLink: s.payment_link || '',
+      deliveryCountries: Array.isArray(s.delivery_countries) ? s.delivery_countries : []
+    };
+  }
+
+  // Toggle direct ⋮ button inside the shop header
+  window.toggleShopDirectMenu = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const m = $('shopDirectMenuPopup');
+    if (m) m.classList.toggle('cache');
+  };
+  window.closeShopDirectMenu = function () {
+    $('shopDirectMenuPopup')?.classList.add('cache');
+  };
+  document.addEventListener('click', (e) => {
+    const pop = $('shopDirectMenuPopup'), btn = $('btnShopMenuDirect');
+    if (pop && !pop.classList.contains('cache') && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+      pop.classList.add('cache');
+    }
+  });
+
+  // Remplacer chargerBoutiquesPro pour charger les vraies boutiques depuis public.shops
+  window.chargerBoutiquesPro = async function () {
+    const box = $('listeBoutiquesPro');
+    if (box && !(window.boutiquesProCache || []).length) {
+      box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">storefront</span><p>Chargement des boutiques…</p></div>';
+    }
+    if (!sb()) return;
+    try {
+      await chargerTauxCache();
+      const [shRes, prRes] = await Promise.allSettled([
+        sb().from('shops').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(80),
+        sb().from('shop_products').select('*').eq('in_stock', true).order('created_at', { ascending: false }).limit(80)
+      ]);
+      const shops = (shRes.status === 'fulfilled' && Array.isArray(shRes.value?.data)) ? shRes.value.data : [];
+      window.boutiquesProCache = shops.map(adapterShopPublic);
+      const activeShopIds = new Set(shops.map((s) => s.id));
+      const rawProds = (prRes.status === 'fulfilled' && Array.isArray(prRes.value?.data)) ? prRes.value.data : [];
+      window.articlesRecentsCache = rawProds
+        .filter((p) => p.shop_id && activeShopIds.has(p.shop_id))
+        .map((r) => ({
+          id: r.id,
+          ownerUid: r.owner_id,
+          shopId: r.shop_id,
+          title: r.title || '',
+          price: Number(r.price) || 0,
+          promoPrice: (r.promo_price !== null && r.promo_price !== undefined && Number(r.promo_price) > 0) ? Number(r.promo_price) : null,
+          priceCurrency: r.price_currency || 'XOF',
+          priceAmount: Number(r.price_amount) || 0,
+          stockQty: r.stock_qty,
+          lowStockAlert: r.low_stock_alert,
+          imageUrl: r.image_url || '',
+          description: r.description || '',
+          inStock: r.in_stock !== false,
+          variants: r.variants || '',
+          createdAt: r.created_at || ''
+        }));
+      const q = $('rechChats')?.value || '';
+      if (typeof afficherApercuArticlesRecents === 'function') afficherApercuArticlesRecents(q);
+      if (typeof afficherListeBoutiquesPro === 'function') afficherListeBoutiquesPro(q);
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">storefront</span><p>Erreur de chargement des boutiques.</p></div>';
+    }
+  };
+
+  // Surcharge ouvrirBoutiquePro : charge la boutique exacte depuis public.shops et fixe djeliVitrine (owner, shop, currency)
+  const _origVitrine = vitrineBase;
+  window.ouvrirBoutiquePro = async function (clef) {
+    await chargerTauxCache();
+    let shop = null;
+    try {
+      const r1 = await sb().from('shops').select('*').eq('id', clef).maybeSingle();
+      if (r1?.data) shop = r1.data;
+    } catch (_) {}
+    if (!shop) {
+      // Fallback si appelé avec un owner_id
+      try {
+        const r2 = await sb().from('shops').select('*').eq('owner_id', clef).eq('is_active', true).order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (r2?.data) shop = r2.data;
+      } catch (_) {}
+    }
+    if (shop) {
+      const adapted = adapterShopPublic(shop);
+      window.djeliVitrine = { owner: shop.owner_id, shop: shop.id, currency: shop.currency || 'XOF' };
+      const list = Array.isArray(window.boutiquesProCache) ? window.boutiquesProCache : [];
+      const idxS = list.findIndex((b) => b.proShopId === shop.id);
+      if (idxS >= 0) list[idxS] = adapted;
+      else list.unshift(adapted);
+      window.boutiquesProCache = list;
+      await _origVitrine(shop.id);
+      // Reformater les prix affichés dans la vitrine si devise != XOF
+      const dev = String(shop.currency || 'XOF').toUpperCase();
+      const rate = Number(window.djeliRatesCache?.[dev] || 0);
+      if (dev !== 'XOF' && rate > 0) {
+        const mod = $('popupBoutiquePro');
+        if (mod) {
+          mod.querySelectorAll('.produit-prix, .prix-produit-client, .vedette-prix-now').forEach((el) => {
+            const raw = el.getAttribute('data-price-xof') || el.textContent.replace(/[^0-9]/g, '');
+            const num = Number(raw);
+            if (num > 0) {
+              el.setAttribute('data-price-xof', String(num));
+              el.textContent = window.djeliFormaterPrixEnDevise(num, dev);
+            }
+          });
+        }
+      }
+      return;
+    }
+    window.djeliVitrine = { owner: String(clef), shop: null, currency: 'XOF' };
+    await _origVitrine(clef);
+  };
+
+  // Corriger aussi le bouton de l'onglet Boutique Pro pour afficher la bonne liste
+  chargerTauxCache();
 })();

@@ -6024,9 +6024,9 @@ function afficherApercuArticlesRecents(filtre = '') {
   if (!wrap) return;
   const q = String(filtre || '').trim().toLowerCase();
   const catF = String(categorieBoutiqueFiltre || '').toLowerCase();
-  const shopMap = new Map((boutiquesProCache || []).map(b => [b.uid || b.uidLocal, b]));
+  const shopMap = new Map(); (boutiquesProCache || []).forEach(b => { if (b?.proShopId) shopMap.set(b.proShopId, b); if (b?.uid && !shopMap.has(b.uid)) shopMap.set(b.uid, b); if (b?.uidLocal && !shopMap.has(b.uidLocal)) shopMap.set(b.uidLocal, b); });
   const items = (articlesRecentsCache || []).filter(p => {
-    const sh = shopMap.get(p.ownerUid);
+    const sh = shopMap.get(p.shopId) || shopMap.get(p.ownerUid) || {};
     if (!sh) return false;
     if (p.isHidden === true) return false;
     if (filtrePromosBoutiquesActif) {
@@ -6061,8 +6061,8 @@ function afficherApercuArticlesRecents(filtre = '') {
       <span class="ic-section-caption">Touchez pour voir la boutique</span>
     </div>
     <div class="apercu-grille-produits">${items.map(p => {
-      const sh = shopMap.get(p.ownerUid);
-      const devise = deviseBoutiqueUtilisateur(sh);
+      const sh = shopMap.get(p.shopId) || shopMap.get(p.ownerUid) || {};
+      const devise = sh.proCurrency || deviseBoutiqueUtilisateur(sh);
       const enPromo = typeof estPromoActiveProduit === 'function' ? estPromoActiveProduit(p) : (Number(p.promoPrice || 0) > 0 && Number(p.promoPrice) < Number(p.price || 0));
       const baseP = Number(p.price || 0);
       const oldP = enPromo ? baseP : Number(p.oldPrice || p.comparePrice || 0);
@@ -6070,7 +6070,7 @@ function afficherApercuArticlesRecents(filtre = '') {
       const pct = enPromo && typeof pourcentagePromoProduit === 'function' ? pourcentagePromoProduit(p) : (oldP > nowP && nowP > 0 ? Math.round((1 - nowP / oldP) * 100) : 0);
       const epuise = typeof estEpuiseProduit === 'function' ? estEpuiseProduit(p) : (p.inStock === false || (p.stockQty !== null && p.stockQty !== undefined && Number(p.stockQty) <= 0));
       const stockLow = !epuise && p.stockQty !== null && p.stockQty !== undefined && Number(p.stockQty) > 0 && Number(p.stockQty) <= Math.max(1, Number(p.lowStockAlert || 3));
-      return `<article class="carte-article-vedette" onclick="ouvrirBoutiquePro('${echapperHTML(p.ownerUid)}')">
+      return `<article class="carte-article-vedette" onclick="ouvrirBoutiquePro('${echapperHTML(p.shopId || p.ownerUid)}')">
         <div class="vedette-img-wrap">
           ${pct > 0 ? `<span class="vedette-promo-badge">-${pct}%</span>` : ''}
           ${epuise ? `<span class="vedette-stock-badge is-out">Épuisé</span>` : (stockLow ? `<span class="vedette-stock-badge is-low">Plus que ${Number(p.stockQty)}</span>` : '')}
@@ -6080,8 +6080,8 @@ function afficherApercuArticlesRecents(filtre = '') {
         <div class="vedette-infos">
           <b class="vedette-titre">${echapperHTML(p.title)}</b>
           <div class="vedette-prix-ligne">
-            <span class="vedette-prix-now">${echapperHTML(formaterPrixDevise(nowP, devise))}</span>
-            ${oldP > nowP ? `<span class="vedette-prix-ancien">${echapperHTML(formaterPrixDevise(oldP, devise))}</span>` : ''}
+            <span class="vedette-prix-now">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(nowP, devise) : formaterPrixDevise(nowP, devise)))}</span>
+            ${oldP > nowP ? `<span class="vedette-prix-ancien">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(oldP, devise) : formaterPrixDevise(oldP, devise)))}</span>` : ''}
           </div>
           <div class="vedette-boutique"><span class="material-icons">verified</span><span>${echapperHTML(nomBoutiqueAffiche(sh))}</span></div>
         </div>
@@ -7056,7 +7056,7 @@ async function ouvrirBoutiquePro(shopIdOrUid) {
   if (!shop) return false;
   const uid = shop.uid || shop.uidLocal;
   basculerOngletClientBoutique('catalogue');
-  const devise = deviseBoutiqueUtilisateur(shop);
+  const devise = (window.djeliVitrine?.currency && window.djeliVitrine.owner === uid) ? window.djeliVitrine.currency : deviseBoutiqueUtilisateur(shop);
   shop.proCurrency = devise;
   boutiqueActiveData = shop;
 
@@ -7500,7 +7500,7 @@ async function validerCommandePanier() {
     ].filter(Boolean).join('\n');
     await envoyerMessageBoutiqueDirect({
       shopOwnerId: shopUid,
-      shopId: shop.proShopId || shopUid,
+      shopId: (window.djeliVitrine?.shop && window.djeliVitrine.owner === shopUid) ? window.djeliVitrine.shop : (shop.proShopId || shopUid),
       shopName: nomBoutiqueAffiche(shop),
       buyerId: buyerUid,
       buyerName: monNom || 'Client',
@@ -7510,7 +7510,7 @@ async function validerCommandePanier() {
     });
     await ouvrirBoiteDiscussionBoutique({
       shopOwnerId: shopUid,
-      shopId: shop.proShopId || shopUid,
+      shopId: (window.djeliVitrine?.shop && window.djeliVitrine.owner === shopUid) ? window.djeliVitrine.shop : (shop.proShopId || shopUid),
       shopName: nomBoutiqueAffiche(shop),
       shopAvatar: photoBoutiqueSeule(shop),
       buyerId: buyerUid,
@@ -7652,7 +7652,7 @@ async function repondreCommandeClient(orderId) {
   const terms = String(document.getElementById('proConditionsVenteInput')?.value || moi.proSalesTerms || '').trim();
   await ouvrirBoiteDiscussionBoutique({
     shopOwnerId: uidCompteActif(),
-    shopId: moi.proShopId || uidCompteActif(),
+    shopId: window.djeliShopActif?.id || moi.proShopId || uidCompteActif(),
     shopName: nomBoutiqueAffiche(moi),
     shopAvatar: photoBoutiqueSeule(moi),
     buyerId: ord.buyerId,
@@ -7686,10 +7686,10 @@ async function ouvrirMesCommandesClient() {
     box.innerHTML = '<div class="boutiques-vide"><span class="material-icons">receipt_long</span><b>Aucune commande passée</b><small>Tes commandes validées dans les Boutiques Pro apparaîtront ici avec leur statut.</small></div>';
     return;
   }
-  const shopMap = new Map((boutiquesProCache || []).map(b => [b.uid || b.uidLocal, b]));
+  const shopMap = new Map(); (boutiquesProCache || []).forEach(b => { if (b?.proShopId) shopMap.set(b.proShopId, b); if (b?.uid && !shopMap.has(b.uid)) shopMap.set(b.uid, b); if (b?.uidLocal && !shopMap.has(b.uidLocal)) shopMap.set(b.uidLocal, b); });
   box.innerHTML = orders.map(o => {
     const st = libelleStatutCommande(o.status);
-    const sh = shopMap.get(o.shopOwnerId);
+    const sh = shopMap.get(o.shopId) || shopMap.get(o.shopOwnerId);
     const shopName = sh ? nomBoutiqueAffiche(sh) : 'Boutique Pro';
     const itemsHtml = (o.items || []).map(i => `<li>${i.qty}× ${echapperHTML(i.title)} — <b>${echapperHTML(formaterPrixDevise(i.subtotal, o.currency))}</b></li>`).join('');
     return `<article class="carte-commande-pro">
@@ -7931,7 +7931,7 @@ function partagerBoutiqueActive() {
   const shop = boutiqueActiveData;
   if (!shop) return;
   const nom = nomBoutiqueAffiche(shop);
-  const lienBoutique = `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent(shop.proShopId || shop.uid)}`;
+  const lienBoutique = `https://ismoss990-web.github.io/IvoireChat/?boutique=${encodeURIComponent((window.djeliVitrine?.shop && window.djeliVitrine.owner === shop.uid) ? window.djeliVitrine.shop : (shop.proShopId || shop.uid))}`;
   const texte = `Découvre la Boutique Pro "${nom}" sur DjeliBox (${shop.proCategory || 'Commerce'} • ${shop.proLocation || 'International'}) : ${lienBoutique}`;
   if (navigator.share) {
     navigator.share({ title: nom, text: texte }).catch(() => {});
@@ -8605,7 +8605,7 @@ function ouvrirFilBoutiqueVendeur(buyerId) {
   const uCli = (utilisateurs || []).find(u => (u.uid || u.uidLocal) === f.buyerId) || {};
   ouvrirBoiteDiscussionBoutique({
     shopOwnerId: uidCompteActif(),
-    shopId: moi.proShopId || uidCompteActif(),
+    shopId: window.djeliShopActif?.id || moi.proShopId || uidCompteActif(),
     shopName: nomBoutiqueAffiche(moi),
     shopAvatar: photoBoutiqueSeule(moi),
     buyerId: f.buyerId,
@@ -12202,8 +12202,8 @@ function ouvrirRecuCommandeVendeur(orderId) {
 function ouvrirRecuCommandeClient(orderId) {
   const o = (window._mesCommandesClientCache || []).find(x => String(x.id) === String(orderId));
   if (!o) return;
-  const shopMap = new Map((boutiquesProCache || []).map(b => [b.uid || b.uidLocal, b]));
-  const sh = shopMap.get(o.shopOwnerId);
+  const shopMap = new Map(); (boutiquesProCache || []).forEach(b => { if (b?.proShopId) shopMap.set(b.proShopId, b); if (b?.uid && !shopMap.has(b.uid)) shopMap.set(b.uid, b); if (b?.uidLocal && !shopMap.has(b.uidLocal)) shopMap.set(b.uidLocal, b); });
+  const sh = shopMap.get(o.shopId) || shopMap.get(o.shopOwnerId);
   afficherRecuIvoire(_buildRecuFromOrder(o, sh ? nomBoutiqueAffiche(sh) : 'Boutique Pro'));
 }
 window.afficherRecuIvoire = afficherRecuIvoire;
