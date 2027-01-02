@@ -165,35 +165,57 @@
       carte = document.createElement('div');
       carte.id = 'carteSoldeBoutique';
       carte.className = 'reglage-carte reglage-carte-pad';
-      sec.querySelector('.reglage-header').after(carte);
+      carte.style.cssText = 'margin:0 0 10px;padding:12px 14px';
+      const kpis = $('proDashboardKpis');
+      if (kpis) kpis.after(carte);
+      else sec.querySelector('.reglage-header').after(carte);
     }
     carte.style.display = s ? '' : 'none';
     const principal = $('proDetailsPrincipale');
     if (principal) principal.style.display = s ? 'none' : '';
     const titre = sec.querySelector('.reglage-header h4');
     if (!s) return;
-    if (titre) titre.textContent = s.name;
+    if (titre) titre.innerHTML = h(s.name) + ' <small style="font-weight:600;opacity:.75;font-size:12px">' + h(s.currency) + ' 🔒</small>';
     const lien = 'https://ismoss990-web.github.io/IvoireChat/?boutique=' + encodeURIComponent(s.id);
-    carte.innerHTML = `<b>${h(s.name)}</b> <small>${h(s.currency)} 🔒</small><div id="soldeBoutique">Chargement du solde…</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">
-      <button type="button" class="btn-blanc" data-a="params">⚙️ Paramètres</button>
-      <button type="button" class="btn-blanc" data-a="lien">🔗 Copier le lien</button></div>
-`;
-    carte.querySelector('[data-a="params"]').onclick = () => ouvrirModalNouvelleBoutique(s);
-    carte.querySelector('[data-a="lien"]').onclick = () => navigator.clipboard.writeText(lien).then(() => dire('Lien copié'), () => prompt('Lien :', lien));
+    carte.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div id="soldeBoutiqueResume" style="font-size:13px;line-height:1.4">Chargement du solde…</div>
+        <button type="button" class="btn-gradient" style="padding:8px 14px;font-size:13px;flex-shrink:0" id="btnOuvrirRetraitBoutique">Retirer</button>
+      </div>`;
+
+    window.shopMenuParametres = () => ouvrirModalNouvelleBoutique(s);
+    window.shopMenuCopierLien = () => navigator.clipboard.writeText(lien).then(() => dire('Lien copié'), () => prompt('Lien :', lien));
+    window.shopMenuHistorique = () => {
+      const mod = $('popupHistoriqueBoutique'), corps = $('corpsPopupHistoriqueBoutique'), t = $('titrePopupHistoriqueBoutique');
+      if (!mod || !corps) return;
+      if (t) t.textContent = 'Historique · ' + (s.name || 'Boutique');
+      mod.classList.remove('cache');
+      chargerHistoriquePoche('shop', s.id, corps, s.currency, s.rate);
+    };
+    window.shopMenuRetrait = async () => {
+      const mod = $('popupRetraitBoutique'), corps = $('corpsPopupRetraitBoutique'), t = $('titrePopupRetraitBoutique');
+      if (!mod || !corps) return;
+      if (t) t.textContent = 'Retirer · ' + (s.name || 'Boutique');
+      corps.innerHTML = '<small>Chargement du solde…</small>';
+      mod.classList.remove('cache');
+      try {
+        const p = (await poches()).find((x) => x.id === s.id);
+        corps.innerHTML = '';
+        if (p) { const bp = blocPoche(p); bp.open = true; bp.style.borderTop = 'none'; bp.style.padding = '0'; corps.appendChild(bp); }
+        else corps.textContent = 'Solde indisponible pour cette boutique.';
+      } catch (_) { corps.textContent = 'Solde indisponible : exécute le script SQL.'; }
+    };
+    $('btnOuvrirRetraitBoutique').onclick = () => window.shopMenuRetrait();
+
     try {
       const p = (await poches()).find((x) => x.id === s.id);
-      $('soldeBoutique').textContent = '';
-      if (p) { const bp = blocPoche(p); bp.open = true; $('soldeBoutique').appendChild(bp); }
-      let hBox = $('historiqueBoutiqueBox');
-      if (!hBox) {
-        hBox = document.createElement('div');
-        hBox.id = 'historiqueBoutiqueBox';
-        hBox.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,128,128,.2)';
-        carte.appendChild(hBox);
-      }
-      chargerHistoriquePoche('shop', s.id, hBox, s.currency, s.rate);
-    } catch (_) { $('soldeBoutique').textContent = 'Solde indisponible : exécute le script SQL.'; }
+      const res = $('soldeBoutiqueResume');
+      if (res && p) {
+        res.innerHTML = `<div>Dispo : <b>${montantAvecDevise(p.ventes, p).replace('<br>', ' ')}</b></div><div style="opacity:.75">En séquestre : ${montantAvecDevise(p.sequestre, p).replace('<br>', ' ')}</div>`;
+      } else if (res) res.textContent = 'Dispo : 0 ' + h(s.currency);
+    } catch (_) {
+      const res = $('soldeBoutiqueResume');
+      if (res) res.textContent = 'Solde indisponible';
+    }
   }
 
   // Paramètres : logo, zones de livraison, statut
