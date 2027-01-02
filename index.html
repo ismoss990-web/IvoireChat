@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20270102l" rel="stylesheet"/>
+<link href="style.css?v=20270102m" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -684,7 +684,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20270102l" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20270102m" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -914,6 +914,7 @@
 
 <style>
 #app #reglage-boutique.vue-liste #proDashboardKpis,#app #reglage-boutique.vue-liste .pro-sous-onglets,#app #reglage-boutique.vue-liste #proDetailsPrincipale{display:none!important}
+#app #reglage-boutique #carteBoutiquePrincipale,#app #reglage-boutique #proDetailsPrincipale{display:none!important}
 #reglage-boutique:not(.vue-liste) #mesBoutiquesCard,#reglage-boutique:not(.vue-liste) .label-mes-boutiques,#reglage-boutique:not(.vue-liste) #carteBoutiquePrincipale{display:none!important}
 </style>
 <section class="profil-rubrique-detail cache vue-liste" id="reglage-boutique">
@@ -933,7 +934,7 @@
 
   <div id="proPanneauInfos">
     <div class="reglage-groupe-label label-mes-boutiques">Mes boutiques</div>
-    <button type="button" id="carteBoutiquePrincipale" class="btn-blanc" style="margin-bottom:12px;width:100%" onclick="afficherVueBoutiquesDjeli(false)">🏪 Ouvrir la boutique principale</button>
+    <button type="button" id="carteBoutiquePrincipale" class="btn-blanc" style="display:none!important" aria-hidden="true"></button>
     <div class="reglage-carte reglage-carte-pad" id="mesBoutiquesCard" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
         <b style="font-size:14.5px">Tes boutiques actives</b>
@@ -1436,14 +1437,14 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20270102l"></script>
+<script src="supabase-config.js?v=20270102m"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20270102l"></script>
-<script src="supabase-sync.js?v=20270102l"></script>
-<script src="appels-webrtc.js?v=20270102l"></script>
-<script src="app-nouveau.js?v=20270102l"></script>
-<script src="boutiques-multi.js?v=20270102l"></script>
-<script src="livraison.js?v=20270102l"></script>
+<script src="supabase-client.js?v=20270102m"></script>
+<script src="supabase-sync.js?v=20270102m"></script>
+<script src="appels-webrtc.js?v=20270102m"></script>
+<script src="app-nouveau.js?v=20270102m"></script>
+<script src="boutiques-multi.js?v=20270102m"></script>
+<script src="livraison.js?v=20270102m"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
