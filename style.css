@@ -8882,3 +8882,14 @@ body.mode-sombre .wallet-rate-preview {
 #modalVerrouPaysDjeli .reglage-actions-ligne{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 #modalVerrouPaysDjeli .btn-secondaire{padding:10px 14px;border-radius:10px;border:1px solid #d1d5db;background:#f3f4f6;color:#111827;font-weight:600;cursor:pointer}
 #modalVerrouPaysDjeli .popup-carte{color:#111827}
+
+/* === DjeliBox84 : badge catégorie & devise lisible sur 2 colonnes === */
+#app .carte-boutique-cat {
+  font-size: 10.5px;
+  line-height: 1.25;
+  white-space: normal;
+  word-break: break-word;
+  text-align: center;
+  max-width: 100%;
+  box-sizing: border-box;
+}

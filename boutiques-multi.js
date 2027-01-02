@@ -528,22 +528,8 @@
       else list.unshift(adapted);
       window.boutiquesProCache = list;
       await _origVitrine(shop.id);
-      // Reformater les prix affichés dans la vitrine si devise != XOF
-      const dev = String(shop.currency || 'XOF').toUpperCase();
-      const rate = Number(window.djeliRatesCache?.[dev] || 0);
-      if (dev !== 'XOF' && rate > 0) {
-        const mod = $('popupBoutiquePro');
-        if (mod) {
-          mod.querySelectorAll('.produit-prix, .prix-produit-client, .vedette-prix-now').forEach((el) => {
-            const raw = el.getAttribute('data-price-xof') || el.textContent.replace(/[^0-9]/g, '');
-            const num = Number(raw);
-            if (num > 0) {
-              el.setAttribute('data-price-xof', String(num));
-              el.textContent = window.djeliFormaterPrixEnDevise(num, dev);
-            }
-          });
-        }
-      }
+      // DjeliBox84 : les prix vitrine/panier sont désormais convertis directement
+      // par djeliFormaterPrixEnDevise() dans app-nouveau.js (zéro double conversion DOM).
       return;
     }
     window.djeliVitrine = { owner: String(clef), shop: null, currency: 'XOF' };

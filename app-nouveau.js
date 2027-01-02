@@ -6839,8 +6839,8 @@ function configurerPromoProduitPro(productId) {
   document.getElementById('promoModalProduitNom').textContent = p.title || 'Article';
   const base = Number(p.price || 0);
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
-  const dev = deviseBoutiqueUtilisateur(moi);
-  document.getElementById('promoModalPrixNormal').textContent = formaterPrixDevise(base, dev);
+  const dev = (window.djeliShopActif?.currency) || deviseBoutiqueUtilisateur(moi);
+  document.getElementById('promoModalPrixNormal').textContent = (window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(base, dev) : formaterPrixDevise(base, dev));
   const inp = document.getElementById('promoModalSaisie');
   inp.value = estPromoActiveProduit(p) ? String(p.promoPrice) : '';
   const btnRetirer = document.getElementById('promoModalBtnRetirer');
@@ -6883,8 +6883,8 @@ function majApercuPromoModal() {
     out.className = 'promo-modal-apercu is-err';
   } else {
     const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
-    const dev = deviseBoutiqueUtilisateur(moi);
-    out.textContent = `Nouveau prix : ${formaterPrixDevise(res.price, dev)} (−${res.pct}%)`;
+    const dev = (window.djeliShopActif?.currency) || deviseBoutiqueUtilisateur(moi);
+    out.textContent = `Nouveau prix : ${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(res.price, dev) : formaterPrixDevise(res.price, dev))} (−${res.pct}%)`;
     out.className = 'promo-modal-apercu is-ok';
   }
 }
@@ -7187,8 +7187,8 @@ function renderGrilleProduitsBoutique() {
       actionHtml = `<button type="button" class="btn-commander-pro" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(p.id)}',1)"><span class="material-icons">add_shopping_cart</span> Ajouter</button>`;
     }
     const prixClientHtml = promoOn
-      ? `<div class="produit-prix-wrap"><span class="produit-prix is-promo">${echapperHTML(formaterPrixDevise(p.promoPrice, devise))}</span><s class="prix-barre">${echapperHTML(formaterPrixDevise(p.price, devise))}</s></div>`
-      : `<span class="produit-prix">${echapperHTML(formaterPrixDevise(p.price, devise))}</span>`;
+      ? `<div class="produit-prix-wrap"><span class="produit-prix is-promo">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.promoPrice, devise) : formaterPrixDevise(p.promoPrice, devise)))}</span><s class="prix-barre">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.price, devise) : formaterPrixDevise(p.price, devise)))}</s></div>`
+      : `<span class="produit-prix">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.price, devise) : formaterPrixDevise(p.price, devise)))}</span>`;
     return `<article class="carte-produit-boutique">
       <div class="produit-media-wrap">
         ${p.imageUrl ? `<img src="${echapperHTML(p.imageUrl)}" alt="${echapperHTML(p.title)}" onclick="ouvrirApercuPhotoModal('${echapperHTML(p.imageUrl)}','${echapperHTML(p.title)}')"/>` : '<div class="produit-img-placeholder"><span class="material-icons">shopping_bag</span></div>'}
@@ -7256,7 +7256,7 @@ function majBarrePanierBoutique() {
     return;
   }
   document.getElementById('panierNbArticles').textContent = count + ' article' + (count > 1 ? 's' : '');
-  document.getElementById('panierTotalAffiche').textContent = 'Total : ' + formaterPrixDevise(total, devise);
+  document.getElementById('panierTotalAffiche').textContent = 'Total : ' + (window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(total, devise) : formaterPrixDevise(total, devise));
   barre.classList.remove('cache');
 }
 
@@ -7306,7 +7306,7 @@ function renderModalPanierBoutique() {
           ${thumb}
           <div class="panier-ligne-infos">
             <b>${echapperHTML(l.title)}</b>
-            <small>${l.qty} × ${echapperHTML(formaterPrixDevise(l.price, devise))} = <b class="panier-sous-total">${echapperHTML(formaterPrixDevise(l.subtotal, devise))}</b></small>
+            <small>${l.qty} × ${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(l.price, devise) : formaterPrixDevise(l.price, devise)))} = <b class="panier-sous-total">${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(l.subtotal, devise) : formaterPrixDevise(l.subtotal, devise)))}</b></small>
           </div>
           <div class="stepper-panier-mini">
             <button type="button" onclick="ajouterAuPanierBoutique('${echapperHTML(uid)}','${echapperHTML(l.productId)}',-1)">−</button>
@@ -7318,7 +7318,7 @@ function renderModalPanierBoutique() {
     }
   }
   const totEl = document.getElementById('panierTotalModal');
-  if (totEl) totEl.textContent = formaterPrixDevise(total, devise);
+  if (totEl) totEl.textContent = (window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(total, devise) : formaterPrixDevise(total, devise));
 
   const sel = document.getElementById('panierMethodePaiement');
   const blocPay = document.getElementById('blocPanierPaiement');
@@ -7357,7 +7357,7 @@ async function validerCommandePanier() {
     majBarrePanierBoutique();
     renderModalPanierBoutique();
     if (etat) {
-      etat.textContent = `Test panier validé (${count} article${count > 1 ? 's' : ''} • ${formaterPrixDevise(total, devise)}) — aucune commande réelle envoyée.`;
+      etat.textContent = `Test panier validé (${count} article${count > 1 ? 's' : ''} • ${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(total, devise) : formaterPrixDevise(total, devise))}) — aucune commande réelle envoyée.`;
     }
     return;
   }
@@ -7365,11 +7365,10 @@ async function validerCommandePanier() {
   let buyerNote = String(document.getElementById('panierNoteClient')?.value || '').trim();
   // Conversion automatique devise boutique (GNF / USD / etc.) -> FCFA (monnaie pivot interne & FedaPay)
   const _devUpper = String(devise || 'XOF').toUpperCase();
-  const _totalFcfa = (_devUpper === 'XOF' || _devUpper === 'XAF')
-    ? Math.max(0, Math.round(total))
-    : Math.max(1, Math.round((typeof convertirAvecTauxDjeli === 'function' ? convertirAvecTauxDjeli(total, _devUpper, 'XOF').montant : total)));
+  // total est déjà exprimé en pivot XOF (FCFA) depuis shop_products
+  const _totalFcfa = Math.max(0, Math.round(Number(total) || 0));
   if (_devUpper !== 'XOF' && _devUpper !== 'XAF') {
-    const _tagDev = `[Prix boutique : ${formaterPrixDevise(total, _devUpper)}]`;
+    const _tagDev = `[Prix boutique : ${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(total, _devUpper) : formaterPrixDevise(total, _devUpper))}]`;
     buyerNote = buyerNote ? `${buyerNote} · ${_tagDev}` : _tagDev;
   }
 
@@ -7391,7 +7390,7 @@ async function validerCommandePanier() {
       if (typeof window.ivoireDataSync.createNotification === 'function') {
         try {
           const _notifMontant = (_devUpper !== 'XOF' && _devUpper !== 'XAF')
-            ? `${formaterPrixDevise(total, _devUpper)} ≈ ${_totalFcfa.toLocaleString('fr-FR')} FCFA`
+            ? `${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(total, _devUpper) : formaterPrixDevise(total, _devUpper))} ≈ ${_totalFcfa.toLocaleString('fr-FR')} FCFA`
             : formaterPrixDevise(_totalFcfa, 'XOF');
           await window.ivoireDataSync.createNotification(
             shopUid,
@@ -7452,8 +7451,8 @@ async function validerCommandePanier() {
                 created_at: Date.now(),
                 order_msg: [
                   `🛒 Commande Boutique Pro (${count} article${count > 1 ? 's' : ''}) — PAYÉE`,
-                  ...lignes.map(l => `• ${l.qty}× ${l.title} (${formaterPrixDevise(l.subtotal, devise)})`),
-                  `💰 Total : ${formaterPrixDevise(total, devise)}`,
+                  ...lignes.map(l => `• ${l.qty}× ${l.title} (${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(l.subtotal, devise) : formaterPrixDevise(l.subtotal, devise))})`),
+                  `💰 Total : ${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(total, devise) : formaterPrixDevise(total, devise))}`,
                   paymentMethod ? `💳 Paiement : ${paymentMethod}` : '',
                   buyerNote ? `📝 Précision : ${buyerNote}` : '',
                   'Le paiement est sécurisé sous séquestre jusqu’à la remise du code PIN.'
@@ -7488,11 +7487,11 @@ async function validerCommandePanier() {
     fermerPanierBoutique();
     fermerBoutiquePro();
 
-    const detailsLignes = lignes.map(l => `• ${l.qty}× ${l.title} (${formaterPrixDevise(l.subtotal, devise)})`);
+    const detailsLignes = lignes.map(l => `• ${l.qty}× ${l.title} (${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(l.subtotal, devise) : formaterPrixDevise(l.subtotal, devise))})`);
     const msgText = [
       `🛒 Commande Boutique Pro (${count} article${count > 1 ? 's' : ''})`,
       ...detailsLignes,
-      `💰 Total : ${formaterPrixDevise(total, devise)}`,
+      `💰 Total : ${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(total, devise) : formaterPrixDevise(total, devise))}`,
       paymentMethod ? `💳 Paiement : ${paymentMethod}` : '',
       buyerNote ? `📝 Précision : ${buyerNote}` : '',
       (shop.proPaymentLink && /^https?:\/\//i.test(shop.proPaymentLink)) ? `🔗 Lien de paiement : ${shop.proPaymentLink}` : '',
@@ -8477,9 +8476,9 @@ async function ouvrirSelecteurProduitBoiteBoutique() {
     return;
   }
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
-  const dev = deviseBoutiqueUtilisateur(moi);
+  const dev = (window.djeliShopActif?.currency) || deviseBoutiqueUtilisateur(moi);
   box.innerHTML = items.map(p => `<button type="button" class="boite-picker-item" onclick="envoyerProduitDansBoiteBoutique('${echapperHTML(p.id)}')">
-    <div><b>${echapperHTML(p.title)}</b><small>${echapperHTML(formaterPrixDevise(p.price, dev))}${p.variants ? ' · ' + echapperHTML(p.variants) : ''}</small></div>
+    <div><b>${echapperHTML(p.title)}</b><small>${echapperHTML((window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.price, dev) : formaterPrixDevise(p.price, dev)))}${p.variants ? ' · ' + echapperHTML(p.variants) : ''}</small></div>
     <span class="material-icons">send</span>
   </button>`).join('');
 }
@@ -8491,9 +8490,9 @@ async function envoyerProduitDansBoiteBoutique(productId) {
   const p = (mesProduitsProCache || []).find(x => String(x.id) === String(productId));
   if (!p) return;
   const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
-  const dev = deviseBoutiqueUtilisateur(moi);
+  const dev = (window.djeliShopActif?.currency) || deviseBoutiqueUtilisateur(moi);
   const txt = `🛍️ ${p.title}
-💰 ${formaterPrixDevise(p.price, dev)}${p.variants ? `
+💰 ${(window.djeliFormaterPrixEnDevise ? window.djeliFormaterPrixEnDevise(p.price, dev) : formaterPrixDevise(p.price, dev))}${p.variants ? `
 🏷️ ${p.variants}` : ''}${p.description ? `
 ${p.description}` : ''}`;
   await envoyerMessageBoutiqueDirect({
