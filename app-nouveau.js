@@ -2511,6 +2511,7 @@ function ouvrirRubriqueProfil(nom){
  if(nom==='apparence')initialiserTheme();
  if(nom==='stockage'){chargerPreferences();afficherMedias();actualiserResumeStockage();}
  if(nom==='bloques')afficherComptesBloques();
+ if(nom==='boutique')afficherVueBoutiquesDjeli(true);
  if(nom==='boutique'&&typeof chargerRubriqueBoutiquePro==='function')chargerRubriqueBoutiquePro();
   if(nom==='canaux'&&typeof chargerMesCanauxProfil==='function')chargerMesCanauxProfil();
   if(nom==='wallet'&&typeof chargerPortefeuilleProfil==='function')chargerPortefeuilleProfil();
@@ -5816,7 +5817,8 @@ function decorerChipsPaiementsPro() {
 function majLibelleDevisePro() {
   const code = document.getElementById('proDeviseInput')?.value || 'XOF';
   const lbl = document.getElementById('proProduitDeviseLbl');
-  if (lbl) lbl.textContent = libelleDevisePro(code);
+  const s = window.djeliShopActif;
+  if (lbl) lbl.textContent = s && s.currency !== 'XOF' && s.rate ? s.currency : 'FCFA';
 }
 window.majLibelleDevisePro = majLibelleDevisePro;
 
@@ -6152,7 +6154,7 @@ function majKpisBoutiquePro() {
       .reduce((acc, c) => acc + (Number(c.totalAmount) || 0), 0);
     const moi = utilisateurs.find(u => estMonCompteUtilisateur(u)) || {};
     const dev = document.getElementById('proDeviseInput')?.value || deviseBoutiqueUtilisateur(moi);
-    venEl.textContent = (typeof getDeviseAffichage === 'function' && getDeviseAffichage() !== 'XOF' && dev === 'XOF') ? formaterMontantCompte(total) : (typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F'));
+    venEl.textContent = window.djeliMontantBoutique?.(total) || ((typeof getDeviseAffichage === 'function' && getDeviseAffichage() !== 'XOF' && dev === 'XOF') ? formaterMontantCompte(total) : (typeof formaterPrixDevise === 'function' ? formaterPrixDevise(total, dev) : (total + ' F')));
   }
   if (stEl && sw) stEl.textContent = sw.checked ? 'Vérifiée' : 'En pause';
 }
@@ -6167,6 +6169,7 @@ function filtrerMesCanauxDash(mode, btn) {
 window.filtrerMesCanauxDash = filtrerMesCanauxDash;
 
 function basculerSousOngletPro(onglet) {
+  if (onglet !== 'infos' && document.getElementById('reglage-boutique')?.classList.contains('vue-liste')) afficherVueBoutiquesDjeli(false);
   const mode = ['catalogue', 'commandes', 'messages'].includes(onglet) ? onglet : 'infos';
   document.getElementById('tabProInfos')?.classList.toggle('actif', mode === 'infos');
   document.getElementById('tabProCatalogue')?.classList.toggle('actif', mode === 'catalogue');
@@ -6621,9 +6624,9 @@ async function ajouterProduitBoutiquePro() {
   const uid = uidCompteActif();
   const editId = String(document.getElementById('proProduitEditId')?.value || '').trim();
   const title = String(document.getElementById('proProduitTitre')?.value || '').trim();
-  const price = parserPrixSaisi(document.getElementById('proProduitPrix')?.value || 0);
+  const price = window.djeliPrixSaisi(document.getElementById('proProduitPrix')?.value || 0);
   const rawPromo = String(document.getElementById('proProduitPromoPrix')?.value || '').trim();
-  const promoPriceVal = rawPromo ? parserPrixSaisi(rawPromo) : null;
+  const promoPriceVal = rawPromo ? window.djeliPrixSaisi(rawPromo) : null;
   const rawQty = String(document.getElementById('proProduitStockQty')?.value ?? '').trim();
   const stockQty = rawQty !== '' ? Math.max(0, Math.round(Number(rawQty))) : null;
   const lowStockAlert = Math.max(0, Math.round(Number(document.getElementById('proProduitSeuilAlerte')?.value ?? 3)));
@@ -8556,7 +8559,8 @@ async function chargerMessagesClientsPro() {
     return;
   }
   await chargerMessagesBoutiquesCloud(true);
-  const items = listerFilsBoutiqueVendeur();
+  const boutiqueId = window.djeliShopActif?.id || uidCompteActif();
+  const items = listerFilsBoutiqueVendeur().filter(f => (shopMessagesCache || []).some(m => m.buyerId === f.buyerId && m.shopOwnerId === uidCompteActif() && m.shopId === boutiqueId));
   if (!items.length) {
     box.innerHTML = '<p class="reglage-sous-texte">Aucun message client reçu pour ta boutique pour le moment.</p>';
     return;
@@ -8784,7 +8788,9 @@ function ouvrirCreationCanal(canal = null) {
   document.getElementById('canalEditId').value = canal?.id || '';
   const cPaysEl = document.getElementById('canalPaysInput');
   if (cPaysEl) {
-    cPaysEl.disabled = !!(canal && canal.id);
+    if (canal?.country) cPaysEl.value = canal.country;
+    else if (!canal) cPaysEl.value = '';
+    cPaysEl.disabled = !!canal?.country;
     cPaysEl.title = (canal && canal.id) ? 'La devise de ce canal est figée. Crée un nouveau canal pour utiliser une autre devise.' : 'Choisis le pays/devise pour ce nouveau canal';
   }
   document.getElementById('canalNomInput').value = canal?.title || '';
@@ -8818,6 +8824,28 @@ function fermerCreationCanal() {
   document.getElementById('popupCreationCanal')?.classList.add('cache');
 }
 window.fermerCreationCanal = fermerCreationCanal;
+var _djeliConfirmCanalCb = null;
+function ouvrirConfirmationPaysCanal(pays, devise, onOk) {
+  _djeliConfirmCanalCb = typeof onOk === 'function' ? onOk : null;
+  const txt = document.getElementById('texteConfirmerPaysCanal');
+  if (txt) {
+    txt.innerHTML = 'Tu vas publier ce canal pour <b>' + echapperHTML(pays) + '</b> (devise : <b>' + echapperHTML(devise) + '</b>).';
+  }
+  document.getElementById('modalConfirmerPaysCanal')?.classList.remove('cache');
+}
+function fermerConfirmationPaysCanal() {
+  _djeliConfirmCanalCb = null;
+  document.getElementById('modalConfirmerPaysCanal')?.classList.add('cache');
+}
+function validerConfirmationPaysCanal() {
+  const cb = _djeliConfirmCanalCb;
+  fermerConfirmationPaysCanal();
+  if (cb) cb();
+}
+window.ouvrirConfirmationPaysCanal = ouvrirConfirmationPaysCanal;
+window.fermerConfirmationPaysCanal = fermerConfirmationPaysCanal;
+window.validerConfirmationPaysCanal = validerConfirmationPaysCanal;
+
 
 async function enregistrerCanal() {
   // Chaque canal possède sa propre devise figée à la création (indépendante de la boutique).
@@ -8842,6 +8870,16 @@ async function enregistrerCanal() {
   const btn = document.getElementById('btnSauverCanal');
 
   if (!title) { if (etat) etat.textContent = 'Entre un nom pour ton canal.'; return; }
+  const paysCanal = document.getElementById('canalPaysInput')?.value || '';
+  if (!editId && !paysCanal) { if (etat) etat.textContent = 'Choisis le pays du canal.'; return; }
+  if (!editId && !window._djeliCanalPaysConfirme) {
+    ouvrirConfirmationPaysCanal(paysCanal, (_rVip.currency || 'XOF'), () => {
+      window._djeliCanalPaysConfirme = true;
+      enregistrerCanal();
+    });
+    return;
+  }
+  window._djeliCanalPaysConfirme = false;
   if (btn) btn.disabled = true;
   if (etat) etat.textContent = 'Enregistrement en cours…';
 
@@ -8851,16 +8889,18 @@ async function enregistrerCanal() {
       const up = await window.ivoireDataSync.uploadMedia(uid, canalPhotoFile, 'channels');
       avatarUrl = up?.url || '';
     }
+    let nouveauCanal = null;
     if (window.ivoireDataSync?.enabled && typeof window.ivoireDataSync.createChannel === 'function') {
       if (editId) {
         const vipCurrency = _rVip.currency || 'XOF';
         try { localStorage.setItem('djelibox_canal_currency:' + editId, vipCurrency); } catch (_) {}
         const patch = { title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipCurrency, vipDurationDays, antiCopy };
         if (avatarUrl !== undefined) patch.avatarUrl = avatarUrl;
+        if (paysCanal) patch.country = paysCanal;
         await window.ivoireDataSync.updateChannel(editId, uid, patch);
       } else {
-        await window.ivoireDataSync.createChannel(uid, {
-          title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipCurrency: (_rVip.currency || 'XOF'), vipDurationDays, antiCopy,
+        nouveauCanal = await window.ivoireDataSync.createChannel(uid, {
+          country: paysCanal, title, accessType, category, description, pinnedMessage, allowComments, vipPriceFcfa, vipCurrency: (_rVip.currency || 'XOF'), vipDurationDays, antiCopy,
           avatarUrl: avatarUrl || '', ownerName: monNom || 'Admin'
         });
       }
@@ -8870,11 +8910,16 @@ async function enregistrerCanal() {
     if (canalActifData?.id && editId === canalActifData.id) {
       await ouvrirDetailCanal(editId);
     }
+    if (nouveauCanal?.id) await ouvrirDetailCanal(nouveauCanal.id);
     if (document.getElementById('reglage-canaux') && !document.getElementById('reglage-canaux').classList.contains('cache')) {
       chargerMesCanauxProfil();
     }
   } catch (e) {
-    if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL des canaux.');
+    // Le serveur exige le pays : ouvrir le choix au lieu d'afficher seulement l'erreur
+    if (/verrouiller.*pays/i.test(e?.message || '') && !estPaysVerrouilleDjeli()) {
+      if (etat) etat.textContent = '';
+      ouvrirModalVerrouPaysDjeli('publier le canal', () => enregistrerCanal());
+    } else if (etat) etat.textContent = 'Erreur : ' + (e?.message || 'exécute le script SQL des canaux.');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -10609,7 +10654,7 @@ async function envoyerCadeauCanal(giftIdOrLabel) {
   try {
     if (window.ivoireDataSync.spendCoinsAndCreditCreator) {
       try {
-        const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, g.price, 'gift_received', g.label);
+        const res = await window.ivoireDataSync.spendCoinsAndCreditCreator(uid, ch.ownerId, g.price, 'gift_received', g.label, '', ch.id);
         monPortefeuilleCache.coins_balance = res.coins_balance;
         actualiserBadgeWalletProfil();
       } catch (e) {
@@ -11030,7 +11075,8 @@ async function chargerMesCanauxProfil(skipFetch = false) {
       ${badgeCanalHTML(c.accessType)}
     </div>
     <div class="cmd-actions" style="flex-wrap:wrap;gap:6px;">
-      <button type="button" class="btn-cmd-repondre" onclick="ouvrirDetailCanal('${echapperHTML(c.id)}')">Ouvrir</button>
+      <button type="button" class="btn-cmd-repondre" onclick="ouvrirDashboardCanalDjeli('${echapperHTML(c.id)}')">Tableau de bord</button>
+      <button type="button" class="btn-mini-action" onclick="ouvrirDetailCanal('${echapperHTML(c.id)}')">Ouvrir</button>
       <button type="button" class="btn-mini-action" onclick="canalActifData=(canauxListeCache||[]).find(x=>String(x.id)==='${echapperHTML(c.id)}');ouvrirGestionCanalActif()">Gérer accès</button>
       <button type="button" class="btn-mini-action" onclick="ouvrirCreationCanal((canauxListeCache||[]).find(x=>String(x.id)==='${echapperHTML(c.id)}'))">Paramètres</button>
       <button type="button" class="btn-mini-action" onclick="navigator.clipboard?.writeText('${_linkC}').then(()=>{if(typeof afficherToastDjeli==='function')afficherToastDjeli('Lien du canal copié !');}).catch(()=>prompt('Lien du canal :','${_linkC}'))">Copier lien</button>
@@ -13525,12 +13571,8 @@ function appliquerVerrouPaysPartout() {
   }
   const cur = getDeviseVerrouilleeDjeli();
   const label = DJELI_LOCK_COUNTRY_LABELS[code] || code;
-  try {
-    localStorage.setItem(typeof DEVISE_AFFICHAGE_KEY !== 'undefined' ? DEVISE_AFFICHAGE_KEY : 'djelibox_display_currency', cur);
-  } catch (_) {}
-
-  // Verrouiller les sélecteurs de devise du compte
-  ['profilDeviseSelect', 'walletDeviseSelect', 'proDeviseInput'].forEach(id => {
+  // La devise d'affichage reste libre ; seul l'argent réel est verrouillé
+  ['proDeviseInput'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.value = cur;
@@ -13558,7 +13600,7 @@ function appliquerVerrouPaysPartout() {
     pPays.title = 'Pays verrouillé définitivement sur votre compte';
   }
   // Verrouiller le sélecteur de région du canal
-  const cPays = document.getElementById('canalPaysInput');
+  const cPays = null; // le pays d'un canal est indépendant du compte
   if (cPays) {
     for (let i = 0; i < cPays.options.length; i++) {
       const opt = cPays.options[i];
@@ -13585,6 +13627,25 @@ window.appliquerVerrouPaysPartout = appliquerVerrouPaysPartout;
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(appliquerVerrouPaysPartout, 800);
 });
+
+// ===== Vue "Mes boutiques" puis tableau de bord =====
+function afficherVueBoutiquesDjeli(liste) {
+  const sec = document.getElementById('reglage-boutique');
+  if (!sec) return;
+  if (liste && typeof basculerSousOngletPro === 'function') basculerSousOngletPro('infos');
+  sec.classList.toggle('vue-liste', !!liste);
+  const titre = sec.querySelector('.reglage-header h4');
+  if (titre) titre.textContent = liste ? 'Mes boutiques' : 'Tableau de bord • Boutique principale';
+  const det = document.getElementById('proDetailsPrincipale');
+  if (det) det.open = !liste;
+}
+function retourBoutiquesDjeli() {
+  const sec = document.getElementById('reglage-boutique');
+  if (sec && !sec.classList.contains('vue-liste')) afficherVueBoutiquesDjeli(true);
+  else fermerRubriqueProfil();
+}
+window.afficherVueBoutiquesDjeli = afficherVueBoutiquesDjeli;
+window.retourBoutiquesDjeli = retourBoutiquesDjeli;
 
 // ===== MULTI-BOUTIQUES (public.shops) — DjeliBox75 =====
 var mesBoutiquesMultiCache = [];

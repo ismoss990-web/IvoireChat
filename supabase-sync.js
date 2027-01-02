@@ -1319,6 +1319,7 @@
     return {
       id: r.id,
       ownerUid: r.owner_id,
+      shopId: r.shop_id || null,
       title: r.title || "",
       price: Number(r.price) || 0,
       promoPrice: (r.promo_price !== null && r.promo_price !== undefined && Number(r.promo_price) > 0) ? Number(r.promo_price) : null,
@@ -1413,6 +1414,7 @@
       read_by_buyer: role === "buyer",
       read_by_shop: role === "shop"
     };
+    if (role === "buyer" && window.djeliVitrine?.shop && window.djeliVitrine.owner === msg.shopOwnerId) row.shop_id = window.djeliVitrine.shop;
     const { data, error } = await sb.from("shop_messages").insert(row).select("*").single();
     if (error) throw error;
     const destUid = role === "shop" ? msg.buyerId : msg.shopOwnerId;
@@ -1472,7 +1474,8 @@
       .eq("owner_id", ownerUid)
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return (data || []).map(adapterProduitBoutique);
+    const liste = (data || []).map(adapterProduitBoutique);
+    return window.djeliFiltrerBoutique ? window.djeliFiltrerBoutique(liste, ownerUid) : liste;
   };
 
   s.createShopProduct = async function (ownerUid, product) {
@@ -1486,6 +1489,7 @@
       image_url: String(product.imageUrl || "").trim(),
       in_stock: product.inStock !== false
     };
+    if (window.djeliShopActif?.id) baseRow.shop_id = window.djeliShopActif.id;
     const extRow = { ...baseRow };
     if (product.variants !== undefined) extRow.variants = String(product.variants || "").trim().slice(0, 140);
     if (product.promoPrice !== undefined && product.promoPrice !== null && Number(product.promoPrice) > 0) {
@@ -1569,6 +1573,7 @@
     if (!r) return null;
     return {
       id: r.id,
+      shopId: r.shop_id || null,
       shopOwnerId: r.shop_owner_id,
       buyerId: r.buyer_id,
       buyerName: r.buyer_name || "Client",
@@ -1624,7 +1629,7 @@
     const safeOffset = Math.max(0, Number(offset) || 0);
     const { data, error } = await sb
       .from("shop_orders")
-      .select("id,shop_owner_id,buyer_id,buyer_name,items,total_amount,currency,payment_method,buyer_note,status,seller_note,escrow_status,payment_status,payment_reference,tx_ref,dispute_reason,escrow_release_at,funds_released_at,commission_fcfa,seller_net_fcfa,created_at,updated_at")
+      .select("id,shop_id,shop_owner_id,buyer_id,buyer_name,items,total_amount,currency,payment_method,buyer_note,status,seller_note,escrow_status,payment_status,payment_reference,tx_ref,dispute_reason,escrow_release_at,funds_released_at,commission_fcfa,seller_net_fcfa,created_at,updated_at")
       .eq("shop_owner_id", ownerUid)
       .order("created_at", { ascending: false })
       .range(safeOffset, safeOffset + safeLimit - 1);
@@ -1819,6 +1824,7 @@
       antiCopy: r.anti_copy !== false,
       vipPriceFcfa: Number(r.vip_price_fcfa) || 0,
       vipCurrency: String(r.vip_currency || '').toUpperCase(),
+      country: r.country || "",
       vipDurationDays: Number(r.vip_duration_days) || 30,
       isLive: !!r.is_live,
       liveStartedAt: r.live_started_at || "",
@@ -1898,6 +1904,7 @@
       anti_copy: ch.antiCopy !== false,
       vip_price_fcfa: Math.max(0, Number(ch.vipPriceFcfa) || 0),
       vip_currency: String(ch.vipCurrency || 'XOF').toUpperCase(),
+      country: String(ch.country || ''),
       vip_duration_days: Math.max(1, Number(ch.vipDurationDays) || 30),
       members_count: 1
     };
@@ -1919,6 +1926,7 @@
     if (!channelId || !ownerUid) return;
     const sb = client();
     const row = { updated_at: new Date().toISOString() };
+    if (patch.country) row.country = patch.country;
     if (patch.title !== undefined) row.title = String(patch.title).trim().slice(0, 80);
     if (patch.description !== undefined) row.description = String(patch.description || "").trim().slice(0, 300);
     if (patch.category !== undefined) row.category = String(patch.category || "Général").trim().slice(0, 40);
@@ -2297,14 +2305,17 @@
     return data || {};
   };
 
-  s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "", clientRef = "") {
+  s.spendCoinsAndCreditCreator = async function (senderUid, creatorUid, amountFcfa, txKind = "gift_received", label = "", clientRef = "", channelId = "") {
     const amount = Math.max(100, Math.round(Number(amountFcfa) || 0));
     const sb = client();
     const safeKind = txKind === "vip_earning" ? "vip_earning" : "gift_received";
     const ref = String(clientRef || "").trim() || (
       "TX-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase()
     );
-    const { data, error } = await sb.rpc("spend_coins_and_credit_creator", {
+    const { data, error } = await sb.rpc(channelId ? "djeli_send_gift" : "spend_coins_and_credit_creator", channelId ? {
+      p_kind: "channel", p_target: channelId, p_amount: amount,
+      p_label: String(label || "").slice(0, 120), p_reference: ref
+    } : {
       p_creator_uid: creatorUid || senderUid,
       p_amount: amount,
       p_tx_kind: safeKind,

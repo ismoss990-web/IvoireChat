@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
-<link href="style.css?v=20270101g" rel="stylesheet"/>
+<link href="style.css?v=20270102j" rel="stylesheet"/>
 </head>
 <body>
 <div class="ecran actif" id="splash">
@@ -319,11 +319,11 @@
       <label class="reglage-champ"><span>Catégorie</span><select id="canalCategorieInput"><option value="Business">Business</option><option value="Actualités">Actualités</option><option value="Formation">Formation</option><option value="Trading">Trading</option><option value="Technologie">Technologie</option><option value="Lifestyle">Lifestyle</option><option value="Sport">Sport</option><option value="Général">Général</option></select></label>
       <label class="reglage-champ"><span>Description</span><textarea id="canalDescInput" rows="3" maxlength="300" placeholder="Ce que les abonnés trouveront dans ce canal..."></textarea></label>
       <label class="reglage-champ"><span>Message épinglé en haut du canal (optionnel)</span><textarea id="canalPinnedInput" rows="2" maxlength="240" placeholder="Ex : Règlement du canal ou infos pour contacter l’admin"></textarea></label>
-      <div id="canalVipOptionsWrap" class="canal-vip-options-wrap cache">
-        <label class="reglage-champ"><span>Pays du canal (règle la devise et les paiements)</span>
+      <label class="reglage-champ"><span>Pays du canal (devise verrouillée après publication)</span>
           <select id="canalPaysInput" onchange="majDeviseCanalVip()">
+            <option value="" selected>Choisir le pays du canal</option>
             <optgroup label="Zone UEMOA — FCFA (XOF)">
-              <option value="Côte d’Ivoire" selected>🇨🇮 Côte d’Ivoire — FCFA (XOF)</option>
+              <option value="Côte d’Ivoire">🇨🇮 Côte d’Ivoire — FCFA (XOF)</option>
               <option value="Sénégal">🇸🇳 Sénégal — FCFA (XOF)</option>
               <option value="Mali">🇲🇱 Mali — FCFA (XOF)</option>
               <option value="Burkina Faso">🇧🇫 Burkina Faso — FCFA (XOF)</option>
@@ -343,6 +343,8 @@
           </select>
           <small style="display:block;margin-top:4px;opacity:.75">Une fois ce canal publié, sa devise est figée. Tu peux créer un autre canal pour utiliser une autre devise.</small>
         </label>
+      <div id="canalVipOptionsWrap" class="canal-vip-options-wrap cache">
+        
         <label class="reglage-champ"><span id="canalVipPriceLabel">Tarif d’accès VIP (FCFA · 0 = sur demande)</span><input type="number" id="canalVipPriceInput" min="0" step="any" value="0" placeholder="Ex : 5000" oninput="majApercuTarifVipCanal()"/><small id="canalVipPriceEquiv" class="wallet-custom-equiv" style="display:block;margin-top:4px">0 = accès sur demande</small></label>
         <label class="reglage-champ"><span>Durée d’abonnement VIP (jours)</span><select id="canalVipDurationInput"><option value="30">30 jours (Mensuel)</option><option value="90">90 jours (Trimestriel)</option><option value="365">365 jours (Annuel)</option><option value="3650">À vie</option></select></label>
         <label class="reglage-ligne" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left"><span class="reglage-txt" style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Protection anti-copie VIP</b><small>Empêche la copie/sélection facile des contenus VIP</small></span><input type="checkbox" class="reglage-switch" id="canalAntiCopyInput" style="width:20px!important;min-width:20px!important;height:20px!important;flex:0 0 20px!important;margin:0!important" checked/></label>
@@ -666,9 +668,9 @@
 </section>
 
 <section class="profil-rubrique-detail cache" id="reglage-wallet">
-  <div class="reglage-entete"><button class="retour-reglages" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h3>Mon Portefeuille &amp; Djélis</h3></div>
+  <div class="reglage-entete"><button class="retour-reglages" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h3>Portefeuille personnel &amp; Djélis</h3></div>
   <div class="reglage-carte reglage-carte-pad" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px">
-    <span style="font-size:13px;font-weight:600">Devise d’affichage</span>
+    <span style="font-size:13px;font-weight:600">Devise d’affichage (indicative)</span>
     <select id="walletDeviseSelect" onchange="changerDeviseAffichage(this.value)" style="width:auto;min-width:140px;padding:7px 10px;border-radius:10px">
       <option value="XOF">FCFA (XOF)</option>
       <option value="GNF">GNF (Franc guinéen)</option>
@@ -681,7 +683,7 @@
   </div>
   <div class="wallet-cards-grid">
     <div class="wallet-stat-card">
-      <small><img src="djeli-coin.webp?v=20270101g" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
+      <small><img src="djeli-coin.webp?v=20270102j" alt="" class="djeli-coin-ico"/> Mes Djélis</small>
       <b id="walletCoinsDisplay">0 Djélis</b>
       <span id="walletCoinsEquiv">≈ 0&nbsp;FCFA · 1 Djéli = 5&nbsp;FCFA</span>
     </div>
@@ -910,8 +912,12 @@
   <div class="reglage-carte reglage-carte-pad" id="listeComptesBloques"></div>
 </section>
 
-<section class="profil-rubrique-detail cache" id="reglage-boutique">
-  <div class="reglage-header"><button class="reglage-retour-btn" onclick="fermerRubriqueProfil()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Tableau de bord • Boutique Pro</h4></div>
+<style>
+#reglage-boutique.vue-liste #proDashboardKpis,#reglage-boutique.vue-liste .pro-sous-onglets,#reglage-boutique.vue-liste #proDetailsPrincipale{display:none!important}
+#reglage-boutique:not(.vue-liste) #mesBoutiquesCard,#reglage-boutique:not(.vue-liste) .label-mes-boutiques,#reglage-boutique:not(.vue-liste) #carteBoutiquePrincipale{display:none!important}
+</style>
+<section class="profil-rubrique-detail cache vue-liste" id="reglage-boutique">
+  <div class="reglage-header"><button class="reglage-retour-btn" onclick="retourBoutiquesDjeli()" aria-label="Retour"><span class="material-icons">arrow_back</span></button><h4>Tableau de bord • Boutique Pro</h4></div>
   <div class="ic-dash-kpis" id="proDashboardKpis">
     <div class="ic-dash-kpi"><small>Articles</small><b id="proKpiArticles">0</b><span>En catalogue</span></div>
     <div class="ic-dash-kpi"><small>Commandes</small><b id="proKpiCommandes">0</b><span>Reçues</span></div>
@@ -926,7 +932,8 @@
   </div>
 
   <div id="proPanneauInfos">
-    <div class="reglage-groupe-label">Mes boutiques</div>
+    <div class="reglage-groupe-label label-mes-boutiques">Mes boutiques</div>
+    <button type="button" id="carteBoutiquePrincipale" class="btn-blanc" style="margin-bottom:12px;width:100%" onclick="afficherVueBoutiquesDjeli(false)">🏪 Ouvrir la boutique principale</button>
     <div class="reglage-carte reglage-carte-pad" id="mesBoutiquesCard" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
         <b style="font-size:14.5px">Tes boutiques actives</b>
@@ -1429,13 +1436,14 @@
     <p id="etatSignalement" class="etat-formulaire" role="status"></p>
   </div>
 </div>
-<script src="supabase-config.js?v=20270101g"></script>
+<script src="supabase-config.js?v=20270102j"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
-<script src="supabase-client.js?v=20270101g"></script>
-<script src="supabase-sync.js?v=20270101g"></script>
-<script src="appels-webrtc.js?v=20270101g"></script>
-<script src="app-nouveau.js?v=20270101g"></script>
-<script src="livraison.js?v=20270101g"></script>
+<script src="supabase-client.js?v=20270102j"></script>
+<script src="supabase-sync.js?v=20270102j"></script>
+<script src="appels-webrtc.js?v=20270102j"></script>
+<script src="app-nouveau.js?v=20270102j"></script>
+<script src="boutiques-multi.js?v=20270102j"></script>
+<script src="livraison.js?v=20270102j"></script>
 <div id="popupCarteTempsReel" class="popup-localisation cache" role="dialog" aria-modal="true" aria-label="Carte position en direct">
 <div class="fond-localisation" onclick="fermerCarteTempsReel()"></div>
 <section class="carte-menu-localisation carte-live-modal">
@@ -1703,5 +1711,35 @@
       <p id="etatNouvelleBoutique" style="font-size:12.5px;margin:8px 0 0;color:#b91c1c"></p>
     </div>
   </div>
+
+<div id="modalConfirmerPaysCanal" class="popup cache" role="dialog" aria-modal="true" style="z-index:10060" onclick="if(event.target===this)fermerConfirmationPaysCanal()">
+  <div class="popup-carte" style="max-width:410px;width:92%">
+    <div class="modal-entete">
+      <h3 style="margin:0;font-size:1.05rem">Confirmation définitive du canal</h3>
+      <button type="button" class="btn-icone" onclick="fermerConfirmationPaysCanal()" aria-label="Fermer">✕</button>
+    </div>
+    <div class="popup-corps">
+      <p id="texteConfirmerPaysCanal" style="margin:0 0 10px;line-height:1.45"></p>
+      <div style="background:rgba(184,74,0,.1);border:1px solid rgba(184,74,0,.3);border-radius:10px;padding:10px;font-size:13px;margin-bottom:14px">
+        ⚠️ <b>Action définitive :</b> une fois ce canal publié, son pays et sa devise ne pourront plus être modifiés (seul l’administrateur peut intervenir en cas d’erreur). Tu peux créer un autre canal pour utiliser une autre devise.
+      </div>
+      <div class="reglage-actions-ligne" style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" class="btn-secondaire" onclick="fermerConfirmationPaysCanal()">Annuler</button>
+        <button type="button" class="btn-gradient" id="btnValiderPaysCanal" onclick="validerConfirmationPaysCanal()">Confirmer et publier</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="popupDashboardCanal" class="popup cache" role="dialog" aria-modal="true" style="z-index:10040" onclick="if(event.target===this)fermerDashboardCanalDjeli()">
+  <div class="popup-carte" style="max-width:520px;width:94%;max-height:90vh;overflow-y:auto">
+    <div class="modal-entete">
+      <h3 id="titreDashboardCanal" style="margin:0;font-size:1.08rem">Tableau de bord du canal</h3>
+      <button type="button" class="btn-icone" onclick="fermerDashboardCanalDjeli()" aria-label="Fermer">✕</button>
+    </div>
+    <div id="corpsDashboardCanal" class="popup-corps"></div>
+  </div>
+</div>
+
 </body>
 </html>
