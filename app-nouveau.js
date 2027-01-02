@@ -8953,7 +8953,7 @@ async function ouvrirDetailCanal(channelId) {
   document.getElementById('canalPinnedTexte').textContent = ch.pinnedMessage || ch.description || 'Bienvenue dans ce canal.';
 
   // Admin menu items visibility
-  ['btnCanalGererAcces', 'btnCanalEditerInfos', 'btnCanalToggleLive', 'btnCanalToggleComments'].forEach(id => {
+  ['btnCanalDashboardAdmin', 'btnCanalGererAcces', 'btnCanalEditerInfos', 'btnCanalToggleLive', 'btnCanalToggleComments'].forEach(id => {
     document.getElementById(id)?.classList.toggle('cache', !estProprio);
   });
   const lblLive = document.getElementById('lblCanalToggleLive');
@@ -11147,7 +11147,13 @@ async function chargerPortefeuilleProfil() {
     rafraichirDevisePartout();
     const box = document.getElementById('listeWalletTransactions');
     if (box && window.ivoireDataSync.listMyWalletTransactions) {
-      const txs = await window.ivoireDataSync.listMyWalletTransactions(uid, 25);
+      const allTxs = await window.ivoireDataSync.listMyWalletTransactions(uid, 50);
+      const txs = (allTxs || []).filter(t => {
+        const m = t.meta || {};
+        if (m.channel_id) return false;
+        if (t.tx_type === 'shop_sale' && String(t.provider || '').toLowerCase() === 'escrow_pin') return false;
+        return true;
+      });
       if (!txs.length) {
         box.innerHTML = '<p class="reglage-sous-texte">Aucune transaction pour le moment.</p>';
       } else {

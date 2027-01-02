@@ -104,11 +104,10 @@
   }
 
   function rafraichirPoches() {
-    const w = $('reglage-wallet'), c = $('reglage-canaux');
-    if (w && !w.classList.contains('cache')) {
-      afficherPoches('pochesBoutiques', w, 'Ventes de mes boutiques', (p) => p.kind === 'shop');
-      afficherPoches('pochesCanaux', w, 'Pièces Djeli de mes canaux', (p) => p.kind === 'channel');
-    }
+    // Portefeuille personnel strictement séparé : on retire les poches boutique/canal de #reglage-wallet
+    $('pochesBoutiques')?.remove();
+    $('pochesCanaux')?.remove();
+    const c = $('reglage-canaux');
     if (c && !c.classList.contains('cache')) afficherPoches('gainsParCanal', c, 'Gains par canal', (p) => p.kind === 'channel');
     if (window.djeliShopActif) afficherCarte();
   }
@@ -185,7 +184,7 @@
     try {
       const p = (await poches()).find((x) => x.id === s.id);
       $('soldeBoutique').textContent = '';
-      if (p) $('soldeBoutique').appendChild(blocPoche(p));
+      if (p) { const bp = blocPoche(p); bp.open = true; $('soldeBoutique').appendChild(bp); }
       let hBox = $('historiqueBoutiqueBox');
       if (!hBox) {
         hBox = document.createElement('div');
@@ -302,8 +301,9 @@
       conteneur.innerHTML = '<b style="display:block;margin-bottom:6px">Historique récent</b>' + lignes.map((r) => {
         const d = r.created_at ? new Date(r.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
         const col = Number(r.amount_fcfa) < 0 ? '#c0392b' : '#1e8449';
-        return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.16);font-size:13px">
-          <div style="flex:1"><b>${h(r.label)}</b><br><small style="opacity:.7">${h(d)} · ${h(r.status)}</small></div>
+        const refTxt = r.ref ? `<small style="display:inline-block;margin-top:2px;padding:1px 6px;border-radius:6px;background:rgba(128,128,128,.14);font-size:11px;word-break:break-all">Réf : ${h(r.ref)}</small>` : '';
+        return `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.16);font-size:13px">
+          <div style="flex:1"><b>${h(r.label)}</b><br><small style="opacity:.7">${h(d)} · ${h(r.status)}</small>${refTxt ? '<br>' + refTxt : ''}</div>
           <div style="text-align:right;font-weight:700;color:${col};white-space:nowrap">${h(fmt(r.amount_fcfa))}</div>
         </div>`;
       }).join('');
@@ -357,5 +357,12 @@
   };
   window.fermerDashboardCanalDjeli = function () {
     $('popupDashboardCanal')?.classList.add('cache');
+  };
+
+  window.ouvrirDashboardCanalActif = function () {
+    $('canalMenuAdminPopup')?.classList.add('cache');
+    const id = window.canalActifData?.id;
+    if (id) window.ouvrirDashboardCanalDjeli(id);
+    else dire('Ouvre d’abord un canal.');
   };
 })();
